@@ -5,6 +5,7 @@
 // o Commission (o cartão único "Minha pontuação e graduação", com abas) usa o hook e o corpo daqui.
 'use client'
 
+import { useMyGraduation } from './MyGraduation'
 import { useEffect, useState } from 'react'
 import { Trophy } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
@@ -28,6 +29,8 @@ export function useMyPoints() {
 function ScoreboardCard() {
     const { colors } = useTheme()
     const [sb, setSb] = useState<Scoreboard | null>(null)
+    // a graduação aparece SÓ no placar (não no Outdoor)
+    const grad = useMyGraduation().data
     useEffect(() => {
         let alive = true
         void loadScoreboard().then((r) => { if (alive) setSb(r) })
@@ -56,6 +59,9 @@ function ScoreboardCard() {
                     </div>
                 ))}
             </div>
+            {grad?.level && (
+                <p className="text-[12px] font-black" style={{ color: colors.textPrimary }}>Graduação: <span style={{ color: '#f97316' }}>{grad.level.name}</span></p>
+            )}
             <p className="text-[11px] leading-snug" style={{ color: colors.textSecondary }}>
                 {bonus
                     ? <>Bônus de diversidade <b style={{ color: '#16a34a' }}>{bonus}</b> por usar várias áreas do iUser.</>
