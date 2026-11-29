@@ -135,7 +135,15 @@ export default function DriverProfile(p: DriverProfileProps) {
     const [stores, setStores] = useState<{ store_id: string; name: string; slug: string; logo_url: string | null; category: string | null; ratings_avg: number | null; ratings_count: number }[]>([])
     useEffect(() => {
         let alive = true
-        void supabase.rpc('get_driver_public_stores', { p_driver: p.driverId }).then(({ data }) => { if (alive) setStores((data as any[]) || []) })
+        // o banco guarda só o nome do arquivo do logo: o endereço vem do bucket (como nas outras telas de loja)
+        void supabase.rpc('get_driver_public_stores', { p_driver: p.driverId }).then(({ data }) => {
+            if (!alive) return
+            const rows = ((data as any[]) || []).map((r) => ({
+                ...r,
+                logo_url: !r.logo_url ? null : r.logo_url.startsWith('http') ? r.logo_url : supabase.storage.from('store-logos').getPublicUrl(r.logo_url).data.publicUrl,
+            }))
+            setStores(rows)
+        })
         return () => { alive = false }
     }, [p.driverId])
     const [reviews, setReviews] = useState<Review[] | null>(null)
