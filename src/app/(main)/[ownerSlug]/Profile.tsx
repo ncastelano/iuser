@@ -1630,8 +1630,8 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     )
 
     return (
-        // a página do motorista começa colada no topo (o voltar mora dentro da imagem): sem o respiro de cima do perfil comum
-        <div className={`w-full ${driverPage ? '-mx-3 -mt-2 px-1.5 pt-0 pb-3' : 'px-4 md:px-6 py-4'} md:max-w-3xl md:mx-auto flex flex-col gap-4`}>
+        // o perfil começa colado no topo e nas laterais (o voltar mora dentro do cartão), como a página do motorista
+        <div className={`w-[calc(100%+1.5rem)] -mx-3 -mt-2 px-1.5 pt-0 pb-3 md:max-w-3xl md:mx-auto flex flex-col gap-4`}>
             <style jsx global>{`
                 @keyframes pulse-glow {
                     0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.4); }
@@ -1673,6 +1673,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                         ownerTypeSlot={isOwner ? ownerTypeNode : undefined}
                         viewerId={currentUserId || null}
                         chatEnabled={!!owner.chat_enabled}
+                        onEnableChat={() => { void handleToggleChat(true) }}
                         services={services}
                         allowScheduling={!!owner.allow_scheduling}
                         onSchedule={(title) => { setScheduleService(title); setShowScheduleModal(true) }}
@@ -1685,7 +1686,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                                 )}
                                 {owner.id !== currentUserId && (owner.chat_enabled
                                     ? <div className="flex-1 min-w-0 flex"><ChatContactButton profileId={owner.id} colors={colors} variant="v3quiet" label="Conversar" /></div>
-                                    : <button onClick={() => toast.message('Este motorista ainda não recebe mensagens pelo iUser. Peça a corrida: ele é avisado na hora.')} className="flex-1 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5" style={{ background: `${colors.border}40`, color: colors.textSecondary }}><MessageCircle size={16} /> Conversar</button>)}
+                                    : null)}
                             </div>
                         ) : undefined}
                     />
@@ -1698,7 +1699,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     colors={colors}
                     name={owner.name}
                     avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
-                    levelSlot={ownerLevel ? <LevelBadge level={ownerLevel} size="sm" /> : undefined}
+                    onBack={() => (window.history.length > 1 ? router.back() : router.push('/'))}
                     seen={ownerSeen}
                     description={owner.description}
                     address={owner.address && (owner.show_location !== false || isOwner) ? owner.address : null}

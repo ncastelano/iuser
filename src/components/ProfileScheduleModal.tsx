@@ -17,7 +17,15 @@ import { Spinner } from '@/components/Spinner'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const DAYS_AHEAD = 21
-const DURATIONS = [30, 60, 90, 120]
+// Duração do compromisso: nome que a pessoa entende e uma dica (o tamanho depende de quem contrata)
+const DURATIONS: { m: number; label: string; hint: string }[] = [
+    { m: 30, label: '30 min', hint: 'Consulta ou retorno rápido' },
+    { m: 60, label: '1 hora', hint: 'O mais comum' },
+    { m: 90, label: '1 h 30', hint: 'Atendimento completo' },
+    { m: 120, label: '2 horas', hint: 'Sessão longa' },
+    { m: 240, label: 'Meio dia', hint: 'Cerca de 4 horas' },
+    { m: 480, label: 'Dia inteiro', hint: 'Cerca de 8 horas' },
+]
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 // Mesma agenda padrão usada quando o perfil ainda não configurou a disponibilidade.
@@ -64,6 +72,8 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
     const [mine, setMine] = useState<{ slot_date: string; slot_time: string; duration_minutes: number; title: string; place: string }[]>([])
     const [mineOpen, setMineOpen] = useState<string | null>(null)
     const [duration, setDuration] = useState(60)
+    const [customOpen, setCustomOpen] = useState(false)
+    const [customMin, setCustomMin] = useState('60')
     const [dateStr, setDateStr] = useState<string | null>(null)
     const [time, setTime] = useState<string | null>(null)
     const [note, setNote] = useState('')
@@ -244,19 +254,49 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
                 ) : (
                     <>
                         <div>
-                            <p className="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-1.5">Duração</p>
-                            <div className="flex gap-2">
-                                {DURATIONS.map((d) => (
-                                    <button
-                                        key={d}
-                                        onClick={() => setDuration(d)}
-                                        className="flex-1 py-2 rounded-xl text-xs font-black border-2 transition"
-                                        style={duration === d ? { background: GRADIENT, color: '#fff', borderColor: 'transparent' } : { borderColor: '#e5e7eb', color: '#6b7280' }}
-                                    >
-                                        {d >= 60 ? `${d / 60}h${d % 60 ? '30' : ''}` : `${d} min`}
-                                    </button>
-                                ))}
+                            <p className="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-1.5">Quanto tempo?</p>
+                            <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+                                {DURATIONS.map((d) => {
+                                    const on = !customOpen && duration === d.m
+                                    return (
+                                        <button
+                                            key={d.m}
+                                            onClick={() => { setCustomOpen(false); setDuration(d.m) }}
+                                            className="flex-shrink-0 h-9 px-3 rounded-full text-[12px] font-black border-2 transition active:scale-95"
+                                            style={on ? { background: GRADIENT, color: '#fff', borderColor: 'transparent' } : { borderColor: '#e5e7eb', color: '#374151' }}
+                                        >
+                                            {d.label}
+                                        </button>
+                                    )
+                                })}
+                                <button
+                                    onClick={() => setCustomOpen(true)}
+                                    className="flex-shrink-0 h-9 px-3 rounded-full text-[12px] font-black border-2 transition active:scale-95"
+                                    style={customOpen ? { background: GRADIENT, color: '#fff', borderColor: 'transparent' } : { borderColor: '#e5e7eb', color: '#374151' }}
+                                >
+                                    Outro
+                                </button>
                             </div>
+                            {customOpen && (
+                                <div className="mt-2 flex items-center gap-2">
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={15}
+                                        max={600}
+                                        step={15}
+                                        value={customMin}
+                                        onChange={(e) => {
+                                            const v = Number(e.target.value)
+                                            setCustomMin(e.target.value)
+                                            if (Number.isFinite(v) && v >= 15 && v <= 600) setDuration(v)
+                                        }}
+                                        className="w-24 h-9 px-3 rounded-xl border-2 text-[13px] font-black outline-none"
+                                        style={{ borderColor: '#e5e7eb', color: '#111827' }}
+                                    />
+                                    <span className="text-[12px] font-bold text-gray-500">minutos (de 15 em 15, até 10 horas)</span>
+                                </div>
+                            )}
                         </div>
 
                         <div>

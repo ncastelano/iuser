@@ -226,16 +226,19 @@ export default function OwnerClientPage() {
 
             {/* Conteúdo principal com z-index */}
             <main className="relative z-10 min-h-dvh pb-28" style={{ overscrollBehavior: 'none' }}>
-                <Header
-                    title="iUser"
-                    // na página de uma loja o voltar fica na mesma linha do logo e do nome, dentro do cabeçalho da loja; no perfil de motorista, dentro da imagem
-                    showBack={!(ownerType === 'store' && !showPublications) && !(ownerType === 'profile' && ownerIsDriver && !showPublications)}
-                    onBack={showPublications ? closePublications : () => (window.history.length > 1 ? router.back() : router.push('/'))}
-                    tabs={[]}
-                    showSearch={false}
-                    searchPlaceholder="Buscar..."
-                    onSearch={() => { }}
-                />
+                {/* no perfil (sem publicações) a faixa do topo some: o voltar e o cabeçalho ficam dentro do cartão */}
+                {!(ownerType === 'profile' && !showPublications) && (
+                    <Header
+                        title="iUser"
+                        // na página de uma loja o voltar fica na mesma linha do logo e do nome, dentro do cabeçalho da loja
+                        showBack={!(ownerType === 'store' && !showPublications)}
+                        onBack={showPublications ? closePublications : () => (window.history.length > 1 ? router.back() : router.push('/'))}
+                        tabs={[]}
+                        showSearch={false}
+                        searchPlaceholder="Buscar..."
+                        onSearch={() => { }}
+                    />
+                )}
 
                 {/* ===== RENDERIZAR CONTEÚDO ===== */}
                 {privateGate ? (

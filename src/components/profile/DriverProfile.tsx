@@ -117,6 +117,8 @@ export interface DriverProfileProps {
     viewerId: string | null
     /** o motorista recebe conversas pelo iUser (profiles.chat_enabled) */
     chatEnabled: boolean
+    /** só o dono: liga a conversa (o botão tracejado vira normal) */
+    onEnableChat?: () => void
     /** os serviços que ele publicou (perfil de motorista que também atende com hora marcada) e se a agenda está ligada */
     services: { id: string; name: string; description: string | null; image_url: string | null; service_type: string | null }[]
     allowScheduling: boolean
@@ -260,7 +262,7 @@ export default function DriverProfile(p: DriverProfileProps) {
         ? { label: 'Editar a minha tarifa', sub: quote ? `O botão do seu perfil usa: ${quoteModeLabel(quote.mode)}` : 'Escolha como o seu perfil cobra', price: fromPrice, onClick: () => router.push('/canal-do-motorista?aba=plano') }
         : vehicle
             ? {
-                label: 'Solicitar corrida',
+                label: 'Chamar',
                 sub: [eta ? `chega em ~${eta.minutes} min` : null, quote ? quoteModeClientLabel(quote.mode) : null].filter(Boolean).join(' · ') || 'O aviso chega na hora',
                 price: fromPrice,
                 onClick: () => {
@@ -415,19 +417,32 @@ export default function DriverProfile(p: DriverProfileProps) {
                 <div className="px-4 pb-4 pt-1 flex flex-col gap-2.5">
                     {/* o que o CARRO tem (moto e bicicleta não têm ar, Wi-Fi, carregador...: os ícones ficariam todos riscados) */}
                     {vehicle && kind === 'carro' && <CarAmenities services={vehicle.services} seats={vehicle.seats} babySeat={vehicle.babySeat} compact />}
-                    <div className="flex items-center gap-x-3 gap-y-1 flex-wrap text-[12.5px]" style={{ color: colors.textSecondary }}>
-                        <span className="flex items-center gap-1"><Star size={14} className="fill-amber-400 text-amber-400" /><b style={{ color: colors.textPrimary }}>{stats?.rating != null ? stats.rating.toFixed(1).replace('.', ',') : 'Novo'}</b>{stats && stats.ratingCount > 0 ? <span>({stats.ratingCount})</span> : null}</span>
-                        <span className="flex items-center gap-1"><Route size={14} style={{ color: GREEN }} /><b style={{ color: colors.textPrimary }}>{stats?.rides ?? 0}</b> {(stats?.rides ?? 0) === 1 ? 'corrida' : 'corridas'}</span>
-                        {monthYear(stats?.since ?? null) && <span className="flex items-center gap-1"><Calendar size={14} style={{ color: GREEN }} />desde <b style={{ color: colors.textPrimary }}>{monthYear(stats?.since ?? null)}</b></span>}
+                    {/* números em blocos, como na página do veículo: nota, corridas e desde quando */}
+                    <div className="grid grid-cols-3 gap-2">
+                        <div className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center" style={{ background: soft }}>
+                            <span className="flex items-center gap-1 text-[16px] font-black leading-none" style={{ color: colors.textPrimary }}><Star size={14} className="fill-amber-400 text-amber-400" />{stats?.rating != null ? stats.rating.toFixed(1).replace('.', ',') : 'Novo'}</span>
+                            <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{stats && stats.ratingCount > 0 ? `${stats.ratingCount} ${stats.ratingCount === 1 ? 'avaliação' : 'avaliações'}` : 'sem avaliações'}</span>
+                        </div>
+                        <div className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center" style={{ background: soft }}>
+                            <span className="flex items-center gap-1 text-[16px] font-black leading-none" style={{ color: colors.textPrimary }}><Route size={14} style={{ color: GREEN }} />{stats?.rides ?? 0}</span>
+                            <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{(stats?.rides ?? 0) === 1 ? 'corrida' : 'corridas'}</span>
+                        </div>
+                        <div className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center" style={{ background: soft }}>
+                            <span className="flex items-center gap-1 text-[16px] font-black leading-none" style={{ color: colors.textPrimary }}><Calendar size={14} style={{ color: GREEN }} />{monthYear(stats?.since ?? null) ?? 'Novo'}</span>
+                            <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>no iUser</span>
+                        </div>
                     </div>
                     {owner ? (
                         <div className="flex items-center gap-2">
                             <button onClick={p.onEdit} className="flex-1 h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5" style={{ background: soft, color: colors.textPrimary }}><Pencil size={14} /> Editar perfil</button>
+                            {!p.chatEnabled && (
+                                <button onClick={p.onEnableChat} className="flex-1 h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5" style={{ background: 'transparent', color: colors.textSecondary, border: `2px dashed ${colors.textSecondary}88` }}><MessageCircle size={14} /> Conversar · ativar</button>
+                            )}
                             <button onClick={() => { setAsClient(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="flex-1 h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5" style={{ background: `${ORANGE}1a`, color: ORANGE_DARK }}><Eye size={14} /> Ver perfil</button>
                         </div>
                     ) : asClient ? (
                         <div className="flex items-center gap-2">
-                            {['Seguir', 'Conversar'].map((l) => (
+                            {['Seguir', ...(p.chatEnabled ? ['Conversar'] : [])].map((l) => (
                                 <button key={l} onClick={() => toast.message('É assim que o cliente vê este botão. Você não pode usar no próprio perfil.')} className="flex-1 h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5" style={l === 'Seguir' ? { background: GREEN, color: '#fff' } : { background: soft, color: colors.textPrimary }}>
                                     {l === 'Conversar' && <MessageCircle size={14} />}{l}
                                 </button>
@@ -444,7 +459,13 @@ export default function DriverProfile(p: DriverProfileProps) {
             </section>
 
             {/* ===== 2. UM botão só: Solicitar corrida (o dono: Editar a minha tarifa) ===== */}
-            {cta && (
+            {cta && !owner && (
+                <button onClick={cta.onClick} className="mt-4 w-full h-14 rounded-full text-white font-black text-[16px] flex items-center justify-center gap-2 transition active:scale-[0.99]" style={{ background: `linear-gradient(135deg, ${GREEN}, ${GREEN_DARK})`, boxShadow: `0 10px 22px -12px ${GREEN}` }}>
+                    <Icon size={18} /> {cta.label}
+                    {cta.price != null && <span className="text-[13px] font-bold opacity-90">· a partir de {brl(cta.price)}</span>}
+                </button>
+            )}
+            {cta && owner && (
                 <button onClick={cta.onClick} className="mt-4 w-full min-h-[66px] rounded-[22px] pl-4 pr-2.5 py-2.5 flex items-center gap-3 text-left text-white transition active:scale-[0.99]" style={{ background: `linear-gradient(135deg, ${GREEN}, ${GREEN_DARK})`, boxShadow: `0 12px 28px -12px ${GREEN}` }}>
                     <span className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.2)' }}>{owner ? <Pencil size={18} /> : <Icon size={20} />}</span>
                     <span className="min-w-0 flex-1">
@@ -462,6 +483,34 @@ export default function DriverProfile(p: DriverProfileProps) {
             )}
 
             {/* ===== 3. as ABAS: Avaliações (primeiro) · Serviços · Informações (onde está, o veículo, quanto custa) ===== */}
+            {/* Agendamento em destaque: quem chega ao perfil vê os serviços para marcar horário sem precisar abrir a aba */}
+            {!owner && p.allowScheduling && (
+                <section className="mt-4 rounded-3xl p-4" style={{ background: colors.surface, border: `1.5px solid ${GREEN}55` }}>
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-[14px] font-black flex items-center gap-1.5" style={{ color: colors.textPrimary }}><CalendarCheck size={16} style={{ color: GREEN }} /> Agende um serviço</p>
+                        {p.services.length > 2 && <button onClick={() => setTab('servicos')} className="text-[12px] font-black" style={{ color: GREEN }}>Ver todos ({p.services.length})</button>}
+                    </div>
+                    <p className="text-[12px] mt-1 leading-snug" style={{ color: colors.textSecondary }}>{p.services.length > 0 ? 'Escolha o serviço e o horário. O agendamento entra na agenda dele e na sua.' : 'Escolha um horário livre na agenda dele. O agendamento entra na agenda dele e na sua.'}</p>
+                    {p.services.length === 0 && (
+                        <button onClick={() => p.onSchedule(null)} className="mt-3 h-10 w-full rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: 'transparent', color: GREEN, border: `1.5px solid ${GREEN}` }}><CalendarCheck size={15} /> Marcar um horário</button>
+                    )}
+                    <div className="mt-3 flex flex-col gap-2">
+                        {p.services.slice(0, 2).map((sv) => (
+                            <div key={sv.id} className="flex items-center gap-3 rounded-2xl p-2.5" style={{ background: soft }}>
+                                <span className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: `${GREEN}1a`, color: GREEN }}>
+                                    {sv.image_url ? <img src={sv.image_url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Wrench size={20} />}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-[13px] font-black truncate" style={{ color: colors.textPrimary }}>{sv.name}</span>
+                                    {sv.service_type && <span className="block text-[10.5px] font-bold truncate" style={{ color: colors.textSecondary }}>{sv.service_type}</span>}
+                                </span>
+                                <button onClick={() => p.onSchedule(sv.name)} className="h-9 px-3.5 rounded-full text-[12px] font-black text-white flex items-center gap-1.5 flex-shrink-0 transition active:scale-95" style={{ background: GREEN }}><CalendarCheck size={14} /> Agendar</button>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
+
             <div role="tablist" aria-label="Sobre o motorista" className="mt-5 p-1 rounded-[20px] flex gap-1" style={{ background: `${colors.border}45` }}>
                 {([
                     { id: 'avaliacoes', label: 'Avaliações', icon: <Star size={15} />, n: stats?.ratingCount || 0 },
@@ -487,16 +536,7 @@ export default function DriverProfile(p: DriverProfileProps) {
                     <div className="mt-2.5 rounded-3xl p-4 text-[12.5px]" style={{ background: soft, color: colors.textSecondary }}>Ainda sem avaliações. Depois de cada corrida o passageiro pode avaliar.</div>
                 ) : (
                     <>
-                        {stats?.rating != null && (
-                            <div className="mt-2.5 rounded-3xl p-4 flex items-center gap-4" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
-                                <span className="text-[40px] font-black leading-none" style={{ color: colors.textPrimary }}>{stats.rating.toFixed(1).replace('.', ',')}</span>
-                                <span className="flex flex-col gap-1">
-                                    <Stars value={stats.rating} size={16} />
-                                    <span className="text-[12px]" style={{ color: colors.textSecondary }}>{stats.ratingCount} {stats.ratingCount === 1 ? 'avaliação' : 'avaliações'} · {stats.rides} {stats.rides === 1 ? 'corrida' : 'corridas'}</span>
-                                </span>
-                            </div>
-                        )}
-                        <div className="mt-2.5 flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
+                        <div className="mt-2.5 flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
                             {list.map((r, i) => (
                                 <article key={i} className="snap-start flex-shrink-0 w-[82%] max-w-[320px] rounded-3xl p-3.5 flex flex-col" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                                     <div className="flex items-center gap-2.5">
@@ -505,7 +545,7 @@ export default function DriverProfile(p: DriverProfileProps) {
                                         </button>
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[13px] font-black truncate" style={{ color: colors.textPrimary }}>{r.name || 'Passageiro'}</span>
-                                            <span className="block text-[11px] truncate" style={{ color: colors.textSecondary }}>{r.from} → {r.to} · {ago(r.at)}</span>
+                                            <span className="block text-[11px] truncate" style={{ color: colors.textSecondary }}>{r.rating != null ? `${Number(r.rating).toFixed(1).replace('.', ',')} estrelas · ` : ''}{ago(r.at)}</span>
                                         </span>
                                         {r.rating != null && <Stars value={r.rating} size={12} />}
                                     </div>
@@ -540,7 +580,7 @@ export default function DriverProfile(p: DriverProfileProps) {
                                     <div className="flex gap-2">
                                         {p.chatEnabled
                                             ? <div className="flex-1 min-w-0 flex"><ChatContactButton productId={sv.id} colors={colors} variant="v3quiet" label="Conversar" /></div>
-                                            : <button onClick={noChat} className="flex-1 h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5" style={{ background: soft, color: colors.textSecondary }}><MessageCircle size={15} /> Conversar</button>}
+                                            : null}
                                         {p.allowScheduling && (
                                             <button onClick={() => p.onSchedule(sv.name)} className="flex-1 h-10 rounded-full text-[12.5px] font-black text-white flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: GREEN }}><CalendarCheck size={15} /> Agendar</button>
                                         )}
@@ -639,7 +679,7 @@ export default function DriverProfile(p: DriverProfileProps) {
                 {stores.length > 0 && (
                     <div className="mt-3">
                         <p className="text-[11px] font-black uppercase tracking-wide mb-2" style={{ color: colors.textSecondary }}>{stores.length === 1 ? 'Também tem uma loja' : 'Também tem lojas'}</p>
-                        <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
+                        <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
                             {stores.map((st) => (
                                 <button key={st.store_id} onClick={() => router.push(`/${st.slug}`)} className="snap-start flex-shrink-0 w-[70%] max-w-[260px] rounded-2xl p-2.5 flex items-center gap-2.5 text-left transition active:scale-[0.99]" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                                     <span className="w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}40` }}>

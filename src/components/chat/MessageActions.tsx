@@ -94,8 +94,10 @@ export function ReactionChips({ chips, onToggle, mine, colors }: { chips: Reacti
 }
 
 /** ✓ enviada · ✓✓ azul lida. */
+/** Traços de entrega na cor da borda da conversa (laranja): um = enviada, dois = entregue/vista. */
+const TICK_COLOR = '#f97316'
 export function TickIcon({ state }: { state: Tick }) {
     if (state === 'none') return null
-    if (state === 'read') return <CheckCheck size={14} color="#53bdeb" aria-label="Lida" className="inline-block align-[-2px]" />
-    return <Check size={14} aria-label="Enviada" className="inline-block align-[-2px] opacity-80" />
+    if (state === 'read') return <CheckCheck size={14} color={TICK_COLOR} aria-label="Lida" className="inline-block align-[-2px]" />
+    return <Check size={14} color={TICK_COLOR} aria-label="Enviada" className="inline-block align-[-2px]" />
 }

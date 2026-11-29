@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from 'react'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
-import { Calendar, Eye, MapPin, MessageCircle, Pencil, UserCheck, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, Calendar, Eye, MapPin, MessageCircle, Pencil, UserCheck, UserPlus, Users } from 'lucide-react'
 
 const ORANGE = '#f97316'
 
@@ -57,6 +57,8 @@ export interface ProfileHeaderV3Props {
     ownerTypeSlot?: ReactNode
     /** "Denunciar perfil" (quem não é o dono) */
     reportSlot?: ReactNode
+    /** o voltar fica DENTRO do cartão (canto de cima, à esquerda) */
+    onBack?: () => void
 }
 
 export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
@@ -68,13 +70,17 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
     const capsule = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold transition active:scale-95 max-w-full'
     
     return (
-        <section>
-            <div className="px-1 pt-1 pb-2">
+        <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
+            {p.onBack && (
+                <button onClick={p.onBack} aria-label="Voltar" className="absolute left-3 top-3 z-10 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90" style={{ background: soft, color: colors.textPrimary }}>
+                    <ArrowLeft size={20} />
+                </button>
+            )}
+            <div className="px-4 pb-4 pt-1">
                 {/* foto redonda sobre a capa, nome centralizado */}
                 <div className="flex flex-col items-center text-center">
                     {p.avatarSlot}
                     <h1 className="mt-2 text-[19px] font-black leading-tight" style={{ color: colors.textPrimary }}>{p.name}</h1>
-                    {p.levelSlot && <div className="mt-1 flex justify-center">{p.levelSlot}</div>}
                     {p.seen && (
                         <p className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold" style={{ color: p.seen.online ? '#16a34a' : colors.textSecondary }}>
                             <span className={`w-1.5 h-1.5 rounded-full ${p.seen.online ? 'animate-pulse' : ''}`} style={{ background: p.seen.online ? '#22c55e' : colors.textSecondary, opacity: p.seen.online ? 1 : 0.5 }} />
@@ -92,25 +98,27 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     </p>
                 )}
 
-                <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                    {p.address && (
+                {p.address && (
+                    <div className="mt-3 flex justify-center">
                         <button onClick={p.onOpenMaps} className={capsule} style={{ background: soft, color: colors.textPrimary }}>
                             <MapPin size={13} className="flex-shrink-0" style={{ color: ORANGE }} />
                             <span className="truncate max-w-[220px]">{p.address}</span>
                         </button>
-                    )}
-                    <span className={capsule} style={{ background: soft, color: colors.textSecondary }}>
-                        <Eye size={13} className="flex-shrink-0" />
-                        <b style={{ color: colors.textPrimary }}>{p.visits}</b>
-                    </span>
-                    <button onClick={p.onOpenFollowers} className={capsule} style={{ background: soft, color: colors.textSecondary }}>
-                        <Users size={13} className="flex-shrink-0" />
-                        <b style={{ color: colors.textPrimary }}>{p.followers}</b> seguidores
+                    </div>
+                )}
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                    <button onClick={p.onOpenFollowers} className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center transition active:scale-95" style={{ background: soft }}>
+                        <span className="text-[16px] font-black leading-none" style={{ color: colors.textPrimary }}>{p.followers}</span>
+                        <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>seguidores</span>
                     </button>
-                    <button onClick={p.onOpenFollowing} className={capsule} style={{ background: soft, color: colors.textSecondary }}>
-                        <UserCheck size={13} className="flex-shrink-0" />
-                        <b style={{ color: colors.textPrimary }}>{p.following}</b> seguindo
+                    <button onClick={p.onOpenFollowing} className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center transition active:scale-95" style={{ background: soft }}>
+                        <span className="text-[16px] font-black leading-none" style={{ color: colors.textPrimary }}>{p.following}</span>
+                        <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>seguindo</span>
                     </button>
+                    <div className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center" style={{ background: soft }}>
+                        <span className="flex items-center gap-1 text-[16px] font-black leading-none" style={{ color: colors.textPrimary }}><Eye size={13} />{p.visits}</span>
+                        <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>visitas</span>
+                    </div>
                 </div>
 
                 {/* botão principal do TIPO do perfil (Agendar, Solicitar corrida, Contratar) — o perfil Pessoal não tem */}
