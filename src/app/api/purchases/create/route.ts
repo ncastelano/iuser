@@ -1,6 +1,6 @@
-// app/api/purchases/create/route.ts — compra de multiplicador do Outdoor. A pessoa logada escolhe o Outdoor, o período e o
-// item dela. O banco confere o item e o preço; aqui se cria a cobrança no Asaas (Pix ou cartão, na fatura do Asaas).
-// A confirmação chega pelo webhook (purchase:<id>) e ativa o multiplicador (purchase_fulfill).
+// app/api/purchases/create/route.ts — compra de PACOTE DE PONTOS do Outdoor. A pessoa logada escolhe o Outdoor, o pacote e o
+// item. O banco confere o item e o preço; aqui se cria a cobrança no Asaas (Pix com QR Code no iUser ou cartão na página do Asaas).
+// A confirmação chega pelo webhook (purchase:<id>) e credita os pontos (purchase_fulfill). Multiplicadores não são mais vendidos.
 import { NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -24,7 +24,7 @@ async function qrWithRetry(paymentId: string) {
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const KINDS = ['pessoas', 'lojas', 'produtos', 'servicos', 'digitais', 'imoveis', 'motoristas']
-const PERIODS: Record<string, string> = { day: '1 dia', week: '1 semana', month: '1 mês' }
+const PACKAGE = /^[a-z0-9_-]{2,30}$/
 
 export async function POST(req: Request) {
     const supabase = await createServerSupabase()
@@ -32,21 +32,22 @@ export async function POST(req: Request) {
     if (!user) return NextResponse.json({ error: 'Entre na sua conta.' }, { status: 401, headers: NO_STORE })
     const b = (await req.json().catch(() => ({}))) as Record<string, any>
     const kind = String(b.outdoor || '')
-    const period = String(b.period || '')
+    const pkg = String(b.package || '')
     const subject = String(b.subject || '')
     // pix: QR Code e copia e cola dentro do iUser; card: página segura do Asaas (Pix e cartão)
     const method = b.method === 'pix' ? 'pix' : 'card'
-    if (!KINDS.includes(kind) || !PERIODS[period] || !UUID.test(subject)) {
-        return NextResponse.json({ error: 'Escolha o Outdoor, o período e o item.' }, { status: 400, headers: NO_STORE })
+    if (!KINDS.includes(kind) || !PACKAGE.test(pkg) || !UUID.test(subject)) {
+        return NextResponse.json({ error: 'Escolha o Outdoor, o pacote e o item.' }, { status: 400, headers: NO_STORE })
     }
 
-    // 1) o banco cria a compra (confere que o item é da pessoa e pega o preço da tabela)
-    const { data: purchaseId, error } = await supabase.rpc('purchase_create_multiplier', { p_kind: kind, p_period: period, p_subject: subject })
+    // 1) o banco cria a compra (confere que o item está no ar e pega o preço e os pontos da tabela)
+    const { data: purchaseId, error } = await supabase.rpc('purchase_create_points', { p_package: pkg, p_kind: kind, p_subject: subject })
     if (error || !purchaseId) {
-        const msg = (error as any)?.hint === 'purchase_not_owner' ? 'Esse item não é seu.' : 'Não foi possível criar a compra.'
+        const hint = (error as any)?.hint
+        const msg = hint === 'purchase_subject' ? 'Esse item não está no ar.' : hint === 'purchase_unknown' ? 'Esse pacote não existe.' : 'Não foi possível criar a compra.'
         return NextResponse.json({ error: msg }, { status: 400, headers: NO_STORE })
     }
-    const { data: purchase } = await supabaseAdmin.from('purchases').select('amount_cents').eq('id', purchaseId).maybeSingle()
+    const { data: purchase } = await supabaseAdmin.from('purchases').select('amount_cents, points').eq('id', purchaseId).maybeSingle()
     const amount = (purchase?.amount_cents || 0) / 100
 
     // 2) cobrança no Asaas com CPF/CNPJ da pessoa (mesmo caminho da quitação do pós-pago)
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     try {
         const customer = await createOrGetCustomer({ name: profile.name || user.email || 'Usuário iuser', email: user.email, cpfCnpj: profile.cpf_cnpj, externalReference: user.id })
         await ensureCustomerCpfCnpj(customer.id, profile.cpf_cnpj)
-        const description = `iuser — multiplicador de ${PERIODS[period]} no Outdoor (${kind})`
+        const description = `iuser — ${purchase?.points ?? ''} pontos no Outdoor (${kind})`
         const externalReference = `purchase:${purchaseId}`
         if (method === 'pix') {
             const payment = await createOnePixPayment({ customerId: customer.id, value: amount, description, externalReference })

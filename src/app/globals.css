@@ -398,3 +398,11 @@ html[data-iuser-theme="escuro-cinza"] [class*="text-orange-"]:not([data-keep-col
 @keyframes storeFrameSpin {
   to { transform: rotate(360deg); }
 }
+
+/* Conversa com mensagem não lida: borda verde mais grossa que pulsa (respeita "reduzir movimento") */
+@keyframes unreadPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45), 0 2px 8px rgba(0, 0, 0, 0.05); }
+  50% { box-shadow: 0 0 0 5px rgba(22, 163, 74, 0), 0 2px 8px rgba(0, 0, 0, 0.05); }
+}
+.unread-pulse { border: 2px solid #16a34a !important; animation: unreadPulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .unread-pulse { animation: none; } }

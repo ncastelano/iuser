@@ -7,6 +7,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { parsePriceText } from '@/lib/priceText'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { ADD_OPEN_EVENT } from '@/lib/addBot'
 import ServiceContactOptions from '@/components/ServiceContactOptions'
@@ -117,6 +118,8 @@ export default function ProfileServiceListing({ profileId, profileSlug, linkToPr
 
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
+    // valor OPCIONAL (29/11/2026, decisão do dono): vazio = "a combinar"; preenchido aparece no serviço
+    const [priceText, setPriceText] = useState('')
     const [serviceType, setServiceType] = useState<ServiceType | ''>('')
     const [contact, setContact] = useState({ showWhatsapp: true, showChat: false })
     const [imageFile, setImageFile] = useState<File | null>(null)
@@ -218,6 +221,7 @@ export default function ProfileServiceListing({ profileId, profileSlug, linkToPr
         setIsCreating(false)
         setName('')
         setDescription('')
+        setPriceText('')
         setServiceType('')
         setContact({ showWhatsapp: true, showChat: false })
         setImageFile(null)
@@ -254,7 +258,7 @@ export default function ProfileServiceListing({ profileId, profileSlug, linkToPr
                 name,
                 slug,
                 description: description || null,
-                price: 0,
+                price: parsePriceText(priceText),
                 type: 'service',
                 price_type: 'fixed',
                 listing_type: 'service_offer',
@@ -486,6 +490,16 @@ export default function ProfileServiceListing({ profileId, profileSlug, linkToPr
                                         className="w-full px-3 py-2 rounded-full border text-sm focus:outline-none"
                                         style={{ background: colors.surface, borderColor: colors.border, color: textPrimary }}
                                     />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold uppercase" style={{ color: textSecondary }}>Valor <span className="font-normal">(opcional · vazio = a combinar)</span></label>
+                                    <div className="flex items-center rounded-full border px-3" style={{ background: colors.surface, borderColor: colors.border }}>
+                                        <span className="text-sm font-bold" style={{ color: textSecondary }}>R$</span>
+                                        <input type="text" inputMode="decimal" placeholder="A combinar" value={priceText}
+                                            onChange={(e) => setPriceText(e.target.value.replace(/[^0-9,.]/g, ''))}
+                                            className="flex-1 min-w-0 px-2 py-2 bg-transparent text-sm focus:outline-none" style={{ color: textPrimary }} />
+                                    </div>
                                 </div>
 
                                 <div className="space-y-2">

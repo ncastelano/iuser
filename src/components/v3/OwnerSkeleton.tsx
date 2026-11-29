@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import StoreSkeleton from './StoreSkeleton'
 import ProfileSkeleton from './ProfileSkeleton'
-import DriverSkeleton from './DriverSkeleton'
 
 export type OwnerHint = 'profile' | 'store' | 'driver'
 
@@ -25,7 +24,7 @@ export default function OwnerSkeleton() {
     const [type, setType] = useState<OwnerHint>('store')
     useEffect(() => {
         if (!slug) return
-        try { const v = localStorage.getItem(key(slug)); setType(v === 'profile' || v === 'driver' ? v : 'store') } catch { /* mantém loja */ }
+        try { const v = localStorage.getItem(key(slug)); setType(v === 'profile' || v === 'driver' ? 'profile' : 'store') } catch { /* mantém loja */ }
     }, [slug])
-    return type === 'driver' ? <DriverSkeleton standalone /> : type === 'profile' ? <ProfileSkeleton /> : <StoreSkeleton />
+    return type === 'profile' ? <ProfileSkeleton /> : <StoreSkeleton />
 }

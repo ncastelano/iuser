@@ -53,6 +53,9 @@ interface Props {
     rentalListingId?: string
     /** Título do que está sendo agendado (vira o nome do compromisso); padrão: o que a pessoa escrever ou "Atendimento" */
     serviceTitle?: string
+    /** o dia (aaaa-mm-dd) e a hora já escolhidos na agenda da página */
+    initialDate?: string
+    initialTime?: string
 }
 
 const toMin = (t: string) => {
@@ -62,7 +65,7 @@ const toMin = (t: string) => {
 const fromMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const localDateStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-export default function ProfileScheduleModal({ profileId, profileName, profileSlug, onClose, rentalListingId, serviceTitle }: Props) {
+export default function ProfileScheduleModal({ profileId, profileName, profileSlug, onClose, rentalListingId, serviceTitle, initialDate, initialTime }: Props) {
     const router = useRouter()
     const { userId } = useProfile()
     const [hours, setHours] = useState<any>(null)
@@ -74,8 +77,8 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
     const [duration, setDuration] = useState(60)
     const [customOpen, setCustomOpen] = useState(false)
     const [customMin, setCustomMin] = useState('60')
-    const [dateStr, setDateStr] = useState<string | null>(null)
-    const [time, setTime] = useState<string | null>(null)
+    const [dateStr, setDateStr] = useState<string | null>(initialDate ?? null)
+    const [time, setTime] = useState<string | null>(initialTime ?? null)
     const [note, setNote] = useState('')
     const [submitting, setSubmitting] = useState(false)
     const [done, setDone] = useState(false)
@@ -159,7 +162,7 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
     }, [dateStr, hours, busy, mine, duration])
 
     // Trocar a duração pode invalidar o horário escolhido.
-    useEffect(() => { if (time && !slots.some((x) => x.time === time && !x.mine)) setTime(null) }, [slots, time])
+    useEffect(() => { if (!loading && time && !slots.some((x) => x.time === time && !x.mine)) setTime(null) }, [slots, time, loading])
     useEffect(() => { setMineOpen(null) }, [dateStr])
 
     const handleConfirm = async () => {

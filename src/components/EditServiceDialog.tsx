@@ -7,6 +7,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { parsePriceText, priceToText } from '@/lib/priceText'
 import { createPortal } from 'react-dom'
 import { toast } from '@/lib/toast'
 import { X, Save, ImageIcon, Trash2, MapPin } from 'lucide-react'
@@ -54,6 +55,7 @@ export default function EditServiceDialog({ productId, colors, onClose, onSaved,
     const [name, setName] = useState('')
     const [serviceType, setServiceType] = useState<ServiceType | ''>('')
     const [description, setDescription] = useState('')
+    const [priceText, setPriceText] = useState('')   // vazio = a combinar
     const [isActive, setIsActive] = useState(true)
     const [address, setAddress] = useState<string | null>(null)
     const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
@@ -66,6 +68,7 @@ export default function EditServiceDialog({ productId, colors, onClose, onSaved,
         setName(product.name || '')
         setServiceType((product.service_type as ServiceType) || '')
         setDescription(product.description || '')
+        setPriceText(Number(product.price) > 0 ? priceToText(Number(product.price)) : '')
         setIsActive(product.is_active !== false)
         setAddress(product.address || null)
         setCoords(product.lat != null && product.lng != null ? { lat: product.lat, lng: product.lng } : null)
@@ -112,6 +115,7 @@ export default function EditServiceDialog({ productId, colors, onClose, onSaved,
                     name: name.trim(),
                     slug,
                     description: description.trim() || null,
+                    price: parsePriceText(priceText),
                     service_type: serviceType,
                     image_url: imagePath,
                     is_active: isActive,
@@ -273,6 +277,17 @@ export default function EditServiceDialog({ productId, colors, onClose, onSaved,
                                 className="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 resize-none"
                                 style={inputStyle}
                             />
+                        </div>
+
+                        {/* Valor (opcional) */}
+                        <div className="space-y-2">
+                            {label('Valor (opcional · vazio = a combinar)')}
+                            <div className="flex items-center rounded-xl border px-4" style={inputStyle}>
+                                <span className="font-bold opacity-70">R$</span>
+                                <input type="text" inputMode="decimal" placeholder="A combinar" value={priceText}
+                                    onChange={(e) => setPriceText(e.target.value.replace(/[^0-9,.]/g, ''))}
+                                    className="flex-1 min-w-0 px-2 py-2.5 bg-transparent focus:outline-none" />
+                            </div>
                         </div>
 
                         {/* Onde atende */}

@@ -25,6 +25,19 @@ export async function loadOutdoor(kind: OutdoorKind, limit = 12): Promise<Outdoo
     return p
 }
 
+/** Uma página da lista completa (todos os itens do tipo, com ou sem pontos). `null` = não deu para carregar.
+ *  Banco ainda sem a página (função nova inexistente): cai na lista antiga, que vai até 200. */
+export async function loadOutdoorPage(kind: OutdoorKind, limit: number, offset: number): Promise<OutdoorItem[] | null> {
+    const { data, error } = await supabase.rpc('get_outdoor_page', { p_kind: kind, p_limit: limit, p_offset: offset })
+    if (error) {
+        const missing = (error as any)?.code === 'PGRST202' || (error as any)?.code === '42883'
+        if (missing && offset === 0) return loadOutdoor(kind, 200)
+        return missing ? [] : null
+    }
+    if (!Array.isArray(data)) return null
+    return data.map(outdoorFromRow).filter((i): i is OutdoorItem => !!i)
+}
+
 /** Link público da imagem de um item do Outdoor (a coluna guarda o caminho no bucket do tipo, ou já um link) */
 export function outdoorImageUrl(kind: OutdoorKind, image: string | null): string | null {
     if (!image) return null

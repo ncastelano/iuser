@@ -44,7 +44,6 @@ export default function OwnerClientPage() {
     const [ownerType, setOwnerType] = useState<OwnerType | null>(null)
     const [privateGate, setPrivateGate] = useState<PrivateGate | null>(null)
     // perfil de MOTORISTA: o voltar mora dentro da imagem da página do motorista (o do cabeçalho deixava um espaço vazio em cima)
-    const [ownerIsDriver, setOwnerIsDriver] = useState(false)
     const [, setOwnerId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [loadFailed, setLoadFailed] = useState(false)
@@ -73,13 +72,13 @@ export default function OwnerClientPage() {
         // Tenta encontrar como perfil
         const { data: profile, error: profileError } = await supabase
             .from('profiles')
-            .select('id, profile_type')
+            .select('id')
             .eq('profileSlug', slug)
             .maybeSingle()
 
         if (profile && !profileError) {
-            // o perfil de MOTORISTA tem página própria: guardar isso já aqui faz o esqueleto seguinte ter a forma dela
-            return { type: 'profile' as OwnerType, id: profile.id, ownerProfileId: profile.id, driver: (profile as any).profile_type === 'motorista' }
+            // o perfil é uma página só para todo mundo (29/11/2026): o motorista é um bloco dela
+            return { type: 'profile' as OwnerType, id: profile.id, ownerProfileId: profile.id }
         }
 
         // Tenta encontrar como loja
@@ -131,8 +130,7 @@ export default function OwnerClientPage() {
                 }
 
                 setOwnerType(result.type)
-                setOwnerIsDriver('driver' in result && !!result.driver)
-                rememberOwnerType(ownerSlug, 'driver' in result && result.driver ? 'driver' : result.type)
+                rememberOwnerType(ownerSlug, result.type)
                 setOwnerId(result.id)
                 setReferralOwnerProfileId(result.ownerProfileId)
             } catch (err: any) {

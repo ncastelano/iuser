@@ -32,13 +32,13 @@ export async function POST(req: Request) {
     const payload = (await req.json()) as AsaasWebhookPayload
     const payment = payload.payment
 
-    // Compra de multiplicador do Outdoor (Pix ou cartão): ativa o multiplicador. purchase_fulfill é idempotente.
+    // Compra do Outdoor (pacote de pontos; multiplicadores antigos ainda pendentes): credita. purchase_fulfill é idempotente.
     if (!payment?.subscription && payment?.externalReference?.startsWith('purchase:')) {
         if (payload.event === 'PAYMENT_CONFIRMED' || payload.event === 'PAYMENT_RECEIVED') {
             const purchaseId = payment.externalReference.slice('purchase:'.length)
             const { error } = await supabaseAdmin.rpc('purchase_fulfill', { p_purchase: purchaseId, p_asaas_payment: payment.id })
             if (error) {
-                console.error('Erro ao ativar multiplicador:', error)
+                console.error('Erro ao confirmar compra do Outdoor:', error)
                 return NextResponse.json({ error: error.message }, { status: 500 })
             }
         }

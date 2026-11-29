@@ -36,7 +36,7 @@ export const GUIDE: GuideGroup[] = [
                 summary: 'Com uma conta só você usa o iUser de jeitos diferentes. Cada jeito é um MODO: Pessoa (comprar, contratar, pedir corrida, conversar), Loja (vender e atender pedidos) e Motorista (fazer corridas e entregas). Você troca de modo no último botão da barra de baixo, que mostra o nome do modo em uso (o seu primeiro nome, a loja ou o veículo). A barra fica na cor do modo: azul para Pessoa, laranja para Loja e verde para Motorista.',
                 steps: [
                     'Crie a conta com seu nome, e-mail e CPF, e aceite os Termos de Uso.',
-                    'Escolha o tipo do seu perfil: pessoal, serviços, agendamentos ou motorista. Isso muda só como seu perfil aparece.',
+                    'Seu perfil mostra o que você faz: com veículo aparece "Chamar", com a agenda ligada aparece a agenda com os dias e horários livres, e com serviços publicados aparecem os seus serviços (com o valor ou "a combinar"). Ponha uma capa tocando em "Pôr capa", no alto do seu perfil.',
                     'Defina o seu local ("Perto de..." na home) para ver o que tem perto de você.',
                     'Toque no último botão da barra (o seu nome, a loja ou o veículo) para trocar de modo ou abrir o painel do modo em que você está.',
                 ],
@@ -223,6 +223,7 @@ export const GUIDE: GuideGroup[] = [
                     'Toque no "+" do Flash para postar. Dá para marcar o local (só a rua e o bairro).',
                     'Entre numa comunidade para conversar sobre um assunto ou um lugar.',
                     'Ganhe pontos ao convidar, publicar e receber seguidores: os perfis com mais pontos aparecem no Outdoor iUser.',
+                    'Cada Outdoor mostra os 20 primeiros; "Ver mais" abre a lista com todos. Em "Como pontua" dá para comprar pacotes de pontos, que somam e nunca vencem.',
                 ],
                 link: { label: 'Abrir o Social', path: '/social' },
             },
