@@ -78,6 +78,13 @@ begin
     perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
     perform public.campaign_create('Geral', 'Geral', '/forum', 'all', null, '{}', o);
     raise notice 'ok: administrador envia para todos';
+    begin
+        perform public.campaign_create('Geral 2', 'Geral 2', '/forum', 'all', null, '{}', o);
+        raise exception 'deveria bloquear a 2ª buzina do admin no dia';
+    exception when others then
+        if sqlerrm = 'deveria bloquear a 2ª buzina do admin no dia' then raise; end if;
+    end;
+    raise notice 'ok: o administrador também fica com 1 buzina por dia';
 
     -- o cliente comum não cria aviso pelo app
     perform set_config('request.jwt.claims', json_build_object('sub', stranger, 'role', 'authenticated')::text, true);

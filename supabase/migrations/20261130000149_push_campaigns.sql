@@ -168,10 +168,13 @@ BEGIN
         END IF;
     ELSE
         v_max := v_cfg.store_max_recipients;
-        SELECT count(*) INTO v_day FROM public.push_campaigns WHERE store_id = p_store AND created_at > now() - interval '24 hours';
-        IF v_day >= v_cfg.store_per_day THEN
-            RAISE EXCEPTION 'Esta loja já enviou o limite de avisos de hoje.' USING ERRCODE = '22023', HINT = 'campaign_daily_limit';
-        END IF;
+    END IF;
+    -- o limite da buzina vale igual para loja e administrador: 1 por remetente por dia (sem flood)
+    SELECT count(*) INTO v_day FROM public.push_campaigns
+     WHERE created_at > now() - interval '24 hours'
+       AND ((p_store IS NOT NULL AND store_id = p_store) OR (p_store IS NULL AND store_id IS NULL AND created_by = v_me));
+    IF v_day >= v_cfg.store_per_day THEN
+        RAISE EXCEPTION 'Já foi tocada a buzina de hoje. Limite: % por dia.', v_cfg.store_per_day USING ERRCODE = '22023', HINT = 'campaign_daily_limit';
     END IF;
     IF char_length(btrim(coalesce(p_title, ''))) NOT BETWEEN 2 AND 80 THEN
         RAISE EXCEPTION 'Título: de 2 a 80 letras.' USING ERRCODE = '22023', HINT = 'campaign_title';
