@@ -8,7 +8,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Camera, Eye, Film, Image as ImageIcon, MapPin, MessageCircle, Mic, Plus, Search, Send, Share2, Store as StoreIcon, User, Users, Video, Video as VideoIcon, X } from 'lucide-react'
+import { ArrowLeft, Camera, Eye, Film, Image as ImageIcon, MapPin, MessageCircle, Mic, Plus, Search, Send, Settings, Share2, Store as StoreIcon, User, Users, Video, Video as VideoIcon, X } from 'lucide-react'
+import ChatSettingsSheet from '@/components/chat/ChatSettingsSheet'
 import { canEdit as canEditMsg, canDeleteForAll, quotePreview, tickOf, reactionChips, matchesSearch, type ReactionRow } from '@/modules/chat/messageActions'
 import { MessageMenu, QuoteBlock, ReactionChips, TickIcon } from '@/components/chat/MessageActions'
 import { supabase } from '@/lib/supabase/client'
@@ -123,6 +124,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
     const [text, setText] = useState('')
     const [sending, setSending] = useState(false)
     const [attachOpen, setAttachOpen] = useState(false)
+    const [settingsOpen, setSettingsOpen] = useState(false)
     const [locOpen, setLocOpen] = useState(false)
     const [uploading, setUploading] = useState(false)
     const fileRef = useRef<HTMLInputElement>(null)
@@ -497,11 +499,11 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                                     {new Date(m.created_at).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
                                 </p>
                             )}
-                            <div className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-sm break-words whitespace-pre-wrap ${mine ? 'self-end rounded-br-md text-white' : 'self-start rounded-bl-md'}`}
+                            <div className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-sm break-words whitespace-pre-wrap ${mine ? 'self-end rounded-br-md' : 'self-start rounded-bl-md'}`}
                                 onPointerDown={() => startPress(m)} onPointerUp={cancelPress} onPointerLeave={cancelPress} onPointerCancel={cancelPress}
                                 onContextMenu={(e) => { if (!m.deleted_at) { e.preventDefault(); setMenuMsg(m) } }}
                                 style={mine
-                                    ? { background: GRADIENT }
+                                    ? { background: '#ffffff', border: '1px solid #f97316', color: '#1f2937' }
                                     : modern
                                         ? { background: `${colors.border}55`, color: colors.textPrimary }
                                         : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
@@ -517,7 +519,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                                         <QuoteBlock
                                             name={o ? (o.sender_id === userId ? 'Você' : (senderNames[o.sender_id] || otherLabel(conversation))) : 'Mensagem'}
                                             text={o ? quotePreview(o) : 'Mensagem não carregada'}
-                                            mine={mine} colors={colors}
+                                            mine={false} colors={colors}
                                             onClick={() => document.getElementById(`msg-${m.reply_to_id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })}
                                         />
                                     )
@@ -553,7 +555,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                                 {m.kind === 'video' && !m.view_once && <VideoBubble id={m.id} colors={colors} />}
                                 {m.kind === 'audio' && !m.view_once && <NormalAudio id={m.id} mine={mine} colors={colors} seconds={m.media_seconds} />}
                                 {m.kind === 'location' && <LocationBubble m={m as MediaMessage} mine={mine} colors={colors} onStop={() => stopLocation(m.id)} />}
-                                {(() => { const k = cardKeyOf(m); if (m.kind && m.kind !== 'text' && MEDIA_DEFAULT_TEXT.includes(m.content)) return null; return k && shareCards[k] && isDefaultShareText(m.content) ? null : m.content })()}
+                                {(() => { if (m.view_once) return null; const k = cardKeyOf(m); if (m.kind && m.kind !== 'text' && MEDIA_DEFAULT_TEXT.includes(m.content)) return null; return k && shareCards[k] && isDefaultShareText(m.content) ? null : m.content })()}
                                 {(!m.kind || m.kind === 'text') && <ChatLinkPreviews content={m.content} colors={colors} compact />}
                                 {(!m.kind || m.kind === 'text') && urlsIn(m.content).filter((u) => !iuserPath(u) && !isImageUrl(u)).slice(0, 2).map((u) => (
                                     <div key={u} className="mt-2"><LinkPreviewCard url={u} compact /></div>
@@ -595,7 +597,9 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                                     <button onClick={() => setAttachOpen(false)} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-black" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>
                                         <ArrowLeft size={15} /> Voltar
                                     </button>
-                                    <p className="text-[11px] font-black uppercase tracking-wider opacity-60">Enviar</p>
+                                    <button onClick={() => { setAttachOpen(false); setSettingsOpen(true) }} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-black" style={{ background: `${colors.border}50`, color: colors.textPrimary }}>
+                                        <Settings size={13} /> Configurações da conversa
+                                    </button>
                                 </div>
                                 <div className="grid grid-cols-4 gap-1.5">
                                     {([
@@ -631,6 +635,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                     </div>
                 </div>
             )}
+            <ChatSettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} userId={userId} colors={colors} />
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="hidden"
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) stageMedia('photo', f, null) }} />
             <input ref={fileVideoRef} type="file" accept={VIDEO_ACCEPT} className="hidden"
