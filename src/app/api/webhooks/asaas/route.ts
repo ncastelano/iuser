@@ -32,6 +32,19 @@ export async function POST(req: Request) {
     const payload = (await req.json()) as AsaasWebhookPayload
     const payment = payload.payment
 
+    // Compra de multiplicador do Outdoor (Pix ou cartão): ativa o multiplicador. purchase_fulfill é idempotente.
+    if (!payment?.subscription && payment?.externalReference?.startsWith('purchase:')) {
+        if (payload.event === 'PAYMENT_CONFIRMED' || payload.event === 'PAYMENT_RECEIVED') {
+            const purchaseId = payment.externalReference.slice('purchase:'.length)
+            const { error } = await supabaseAdmin.rpc('purchase_fulfill', { p_purchase: purchaseId, p_asaas_payment: payment.id })
+            if (error) {
+                console.error('Erro ao ativar multiplicador:', error)
+                return NextResponse.json({ error: error.message }, { status: 500 })
+            }
+        }
+        return NextResponse.json({ ok: true })
+    }
+
     // Cobrança avulsa de quitação de dívida de pós-pago (motorista) — não
     // tem assinatura vinculada, identificada pelo externalReference gravado
     // na hora de criar a cobrança (POST /api/driver-debt/pay).

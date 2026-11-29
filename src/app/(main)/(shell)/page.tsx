@@ -54,53 +54,6 @@ import { loadMyLocation } from '@/lib/myLocation'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
-// Chamada final: quem tem loja, vende produto ou oferece serviço. Segue o desenho do resto da página — cabeçalho de seção
-// (ícone em caixa tingida + título + subtítulo, como nas vitrines) e as opções no mesmo formato dos cards de "Quero
-// ganhar", cada uma na cor do SEU tipo (loja, serviço, produto). Só elementos nativos; ícones Lucide.
-function SellCta({ colors, onStore, onService, onProduct }: { colors: any; onStore: () => void; onService: () => void; onProduct: () => void }) {
-    const options: { key: string; title: string; desc: string; icon: LucideIcon; color: string; onClick: () => void }[] = [
-        { key: 'loja', title: 'Criar minha loja', desc: 'Venda seus produtos e receba pedidos.', icon: StoreIcon, color: TYPE.loja.color, onClick: onStore },
-        { key: 'servico', title: 'Oferecer serviço', desc: 'Divulgue seu trabalho e encontre novos clientes.', icon: Wrench, color: TYPE.servico.color, onClick: onService },
-        { key: 'produto', title: 'Vender produto', desc: 'Anuncie seus produtos e alcance mais pessoas.', icon: Package, color: TYPE.produto.color, onClick: onProduct },
-    ]
-    return (
-        <section aria-labelledby="sell-cta-title" className="mt-10">
-            <div className="mb-3">
-                <h2 id="sell-cta-title" className="text-lg font-black leading-tight" style={{ color: colors.textPrimary }}>
-                    Tem uma loja, vende produtos ou oferece serviços?
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-                    Cadastre-se grátis no iUser e conecte-se com pessoas que estão perto de você.
-                </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {options.map((o) => {
-                    const Icon = o.icon
-                    return (
-                        <button
-                            key={o.key}
-                            type="button"
-                            onClick={o.onClick}
-                            className="group text-left rounded-2xl p-3.5 border flex items-center gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                            style={{ background: colors.surface, borderColor: `${o.color}55`, boxShadow: colors.shadow, ['--tw-ring-color' as any]: o.color }}
-                        >
-                            <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${o.color}1f`, color: o.color }}>
-                                <Icon size={22} aria-hidden />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                                <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{o.title}</span>
-                                <span className="block text-xs mt-0.5 leading-snug" style={{ color: colors.textSecondary }}>{o.desc}</span>
-                            </span>
-                            <ChevronRight size={16} aria-hidden className="flex-shrink-0 transition-transform duration-200 group-hover:translate-x-1" style={{ color: o.color }} />
-                        </button>
-                    )
-                })}
-            </div>
-        </section>
-    )
-}
-
 // "Vender": produto ou serviço. Produto sempre vive numa loja (sem loja, a gente leva a pessoa a criar uma). Serviço pode ser
 // publicado pelo perfil da pessoa ou por uma loja — então ela escolhe (ou cria uma loja só para isso).
 type SellView = 'root' | 'service' | 'pickStore'
@@ -1003,13 +956,6 @@ export default function ModeloInicialPage() {
                         <PublicationsSection colors={colors} onOpen={(f) => go(f.kind === 'publication' && f.link ? `/${f.authorSlug}/${f.link}` : `/flash?de=${f.id}`)} />
                         <StorePublicationsSection colors={colors} />
 
-                        {/* ===== 4. CONVITE FINAL ===== */}
-                        <SellCta
-                            colors={colors}
-                            onStore={() => go(userId ? '/criar-loja' : '/criar-loja-com-cadastro')}
-                            onService={() => go(profileSlug ? '/meus-servicos' : '/login')}
-                            onProduct={sellProduct}
-                        />
                     </>
                 )}
         </>
