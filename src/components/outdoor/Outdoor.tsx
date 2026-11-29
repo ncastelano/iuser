@@ -5,6 +5,7 @@
 // Logos flutuantes sobre um painel colorido; os 3 primeiros ganham medalha (ouro, prata, bronze) e ficam maiores. Some se não houver ninguém.
 'use client'
 
+import MultiplierShop from './MultiplierShop'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -97,6 +98,7 @@ function RulesSheet({ kind, onClose }: { kind: OutdoorKind; onClose: () => void 
                             ))}
                         </ul>
                     )}
+                <MultiplierShop kind={kind} colors={colors} />
             </div>
         </div>,
         document.body,

@@ -151,6 +151,28 @@ export async function createOnePixPayment(params: {
     })
 }
 
+// Cobrança avulsa que a pessoa paga como quiser: Pix OU cartão, na fatura hospedada pelo Asaas.
+// Os dados do cartão NUNCA passam pelos nossos servidores: quem cobra o cartão é a página do Asaas (invoiceUrl).
+export async function createHostedPayment(params: {
+    customerId: string
+    value: number
+    description: string
+    externalReference: string
+}): Promise<AsaasPayment> {
+    const today = new Date().toISOString().split('T')[0]
+    return asaasFetch<AsaasPayment>('/payments', {
+        method: 'POST',
+        body: JSON.stringify({
+            customer: params.customerId,
+            billingType: 'UNDEFINED',
+            value: params.value,
+            dueDate: today,
+            description: params.description,
+            externalReference: params.externalReference,
+        }),
+    })
+}
+
 // A assinatura não devolve o payment direto na criação — precisa listar os
 // pagamentos dela e pegar o primeiro (mais recente, já que acabou de criar).
 export async function getFirstPaymentForSubscription(subscriptionId: string): Promise<AsaasPayment | null> {
