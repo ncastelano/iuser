@@ -106,6 +106,9 @@ export function PublicationClientPage({
 }: PublicationClientPageProps) {
     const router = useRouter()
     const { userId: currentUserId } = useProfile()
+    // APAGAR A PUBLICAÇÃO (29/11/2026): o dono apaga por aqui mesmo (antes só pela lista do perfil); pede confirmação na própria tela
+    const [confirmDelete, setConfirmDelete] = useState(false)
+    const [deleting, setDeleting] = useState(false)
 
     const [loading, setLoading] = useState(true)
     const [publication, setPublication] = useState<PublicationWithOwner | null>(null)
@@ -942,11 +945,38 @@ export function PublicationClientPage({
                                 >
                                     <Share2 size={18} />
                                 </button>
-                                <span className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}40` }}><ReportButton type="publication" id={publication.id} authorId={publication.owner_id} size={17} /></span>
+                                {currentUserId && publication.owner_id === currentUserId ? (
+                                    <button onClick={() => setConfirmDelete(true)} aria-label="Apagar publicação" className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-95" style={{ background: '#ef444418', color: '#ef4444' }}>
+                                        <Trash2 size={17} />
+                                    </button>
+                                ) : (
+                                    <span className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}40` }}><ReportButton type="publication" id={publication.id} authorId={publication.owner_id} size={17} /></span>
+                                )}
                                 {publication.view_count !== null && publication.view_count !== undefined && publication.view_count > 0 && (
                                     <span className="ml-auto flex items-center gap-1 text-xs font-medium" style={{ color: colors.textSecondary, opacity: 0.75 }}><Eye size={13} /> {publication.view_count}</span>
                                 )}
                             </div>
+                            {confirmDelete && (
+                                <div className="mt-3 rounded-2xl p-3 flex flex-col gap-2" style={{ background: '#ef444412', border: '1px solid #ef444440' }}>
+                                    <p className="text-[13px] font-black" style={{ color: colors.textPrimary }}>Apagar esta publicação?</p>
+                                    <p className="text-[12px]" style={{ color: colors.textSecondary }}>Ela sai do Social e do seu perfil, com as curtidas e os comentários. Não dá para desfazer.</p>
+                                    <div className="flex gap-2">
+                                        <button onClick={() => setConfirmDelete(false)} disabled={deleting} className="flex-1 h-10 rounded-full text-[13px] font-black" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Cancelar</button>
+                                        <button disabled={deleting} className="flex-1 h-10 rounded-full text-[13px] font-black text-white disabled:opacity-60" style={{ background: '#ef4444' }}
+                                            onClick={async () => {
+                                                setDeleting(true)
+                                                const { error } = await supabase.from('products').delete().eq('id', publication.id).eq('owner_id', currentUserId!)
+                                                setDeleting(false)
+                                                if (error) { toast.error('Não foi possível apagar: ' + error.message); return }
+                                                toast.success('Publicação apagada')
+                                                const back = publication.store?.storeSlug || publication.author?.profileSlug
+                                                router.replace(back ? `/${back}` : '/')
+                                            }}>
+                                            {deleting ? 'Apagando…' : 'Apagar'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Título (mobile - no header web já mostra) */}
                             <h1 className="md:hidden text-2xl font-black leading-tight" style={{ color: colors.textPrimary }}>

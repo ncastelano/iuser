@@ -78,6 +78,7 @@ const IGNORED_ROUTES = [
 const IGNORED_PREFIXES = [
     '/_next',
     '/api',
+    '/outdoor/', // lista completa de cada Outdoor (/outdoor/lojas, /outdoor/pessoas...)
     '/s/', // encurtador de links (iuser.com.br/s/<code>) — não é slug de perfil/loja
     '/entregador/', // link do entregador (iuser.com.br/entregador/<token>) — não é slug de perfil/loja
     '/acompanhar-corrida/', // link de acompanhar corrida (iuser.com.br/acompanhar-corrida/<id>) — não é slug de perfil/loja

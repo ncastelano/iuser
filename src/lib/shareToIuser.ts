@@ -2,6 +2,7 @@
 // É o que o diálogo padrão de compartilhar (components/ShareLinkDialog) usa; as regras de quem pode o quê continuam no banco (RLS):
 // só membro escreve na comunidade e só o dono cria publicação no próprio perfil.
 import { supabase } from '@/lib/supabase/client'
+import { isPrivateLink, PRIVATE_LINK_MESSAGE } from '@/lib/privateLinks'
 import { generateUniqueGlobalSlug } from '@/lib/slugUtils'
 import { getAvatarUrl } from '@/lib/avatar'
 import { notifyChatMessage } from '@/lib/notifyRideStatus'
@@ -30,6 +31,7 @@ export async function listMyCommunities(): Promise<MyCommunity[] | null> {
 }
 
 export async function sendToCommunity(communityId: string, text: string, url: string): Promise<void> {
+    if (isPrivateLink(url)) throw new Error(PRIVATE_LINK_MESSAGE)
     const uid = await me()
     if (!uid) throw new Error('Entre na sua conta para compartilhar.')
     const { error } = await supabase.from('community_messages').insert({ community_id: communityId, profile_id: uid, content: withLink(text, url) })
@@ -38,6 +40,7 @@ export async function sendToCommunity(communityId: string, text: string, url: st
 
 /** Publica no perfil (aba Publicações) com o link; devolve o endereço da publicação. */
 export async function publishToMyProfile(opts: { title: string; text: string; url: string; imageUrl?: string | null }): Promise<string> {
+    if (isPrivateLink(opts.url)) throw new Error(PRIVATE_LINK_MESSAGE)
     const uid = await me()
     if (!uid) throw new Error('Entre na sua conta para compartilhar.')
     const name = short(opts.title.trim() || 'Olha isso no iUser', 80)

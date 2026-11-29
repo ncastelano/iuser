@@ -15,6 +15,7 @@ import QRCode from 'qrcode'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
 import { iuserPath } from '@/lib/chatLinks'
+import { isPrivateLink } from '@/lib/privateLinks'
 import {
     getRecentTargets, listMyChats, listMyCommunities, publishToMyProfile, pushRecentTarget, sendToChat, sendToCommunity, startChatWith,
     type MyChat, type MyCommunity, type RecentTarget,
@@ -91,6 +92,8 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
     useEffect(() => { if (open) setMsg(text) }, [open, text])
     // "No iUser": só link do iUser (é o que a comunidade aceita) e com a pessoa logada
     const canInternal = internal && !!url && iuserPath(url) !== null
+    // LINK PESSOAL (acompanhar a corrida, link do entregador): só para UMA pessoa — nada de Comunidade nem "Meu perfil" (seria público)
+    const personal = isPrivateLink(url)
     const [communities, setCommunities] = useState<MyCommunity[] | null | undefined>(undefined)   // undefined = carregando, null = sem login
     const [chats, setChats] = useState<MyChat[]>([])
     const [recents, setRecents] = useState<RecentTarget[]>([])
@@ -133,10 +136,10 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
     const openWindow = (href: string) => { onShared?.(); window.open(href, '_blank', 'noopener,noreferrer') }
 
     // Sugestões: os últimos lugares onde ela compartilhou; sem histórico, as conversas e comunidades mais recentes dela
-    const suggestions: RecentTarget[] = recents.length > 0 ? recents : [
+    const suggestions: RecentTarget[] = (recents.length > 0 ? recents : [
         ...chats.slice(0, 3).map((c): RecentTarget => ({ kind: 'chat', id: c.id, name: c.name, sub: c.sub, avatar: c.avatar })),
         ...(communities || []).slice(0, 2).map((c): RecentTarget => ({ kind: 'community', id: c.id, name: c.name, sub: c.city })),
-    ]
+    ]).filter((t) => !personal || t.kind === 'chat')
 
     const run = async (key: string, target: RecentTarget, action: () => Promise<RecentTarget | void>) => {
         setState((m) => ({ ...m, [key]: 'sending' }))
@@ -304,10 +307,15 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                                 </div>
                             </div>
                         )}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                            {bigBtn(panel === 'community', <Users size={20} color="#f97316" />, 'Comunidade', () => setPanel((v) => (v === 'community' ? null : 'community')))}
-                            {bigBtn(false, <UserSquare2 size={20} color="#f97316" />, 'Meu perfil', () => sendTarget({ kind: 'profile', id: 'me', name: 'Meu perfil' }), state['profile:me'])}
-                            {bigBtn(panel === 'chat', <MessageCircle size={20} color="#f97316" />, 'Um perfil', () => setPanel((v) => (v === 'chat' ? null : 'chat')))}
+                        {personal && (
+                            <p style={{ fontSize: 12, lineHeight: 1.35, color: colors.textSecondary, marginBottom: 8 }}>
+                                Este link é pessoal: quem abre vê onde você está. Mande só para quem você quer, numa conversa.
+                            </p>
+                        )}
+                        <div style={{ display: 'grid', gridTemplateColumns: personal ? '1fr' : 'repeat(3, 1fr)', gap: 8 }}>
+                            {!personal && bigBtn(panel === 'community', <Users size={20} color="#f97316" />, 'Comunidade', () => setPanel((v) => (v === 'community' ? null : 'community')))}
+                            {!personal && bigBtn(false, <UserSquare2 size={20} color="#f97316" />, 'Meu perfil', () => sendTarget({ kind: 'profile', id: 'me', name: 'Meu perfil' }), state['profile:me'])}
+                            {bigBtn(panel === 'chat', <MessageCircle size={20} color="#f97316" />, personal ? 'Mandar numa conversa' : 'Um perfil', () => setPanel((v) => (v === 'chat' ? null : 'chat')))}
                         </div>
 
                         {panel === 'community' && (

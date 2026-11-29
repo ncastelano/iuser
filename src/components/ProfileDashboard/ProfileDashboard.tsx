@@ -55,7 +55,6 @@ import LastSeenSettings from './LastSeenSettings'
 import ProfileNotification from './ProfileNotification'
 import MyComments from './MyComments'
 import ProfileLocationSettings from './ProfileLocationSettings'
-import ProfileTypeEditor from '@/components/profile/ProfileTypeEditor'
 import ProfileRadarVisibility from './ProfileRadarVisibility'
 import ProfileLinkButtons from './ProfileLinkButtons'
 import MyTasks from './MyTasks'
@@ -118,7 +117,7 @@ export default function ProfileDashboard({
     // ?secao=notificacoes (o sininho da barra da 3.0): rola até as notificações assim que o perfil carrega e de novo quando o conteúdo de cima termina de abrir (a altura muda)
     useEffect(() => {
         const secao = new URLSearchParams(window.location.search).get('secao')
-        const target = secao === 'notificacoes' ? 'notificacoes-do-perfil' : secao === 'tipo' ? 'tipo-do-perfil' : null   // ?secao=tipo: o "Mudar" da página do perfil
+        const target = secao === 'notificacoes' ? 'notificacoes-do-perfil' : null
         if (!profile?.id || !target) return
         const go = () => document.getElementById(target)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
         const timers = [setTimeout(go, 400), setTimeout(go, 1600)]
@@ -1433,12 +1432,7 @@ export default function ProfileDashboard({
                         description: profile.description,
                     }}
                     onProfileUpdate={(updates) => setProfile((prev: any) => ({ ...prev, ...updates }))}
-                >
-                    {/* TIPO DO PERFIL dentro das informações (19/11/2026, decisão do dono) */}
-                    <div id="tipo-do-perfil" style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
-                        <ProfileTypeEditor userId={profile.id} profileSlug={profile.profileSlug || profileSlug} />
-                    </div>
-                </ProfileInfo>
+                />
             </div>
 
             {/* ===== ATALHOS DO PERFIL — logo abaixo das informações ===== */}

@@ -1,6 +1,7 @@
 // src/components/v3/ProfileHeaderV3.tsx
 //
-// Cabeçalho da página pública de um PERFIL na interface 3.0: foto redonda, nome, atalhos em cápsulas e linha de ações (sem capa: a navbar da v3 já é a faixa laranja).
+// Cabeçalho da página pública de um PERFIL: a CAPA (foto de fundo, qualquer perfil pode pôr; 29/11/2026), a foto redonda, o nome, os números
+// e os BOTÕES DO QUE A PESSOA FAZ (Chamar, Agendar, Serviços: um por bloco que o perfil tem; o perfil não tem mais "tipo").
 // Só apresentação (como StoreHeaderV3): dados e ações vêm de `Profile.tsx`; blocos complexos (avatar com moldura/zoom/upload, janelas
 // da agenda, mapa ao vivo, botão de conversar) chegam prontos por slots, então a regra é a mesma da v2.
 'use client'
@@ -8,7 +9,7 @@
 import { useState, type ReactNode } from 'react'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
-import { ArrowLeft, Calendar, Eye, MapPin, MessageCircle, Pencil, UserCheck, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, UserCheck, UserPlus } from 'lucide-react'
 
 const ORANGE = '#f97316'
 
@@ -49,12 +50,12 @@ export interface ProfileHeaderV3Props {
     ownerFirstName: string
     stores: ProfileHeaderV3Store[]
     onOpenStore: (slug: string) => void
-    /** TIPO DO PERFIL (17/11/2026): o botão principal para quem visita (Agendar, Solicitar corrida, Contratar); o perfil Pessoal não tem */
-    mainAction?: { label: string; sub?: string; icon: ReactNode; color: string; onClick: () => void } | null
-    /** cartão próprio do tipo (o veículo do motorista), logo abaixo do botão principal */
-    typeSlot?: ReactNode
-    /** só o dono: o tipo do perfil e o que falta para ele funcionar, com o atalho para trocar */
-    ownerTypeSlot?: ReactNode
+    /** a CAPA (profiles.banner_url); o dono troca pelo botão da câmera */
+    cover?: string | null
+    onChangeCover?: () => void
+    coverSaving?: boolean
+    /** um botão por coisa que a pessoa faz (motorista, agenda, serviços), na cor do bloco; levam ao bloco na página */
+    actions?: { key: string; label: string; icon: ReactNode; color: string; onClick: () => void }[]
     /** "Denunciar perfil" (quem não é o dono) */
     reportSlot?: ReactNode
     /** o voltar fica DENTRO do cartão (canto de cima, à esquerda) */
@@ -71,13 +72,28 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
     
     return (
         <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
+            {/* a capa: com foto, o topo do cartão; sem foto, nada (o dono vê o atalho para pôr uma) */}
+            {p.cover && (
+                <div className="relative h-[150px] w-full overflow-hidden" style={{ background: soft }}>
+                    <img src={p.cover} alt="" className="w-full h-full object-cover" />
+                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-16" style={{ background: `linear-gradient(to bottom, transparent, ${colors.surface})` }} />
+                </div>
+            )}
             {p.onBack && (
-                <button onClick={p.onBack} aria-label="Voltar" className="absolute left-3 top-3 z-10 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90" style={{ background: soft, color: colors.textPrimary }}>
+                <button onClick={p.onBack} aria-label="Voltar" className="absolute left-3 top-3 z-10 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90"
+                    style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
                     <ArrowLeft size={20} />
                 </button>
             )}
-            <div className="px-4 pb-4 pt-1">
-                {/* foto redonda sobre a capa, nome centralizado */}
+            {p.isOwner && p.onChangeCover && (
+                <button data-owner-only onClick={p.onChangeCover} disabled={p.coverSaving} aria-label={p.cover ? 'Trocar a capa' : 'Pôr uma capa'}
+                    className="absolute right-3 top-3 z-10 h-9 px-3 rounded-full flex items-center gap-1.5 text-[11.5px] font-black transition active:scale-95 disabled:opacity-60"
+                    style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
+                    {p.cover ? <Camera size={15} /> : <ImagePlus size={15} />}{p.coverSaving ? 'Enviando…' : p.cover ? 'Capa' : 'Pôr capa'}
+                </button>
+            )}
+            <div className={`px-4 pb-4 ${p.cover ? '-mt-14 relative' : 'pt-1'}`}>
+                {/* foto redonda (sobre a capa, quando há), nome centralizado */}
                 <div className="flex flex-col items-center text-center">
                     {p.avatarSlot}
                     <h1 className="mt-2 text-[19px] font-black leading-tight" style={{ color: colors.textPrimary }}>{p.name}</h1>
@@ -121,18 +137,16 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     </div>
                 </div>
 
-                {/* botão principal do TIPO do perfil (Agendar, Solicitar corrida, Contratar) — o perfil Pessoal não tem */}
-                {p.mainAction && (
-                    <button onClick={p.mainAction.onClick} className="mt-3 w-full h-14 rounded-2xl px-4 flex items-center gap-3 text-left text-white transition active:scale-[0.99]" style={{ background: p.mainAction.color, boxShadow: `0 8px 20px -10px ${p.mainAction.color}` }}>
-                        <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.2)' }}>{p.mainAction.icon}</span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-black leading-tight truncate">{p.mainAction.label}</span>
-                            {p.mainAction.sub && <span className="block text-[11.5px] font-bold leading-tight truncate opacity-90">{p.mainAction.sub}</span>}
-                        </span>
-                    </button>
+                {/* o que a pessoa FAZ: um botão por bloco (Chamar, Agendar, Serviços), na cor dele; leva ao bloco na página */}
+                {p.actions && p.actions.length > 0 && (
+                    <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${p.actions.length}, minmax(0, 1fr))` }}>
+                        {p.actions.map((a) => (
+                            <button key={a.key} onClick={a.onClick} className="h-12 rounded-2xl px-2 flex items-center justify-center gap-1.5 text-white text-[13px] font-black transition active:scale-[0.98]" style={{ background: a.color }}>
+                                {a.icon}<span className="truncate">{a.label}</span>
+                            </button>
+                        ))}
+                    </div>
                 )}
-                {p.typeSlot && <div className="mt-2">{p.typeSlot}</div>}
-                {p.ownerTypeSlot && <div className="mt-3">{p.ownerTypeSlot}</div>}
 
                 {/* ações */}
                 <div className="mt-3 flex items-center gap-2">
@@ -167,13 +181,6 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     </div>
                 )}
                 <SocialLinksV3 links={p.socialLinks} colors={colors} />
-
-                {!p.isOwner && p.allowScheduling && !p.mainAction?.label.startsWith('Agendar') && (
-                    <button onClick={p.onOpenSchedule} className="mt-2 w-full h-11 rounded-2xl px-3 flex items-center gap-2.5 text-left transition active:scale-[0.99]" style={{ background: soft }}>
-                        <Calendar size={17} style={{ color: ORANGE }} className="flex-shrink-0" />
-                        <span className="text-[13px] font-black flex-1 truncate" style={{ color: colors.textPrimary }}>Agendar com {p.ownerFirstName}</span>
-                    </button>
-                )}
 
                 {p.isOwner && (
                     <div className="mt-2 flex flex-wrap gap-1.5">

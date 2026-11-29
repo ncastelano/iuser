@@ -5,15 +5,15 @@
 // Logos flutuantes sobre um painel colorido; os 3 primeiros ganham medalha (ouro, prata, bronze) e ficam maiores. Some se não houver ninguém.
 'use client'
 
-import MultiplierShop from './MultiplierShop'
+import PointsShop from './PointsShop'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { Crown, Info, X } from 'lucide-react'
+import { ChevronRight, Crown, Info, X } from 'lucide-react'
 import { CROWN_COLOR } from '@/lib/outdoorCrowns'
 import { useTheme } from '@/app/contexts/theme'
 import { signedPoints } from '@/modules/points'
-import { loadOutdoor, loadOutdoorRules, outdoorImageUrl, OUTDOOR_INFO, outdoorHref, medalOf, pointsLabel, type OutdoorItem, type OutdoorKind, type Medal } from '@/modules/outdoor'
+import { loadOutdoor, loadOutdoorRules, outdoorImageUrl, OUTDOOR_INFO, OUTDOOR_TOP, outdoorHref, medalOf, pointsLabel, type OutdoorItem, type OutdoorKind, type Medal } from '@/modules/outdoor'
 import StoreFrame from '@/components/store/StoreFrame'
 import { PlanRingFrame, useAvatarBorder } from '@/components/PlanAvatarRing'
 
@@ -23,7 +23,7 @@ const MEDAL: Record<Medal, { ring: string; glow: string; text: string }> = {
     bronze: { ring: '#d97706', glow: 'rgba(217,119,6,0.55)',   text: '#431407' },
 }
 
-function Logo({ kind, item, size, medal, index }: { kind: OutdoorKind; item: OutdoorItem; size: number; medal: Medal | null; index: number }) {
+export function OutdoorLogo({ kind, item, size, medal, index }: { kind: OutdoorKind; item: OutdoorItem; size: number; medal: Medal | null; index: number }) {
     const info = OUTDOOR_INFO[kind]
     const url = outdoorImageUrl(kind, item.image)
     const radius = info.shape === 'circle' ? '9999px' : `${Math.round(size * 0.26)}px`
@@ -60,7 +60,7 @@ function Logo({ kind, item, size, medal, index }: { kind: OutdoorKind; item: Out
     return border ? <PlanRingFrame colors={border} width={4}>{photo}</PlanRingFrame> : photo
 }
 
-function RulesSheet({ kind, onClose }: { kind: OutdoorKind; onClose: () => void }) {
+export function RulesSheet({ kind, onClose }: { kind: OutdoorKind; onClose: () => void }) {
     const { colors } = useTheme()
     const info = OUTDOOR_INFO[kind]
     const [rules, setRules] = useState<{ label: string; points: number }[] | null | undefined>(undefined)
@@ -98,14 +98,15 @@ function RulesSheet({ kind, onClose }: { kind: OutdoorKind; onClose: () => void 
                             ))}
                         </ul>
                     )}
-                <MultiplierShop kind={kind} colors={colors} />
+                <PointsShop kind={kind} colors={colors} />
             </div>
         </div>,
         document.body,
     )
 }
 
-export default function Outdoor({ kind, limit = 12, className = '', title }: { kind: OutdoorKind; limit?: number; className?: string; title?: string }) {
+/** Mostra os `limit` melhores (padrão 20, a regra de todos os Outdoors) e, se houver mais, o botão "Ver mais" que abre /outdoor/<tipo> com todos. */
+export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', title }: { kind: OutdoorKind; limit?: number; className?: string; title?: string }) {
     const router = useRouter()
     const { colors } = useTheme()
     const info = OUTDOOR_INFO[kind]
@@ -114,11 +115,13 @@ export default function Outdoor({ kind, limit = 12, className = '', title }: { k
     useEffect(() => {
         let alive = true
         setItems(undefined)
-        void loadOutdoor(kind, limit).then((r) => { if (alive) setItems(r) })
+        void loadOutdoor(kind, limit + 1).then((r) => { if (alive) setItems(r) })
         return () => { alive = false }
     }, [kind, limit])
 
     if (items === null || (items && items.length === 0)) return null   // sem dados ou falha: não ocupa lugar nem mostra "vazio"
+    const hasMore = !!items && items.length > limit
+    const shown = items ? items.slice(0, limit) : items
 
     // Sem painel de fundo: só o título, os logos flutuando e os pontos, nas cores do tema da página
     return (
@@ -139,7 +142,7 @@ export default function Outdoor({ kind, limit = 12, className = '', title }: { k
                             <span className="w-14 h-2.5 rounded-full animate-pulse" style={{ background: `${colors.border}55` }} />
                         </div>
                     ))
-                    : items.map((item, idx) => {
+                    : shown!.map((item, idx) => {
                         const medal = medalOf(item.rank)
                         const size = medal ? 76 : 62
                         const href = outdoorHref(kind, item)
@@ -154,7 +157,7 @@ export default function Outdoor({ kind, limit = 12, className = '', title }: { k
                                 <span className="relative" style={{ paddingTop: medal ? 0 : 7 }}>
                                     {/* pessoas: coroa nas 3 primeiras (ouro, prata, bronze); os outros tipos seguem só com a coroa de ouro */}
                                     {medal && (kind === 'pessoas' || medal === 'gold') && <Crown size={24} className="absolute left-1/2 -translate-x-1/2 -top-[20px] z-10 drop-shadow" style={{ color: CROWN_COLOR[medal] }} fill={CROWN_COLOR[medal]} />}
-                                    <Logo kind={kind} item={item} size={size} medal={medal} index={idx} />
+                                    <OutdoorLogo kind={kind} item={item} size={size} medal={medal} index={idx} />
                                     <span
                                         className="absolute -bottom-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full flex items-center justify-center text-[10px] font-black"
                                         style={{ background: medal ? MEDAL[medal].ring : info.color, color: medal ? MEDAL[medal].text : '#fff', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}
@@ -167,6 +170,14 @@ export default function Outdoor({ kind, limit = 12, className = '', title }: { k
                             </Tag>
                         )
                     })}
+                {hasMore && (
+                    <button onClick={() => router.push(`/outdoor/${kind}`)} className="snap-start flex-shrink-0 flex flex-col items-center text-center transition active:scale-95" style={{ width: 78, paddingTop: 7 }} aria-label={`Ver todos do ${info.title}`}>
+                        <span className="w-[62px] h-[62px] rounded-full flex items-center justify-center" style={{ background: `${info.color}1f`, color: info.color, border: `2px dashed ${info.color}66` }}>
+                            <ChevronRight size={24} />
+                        </span>
+                        <span className="mt-2 text-[11px] font-black leading-tight" style={{ color: info.color }}>Ver mais</span>
+                    </button>
+                )}
             </div>
             {rulesOpen && <RulesSheet kind={kind} onClose={() => setRulesOpen(false)} />}
         </section>

@@ -1451,9 +1451,13 @@ export default function RadarScreen() {
                 empurraria um Header "sticky" pra fora da tela se ele viesse depois
                 dele no DOM. */}
             {((
-                <div className="absolute bottom-3 inset-x-3 z-[60] pointer-events-none flex flex-col gap-2">
+                <div className="absolute bottom-[calc(12px+var(--staging-banner-h,0px))] inset-x-3 z-[60] pointer-events-none flex flex-col gap-2">
                     {/* Filtros de modo (lojas, serviços, produtos, pessoas), em cima da busca */}
-                    <div className="flex items-center pointer-events-auto">
+                    <div className="flex items-center gap-2 pointer-events-auto">
+                            <span className="flex items-center gap-1.5 rounded-full pl-2.5 pr-3 h-8 text-[11.5px] font-black text-gray-800 whitespace-nowrap border" style={{ background: '#fffdf9', borderColor: '#f1e4d6', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
+                                <Flame className="w-3.5 h-3.5 text-orange-500" />
+                                <span>{filtered.length} {mode === 'lojas' ? (filtered.length === 1 ? 'loja' : 'lojas') : mode === 'servicos' ? (filtered.length === 1 ? 'serviço' : 'serviços') : mode === 'pessoas' ? (filtered.length === 1 ? 'pessoa' : 'pessoas') : mode === 'motoristas' ? (filtered.length === 1 ? 'motorista' : 'motoristas') : mode === 'flash' ? (filtered.length === 1 ? 'flash' : 'flashes') : (filtered.length === 1 ? 'produto' : 'produtos')}</span>
+                            </span>
                         <div className="flex-1 min-w-0 flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 pb-0.5" style={{ overflowAnchor: 'none' }}>
                             {radarTabs.map((t) => {
                                 const Icon = t.icon
@@ -1462,7 +1466,7 @@ export default function RadarScreen() {
                                         key={t.id}
                                         onClick={t.onClick}
                                         className="flex-shrink-0 h-9 pl-3 pr-3.5 rounded-full flex items-center gap-1.5 text-xs font-black whitespace-nowrap transition active:scale-95"
-                                        style={t.isActive ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', boxShadow: '0 4px 12px #f9731655' } : { background: '#fff', color: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.18)' }}
+                                        style={t.isActive ? { background: '#f97316', color: '#fff', boxShadow: '0 2px 8px rgba(249,115,22,0.35)' } : { background: '#fffdf9', color: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #f1e4d6' }}
                                     >
                                         <Icon size={14} /> {t.label}
                                     </button>
@@ -1471,11 +1475,11 @@ export default function RadarScreen() {
                         </div>
                     </div>
                     {/* Busca no rodapé: voltar, campo e o local salvo */}
-                    <div className="flex items-center gap-2 pointer-events-auto">
-                        <button onClick={() => (window.history.length > 1 ? router.back() : router.push('/'))} aria-label="Voltar" className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95" style={{ width: 46, height: 46, background: '#fff', color: '#111827', boxShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
+                    <div className="flex items-center gap-1.5 p-1.5 rounded-[28px] pointer-events-auto" style={{ background: 'rgba(255,253,249,0.97)', border: '1px solid #f1e4d6', boxShadow: '0 6px 18px rgba(15,23,42,0.14)' }}>
+                        <button onClick={() => (window.history.length > 1 ? router.back() : router.push('/'))} aria-label="Voltar" className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95" style={{ width: 44, height: 44, background: '#fff', color: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #e5e7eb' }}>
                             <ArrowLeft size={20} />
                         </button>
-                        <div className="flex-1 min-w-0 flex items-center gap-2 px-4 rounded-full" style={{ height: 46, background: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,0.2)' }}>
+                        <div className="flex-1 min-w-0 flex items-center gap-2 px-4 rounded-full" style={{ height: 44 }}>
                             <Search size={17} className="flex-shrink-0 text-gray-400" />
                             <input
                                 value={search}
@@ -1491,7 +1495,7 @@ export default function RadarScreen() {
                             aria-label={userAddress ? `Meu local: ${userAddress}` : 'Definir meu local'}
                             title={userAddress || 'Definir meu local'}
                             className="relative flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95 disabled:opacity-50"
-                            style={{ width: 46, height: 46, background: '#fff', color: '#ef4444', boxShadow: '0 2px 10px rgba(0,0,0,0.2)' }}
+                            style={{ width: 44, height: 44, background: '#fff', color: '#f97316', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #e5e7eb' }}
                         >
                             <MapPin size={20} />
                             {!userAddress && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-orange-500 border-2 border-white" />}
@@ -1680,14 +1684,14 @@ export default function RadarScreen() {
                         {mode !== 'motoristas' && mode !== 'flash' ? (
                             <button
                                 onClick={() => setShowRankMenu(v => !v)}
-                                className="flex items-center gap-1.5 rounded-full pl-2.5 pr-2 h-8 text-[11.5px] font-black text-gray-800 bg-white shadow-md"
+                                className="flex items-center gap-1.5 rounded-full pl-2.5 pr-2 h-8 text-[11.5px] font-black text-gray-800 bg-white border border-gray-200" style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
                                 aria-expanded={showRankMenu}
                             >
                                 <Flame className="w-3.5 h-3.5 text-orange-500" />
                                 {rankLabel(rankKey, mode)}
                                 <ChevronDown className={`w-3.5 h-3.5 text-orange-500 transition-transform ${showRankMenu ? 'rotate-180' : ''}`} />
                             </button>
-                        ) : <span className="text-[11.5px] font-black text-gray-800 px-3 h-8 rounded-full bg-white shadow-md inline-flex items-center">{mode === 'motoristas' ? 'Do mais perto ao mais longe' : 'Os mais recentes'}</span>}
+                        ) : <span className="text-[11.5px] font-black text-gray-800 px-3 h-8 rounded-full bg-white border border-gray-200 inline-flex items-center" style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>{mode === 'motoristas' ? 'Do mais perto ao mais longe' : 'Os mais recentes'}</span>}
                         {rankMenuNode}
                     </div>
 
@@ -2000,16 +2004,6 @@ export default function RadarScreen() {
 
             {/* Quantos há no mapa ("12 lojas"): no canto de baixo à esquerda (celular e computador); o logo do Mapbox foi para o alto à
                 direita. A altura acompanha a margem dos controles do mapa (136 px). */}
-            {mapReady && (
-                <div className="absolute z-[2001] pointer-events-none" style={{ left: 8, bottom: 140 }}>
-                    <div className="rounded-full pl-2 pr-3 h-[28px] flex items-center gap-1.5 shadow-[0_4px_15px_rgba(0,0,0,0.2)]" style={{ background: 'rgba(255,255,255,0.96)', border: '1px solid #fed7aa' }}>
-                        <Flame className="w-3.5 h-3.5 text-orange-500" />
-                        <span className="text-[11.5px] font-black text-gray-700 whitespace-nowrap">
-                            {filtered.length} {mode === 'lojas' ? (filtered.length === 1 ? 'loja' : 'lojas') : mode === 'servicos' ? (filtered.length === 1 ? 'serviço' : 'serviços') : mode === 'pessoas' ? (filtered.length === 1 ? 'pessoa' : 'pessoas') : mode === 'motoristas' ? (filtered.length === 1 ? 'motorista' : 'motoristas') : mode === 'flash' ? (filtered.length === 1 ? 'flash' : 'flashes') : (filtered.length === 1 ? 'produto' : 'produtos')}
-                        </span>
-                    </div>
-                </div>
-            )}
 
             {/* Map Style Toggle - mesmo visual dos controles nativos do Mapbox
                 (grupo branco arredondado com sombra), posicionado logo acima

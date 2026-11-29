@@ -10,7 +10,7 @@ import { ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } fro
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
     Store as StoreIcon, Car, User, ChevronRight, X, ShoppingBag, LayoutDashboard, Check, Plus, Pencil, Bike,
-    Search, MessageCircle, ClipboardList, Wallet, Bell, Package, ShoppingCart, History,
+    Search, MessageCircle, ClipboardList, Wallet, Bell, Package, ShoppingCart, History, UserPlus,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
@@ -260,12 +260,16 @@ function MenuDrawerContent({ data, active, storeOrders, slug, avatarUrl, counts,
 }
 
 // Menu de quem não tem conta: o "modo" é o de visitante (já escolhido), mais entrar e criar conta — no mesmo desenho dos modos
-function VisitorDrawerContent({ onGo, onClose }: { onGo: (path: string) => void; onClose: () => void }) {
+function VisitorDrawerContent({ onGo }: { onGo: (path: string) => void; onClose?: () => void }) {
     return (
         <div className="w-full flex flex-col gap-2 px-3.5 pb-3.5">
-            <ModeCard selected kind="user" title="Visitante" desc="Navegando sem conta" dot="#fde68a" onClick={onClose} />
-            <ModeCta kind="user" title="Entrar" desc="Já tenho conta no iUser" onClick={() => onGo('/login')} />
-            <ModeCta kind="user" title="Criar conta" desc="Grátis, leva um minuto" onClick={() => onGo('/cadastrar')} />
+            {/* o visitante e o criar conta são UM cartão: deixa claro que está sem conta e o próximo passo (quem já tem conta entra pelo "Já tenho conta" do cadastro) */}
+            <ModeCard selected kind="user" title="Visitante" desc="Sem conta · crie a sua grátis, leva um minuto" dot="#fde68a"
+                onClick={() => onGo('/cadastrar')}
+                actions={[{ label: 'Criar conta', icon: <UserPlus size={15} />, onClick: () => onGo('/cadastrar'), solid: true }]} />
+            {/* deixa claro que dá para ter loja e ser motorista: cria a conta e já cai no próximo passo */}
+            <ModeCta kind="store" title="Criar minha loja" desc="Crie a conta e cadastre sua loja grátis" onClick={() => onGo(`/cadastrar?redirect=${encodeURIComponent('/criar-loja')}`)} />
+            <ModeCta kind="car" title="Ser motorista" desc="Crie a conta e cadastre seu veículo" onClick={() => onGo(`/cadastrar?redirect=${encodeURIComponent('/canal-do-motorista?aba=painel')}`)} />
         </div>
     )
 }

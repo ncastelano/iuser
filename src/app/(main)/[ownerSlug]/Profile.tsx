@@ -52,12 +52,15 @@ import {
     Calendar,
     Car,
 } from 'lucide-react'
-import { defaultProfileTab, parseProfileType, profileMainAction, profileTabOrder, profileTypeInfo, profileTypeMissing } from '@/lib/profileType'
-import { useDriverVehicle } from '@/components/profile/ProfileDriverCard'
-import DriverProfile from '@/components/profile/DriverProfile'
+// BLOCOS do perfil (29/11/2026): cada um só é baixado se a pessoa tem aquilo (veículo, agenda, serviços) — o mapa e as contas de
+// tarifa do motorista não pesam no perfil de quem não dirige
+import dynamic from 'next/dynamic'
+import { saveOwnProfile } from '@/lib/saveOwnProfile'
+const DriverBlock = dynamic(() => import('@/components/profile/blocks/DriverBlock'), { ssr: false })
+const ServicesBlock = dynamic(() => import('@/components/profile/blocks/ServicesBlock'), { ssr: false })
+const AgendaBlock = dynamic(() => import('@/components/v3/StoreAgendaV3'), { ssr: false })
 import { Spinner } from '@/components/Spinner'
 import OwnerSkeleton, { rememberOwnerType } from '@/components/v3/OwnerSkeleton'
-import DriverSkeleton from '@/components/v3/DriverSkeleton'
 import ProfileScheduleModal from '@/components/ProfileScheduleModal'
 import { toast } from '@/lib/toast'
 import { getAvatarUrl } from '@/lib/avatar'
@@ -104,8 +107,8 @@ interface OwnerData {
     location?: any
     allow_scheduling?: boolean
     chat_enabled?: boolean
-    /** tipo do perfil (pessoal, servicos, agendamentos, motorista): só muda a apresentação da página */
-    profile_type?: string
+    /** a capa do perfil (profiles.banner_url): qualquer perfil pode pôr */
+    banner_url?: string | null
 }
 
 type RatingRow = {
@@ -150,7 +153,7 @@ interface Comment {
     is_liked?: boolean
 }
 
-type ProfileTab = 'publications' | 'services' | 'profile_comments'
+type ProfileTab = 'publications' | 'profile_comments'
 
 // formatBrazilianPhone/cleanPhoneNumber moraram aqui antes; agora vêm de
 // @/lib/phone (reaproveitadas fora desta pasta, ex: cadastro de entregador
@@ -282,7 +285,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const [shareCount, setShareCount] = useState(0)
     const [publications, setPublications] = useState<any[]>([])
     const [services, setServices] = useState<any[]>([])
-    const [ratings, setRatings] = useState<RatingRow[]>([])
     const [imageUrl, setImageUrl] = useState<string | null>(null)
     const [zoomAvatar, setZoomAvatar] = useState(false)
     const ownerHasRing = usePlanRing(owner?.id)
@@ -291,14 +293,13 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const [uploadingAvatar, setUploadingAvatar] = useState(false)
     const [stores, setStores] = useState<any[]>([])
     const [activeTab, setActiveTab] = useState<ProfileTab>('publications')
-    // tipo do perfil (pessoal, servicos, agendamentos, motorista) e, no de motorista, o veículo com a tarifa dele
-    const ptype = parseProfileType(owner?.profile_type)
-    const driverVehicle = useDriverVehicle(ptype === 'motorista' ? owner?.id : null)
-    // lembra neste aparelho se este endereço abre a página do motorista (o esqueleto da próxima visita já tem a forma certa)
-    useEffect(() => {
-        if (!owner?.slug || (ptype === 'motorista' && driverVehicle === undefined)) return
-        rememberOwnerType(owner.slug, ptype === 'motorista' && driverVehicle ? 'driver' : 'profile')
-    }, [owner?.slug, ptype, driverVehicle])
+    // o perfil tem veículo? (o bloco Motorista; null = ainda não sabe)
+    const [hasVehicle, setHasVehicle] = useState<boolean | null>(null)
+    // o agendamento escolhido na agenda da página (dia e hora) e a capa sendo enviada
+    const [schedulePick, setSchedulePick] = useState<{ date: string; time: string } | null>(null)
+    const [coverSaving, setCoverSaving] = useState(false)
+    const coverInputRef = useRef<HTMLInputElement>(null)
+    useEffect(() => { if (owner?.slug) rememberOwnerType(owner.slug, 'profile') }, [owner?.slug])
     const [mounted, setMounted] = useState(false)
     const [expandedDesc, setExpandedDesc] = useState(false)
     const DESC_LIMIT = 100
@@ -374,18 +375,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 return
             }
 
-            const { data: ratingsData } = await supabase
-                .from('product_reviews')
-                .select('rating')
-                .is('store_id', null)
-
-            let avg = 0
-            let count = 0
-            if (ratingsData && ratingsData.length > 0) {
-                count = ratingsData.length
-                avg = ratingsData.reduce((sum, r) => sum + r.rating, 0) / count
-            }
-
             // Dados privados (endereço completo, ponto no mapa, WhatsApp): o dono lê a própria linha em my_profile;
             // os outros recebem só o bairro (public_address) e o WhatsApp por RPC (com login e motivo).
             const viewerIsOwner = !!currentUserId && currentUserId === profile.id
@@ -415,13 +404,11 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 facebook: profile.facebook,
                 x: profile.x,
                 view_count: profile.view_count || 0,
-                ratings_avg: avg,
-                ratings_count: count,
                 show_location: profile.show_location !== false,
                 location: viewerIsOwner ? (privateRow?.location ?? null) : null,
                 allow_scheduling: profile.allow_scheduling === true,
                 chat_enabled: profile.chat_enabled === true,
-                profile_type: (profile as any).profile_type,
+                banner_url: (profile as any).banner_url ?? null,
             }
 
             setOwner(ownerData)
@@ -445,10 +432,11 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             setFollowingCount(followingRes.count || 0)
             setIsFollowing(!!checkFollowRes.data)
 
-            const { data: storesData } = await supabase
-                .from('stores')
-                .select(STORE_PUBLIC_SELECT)
-                .eq('owner_id', profile.id)
+            const [{ data: storesData }, { data: veh }] = await Promise.all([
+                supabase.from('stores').select(STORE_PUBLIC_SELECT).eq('owner_id', profile.id),
+                supabase.from('driver_vehicles').select('vehicle_slug').eq('driver_id', profile.id).limit(1),
+            ])
+            setHasVehicle(((veh as any[]) || []).length > 0)
 
             setStores(storesData || [])
 
@@ -479,7 +467,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             // Serviços que a pessoa publicou (products.listing_type='service_offer')
             const { data: servicesData } = await supabase
                 .from('products')
-                .select('id, name, slug, description, image_url, service_type, address, view_count, created_at')
+                .select('id, name, slug, description, image_url, service_type, address, view_count, created_at, price')
                 .eq('owner_id', profile.id)
                 .is('store_id', null)
                 .eq('listing_type', 'service_offer')
@@ -491,13 +479,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     ? supabase.storage.from('product-images').getPublicUrl(svc.image_url).data.publicUrl
                     : null,
             })))
-            // A aba que abre segue o TIPO do perfil (serviços/agendamentos abrem em Serviços), a não ser que o link já diga qual (?aba=)
-            try {
-                if (!new URLSearchParams(window.location.search).get('aba')) {
-                    setActiveTab(defaultProfileTab(parseProfileType((profile as any).profile_type), { publications: mappedPublications.length, services: (servicesData || []).length }))
-                }
-            } catch { /* sem window */ }
-
             // Carregar curtidas do usuário para cada publicação
             if (currentUserId) {
                 const pubIds = mappedPublications.map((p: any) => p.id)
@@ -516,21 +497,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                         }))
                     )
                 }
-            }
-
-            const { data: profileRatings } = await supabase
-                .from('product_reviews')
-                .select('id, rating, comment, is_anonymous, profile_id, created_at, products(name), profiles(id, name, avatar_url, "profileSlug")')
-                .is('store_id', null)
-                .order('created_at', { ascending: false })
-
-            if (profileRatings) {
-                const rows = (profileRatings || []).map((r: any) => ({
-                    ...r,
-                    profiles: Array.isArray(r.profiles) ? r.profiles[0] : r.profiles,
-                    products: Array.isArray(r.products) ? r.products[0] : r.products,
-                })) as RatingRow[]
-                setRatings(rows)
             }
 
             // Carregar comentários do perfil
@@ -1176,14 +1142,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         }
     }
 
-    // ========== RATINGS STATS ==========
-    const ratingsStats = useMemo(() => {
-        if (ratings.length === 0) return null
-        const sum = ratings.reduce((acc, r) => acc + r.rating, 0)
-        const avg = sum / ratings.length
-        return { avg: avg.toFixed(1), count: ratings.length }
-    }, [ratings])
-
     // ========== WHATSAPP ==========
     const whatsappLink = useMemo(() => {
         if (!owner?.whatsapp) return null
@@ -1424,8 +1382,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     // ========== RENDER ==========
     if (loading) return <OwnerSkeleton />
 
-    // perfil de motorista com o veículo ainda chegando: o esqueleto do motorista (antes aparecia por um instante o cabeçalho do perfil comum)
-    if (owner && !error && ptype === 'motorista' && driverVehicle === undefined) return <DriverSkeleton standalone />
 
     if (error || !owner) {
         return (
@@ -1448,38 +1404,36 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         )
     }
 
-    // ===== TIPO DO PERFIL (17/11/2026): o botão principal para quem visita e o aviso ao dono do que falta =====
-    const typeFacts = { allowScheduling: !!owner.allow_scheduling, hasVehicle: !!driverVehicle, chatEnabled: !!owner.chat_enabled, services: services.length }
-    const mainKind = profileMainAction(ptype, typeFacts)
+    // ===== O QUE A PESSOA FAZ (29/11/2026: o perfil não tem mais TIPO) — um botão e um bloco para cada coisa que ela TEM =====
     const firstName = (owner.name || '').split(' ')[0]
-    const goTabs = (tab: ProfileTab) => { setActiveTab(tab); setTimeout(() => document.getElementById('abas-do-perfil')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
-    const hire = async () => {
-        if (services.length > 0) { goTabs('services'); return }
-        if (!currentUserId) { router.push(`/login?redirect=${encodeURIComponent(`/${owner.slug}`)}`); return }
-        const { data, error } = await supabase.rpc('start_conversation', { p_owner_profile: owner.id, p_store: null })
-        if (error || !data) { toast.error(error?.message || 'Não foi possível abrir a conversa'); return }
-        router.push(`/conversas?c=${data}`)
+    const goBlock = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const showAgenda = !!owner.allow_scheduling && !isOwner
+    const profileActions = isOwner ? [] : [
+        ...(hasVehicle ? [{ key: 'ride', label: `Chamar ${firstName}`, icon: <Car size={17} />, color: '#16a34a', onClick: () => goBlock('bloco-motorista') }] : []),
+        ...(showAgenda ? [{ key: 'agenda', label: 'Agendar', icon: <Calendar size={17} />, color: '#7c3aed', onClick: () => goBlock('bloco-agenda') }] : []),
+        ...(services.length > 0 ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
+    ]
+    // a CAPA: o dono escolhe uma foto (bucket backgrounds) e ela vira o topo do cartão
+    const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        e.target.value = ''
+        if (!file || !currentUserId) return
+        setCoverSaving(true)
+        try {
+            const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+            const { data: up, error: upErr } = await supabase.storage.from('backgrounds').upload(`${currentUserId}-capa-${Date.now()}.${ext}`, file, { contentType: file.type || undefined })
+            if (upErr || !up) throw upErr || new Error('Não foi possível enviar a foto')
+            const url = supabase.storage.from('backgrounds').getPublicUrl(up.path).data.publicUrl
+            const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url })
+            if (saveErr) throw saveErr
+            setOwner((o) => (o ? { ...o, banner_url: url } : o))
+            toast.success('Capa atualizada')
+        } catch (err: any) {
+            toast.error(err?.message || 'Não foi possível trocar a capa')
+        } finally {
+            setCoverSaving(false)
+        }
     }
-    const mainActionProps = mainKind === 'schedule'
-        ? { label: `Agendar com ${firstName}`, sub: 'Escolha o serviço, o dia e o horário', icon: <Calendar size={19} />, color: profileTypeInfo('agendamentos').color, onClick: () => setShowScheduleModal(true) }
-        : mainKind === 'ride'
-            ? { label: 'Solicitar corrida', sub: driverVehicle?.fromPrice != null ? `Com ${firstName} · já no valor da ${driverVehicle.customTariff ? 'tarifa própria' : 'Tarifa iUser'} · a partir de R$ ${driverVehicle.fromPrice.toFixed(2).replace('.', ',')}` : `Com ${firstName}`, icon: <Car size={19} />, color: profileTypeInfo('motorista').color, onClick: () => router.push(`/pedir-motorista?motorista=${owner.id}`) }
-            : mainKind === 'hire'
-                ? { label: `Contratar ${firstName}`, sub: services.length > 0 ? `${services.length} ${services.length === 1 ? 'serviço' : 'serviços'} · veja e combine` : 'Conte o que você precisa na conversa', icon: <Wrench size={19} />, color: profileTypeInfo('servicos').color, onClick: () => { void hire() } }
-                : null
-    const typeMissing = profileTypeMissing(ptype, typeFacts)
-    // perfil de motorista COM veículo: a página própria do motorista (sem veículo, o perfil comum com o aviso de cadastrar)
-    const driverPage = ptype === 'motorista' && !!driverVehicle
-    const ownerTypeNode = (
-        <button onClick={() => router.push('/painel-perfil?secao=tipo')} className="w-full rounded-2xl px-3 py-2.5 flex items-center gap-2 text-left" style={typeMissing ? { background: '#f59e0b1a', border: '1px solid #f59e0b66' } : { background: `${colors.border}30` }}>
-            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: profileTypeInfo(ptype).color }} />
-            <span className="min-w-0 flex-1 text-[12px] font-bold leading-snug" style={{ color: colors.textPrimary }}>
-                Perfil do tipo <b>{profileTypeInfo(ptype).title}</b>
-                {typeMissing === 'agenda' ? ' · ligue a agenda para receberem agendamentos' : typeMissing === 'vehicle' ? ' · cadastre o veículo para aparecer "Solicitar corrida"' : typeMissing === 'service' ? ' · publique um serviço' : ''}
-            </span>
-            <span className="text-[11px] font-black flex-shrink-0" style={{ color: '#f97316' }}>Mudar</span>
-        </button>
-    )
 
     // Pedaços do cabeçalho reaproveitados pela v2 (cartão grande) e pela v3 (ProfileHeaderV3): mesma lógica, só muda quem os posiciona
     const renderAvatar = (sizeCls: string, textCls: string) => (
@@ -1594,7 +1548,9 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                             profileName={owner.name}
                             profileSlug={owner.slug}
                             serviceTitle={scheduleService || undefined}
-                            onClose={() => { setShowScheduleModal(false); setScheduleService(null) }}
+                            initialDate={schedulePick?.date}
+                            initialTime={schedulePick?.time}
+                            onClose={() => { setShowScheduleModal(false); setScheduleService(null); setSchedulePick(null) }}
                         />
                     )}
         </>
@@ -1656,43 +1612,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 }
             `}</style>
 
-            {/* ===== PERFIL DO TIPO MOTORISTA (17/11/2026): a página própria do motorista no lugar do cabeçalho e das abas ===== */}
-            {driverPage ? (
-                <>
-                    <DriverProfile
-                        driverId={owner.id}
-                        name={owner.name}
-                        slug={owner.slug}
-                        avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
-                        colors={colors}
-                        isOwner={isOwner}
-                        loggedIn={!!currentUserId}
-                        reportSlot={!isOwner ? <ReportButton type="profile" id={owner.id} label="Denunciar perfil" size={12} className="opacity-70" /> : undefined}
-                        onEdit={() => setShowEditDialog(true)}
-                        onBack={() => (window.history.length > 1 ? router.back() : router.push('/'))}
-                        ownerTypeSlot={isOwner ? ownerTypeNode : undefined}
-                        viewerId={currentUserId || null}
-                        chatEnabled={!!owner.chat_enabled}
-                        onEnableChat={() => { void handleToggleChat(true) }}
-                        services={services}
-                        allowScheduling={!!owner.allow_scheduling}
-                        onSchedule={(title) => { setScheduleService(title); setShowScheduleModal(true) }}
-                        socialSlot={!isOwner ? (
-                            <div className="flex items-center gap-2">
-                                {!!currentUserId && currentUserId !== owner.id && (
-                                    <button onClick={handleFollowToggle} className="flex-1 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={isFollowing ? { background: 'transparent', color: '#f97316', border: '2px solid #f97316' } : { background: '#f9731618', color: '#ea580c' }}>
-                                        {isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}{isFollowing ? 'Seguindo' : 'Seguir'}
-                                    </button>
-                                )}
-                                {owner.id !== currentUserId && (owner.chat_enabled
-                                    ? <div className="flex-1 min-w-0 flex"><ChatContactButton profileId={owner.id} colors={colors} variant="v3quiet" label="Conversar" /></div>
-                                    : null)}
-                            </div>
-                        ) : undefined}
-                    />
-                    {agendaDialogs}
-                </>
-            ) : (<>
             {/* ===== HEADER DO PERFIL ===== */}
             {((
                 <ProfileHeaderV3
@@ -1735,18 +1654,37 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                         logoUrl: st.logo_url ? supabase.storage.from('store-logos').getPublicUrl(st.logo_url).data.publicUrl : null,
                     }))}
                     onOpenStore={(slug) => router.push(`/${slug}`)}
-                    mainAction={isOwner ? null : mainActionProps}
-                    ownerTypeSlot={isOwner ? ownerTypeNode : undefined}
+                    cover={owner.banner_url || null}
+                    onChangeCover={() => coverInputRef.current?.click()}
+                    coverSaving={coverSaving}
+                    actions={profileActions}
                 />
             ))}
+
+            {isOwner && <input type="file" ref={coverInputRef} onChange={handleCoverChange} accept="image/*" style={{ display: 'none' }} />}
+
+            {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
+            {hasVehicle && (
+                <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
+            )}
+            {showAgenda && (
+                <section id="bloco-agenda" className="rounded-[28px] px-4 pb-4 pt-0.5 scroll-mt-24" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                    <AgendaBlock profileId={owner.id} colors={colors} durationMin={60} title={`Agenda de ${firstName}`} scheduleLabel={`Agendar com ${firstName}`}
+                        onPick={(date, time) => { setSchedulePick({ date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`, time }); setShowScheduleModal(true) }}
+                        onSchedule={() => { setSchedulePick(null); setShowScheduleModal(true) }} />
+                </section>
+            )}
+            {services.length > 0 && (
+                <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
+                    onSchedule={(title) => { setScheduleService(title); setSchedulePick(null); setShowScheduleModal(true) }} />
+            )}
 
             {/* ===== TABS ===== */}
             <div id="abas-do-perfil" className={('flex gap-1.5')} style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
                 {[
                     { id: 'publications', label: 'Publicações', icon: Megaphone, count: publications.length },
-                    { id: 'services', label: 'Serviços', icon: Wrench, count: services.length },
                     { id: 'profile_comments', label: 'Comentários', icon: MessageCircle, count: profileComments.length },
-                ].sort((a, b) => profileTabOrder(ptype).indexOf(a.id as ProfileTab) - profileTabOrder(ptype).indexOf(b.id as ProfileTab)).map(tab => {
+                ].map(tab => {
                     const Icon = tab.icon
                     const isActive = activeTab === tab.id
                     return (
@@ -2005,97 +1943,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     </div>
                 )}
 
-                {/* TAB SERVIÇOS */}
-                {activeTab === 'services' && (
-                    <div className={('')} style={(undefined)}>
-                        <div className={`flex items-center justify-between ${((isOwner ? 'mb-3' : 'hidden'))}`}>
-                            <div className={`flex items-center gap-2 ${('hidden')}`}>
-                                <Wrench size={16} style={{ color: '#f97316' }} />
-                                <h3 className="text-xs font-black uppercase tracking-widest" style={{ color: colors.textPrimary }}>
-                                    Serviços
-                                </h3>
-                            </div>
-                            {isOwner && (
-                                <button
-                                    onClick={() => router.push('/meus-servicos')}
-                                    className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold transition-all hover:scale-105"
-                                    style={{ background: GRADIENT, color: '#ffffff', boxShadow: '0 2px 10px rgba(249, 115, 22, 0.4)', border: 'none' }}
-                                >
-                                    <Plus size={12} />
-                                    Novo
-                                </button>
-                            )}
-                        </div>
-
-                        {services.length === 0 ? (
-                            <div className={`${('py-5')} text-center ${(floatCls)}`} style={(floatCard)}>
-                                <Wrench className={('w-6 h-6 mx-auto mb-1.5')} style={{ color: colors.textSecondary }} />
-                                <p className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-                                    {isOwner ? 'Publique o seu primeiro serviço' : 'Nenhum serviço publicado ainda'}
-                                </p>
-                                <p className="text-xs mt-1" style={{ color: colors.textSecondary }}>
-                                    {isOwner ? 'Quem procura um profissional na sua região vai te encontrar' : 'Volte em breve'}
-                                </p>
-                                {isOwner && (
-                                    <button
-                                        onClick={() => router.push('/meus-servicos')}
-                                        className="mt-4 flex items-center gap-2 mx-auto px-6 py-2.5 rounded-full text-xs font-bold transition-all hover:scale-105"
-                                        style={{ background: GRADIENT, color: '#ffffff', boxShadow: '0 4px 14px rgba(249, 115, 22, 0.4)', border: 'none' }}
-                                    >
-                                        <Megaphone size={14} />
-                                        Publicar serviço
-                                    </button>
-                                )}
-                            </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {services.map((svc) => {
-                                    const SvcIcon = getServiceIcon(svc.service_type || 'outro')
-                                    const views = svc.view_count || 0
-                                    return (
-                                        <div
-                                            key={svc.id}
-                                            onClick={() => router.push(`/${ownerSlug}/${svc.slug}`)}
-                                            className={`${(floatCls)} overflow-hidden flex cursor-pointer transition-all hover:shadow-lg`}
-                                            style={(floatCard)}
-                                        >
-                                            <div className="w-24 sm:w-32 flex-shrink-0 flex items-center justify-center" style={{ background: svc.image_url ? undefined : GRADIENT }}>
-                                                {svc.image_url ? (
-                                                    <img src={svc.image_url} alt={svc.name} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <SvcIcon size={30} color="#fff" />
-                                                )}
-                                            </div>
-                                            <div className="min-w-0 flex-1 p-3">
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide" style={{ color: '#f97316' }}>
-                                                    <SvcIcon size={11} />
-                                                    {svc.service_type ? getServiceLabel(svc.service_type) : 'Serviço'}
-                                                </span>
-                                                <h4 className="text-sm font-black leading-tight line-clamp-2" style={{ color: colors.textPrimary }}>{svc.name}</h4>
-                                                {svc.description && (
-                                                    <p className="text-xs mt-1 line-clamp-2" style={{ color: colors.textSecondary }}>{svc.description}</p>
-                                                )}
-                                                <div className="flex items-center gap-3 mt-1.5 text-[10px]" style={{ color: colors.textSecondary }}>
-                                                    <span className="flex items-center gap-1">
-                                                        <Eye size={11} />
-                                                        {views} {views === 1 ? 'visualização' : 'visualizações'}
-                                                    </span>
-                                                    {svc.address && (
-                                                        <span className="flex items-center gap-1 min-w-0">
-                                                            <MapPin size={11} className="flex-shrink-0" />
-                                                            <span className="truncate">{svc.address.split(',')[0]}</span>
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        )}
-                    </div>
-                )}
-
                 {/* TAB COMENTÁRIOS DO PERFIL */}
                 {activeTab === 'profile_comments' && (
                     <div className={('space-y-3')} style={(undefined)}>
@@ -2185,7 +2032,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 )}
 
             </div>
-            </>)}
 
             {/* ===== EDIT PROFILE DIALOG ===== */}
             {showEditDialog && owner && (

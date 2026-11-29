@@ -762,7 +762,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
     )
 }
 
-function Avatar({ url, name, isStore, userId, size, round = false }: { url: string | null; name: string | null; isStore: boolean; userId?: string; size: number; round?: boolean }) {
+function Avatar({ url, name, isStore, userId, size, round = false, plain = false }: { url: string | null; name: string | null; isStore: boolean; userId?: string; size: number; round?: boolean; plain?: boolean }) {
     const inner = url ? (
         <img src={url} alt="" className="object-cover" style={{ width: size, height: size }} />
     ) : (
@@ -770,6 +770,9 @@ function Avatar({ url, name, isStore, userId, size, round = false }: { url: stri
             {isStore ? <StoreIcon size={size * 0.45} /> : (name || '?').charAt(0).toUpperCase() || <User size={size * 0.45} />}
         </span>
     )
+    if (round && plain) {
+        return <span className="flex-shrink-0 block rounded-full overflow-hidden" style={{ width: size, height: size, border: '1.5px solid rgba(148,163,184,0.45)' }}>{inner}</span>
+    }
     if (round) {
         const circle = <span className="block rounded-full overflow-hidden" style={{ width: size, height: size }}>{inner}</span>
         return <span className="flex-shrink-0">{userId ? <PlanAvatarRing userId={userId} width={2}>{circle}</PlanAvatarRing> : circle}</span>
@@ -783,6 +786,7 @@ function RoomSwitch({ tabs, colors }: { tabs: any[]; colors: any }) {
     return (
         <div className="mt-3">
             <p className="px-1 mb-1.5 text-[10.5px] font-black uppercase tracking-widest" style={{ color: colors.textSecondary }}>Caixa de entrada</p>
+            <div className="relative">
             <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1" style={{ WebkitOverflowScrolling: 'touch' }}>
                 {tabs.map((t) => {
                     const Icon = t.icon
@@ -804,6 +808,8 @@ function RoomSwitch({ tabs, colors }: { tabs: any[]; colors: any }) {
                         </button>
                     )
                 })}
+            </div>
+            <span aria-hidden className="pointer-events-none absolute right-0 top-0 bottom-1 w-10" style={{ background: `linear-gradient(to right, transparent, ${colors.background})` }} />
             </div>
         </div>
     )
@@ -963,15 +969,27 @@ function ConversasInner({ embedded = false, basePath = '/conversas', defaultRoom
                             <div className={`${active ? 'hidden md:flex' : 'flex'} flex-col min-h-0 min-w-0`}>
                                 <div className="pb-3 flex-shrink-0">
                                     <div className="flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                    {!embedded && (
+                                        <button
+                                            onClick={() => (window.history.length > 1 ? router.back() : router.push('/'))}
+                                            aria-label="Voltar"
+                                            className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-90"
+                                            style={{ background: `${colors.border}40`, color: colors.textPrimary }}
+                                        >
+                                            <ArrowLeft size={18} />
+                                        </button>
+                                    )}
                                     <p className="text-[17px] font-black min-w-0 truncate" style={{ color: colors.textPrimary }}>
                                         {activeStore ? `Conversas de ${activeStore.name}` : 'Minhas conversas'}
                                         {(rows) && rows.length > 0 && <span className="ml-2 text-xs font-bold" style={{ color: colors.textSecondary }}>{rows.length}</span>}
                                     </p>
+                                    </div>
                                     {(!activeStore) && (
                                         <button
                                             onClick={() => setShowNew(true)}
                                             className="flex items-center gap-1.5 pl-3 pr-3.5 h-9 rounded-full text-xs font-black text-white flex-shrink-0 transition active:scale-95"
-                                            style={{ background: GRADIENT }}
+                                            style={{ background: '#f97316' }}
                                         >
                                             <Plus size={15} strokeWidth={3} /> Nova conversa
                                         </button>
@@ -1041,12 +1059,12 @@ function ConversasInner({ embedded = false, basePath = '/conversas', defaultRoom
                                                 <button
                                                     key={r.id}
                                                     onClick={() => setParams({ c: r.id })}
-                                                    className="w-full flex items-center gap-3 text-left rounded-2xl p-3 transition active:scale-[0.99]"
-                                                    style={{ background: selected ? `${colors.border}40` : colors.background, border: `1px solid ${unread ? '#16a34a66' : selected ? '#f97316' : colors.border}`, boxShadow: unread ? '0 4px 14px #16a34a24' : '0 2px 8px rgba(0,0,0,0.05)' }}
+                                                    className={`w-full flex items-center gap-3 text-left rounded-2xl p-3 transition active:scale-[0.99] ${unread ? 'unread-pulse' : ''}`}
+                                                    style={{ background: selected ? `${colors.border}40` : colors.background, border: unread ? undefined : `1px solid ${selected ? '#f97316' : colors.border}`, boxShadow: unread ? undefined : '0 2px 8px rgba(0,0,0,0.05)' }}
                                                 >
                                                     {r.is_group
                                                         ? <GroupAvatar size={48} />
-                                                        : <Avatar url={img} name={r.other_name || r.other_slug} isStore={r.other_is_store} userId={r.other_is_store ? undefined : r.other_id} size={48} round />}
+                                                        : <Avatar url={img} name={r.other_name || r.other_slug} isStore={r.other_is_store} userId={r.other_is_store ? undefined : r.other_id} size={48} round plain />}
                                                     <span className="min-w-0 flex-1">
                                                         <span className="flex items-baseline justify-between gap-2">
                                                             <span className="text-[15px] truncate" style={{ color: colors.textPrimary, fontWeight: unread ? 900 : 700 }}>{otherLabel(r)}</span>
@@ -1064,6 +1082,9 @@ function ConversasInner({ embedded = false, basePath = '/conversas', defaultRoom
                                                 </button>
                                             )
                                     })}
+                                    {rows && rows.length > 0 && (
+                                        <p className="text-center text-[11.5px] pt-3 pb-1" style={{ color: colors.textSecondary }}>Toque em "Nova conversa" para começar outra.</p>
+                                    )}
                                 </div>
                             </div>
 

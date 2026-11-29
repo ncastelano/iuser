@@ -18,16 +18,14 @@ export default function DriverModeHeader({ userId, profileSlug, avatarUrl, color
     const router = useRouter()
     const [on, setOn] = useState<boolean | null>(null)
     const [vehicle, setVehicle] = useState<V | null>(null)
-    const [ptype, setPtype] = useState<string | null>(null)
     useEffect(() => {
         let alive = true
         Promise.all([
             supabase.from('driver_pricing').select('driver_mode_active').eq('driver_id', userId).maybeSingle(),
             supabase.from('driver_vehicles').select('vehicle_slug, vehicle_kind, car_brand, car_model, car_plate, car_color, car_photo_url, updated_at').eq('driver_id', userId).order('updated_at', { ascending: false }).limit(1),
-            supabase.from('profiles').select('profile_type').eq('id', userId).maybeSingle(),
-        ]).then(([p, v, pr]) => {
+        ]).then(([p, v]) => {
             if (!alive) return
-            setOn(!!(p.data as any)?.driver_mode_active); setVehicle(((v.data as any[]) || [])[0] ?? null); setPtype((pr.data as any)?.profile_type ?? null)
+            setOn(!!(p.data as any)?.driver_mode_active); setVehicle(((v.data as any[]) || [])[0] ?? null)
         })
         const off = onDriverMode((a) => setOn(a))
         return () => { alive = false; off() }
@@ -51,9 +49,6 @@ export default function DriverModeHeader({ userId, profileSlug, avatarUrl, color
                 <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{label}</p>
                     <p className="text-[12px] truncate" style={{ color: colors.textSecondary }}>{profileSlug ? `@${profileSlug} · ` : ''}seu link para chamarem você</p>
-                    {ptype && ptype !== 'motorista' && (
-                        <button onClick={() => router.push('/painel-perfil?secao=tipo')} className="text-[11.5px] font-bold underline" style={{ color: '#ea580c' }}>Seu perfil está como "{ptype === 'pessoal' ? 'Pessoal' : ptype === 'servicos' ? 'Serviços' : 'Agendamentos'}": mudar para Motorista</button>
-                    )}
                 </div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2">

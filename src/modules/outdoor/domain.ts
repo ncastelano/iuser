@@ -3,6 +3,11 @@
 // Cada tipo tem a sua regra de pontos NO BANCO (get_outdoor / outdoor_rules); aqui só ficam nomes, cores, destinos e formatação.
 
 export type OutdoorKind = 'lojas' | 'pessoas' | 'servicos' | 'produtos' | 'digitais' | 'imoveis' | 'motoristas'
+/** Regra de todos os Outdoors: mostra os 20 melhores e um "Ver mais" com todos (página /outdoor/<tipo>). */
+export const OUTDOOR_TOP = 20
+/** Tamanho de cada página da lista completa (/outdoor/<tipo>): carrega mais ao chegar no fim, sem teto. */
+export const OUTDOOR_PAGE = 50
+export function isOutdoorKind(k: string): k is OutdoorKind { return (OUTDOOR_KINDS as string[]).includes(k) }
 export const OUTDOOR_KINDS: OutdoorKind[] = ['lojas', 'pessoas', 'servicos', 'produtos', 'digitais', 'imoveis', 'motoristas']
 
 export interface OutdoorItem {

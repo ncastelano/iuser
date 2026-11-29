@@ -19,8 +19,13 @@ const longDay = (d: Date) => {
     return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
-export default function StoreAgendaV3({ storeId, colors, durationMin, onPick, onSchedule }: {
-    storeId: string
+export default function StoreAgendaV3({ storeId, profileId, colors, durationMin, onPick, onSchedule, scheduleLabel, title }: {
+    /** a agenda de uma LOJA (stores.opening_hours) ou de uma PESSOA (profiles.working_hours, o mesmo formato) */
+    storeId?: string
+    profileId?: string
+    /** o texto do botão de baixo (padrão "Agendar um serviço") e o título (padrão "Horários livres") */
+    scheduleLabel?: string
+    title?: string
     colors: any
     /** duração usada para ver o que cabe: a do serviço mais curto da loja */
     durationMin: number
@@ -41,10 +46,17 @@ export default function StoreAgendaV3({ storeId, colors, durationMin, onPick, on
         const from = new Date()
         const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + DAYS)
         const ymd = (d: Date) => dateKey(d)
-        supabase.from('stores').select('opening_hours').eq('id', storeId).maybeSingle().then(({ data }) => {
-            if (!cancelled) setCfg((data as { opening_hours?: OpeningConfig | null } | null)?.opening_hours || null)
+        const cfgQ = profileId
+            ? supabase.from('profiles').select('working_hours').eq('id', profileId).maybeSingle()
+            : supabase.from('stores').select('opening_hours').eq('id', storeId!).maybeSingle()
+        cfgQ.then(({ data }) => {
+            const row = data as { opening_hours?: OpeningConfig | null; working_hours?: OpeningConfig | null } | null
+            if (!cancelled) setCfg((profileId ? row?.working_hours : row?.opening_hours) || null)
         })
-        supabase.rpc('get_store_busy_slots', { p_store_id: storeId, p_from: ymd(from), p_to: ymd(to) }).then(({ data, error }) => {
+        const busyQ = profileId
+            ? supabase.rpc('get_profile_busy_slots', { p_profile_id: profileId, p_from: ymd(from), p_to: ymd(to) })
+            : supabase.rpc('get_store_busy_slots', { p_store_id: storeId, p_from: ymd(from), p_to: ymd(to) })
+        busyQ.then(({ data, error }) => {
             if (cancelled) return
             setBusy(error || !data ? [] : (data as { slot_date: string; slot_time: string; duration_minutes: number }[]).map((r) => ({ date: r.slot_date, time: r.slot_time, duration: r.duration_minutes })))
         })
@@ -53,7 +65,7 @@ export default function StoreAgendaV3({ storeId, colors, durationMin, onPick, on
             setMine((data as { slot_date: string; slot_time: string; duration_minutes: number; title: string; place: string }[]).map((r) => ({ date: r.slot_date, time: r.slot_time, duration: r.duration_minutes, title: r.title, place: r.place })))
         })
         return () => { cancelled = true }
-    }, [storeId])
+    }, [storeId, profileId])
 
     const days = useMemo(() => {
         if (cfg === undefined || busy === null) return null
@@ -83,7 +95,7 @@ export default function StoreAgendaV3({ storeId, colors, durationMin, onPick, on
     return (
         <section className="mt-6">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-black flex items-center gap-2" style={{ color: colors.textPrimary }}><Calendar size={17} style={{ color: ORANGE }} /> Horários livres</h3>
+                <h3 className="text-base font-black flex items-center gap-2" style={{ color: colors.textPrimary }}><Calendar size={17} style={{ color: ORANGE }} /> {title || 'Horários livres'}</h3>
                 <button onClick={() => setShowBusy((v) => !v)} role="switch" aria-checked={showBusy} className="flex items-center gap-2 text-[11px] font-bold" style={{ color: colors.textSecondary }}>
                     Ver ocupados
                     <span className="relative w-9 h-5 rounded-full transition-colors" style={{ background: showBusy ? ORANGE : 'rgba(120,120,120,0.35)' }}>
@@ -93,7 +105,7 @@ export default function StoreAgendaV3({ storeId, colors, durationMin, onPick, on
             </div>
 
             {!anyFree ? (
-                <p className="mt-3 text-sm rounded-2xl p-4" style={{ background: soft, color: colors.textSecondary }}>Sem horários livres nos próximos {DAYS} dias. Fale com a loja.</p>
+                <p className="mt-3 text-sm rounded-2xl p-4" style={{ background: soft, color: colors.textSecondary }}>Sem horários livres nos próximos {DAYS} dias. {profileId ? 'Mande uma mensagem para combinar.' : 'Fale com a loja.'}</p>
             ) : (
                 <>
                     <div className="mt-3 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
@@ -178,7 +190,7 @@ export default function StoreAgendaV3({ storeId, colors, durationMin, onPick, on
             )}
             {onSchedule && (
                 <button onClick={onSchedule} className="mt-3 w-full h-11 rounded-full text-[14px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}>
-                    <Calendar size={16} /> Agendar um serviço
+                    <Calendar size={16} /> {scheduleLabel || 'Agendar um serviço'}
                 </button>
             )}
         </section>
