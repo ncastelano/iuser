@@ -4,9 +4,23 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { createOrGetCustomer, ensureCustomerCpfCnpj, createHostedPayment } from '@/lib/asaas'
+import { createOrGetCustomer, ensureCustomerCpfCnpj, createHostedPayment, createOnePixPayment, getPixQrCodeForPayment } from '@/lib/asaas'
 
 export const dynamic = 'force-dynamic'
+
+async function qrWithRetry(paymentId: string) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            const pix = await Promise.race([
+                getPixQrCodeForPayment(paymentId),
+                new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000)),
+            ])
+            if (pix?.encodedImage || pix?.payload) return pix
+        } catch { /* tenta de novo */ }
+        await new Promise((r) => setTimeout(r, 1500))
+    }
+    return null
+}
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const KINDS = ['pessoas', 'lojas', 'produtos', 'servicos', 'digitais', 'imoveis', 'motoristas']
@@ -20,6 +34,8 @@ export async function POST(req: Request) {
     const kind = String(b.outdoor || '')
     const period = String(b.period || '')
     const subject = String(b.subject || '')
+    // pix: QR Code e copia e cola dentro do iUser; card: página segura do Asaas (Pix e cartão)
+    const method = b.method === 'pix' ? 'pix' : 'card'
     if (!KINDS.includes(kind) || !PERIODS[period] || !UUID.test(subject)) {
         return NextResponse.json({ error: 'Escolha o Outdoor, o período e o item.' }, { status: 400, headers: NO_STORE })
     }
@@ -41,14 +57,24 @@ export async function POST(req: Request) {
     try {
         const customer = await createOrGetCustomer({ name: profile.name || user.email || 'Usuário iuser', email: user.email, cpfCnpj: profile.cpf_cnpj, externalReference: user.id })
         await ensureCustomerCpfCnpj(customer.id, profile.cpf_cnpj)
-        const payment = await createHostedPayment({
-            customerId: customer.id,
-            value: amount,
-            description: `iuser — multiplicador de ${PERIODS[period]} no Outdoor (${kind})`,
-            externalReference: `purchase:${purchaseId}`,
-        })
+        const description = `iuser — multiplicador de ${PERIODS[period]} no Outdoor (${kind})`
+        const externalReference = `purchase:${purchaseId}`
+        if (method === 'pix') {
+            const payment = await createOnePixPayment({ customerId: customer.id, value: amount, description, externalReference })
+            await supabaseAdmin.from('purchases').update({ asaas_payment_id: payment.id, invoice_url: payment.invoiceUrl ?? null }).eq('id', purchaseId)
+            // o QR Code às vezes demora ou falha no Asaas: tenta de novo com limite de tempo; se não vier, a página do Asaas também mostra o Pix
+            const pix = await qrWithRetry(payment.id)
+            if (!pix) {
+                return NextResponse.json({ purchaseId, amount, method: 'pix', invoiceUrl: payment.invoiceUrl ?? null }, { headers: NO_STORE })
+            }
+            return NextResponse.json({
+                purchaseId, amount, method: 'pix', invoiceUrl: payment.invoiceUrl ?? null,
+                pixQrCodeImage: pix.encodedImage, pixCopyPaste: pix.payload, expirationDate: pix.expirationDate,
+            }, { headers: NO_STORE })
+        }
+        const payment = await createHostedPayment({ customerId: customer.id, value: amount, description, externalReference })
         await supabaseAdmin.from('purchases').update({ asaas_payment_id: payment.id, invoice_url: payment.invoiceUrl }).eq('id', purchaseId)
-        return NextResponse.json({ purchaseId, amount, invoiceUrl: payment.invoiceUrl }, { headers: NO_STORE })
+        return NextResponse.json({ purchaseId, amount, method: 'card', invoiceUrl: payment.invoiceUrl }, { headers: NO_STORE })
     } catch (err: any) {
         console.error('[purchases] falha ao criar a cobrança', err)
         await supabaseAdmin.from('purchases').update({ status: 'cancelled' }).eq('id', purchaseId).eq('status', 'pending')
