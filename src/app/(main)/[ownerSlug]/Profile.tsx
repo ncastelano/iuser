@@ -1664,7 +1664,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                         name={owner.name}
                         slug={owner.slug}
                         avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
-                        levelSlot={ownerLevel ? <LevelBadge level={ownerLevel} size="sm" /> : undefined}
                         colors={colors}
                         isOwner={isOwner}
                         loggedIn={!!currentUserId}
