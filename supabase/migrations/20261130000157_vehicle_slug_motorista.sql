@@ -25,14 +25,15 @@ END; $function$;
 DO $$
 DECLARE r record; v_new text;
 BEGIN
+    -- 0) guarda o endereço ATUAL de cada veículo em old_slugs ANTES de trocar (o proxy redireciona o antigo)
+    UPDATE public.driver_vehicles
+       SET old_slugs = array_append(COALESCE(old_slugs, '{}'::text[]), vehicle_slug)
+     WHERE vehicle_slug IS NOT NULL AND NOT (vehicle_slug = ANY (COALESCE(old_slugs, '{}'::text[])));
     -- 1) tira todos do caminho (evita colisão no índice único enquanto troca)
     UPDATE public.driver_vehicles SET vehicle_slug = 'tmp-' || id::text WHERE vehicle_slug IS NOT NULL;
     -- 2) dá o endereço novo, pessoa a pessoa, pela ordem de atualização
-    FOR r IN SELECT v.id, v.driver_id, v.vehicle_slug AS old_slug, v.old_slugs FROM public.driver_vehicles v ORDER BY v.driver_id, v.updated_at, v.id LOOP
+    FOR r IN SELECT v.id, v.driver_id FROM public.driver_vehicles v ORDER BY v.driver_id, v.updated_at, v.id LOOP
         SELECT x INTO v_new FROM (SELECT public._build_vehicle_slug(NULL, NULL, NULL, r.driver_id, r.id) AS x) q;
-        UPDATE public.driver_vehicles
-           SET old_slugs = CASE WHEN r.old_slug IS NULL OR r.old_slug LIKE 'tmp-%' OR r.old_slug = ANY (old_slugs) THEN old_slugs ELSE array_append(old_slugs, r.old_slug) END,
-               vehicle_slug = v_new
-         WHERE id = r.id;
+        UPDATE public.driver_vehicles SET vehicle_slug = v_new WHERE id = r.id;
     END LOOP;
 END $$;
