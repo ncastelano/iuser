@@ -264,6 +264,12 @@ ACTIONS = {
 def do_action(name, p=None):
     p = p or R.choice(POOL.customers)
     fn = ACTIONS[name][0]
+    # a pessoa que age fica ONLINE (mesmo aviso do app): a linha do tempo mostra quem ficou online, uma vez por dia
+    try:
+        if p.get('id'):
+            as_user(p['id'], 'select public.touch_presence();')
+    except Exception:  # noqa: BLE001 — presença nunca derruba a ação
+        pass
     try:
         msg = fn(p)
         log(f"  • {p.get('name') or p['slug']} {msg}")
@@ -483,7 +489,8 @@ def ensure_driver_plans():
     """Motorista sem plano ativo não pode se candidatar (regra do banco): no simulador local ganha o brinde de 90 dias, como no app."""
     psql(['-c', """insert into subscriptions (user_id, plan_id, status, source, starts_at, current_period_end, granted_reason)
         select dp.driver_id, (select id from plans where code = 'pre_pago'), 'active', 'free_trial', now(), now() + interval '90 days', 'simulador local'
-        from driver_pricing dp where dp.driver_mode_active and not coalesce((select has_driver from get_active_plan_grants(dp.driver_id)), false)"""])
+        from driver_pricing dp where dp.driver_mode_active and not coalesce((select has_driver from get_active_plan_grants(dp.driver_id)), false)
+        on conflict do nothing"""])
 
 
 def refresh_drivers():
