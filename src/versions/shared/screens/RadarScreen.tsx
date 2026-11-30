@@ -6,6 +6,7 @@
 'use client'
 
 import { notifyNewFollower } from '@/lib/notifyRideStatus'
+import { recordPageView } from '@/lib/recordView'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import { addMapboxCredits } from '@/lib/mapCredits'
@@ -156,6 +157,7 @@ const DEVICE_LOCATION_KEY = 'iuser_device_location'
 const RADAR_LOC_CHOICE_KEY = 'iuser_radar_loc_choice'
 
 export default function RadarScreen() {
+    useEffect(() => { recordPageView('radar') }, [])
     const { userId: contextUserId, profileSlug, avatarUrl, loading: profileLoading } = useProfile()
     const mapRef = useRef<mapboxgl.Map | null>(null)
     const mapContainerRef = useRef<HTMLDivElement | null>(null)

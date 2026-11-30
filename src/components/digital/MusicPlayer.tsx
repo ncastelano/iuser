@@ -4,6 +4,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { recordViews } from '@/lib/recordView'
 import { Pause, Play, SkipBack, SkipForward, Lock } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { Spinner } from '@/components/Spinner'
@@ -34,6 +35,7 @@ export default function MusicPlayer({ itemId, title, artist, cover, trackLabel, 
         const s = usePlayerStore.getState()
         if (s.item?.kind === 'musica' && s.item.id === itemId) return
         s.startMusic({ queue, index, artist, cover, href })
+        void recordViews('digital_play', [itemId])
     }, [itemId]) // eslint-disable-line react-hooks/exhaustive-deps
 
     // o artista (nome da loja) e a capa chegam depois da faixa começar: a faixa de cima da barra passa a mostrá-los

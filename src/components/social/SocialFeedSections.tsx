@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { ChevronRight, Heart, MessageCircle, Plus, Sparkles, Zap } from 'lucide-react'
 import { flashGradient, mediaSrc, shortCount, timeAgo, authorAvatarUrl, type FlashItem } from '@/modules/flash'
 import { loadFlashes, loadPublications, loadStorePublications } from '@/modules/people'
@@ -26,8 +27,11 @@ export function useSection<T>(load: () => Promise<T[]>, deps: unknown[]): T[] | 
     return data
 }
 
-export function Section({ colors, icon: Icon, title, subtitle, onAll, allLabel = 'Ver todos', right, children }: {
-    colors: any; icon: any; title: string; subtitle?: string; onAll?: () => void; allLabel?: string; right?: React.ReactNode; children: React.ReactNode
+export function Section({ colors, icon: Icon, title, subtitle, onAll, allLabel = 'Ver todos', right, flash, children }: {
+    colors: any; icon: any; title: string; subtitle?: string; onAll?: () => void; allLabel?: string; right?: React.ReactNode
+    /** o filtro do Flash desta seção (ex.: 'perto'): mostra "No Flash", que abre o feed já filtrado (29/11/2026) */
+    flash?: string
+    children: React.ReactNode
 }) {
     return (
         <section className="mt-7">
@@ -37,6 +41,11 @@ export function Section({ colors, icon: Icon, title, subtitle, onAll, allLabel =
                     {subtitle && <p className="text-[11px] mt-0.5" style={{ color: colors.textSecondary }}>{subtitle}</p>}
                 </div>
                 {right}
+                {flash && (
+                    <Link href={`/flash?filtro=${flash}`} className="h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1 flex-shrink-0" style={{ background: `${ORANGE}1a`, color: ORANGE }}>
+                        <Zap size={12} /> No Flash
+                    </Link>
+                )}
                 {onAll && <button onClick={onAll} className="text-xs font-black flex items-center gap-0.5 flex-shrink-0" style={{ color: ORANGE }}>{allLabel} <ChevronRight size={13} /></button>}
             </div>
             {children}
@@ -52,10 +61,11 @@ export const Skel = ({ w, h, colors, r = 24 }: { w: number | string; h: number; 
 export const SkelRow = ({ colors, w, h, n = 3 }: { colors: any; w: number | string; h: number; n?: number }) => <Row>{Array.from({ length: n }, (_, i) => <Skel key={i} w={w} h={h} colors={colors} />)}</Row>
 
 export function FlashSection({ colors, onOpen, onNew, onAll, following = false }: { colors: any; onOpen: (f: FlashItem) => void; onNew: () => void; onAll: () => void; following?: boolean }) {
+    const router = useRouter()
     const flashes = useSection(() => loadFlashes(12, following ? 'following' : 'all'), [following])
     if (following && flashes && flashes.length === 0) return null
     return (
-        <Section colors={colors} icon={Zap} title={following ? 'Flash de quem você segue' : 'Flash'} subtitle={following ? 'Os posts rápidos dos seus contatos' : 'Posts rápidos das pessoas, em tela cheia'} onAll={onAll} allLabel={following ? 'Ver no feed' : 'Abrir o feed'}>
+        <Section colors={colors} icon={Zap} title={following ? 'Flash de quem você segue' : 'Flash'} subtitle={following ? 'Os posts rápidos dos seus contatos' : 'Posts rápidos das pessoas, em tela cheia'} onAll={following ? () => router.push('/flash?filtro=seguindo') : onAll} allLabel={following ? 'Ver no feed' : 'Abrir o feed'}>
             {flashes === null ? <SkelRow colors={colors} w={128} h={210} n={3} /> : flashes.length === 0 ? (
                 /* sem nenhum flash: uma linha baixa, sem o espaço do cartão alto vazio */
                 <button onClick={onNew} className="w-full h-14 rounded-2xl flex items-center gap-3 px-3 text-left transition active:scale-[0.99]" style={{ border: `1.5px dashed ${ORANGE}`, background: `${ORANGE}10`, color: ORANGE }}>
@@ -72,7 +82,7 @@ export function FlashSection({ colors, onOpen, onNew, onAll, following = false }
                         const src = mediaSrc(f)
                         const [c1, c2] = flashGradient(f.id)
                         return (
-                            <button key={f.id} onClick={() => onOpen(f)} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl overflow-hidden relative text-left transition active:scale-95" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
+                            <button data-imp={f.id} key={f.id} onClick={() => onOpen(f)} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl overflow-hidden relative text-left transition active:scale-95" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
                                 {src && f.mediaType !== 'video' && <img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                                 {src && f.mediaType === 'video' && <video src={src} muted playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover" />}
                                 {!src && <span className="absolute inset-0 flex items-center justify-center px-3 pb-10 text-white text-[14px] font-black leading-tight text-center line-clamp-6" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.25)' }}>{f.content}</span>}
@@ -102,7 +112,7 @@ export function StorePublicationsSection({ colors }: { colors: any }) {
     const pubs = useSection(() => loadStorePublications(10), [])
     if (pubs && pubs.length === 0) return null
     return (
-        <Section colors={colors} icon={Sparkles} title="Publicações das lojas" subtitle="Novidades e avisos das lojas do iUser" onAll={() => router.push('/publicacoes')} allLabel="Ver todas">
+        <Section colors={colors} icon={Sparkles} title="Publicações das lojas" subtitle="Novidades e avisos das lojas do iUser" flash="lojas" onAll={() => router.push('/publicacoes')} allLabel="Ver todas">
             {pubs === null ? <SkelRow colors={colors} w={128} h={210} n={3} /> : (
                 <Row>
                     {pubs.map((p) => {
@@ -138,7 +148,7 @@ export function PublicationsSection({ colors, onOpen, following = false }: { col
     const pubs = useSection(() => loadPublications(10, following ? 'following' : 'all'), [following])
     if (pubs && pubs.length === 0) return null
     return (
-        <Section colors={colors} icon={Sparkles} title={following ? 'Publicações de quem você segue' : 'Publicações das pessoas'} subtitle={following ? 'O que seus contatos estão compartilhando' : 'O que estão compartilhando agora'} onAll={() => router.push('/flash?aba=publicacoes')} allLabel="Ver todas">
+        <Section colors={colors} icon={Sparkles} title={following ? 'Publicações de quem você segue' : 'Publicações das pessoas'} subtitle={following ? 'O que seus contatos estão compartilhando' : 'O que estão compartilhando agora'} onAll={() => router.push(following ? '/flash?filtro=seguindo' : '/flash?filtro=publicacoes')} allLabel="Ver todas">
             {pubs === null ? <SkelRow colors={colors} w={128} h={210} n={3} /> : (
                 <Row>
                     {pubs.map((f) => {
@@ -146,7 +156,7 @@ export function PublicationsSection({ colors, onOpen, following = false }: { col
                         const [c1, c2] = flashGradient(f.id)
                         const text = f.title || f.content
                         return (
-                            <button key={f.id} onClick={() => onOpen(f)} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl overflow-hidden relative text-left transition active:scale-95" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
+                            <button data-imp={f.id} key={f.id} onClick={() => onOpen(f)} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl overflow-hidden relative text-left transition active:scale-95" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
                                 {src && <img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                                 {!src && <span className="absolute inset-0 flex items-center justify-center px-3 pb-12 text-white text-[14px] font-black leading-tight text-center line-clamp-6" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.25)' }}>{text}</span>}
                                 <span className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)' }} />

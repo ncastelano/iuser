@@ -8,6 +8,7 @@
 'use client'
 
 import { setShellBar } from '@/lib/shellBar'
+import { recordViews } from '@/lib/recordView'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import {
@@ -141,6 +142,7 @@ export default function VehicleScreen() {
     }, [vehicleSlug])
 
     useEffect(() => { load() }, [load])
+    useEffect(() => { if (vehicle?.id) void recordViews('vehicle', [vehicle.id]) }, [vehicle?.id])
 
 
     // Quantos pedidos acontecendo agora (selo da aba Clientes), mesmo antes de abrir a aba

@@ -480,7 +480,7 @@ export default function ComunidadePage() {
                                 const ownPlace = isOwnPlace(community)
                                 const reasons = reasonsFor(community)
                                 return (
-                                <div key={community.id} className="relative">
+                                <div key={community.id} data-imp={community.id} className="relative">
                                 {/* ⋯ : colocar no topo / tirar do topo em todos; guardar e deletar da lista nos que vieram da busca */}
                                 {canManage && (
                                     <>

@@ -1,7 +1,7 @@
 // Testes das regras puras do Flash (src/modules/flash/domain.ts). Rodar: npm run test:flash
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateFlash, validateComment, mediaKindOf, mediaPath, timeAgo, shortCount, flashGradient, fitFontSize, rowToItem, FLASH_MAX_CHARS, FLASH_MAX_BYTES } from '../src/modules/flash/domain.ts'
+import { validateFlash, validateComment, mediaKindOf, mediaPath, timeAgo, shortCount, flashGradient, fitFontSize, rowToItem, FLASH_MAX_CHARS, FLASH_MAX_BYTES, FLASH_FILTERS, filterFromParam, filterSlug, distanceText } from '../src/modules/flash/domain.ts'
 
 test('postar: precisa de texto ou arquivo', () => {
     assert.match(validateFlash({ content: '   ' }), /Escreva algo/)
@@ -60,4 +60,22 @@ test('o lugar do flash: rua e bairro, sem número, sem cidade/UF, CEP ou país',
     assert.equal(placeLabelOf('Av. Calama, nº 88, Centro'), 'Av. Calama, Centro')
     assert.equal(placeLabelOf('Porto Velho Shopping, Av. Rio Madeira, 3288'), 'Porto Velho Shopping, Av. Rio Madeira')
     assert.equal(placeLabelOf(''), '')
+})
+
+test('filtros: o endereço em português leva ao filtro e volta igual', () => {
+    for (const f of FLASH_FILTERS) assert.equal(filterFromParam(filterSlug(f.id)), f.id)
+    assert.equal(filterFromParam('perto'), 'nearby')
+    assert.equal(filterFromParam(null, 'publicacoes'), 'publications')   // link antigo ?aba=publicacoes
+    assert.equal(filterFromParam('qualquer-coisa'), null)
+    assert.equal(FLASH_FILTERS[0].id, 'all')   // Para você abre primeiro
+})
+test('filtros: a distância é curta e arredondada', () => {
+    assert.equal(distanceText(null), null)
+    assert.equal(distanceText(0.04), 'a 100 m')
+    assert.equal(distanceText(0.84), 'a 800 m')
+    assert.equal(distanceText(2.4), 'a 2,4 km')
+})
+test('filtros: o item traz o que o autor tem (loja, serviço, veículo)', () => {
+    const it = rowToItem({ kind: 'publication', id: 'x', created_at: '2026-11-29', author_id: 'a', author_kind: 'store', store_slug: 'pizzaria', has_services: true, has_vehicle: false, distance_km: '1.2' })
+    assert.equal(it.authorKind, 'store'); assert.equal(it.storeSlug, 'pizzaria'); assert.equal(it.hasServices, true); assert.equal(it.distanceKm, 1.2)
 })

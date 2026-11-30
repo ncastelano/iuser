@@ -6,6 +6,7 @@
 'use client'
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { recordViews } from '@/lib/recordView'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Camera, Eye, Film, Image as ImageIcon, MapPin, MessageCircle, Mic, Plus, Search, Send, Settings, Share2, Store as StoreIcon, User, Users, Video, Video as VideoIcon, X } from 'lucide-react'
@@ -941,6 +942,8 @@ function ConversasInner({ embedded = false, basePath = '/conversas', defaultRoom
     }, [profileSlug, avatarUrl, stores, room, unreadByRoom, setParams])
 
     const active = rows?.find((r) => r.id === activeId) || null
+    // visualização: a conversa aberta conta (1 por pessoa por dia); só id de conversa real
+    useEffect(() => { if (active?.id && /^[0-9a-f-]{36}$/i.test(active.id)) void recordViews('conversation', [active.id]) }, [active?.id])
 
     return (
         <div className={(undefined)} style={(undefined)}>

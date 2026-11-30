@@ -3,6 +3,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { recordPageView } from '@/lib/recordView'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Crown, Info } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
@@ -35,6 +36,7 @@ export default function OutdoorFull({ kind }: { kind: OutdoorKind }) {
     }, [kind])
 
     useEffect(() => { setItems(undefined); setDone(false); void loadMore(0) }, [kind, loadMore])
+    useEffect(() => { recordPageView('outdoor') }, [kind])
 
     useEffect(() => {
         const el = endRef.current

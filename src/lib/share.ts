@@ -6,7 +6,7 @@ export interface ShareOptions {
     url?: string
 }
 
-export interface ShareDialogOptions extends ShareOptions { url: string; text: string; imageUrl?: string | null }
+export interface ShareDialogOptions extends ShareOptions { url: string; text: string; imageUrl?: string | null; startPanel?: 'chat' | null }
 
 // O diálogo padrão de compartilhar (components/ShareDialogHost) se registra aqui quando o app abre; assim todo botão "Compartilhar" que já
 // chama handleShareLink passa a abrir o MESMO diálogo (copiar, redes, comunidade, perfil). Resolve true se a pessoa realmente compartilhou.
@@ -17,11 +17,12 @@ export function registerShareDialog(fn: ((o: ShareDialogOptions) => Promise<bool
  * Compartilhar: abre o diálogo padrão do iUser (e, sem ele, o compartilhar do aparelho ou copiar o link).
  * Resolve true só se a pessoa compartilhou de fato (copiou, mandou para uma rede, comunidade ou perfil).
  */
-export async function handleShareLink({ title, text, url, imageUrl }: ShareOptions & { imageUrl?: string | null }) {
+export async function handleShareLink({ title, text, url, imageUrl, startPanel }: ShareOptions & { imageUrl?: string | null; startPanel?: 'chat' | null }) {
     const shareUrl = url || (typeof window !== 'undefined' ? window.location.href : '')
     const shareText = text || title
 
-    if (openShareDialog) return openShareDialog({ title, text: shareText, url: shareUrl, imageUrl })
+    // startPanel 'chat': já abre na lista de conversas ("Mandar numa conversa")
+    if (openShareDialog) return openShareDialog({ title, text: shareText, url: shareUrl, imageUrl, startPanel })
 
     if (typeof window !== 'undefined' && navigator.share) {
         try {

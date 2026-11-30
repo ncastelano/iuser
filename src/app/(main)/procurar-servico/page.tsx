@@ -426,6 +426,7 @@ function SerParceiroContent() {
                                 const requesterName = (job.requester?.profileSlug ? `@${job.requester.profileSlug}` : job.requester?.name || 'Alguém')
                                 return (
                                     <div
+                                        data-imp={job.id}
                                         key={key}
                                         id={`job-card-${job.id}`}
                                         // Tocar no card (fora dos botões) abre o pedido em tamanho grande e já conta a visita

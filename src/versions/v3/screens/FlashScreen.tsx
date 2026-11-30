@@ -2,8 +2,9 @@
 //
 // FLASH (3.0): o feed de PESSOAS no estilo reels/tiktok, com cara de twitter/instagram/facebook juntos. Cada item ocupa a tela toda (rolagem que "encaixa"):
 // flash com foto ou vídeo (a mídia é o fundo), flash só de texto (fundo em cor, letra grande, como um tweet/story) e as PUBLICAÇÕES das pessoas.
-// À direita: curtir, comentar, compartilhar (e apagar, se for seu); embaixo: quem postou (com Seguir) e o texto. Abas "Para você" e "Seguindo",
-// botão de postar e aviso de "novos flashes" ao vivo.
+// À direita: curtir, comentar, compartilhar, Enviar (mandar numa conversa) e apagar, se for seu; embaixo: quem postou (com Seguir), o que dá para fazer
+// com ele (Contratar, Ver loja, Chamar; a distância no Perto de mim) e o texto. FILTROS no alto (29/11/2026): cada parte do Social é um filtro
+// (get_flash_filtered, ?filtro=perto|servicos|lojas...), botão de postar e aviso de "novos flashes" ao vivo.
 // PILHA DE CARDS: o flash seguinte sobe de baixo para cima POR CIMA do atual, que recua, encolhe, escurece e deixa uma bordinha à mostra no topo (como a pilha de "Sugestões" do Mercado Pago).
 // Os cards vivem num palco fixo e são posicionados pela rolagem (StackedFeed); a rolagem que encaixa fica em espaçadores invisíveis. Regras e acesso ao banco: `modules/flash` (quem pode o quê é do banco).
 'use client'
@@ -14,25 +15,28 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { toast } from '@/lib/toast'
 import ReportButton from '@/components/moderation/ReportButton'
-import { ArrowLeft, ArrowUp, Heart, ImagePlus, MapPin, MessageCircle, Plus, Send, Share2, Trash2, UserPlus, X, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Car, Heart, ImagePlus, MapPin, MessageCircle, Plus, Send, Share2, Store as StoreIcon, Trash2, UserPlus, Wrench, X, Zap } from 'lucide-react'
+import { loadMyLocation } from '@/lib/myLocation'
+import { getCurrentPosition } from '@/lib/nativeGeolocation'
+import { isGeoPermissionGranted } from '@/components/AceitarCorridas/LocationAskDialog'
 import LocationPicker from '@/components/LocationPicker'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { handleShareLink } from '@/lib/share'
+import { recordViews } from '@/lib/recordView'
 import { usePlayerStore } from '@/store/usePlayerStore'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 import {
-    addComment, authorAvatarUrl, countShare, deleteComment, deleteFlash, fetchComments, fetchFeed, fitFontSize, flashGradient, mediaSrc, PAGE_SIZE, postFlash,
+    addComment, authorAvatarUrl, authorImage, countShare, deleteComment, deleteFlash, distanceText, fetchComments, fetchFiltered, filterFromParam, filterSlug, fitFontSize, FLASH_FILTERS, flashGradient, mediaSrc, PAGE_SIZE, postFlash,
     setFollowing, setLiked, shortCount, timeAgo, FLASH_COMMENT_MAX_CHARS, FLASH_MAX_CHARS, validateFlash, placeLabelOf, type FlashPlace,
-    type FlashComment, type FlashItem, type FlashMode,
+    type FlashComment, type FlashFilter, type FlashItem,
 } from '@/modules/flash'
 
 const ORANGE = '#f97316'
-type FeedTab = 'all' | 'following' | 'publications'
 
-function Avatar({ item, size = 40 }: { item: Pick<FlashItem, 'authorAvatar' | 'authorName'>; size?: number }) {
-    const url = authorAvatarUrl(item.authorAvatar)
+function Avatar({ item, size = 40 }: { item: Pick<FlashItem, 'authorAvatar' | 'authorName' | 'authorKind'>; size?: number }) {
+    const url = authorImage(item)
     return (
         <span className="rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 font-black text-white" style={{ width: size, height: size, background: 'rgba(255,255,255,0.25)', fontSize: size * 0.4, boxShadow: '0 0 0 2px rgba(255,255,255,0.85)' }}>
             {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : (item.authorName || '?').charAt(0).toUpperCase()}
@@ -58,9 +62,9 @@ function FlashVideo({ src, active }: { src: string; active: boolean }) {
     )
 }
 
-function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, onDelete }: {
+function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, onSend, onDelete }: {
     item: FlashItem; me: string | null; active: boolean
-    onLike: (i: FlashItem) => void; onFollow: (i: FlashItem) => void; onComments: (i: FlashItem) => void; onShare: (i: FlashItem) => void; onDelete: (i: FlashItem) => void
+    onLike: (i: FlashItem) => void; onFollow: (i: FlashItem) => void; onComments: (i: FlashItem) => void; onShare: (i: FlashItem) => void; onSend: (i: FlashItem) => void; onDelete: (i: FlashItem) => void
 }) {
     const router = useRouter()
     const [more, setMore] = useState(false)
@@ -73,8 +77,13 @@ function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, on
     const goAuthor = () => router.push(`/${item.authorSlug}`)
     const openPublication = () => item.link && router.push(`/${item.authorSlug}/${item.link}`)
 
+    // visualização: conta quando o flash (ou a publicação) vira o cartão da frente
+    useEffect(() => {
+        if (active) void recordViews(item.kind === 'publication' ? 'publication' : 'flash', [item.id])
+    }, [active, item.id, item.kind])
+
     return (
-        <article data-flash-id={item.id} className={`relative w-full h-full overflow-hidden ${item.kind === 'publication' ? 'cursor-pointer' : ''}`} style={{ borderRadius: 28, background: `linear-gradient(160deg, ${c1}, ${c2})` }}
+        <article data-flash-id={item.id} className={`relative w-full h-full overflow-hidden ${item.kind === 'publication' ? 'cursor-pointer' : ''}`} style={{ borderRadius: 'inherit', background: `linear-gradient(160deg, ${c1}, ${c2})` }}
             onClick={item.kind === 'publication' ? (e) => { if (active && !(e.target as HTMLElement).closest('button,a,input,video')) openPublication() } : undefined}>   {/* publicação: tocar no card abre a página dela (só o da frente; botões e vídeo seguem com a função deles) */}
             {src && item.mediaType === 'video' && <FlashVideo src={src} active={active} />}
             {src && item.mediaType !== 'video' && <img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
@@ -110,6 +119,10 @@ function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, on
                     <span className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}><Share2 size={21} /></span>
                     <span className="text-[11px] font-black">{item.shareCount > 0 ? shortCount(item.shareCount) : ''}</span>
                 </button>
+                <button onClick={() => onSend(item)} aria-label="Mandar numa conversa" className="flex flex-col items-center gap-0.5 text-white transition active:scale-90">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}><Send size={19} /></span>
+                    <span className="text-[10px] font-black">Enviar</span>
+                </button>
                 {!own && (
                     <span className="flex flex-col items-center" title="Denunciar">
                         <span className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.35)' }}><ReportButton type={item.kind === 'publication' ? 'publication' : 'flash'} id={item.id} authorId={item.authorId} size={18} style={{ color: '#fff' }} /></span>
@@ -131,10 +144,27 @@ function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, on
                         <span className="block text-[11px] opacity-85 truncate">@{item.authorSlug} · {timeAgo(item.createdAt)}</span>
                         {item.placeLabel && <span className="flex items-center gap-1 text-[11px] font-bold opacity-90 truncate"><MapPin size={11} className="flex-shrink-0" />{item.placeLabel}</span>}
                     </button>
-                    {!own && !item.following && (
+                    {!own && !item.following && item.authorKind === 'profile' && (
                         <button onClick={() => onFollow(item)} className="ml-1 h-7 px-3 rounded-full text-[11px] font-black flex items-center gap-1 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}><UserPlus size={12} /> Seguir</button>
                     )}
                 </div>
+                {/* o que dá para fazer com quem postou: a distância (Perto de mim), Contratar, Ver loja e Chamar */}
+                {(() => {
+                    const dist = distanceText(item.distanceKm)
+                    const chip = 'h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1 flex-shrink-0 transition active:scale-95'
+                    const actions = [
+                        item.hasServices && !own ? <button key="s" onClick={() => router.push(`/${item.authorSlug}`)} className={chip} style={{ background: '#0d9488', color: '#fff' }}><Wrench size={12} /> Contratar</button> : null,
+                        item.storeSlug ? <button key="l" onClick={() => router.push(`/${item.storeSlug}`)} className={chip} style={{ background: 'rgba(255,255,255,0.92)', color: '#111827' }}><StoreIcon size={12} /> {item.authorKind === 'store' ? 'Ver loja' : (item.storeName ? `Loja: ${item.storeName}` : 'Ver loja')}</button> : null,
+                        item.hasVehicle && !own ? <button key="c" onClick={() => router.push(`/chamar/${encodeURIComponent(item.authorSlug)}`)} className={chip} style={{ background: '#16a34a', color: '#fff' }}><Car size={12} /> Chamar</button> : null,
+                    ].filter(Boolean)
+                    if (!dist && actions.length === 0) return null
+                    return (
+                        <div className="mt-2 flex items-center gap-1.5 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+                            {dist && <span className={chip} style={{ background: 'rgba(0,0,0,0.45)', color: '#fff' }}><MapPin size={12} /> {dist}</span>}
+                            <span className="contents max-w-[70%]">{actions}</span>
+                        </div>
+                    )
+                })()}
                 {!textOnly && (item.title || body) && (
                     <div className="mt-2.5">
                         {item.kind === 'publication' && item.title && <p className="text-[13px] font-black leading-snug">{item.title}</p>}
@@ -285,17 +315,19 @@ function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => vo
 }
 
 /** A pilha: palco fixo + espaçadores que dão a rolagem. Cada card é posicionado pela rolagem: o de baixo sobe e cobre o da frente, que recua. */
-const PEEK_TOP = 44          // faixa em cima: bordas dos cards de trás (14 px do 1º + 6 px do 2º) + folga para a sombra deles não bater no topo do palco
-const PEEK_BOTTOM = 6
+const PEEK_TOP = 14          // faixa em cima: a borda do card de trás, que sobe e ENCOSTA no topo do palco; o 1º card já ocupa a faixa (nada atrás dele) + folga para a sombra deles (era 44; 29/11/2026: o dono pediu o topo mais colado; recuos 14/6 viraram 10/4)
+const PEEK_BOTTOM = 1         // embaixo: 1 px até a barra (era 6)
 const STACK_DEPTH = 3        // quantos cards de trás ainda aparecem na pilha
 // A SOMBRA tem de caber inteira na margem, senão o palco e a rolagem a recortam (ficava uma quina dura nos lados e no topo). Sombra: sobe 4 px, desfoca 12 e encolhe 4
-// (spread negativo), então passa só 8 px dos lados (a margem é 12) e 12 px do topo; o card mais de trás fica a 24 px do topo do palco (faixa de 44 menos 20 de recuo). Se mexer em um número, confira os outros.
-const STACK_SIDE = 12
-const STACK_SHADOW = '0 -4px 12px -4px rgba(0,0,0,0.35)'
+// (spread negativo). Com a faixa de 20: sobe 2 px, desfoca 8 e encolhe 3, então passa uns 7 px do topo e 5 dos lados; o card de trás fica a 6 px do topo do palco
+// (20 menos 14 de recuo; o 3º, bem escurecido, chega a 2). Se mexer em um número, confira os outros.
+const STACK_SIDE = 0         // sem margem nos lados: o card cola nas bordas da tela (era 12; decisão do dono, 29/11/2026)
+// a sombra só desce (não sobe): em cima o card encosta no topo e uma sombra para cima seria cortada seco
+const STACK_SHADOW = '0 2px 6px -3px rgba(0,0,0,0.35)'
 
-function StackedFeed({ items, me, scrollerRef, onNearEnd, onLike, onFollow, onComments, onShare, onDelete }: {
+function StackedFeed({ items, me, scrollerRef, onNearEnd, onLike, onFollow, onComments, onShare, onSend, onDelete }: {
     items: FlashItem[]; me: string | null; scrollerRef: React.RefObject<HTMLDivElement>; onNearEnd: () => void
-    onLike: (i: FlashItem) => void; onFollow: (i: FlashItem) => void; onComments: (i: FlashItem) => void; onShare: (i: FlashItem) => void; onDelete: (i: FlashItem) => void
+    onLike: (i: FlashItem) => void; onFollow: (i: FlashItem) => void; onComments: (i: FlashItem) => void; onShare: (i: FlashItem) => void; onSend: (i: FlashItem) => void; onDelete: (i: FlashItem) => void
 }) {
     const n = items.length
     const [H, setH] = useState(0)
@@ -318,7 +350,9 @@ function StackedFeed({ items, me, scrollerRef, onNearEnd, onLike, onFollow, onCo
             else if (d < 0) ty = -d * h
             else {
                 const dd = Math.min(d, STACK_DEPTH)
-                if (!reduce.current) { ty = dd <= 1 ? -14 * dd : -14 - 6 * (dd - 1); scale = 1 - 0.05 * dd }
+                // ao recuar, o card SOBE até encostar no topo do palco (a faixa de cima); os mais de trás ficam atrás dele, menores.
+                // O 1º card (i = 0) já começa no topo (não há nada atrás dele para mostrar na faixa): ele não sobe.
+                if (!reduce.current) { ty = i === 0 ? 0 : -PEEK_TOP * Math.min(dd, 1); scale = 1 - 0.05 * dd }
                 dim = Math.min(0.55, 0.22 * dd)
                 if (d > STACK_DEPTH + 0.05) visible = false
             }
@@ -390,8 +424,8 @@ function StackedFeed({ items, me, scrollerRef, onNearEnd, onLike, onFollow, onCo
                                         const el = scrollerRef.current
                                         if (el && Hr.current && el.scrollTop / Hr.current - i > 0.5) { e.stopPropagation(); el.scrollTo({ top: i * Hr.current, behavior: 'smooth' }) }
                                     }}
-                                    className="absolute" style={{ left: STACK_SIDE, right: STACK_SIDE, top: PEEK_TOP, height: H - PEEK_TOP - PEEK_BOTTOM, transformOrigin: 'top center', willChange: 'transform', borderRadius: 28, zIndex: i, boxShadow: STACK_SHADOW }}>
-                                    <FlashCard item={it} me={me} active={i === view.active} onLike={onLike} onFollow={onFollow} onComments={onComments} onShare={onShare} onDelete={onDelete} />
+                                    className="absolute" style={{ left: STACK_SIDE, right: STACK_SIDE, top: i === 0 ? 0 : PEEK_TOP, height: H - (i === 0 ? 0 : PEEK_TOP) - PEEK_BOTTOM, transformOrigin: 'top center', willChange: 'transform', borderRadius: 28, zIndex: i, boxShadow: STACK_SHADOW }}>
+                                    <FlashCard item={it} me={me} active={i === view.active} onLike={onLike} onFollow={onFollow} onComments={onComments} onShare={onShare} onSend={onSend} onDelete={onDelete} />
                                 </div>
                             )
                         })}
@@ -405,13 +439,51 @@ function StackedFeed({ items, me, scrollerRef, onNearEnd, onLike, onFollow, onCo
 export default function FlashScreen() {
     const { colors } = useTheme()
     const router = useRouter()
-    const { userId } = useProfile()
-    // Abas: Para você (tudo), Seguindo e Publicações (só as publicações das pessoas; ?aba=publicacoes abre direto nela)
-    const [tab, setTab] = useState<FeedTab>('all')
+    const { userId, loading: profileLoading } = useProfile()
+    // FILTROS (29/11/2026): cada parte do Social é um filtro do Flash. O escolhido vai no endereço (?filtro=perto) e o aparelho lembra o último.
+    const FILTER_KEY = 'iuser_flash_filter'
+    const [tab, setTab] = useState<FlashFilter>('all')
+    // o filtro que está sendo mostrado no feed: acompanha o cartão (o chip destacado) e muda sozinho ao passar de filtro
+    const [shown, setShown] = useState<FlashFilter>('all')
     const [ready, setReady] = useState(false)   // lê a URL depois de montar (ler antes diverge do HTML do servidor) e só então carrega o feed
-    useEffect(() => { if (new URLSearchParams(window.location.search).get('aba') === 'publicacoes') setTab('publications'); setReady(true) }, [])
-    const mode: FlashMode = tab === 'following' ? 'following' : 'all'
-    const kind = tab === 'publications' ? 'publication' : null
+    useEffect(() => {
+        const sp = new URLSearchParams(window.location.search)
+        let f = filterFromParam(sp.get('filtro'), sp.get('aba'))
+        if (!f && !sp.get('de')) { try { f = filterFromParam(localStorage.getItem(FILTER_KEY)) } catch { /* sem armazenamento */ } }
+        if (f) setTab(f)
+        setReady(true)
+    }, [])
+    const chooseFilter = (f: FlashFilter) => {
+        const meta = FLASH_FILTERS.find((x) => x.id === f)
+        if (meta?.needsLogin && !userId) return loginFirst()
+        setTab(f)
+        try { localStorage.setItem(FILTER_KEY, filterSlug(f)) } catch { /* só agora */ }
+        const url = new URL(window.location.href)
+        url.searchParams.delete('aba'); url.searchParams.delete('de')
+        if (f === 'all') url.searchParams.delete('filtro'); else url.searchParams.set('filtro', filterSlug(f))
+        window.history.replaceState(null, '', url.toString())
+    }
+    // PERTO DE MIM: o GPS (só se o navegador já deixou) ou o local salvo; nada é gravado. Procura de novo quando a conta muda
+    // (o login pode chegar depois da primeira tentativa, e o local salvo é da conta).
+    const [place, setPlace] = useState<{ lat: number; lng: number } | null | undefined>(undefined)
+    const placeFor = useRef<string | null>(null)
+    useEffect(() => {
+        const who = userId || 'visitante'
+        if (tab !== 'nearby' || profileLoading || placeFor.current === who) return
+        placeFor.current = who
+        let alive = true
+        void (async () => {
+            const saved = await loadMyLocation(supabase, userId || null).catch(() => null)
+            if (!alive) return
+            if (saved) setPlace({ lat: saved.lat, lng: saved.lng })
+            if (await isGeoPermissionGranted()) {
+                getCurrentPosition((pos) => { if (alive) setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude }) }, () => { if (alive && !saved) setPlace((p) => p ?? null) }, { timeout: 8000, maximumAge: 300000 })
+            } else if (alive && !saved) setPlace((p) => p ?? null)
+        })()
+        return () => { alive = false }
+    }, [tab, userId, profileLoading])
+    const askGps = () => getCurrentPosition((pos) => setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude }), () => toast.error('Não deu para pegar a sua localização. Libere nas configurações do navegador.'), { timeout: 10000 })
+    const waitingPlace = tab === 'nearby' && place === undefined
     const [items, setItems] = useState<FlashItem[]>([])
     const [loading, setLoading] = useState(true)
     usePageLoadBar(loading)
@@ -423,12 +495,46 @@ export default function FlashScreen() {
     const busy = useRef(false)
     const loginFirst = () => { toast.info('Entre na sua conta para isso.'); router.push('/login?redirect=/flash') }
 
+    // FLUXO CONTÍNUO (29/11/2026, decisão do dono): quando as publicações de um filtro acabam, o feed segue para o próximo; depois do último
+    // volta ao "Para você" pelas mais antigas. Só entra o que é NOVO (sem repetir). Quando uma volta inteira não traz nada, acaba.
+    const cur = useRef({ chain: ['all'] as FlashFilter[], idx: 0, before: null as string | null, empty: 0, finished: false })
+    const chainFor = (start: FlashFilter): FlashFilter[] => {
+        const ok = FLASH_FILTERS.filter((f) => !(f.needsLogin && !userId) && !(f.needsPlace && !place)).map((f) => f.id)
+        const i = Math.max(0, ok.indexOf(start))
+        return [...ok.slice(i), ...ok.slice(0, i)]
+    }
+    // puxa páginas até chegar algo novo (ou acabar tudo) e devolve a lista com o que chegou
+    const pull = async (base: FlashItem[]): Promise<FlashItem[]> => {
+        const c = cur.current
+        let list = base
+        for (let guard = 0; guard < 10 && !c.finished; guard++) {
+            const f = c.chain[c.idx]
+            const rows = await fetchFiltered(f, c.before, place)
+            const novos = rows.filter((r) => !list.some((x) => x.id === r.id && x.kind === r.kind))
+            if (novos.length) { list = [...list, ...novos]; setShown(f); c.empty = 0 } else c.empty++
+            if (rows.length < PAGE_SIZE || f === 'top') { c.idx++; c.before = null } else c.before = rows[rows.length - 1].createdAt
+            if (c.idx >= c.chain.length) {
+                if (c.empty >= c.chain.length) c.finished = true
+                else {
+                    // deu a volta: recomeça pelo "Para você", a partir da publicação mais antiga já vista
+                    const oldest = list.length ? list.reduce((m, x) => (x.createdAt < m ? x.createdAt : m), list[0].createdAt) : null
+                    c.chain = ['all']; c.idx = 0; c.before = oldest
+                }
+            }
+            if (list.length > base.length) break
+        }
+        return list
+    }
+
     const loadFirst = useCallback(async () => {
         setLoading(true); setDone(false); setFresh(0)
-        try { const rows = await fetchFeed(mode, null, kind); setItems(rows); setDone(rows.length < PAGE_SIZE) } catch { setItems([]); setDone(true) } finally { setLoading(false) }
+        if (tab === 'nearby' && !place) { setItems([]); setDone(true); setLoading(false); return }
+        cur.current = { chain: chainFor(tab), idx: 0, before: null, empty: 0, finished: false }
+        setShown(tab)
+        try { const list = await pull([]); setItems(list); setDone(cur.current.finished) } catch { setItems([]); setDone(true) } finally { setLoading(false) }
         scroller.current?.scrollTo({ top: 0 })
-    }, [mode, kind])
-    useEffect(() => { if (ready) loadFirst() }, [ready, loadFirst, userId])
+    }, [tab, place, userId])
+    useEffect(() => { if (ready && !waitingPlace) loadFirst() }, [ready, loadFirst, userId, waitingPlace])
     // Vindo da página Social: ?de=<id> abre no flash tocado; ?novo=1 já abre o postar
     const jumped = useRef(false)
     useEffect(() => {
@@ -441,10 +547,10 @@ export default function FlashScreen() {
     }, [loading, userId])
 
     const loadMore = useCallback(async () => {
-        if (busy.current || done || items.length === 0) return
+        if (busy.current || done) return
         busy.current = true
-        try { const rows = await fetchFeed(mode, items[items.length - 1].createdAt, kind); setItems((cur) => [...cur, ...rows.filter((r) => !cur.some((c) => c.id === r.id && c.kind === r.kind))]); if (rows.length < PAGE_SIZE) setDone(true) } catch { setDone(true) } finally { busy.current = false }
-    }, [mode, kind, done, items])
+        try { const list = await pull(items); setItems(list); setDone(cur.current.finished) } catch { setDone(true) } finally { busy.current = false }
+    }, [done, items, place, userId])
 
     // Novos flashes ao vivo: um aviso para voltar ao topo e recarregar
     useEffect(() => {
@@ -472,6 +578,11 @@ export default function FlashScreen() {
         const ok = await handleShareLink({ title: `${item.authorName} no iUser`, text: (item.title || item.content || 'Flash').slice(0, 100), url })
         if (ok) { countShare(item); patch(item, (i) => ({ ...i, shareCount: i.shareCount + 1 })) }
     }
+    const itemUrl = (item: FlashItem) => `${window.location.origin}/${item.authorSlug}${item.kind === 'publication' && item.link ? `/${item.link}` : ''}`
+    const send = async (item: FlashItem) => {
+        const ok = await handleShareLink({ title: `${item.authorName} no iUser`, text: (item.title || item.content || 'Flash').slice(0, 100), url: item.kind === 'flash' ? `${window.location.origin}/flash?de=${item.id}` : itemUrl(item), startPanel: 'chat' })
+        if (ok) { countShare(item); patch(item, (i) => ({ ...i, shareCount: i.shareCount + 1 })) }
+    }
     const remove = async (item: FlashItem) => {
         if (!confirm('Apagar este flash?')) return
         try { await deleteFlash(item.id, item.mediaUrl); setItems((cur) => cur.filter((i) => !(i.id === item.id && i.kind === item.kind))); toast.success('Flash apagado') } catch { toast.error('Não foi possível apagar.') }
@@ -484,14 +595,16 @@ export default function FlashScreen() {
     const showEmpty = !loading && items.length === 0
     return (
         // Entre a ilha (em cima) e a barra de baixo: ocupa só o miolo
-        <div className="fixed left-0 right-0 z-[1]" style={{ top: 'var(--shell-top, 74px)', bottom: 'var(--shell-bottom, 0px)' }}>
-            <div className="relative h-full max-w-md mx-auto">
+        <div className="fixed left-0 right-0 z-[1]" style={{ top: 'calc(var(--shell-top, 74px) - 10px)', bottom: 'calc(var(--shell-bottom, 0px) - 7px)' }}>
+            <div className="relative h-full w-full">   {/* sem limite de largura: o Flash ocupa a tela toda (29/11/2026) */}
                 {/* Abas e botão de postar, por cima do feed */}
-                <div className="absolute left-0 right-0 z-20 flex items-center justify-center gap-1 pointer-events-none" style={{ top: PEEK_TOP + 8 }}>
-                    <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-full" style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' }}>
-                        {([['all', 'Para você'], ['following', 'Seguindo'], ['publications', 'Publicações']] as const).map(([k, label]) => (
-                            <button key={k} onClick={() => { if (k === 'following' && !userId) return loginFirst(); setTab(k) }} className="h-8 px-3 rounded-full text-[12px] font-black transition active:scale-95"
-                                style={tab === k ? { background: '#fff', color: '#111827' } : { color: '#fff' }}>{label}</button>
+                <div className="absolute z-20 left-14 right-14" style={{ top: PEEK_TOP + 8 }}>
+                    <div className="flex items-center gap-1 p-1 rounded-full overflow-x-auto" style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)', scrollbarWidth: 'none' }}>
+                        {FLASH_FILTERS.map((f) => (
+                            <button key={f.id} onClick={() => chooseFilter(f.id)} aria-pressed={shown === f.id}
+                                ref={(el) => { if (el && shown === f.id) el.scrollIntoView({ block: 'nearest', inline: 'center' }) }}
+                                className="h-8 px-3 rounded-full text-[12px] font-black whitespace-nowrap flex-shrink-0 transition active:scale-95"
+                                style={shown === f.id ? { background: '#fff', color: '#111827' } : { color: '#fff' }}>{f.label}</button>
                         ))}
                     </div>
                 </div>
@@ -510,14 +623,15 @@ export default function FlashScreen() {
                         {showEmpty && (
                             <div className="flex-shrink-0 w-full flex flex-col items-center justify-center text-center px-8 gap-3" style={{ height: '100%', borderRadius: 28, background: colors.surface, border: `1px solid ${colors.border}` }}>
                                 <Zap size={34} style={{ color: ORANGE }} />
-                                <p className="text-base font-black" style={{ color: colors.textPrimary }}>{tab === 'following' ? 'Nada de quem você segue ainda' : tab === 'publications' ? 'Nenhuma publicação por aqui' : 'Nenhum flash por aqui'}</p>
-                                <p className="text-sm" style={{ color: colors.textSecondary }}>{tab === 'following' ? 'Siga pessoas para ver os flashes e as publicações delas aqui.' : tab === 'publications' ? 'As publicações das pessoas aparecem aqui, uma por card.' : 'Seja a primeira pessoa a postar um flash.'}</p>
-                                {tab !== 'all' && <button onClick={() => setTab('all')} className="h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: ORANGE }}>Ver Para você</button>}
+                                <p className="text-base font-black" style={{ color: colors.textPrimary }}>{tab === 'nearby' && !place ? 'Onde você está?' : 'Nada por aqui ainda'}</p>
+                                <p className="text-sm" style={{ color: colors.textSecondary }}>{tab === 'nearby' && !place ? 'Para ver os flashes perto de você, use a sua localização. Ela não fica salva.' : FLASH_FILTERS.find((f) => f.id === tab)?.empty}</p>
+                                {tab === 'nearby' && !place && <button onClick={askGps} className="h-10 px-5 rounded-full text-[13px] font-black text-white flex items-center gap-1.5" style={{ background: ORANGE }}><MapPin size={15} /> Usar minha localização</button>}
+                                {tab !== 'all' && <button onClick={() => chooseFilter('all')} className="h-10 px-5 rounded-full text-[13px] font-black" style={tab === 'nearby' && !place ? { background: `${colors.border}40`, color: colors.textPrimary } : { background: ORANGE, color: '#fff' }}>Ver Para você</button>}
                             </div>
                         )}
                     </div>
                 ) : (
-                    <StackedFeed items={items} me={userId || null} scrollerRef={scroller} onNearEnd={loadMore} onLike={like} onFollow={follow} onComments={openComments} onShare={share} onDelete={remove} />
+                    <StackedFeed items={items} me={userId || null} scrollerRef={scroller} onNearEnd={loadMore} onLike={like} onFollow={follow} onComments={openComments} onShare={share} onSend={send} onDelete={remove} />
                 )}
             </div>
 

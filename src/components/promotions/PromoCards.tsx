@@ -24,6 +24,7 @@ export default function PromoCards({ items, bleed = '-mx-4 px-4' }: { items: Pro
                 const collage = usesCollage(p, p.items.length)
                 return (
                 <div
+                    data-imp={p.id}
                     key={p.id}
                     role="button"
                     tabIndex={0}

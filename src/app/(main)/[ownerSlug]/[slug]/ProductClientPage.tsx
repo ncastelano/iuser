@@ -44,6 +44,7 @@ import FallbackImage from '@/components/FallbackImage'
 import EditProductDialog from '@/components/EditProductDialog'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { trackProductView } from '@/lib/trackProductView'
+import { recordViews } from '@/lib/recordView'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 import ProductReviewsV3, { type ProductReviewV3 } from '@/components/v3/ProductReviewsV3'
 import DigitalCurriculum from '@/components/digital/DigitalCurriculum'
@@ -231,6 +232,7 @@ export function ProductClientPage({
         // product?.id: só depois que o produto entrou no estado, senão o total devolvido seria sobrescrito pelo carregamento
         if (profileLoading || !product?.id) return
         if (currentUserId && initialStore?.owner_id && currentUserId === initialStore.owner_id) return
+        if (product.type === 'digital') void recordViews('digital_page', [product.id])
         trackProductView(product.id).then(total => {
             if (total !== null) setProduct(prev => (prev ? { ...prev, view_count: total } : prev))
         })

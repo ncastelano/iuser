@@ -3,6 +3,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useImpressions } from '@/lib/useImpressions'
 import { useRouter } from 'next/navigation'
 import { MessageCircle, Star } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -61,6 +62,7 @@ export default function SocialProfileCard({ profile, store, rank, isMe, userId, 
     const [followBusy, setFollowBusy] = useState(false)
     const [chatBusy, setChatBusy] = useState(false)
     const seen = lastSeenLabel(seenAt)
+    const impressionRef = useImpressions<HTMLDivElement>(profile.id)
     const showAddress = !!profile.address && profile.show_location !== false && profile.show_in_social !== false
 
     const goLogin = () => router.push('/login?redirect=/social')
@@ -96,6 +98,7 @@ export default function SocialProfileCard({ profile, store, rank, isMe, userId, 
         }
         return (
             <div
+                ref={impressionRef}
                 onClick={onOpen}
                 onMouseEnter={() => { if (!isMe) trackProfileVisit(profile.id, userId) }}
                 className="flex items-center gap-3 py-3 cursor-pointer"

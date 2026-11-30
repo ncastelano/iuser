@@ -3,6 +3,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { recordViews } from '@/lib/recordView'
 import { CheckCircle2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { openItem } from '@/modules/digital'
@@ -152,7 +153,7 @@ export default function ProPlayer({ itemId, title, nextTitle, onEnded, onNext, t
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center"><p className="text-sm font-bold" style={{ color: colors.textPrimary }}>{error}</p></div>
             ) : (
                 <video ref={video} src={src || undefined} playsInline preload="metadata" className="absolute inset-0 w-full h-full object-contain" onClick={toggle} onDoubleClick={fullscreen}
-                    onLoadedMetadata={onLoaded} onTimeUpdate={onTime} onProgress={onTime} onPlay={() => { setPlaying(true); setEnded(false); poke(); report(true) }} onPause={() => { setPlaying(false); setShowControls(true); report(false) }}
+                    onLoadedMetadata={onLoaded} onTimeUpdate={onTime} onProgress={onTime} onPlay={() => { setPlaying(true); setEnded(false); poke(); report(true); void recordViews('digital_play', [itemId]) }} onPause={() => { setPlaying(false); setShowControls(true); report(false) }}
                     onEnded={finished} onVolumeChange={(e) => { setMuted(e.currentTarget.muted); setVolume(e.currentTarget.volume) }} />
             )}
             {!src && !error && <div className="absolute inset-0 flex items-center justify-center"><div className="w-10 h-10 rounded-full border-4 animate-spin" style={{ borderColor: `${colors.border}`, borderTopColor: ORANGE }} /></div>}

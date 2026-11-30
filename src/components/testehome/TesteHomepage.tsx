@@ -1,0 +1,444 @@
+// Protótipo da NOVA homepage do iUser (29–30/11/2026): estilo Windows Phone / Nokia Lumia — blocos quadrados, cores chapadas, sem sombra,
+// tipografia grande. Dados de EXEMPLO (nada lê o banco ainda). Layout (do desenho do dono):
+//   · topo: fileira de perfis (quadrados)
+//   · coluna PRETA: meu avatar + meus modos (Pessoa, Loja, Motorista)
+//   · coluna AMARELA: o OUTDOOR do dia anterior (a coisa mais vista: loja, produto, vídeo, publicação...)
+//   · abaixo: a LINHA DO TEMPO (branca, larga) — a história do iUser: quem entrou, loja nova, produto novo, publicações
+//   · coluna LARANJA à direita: OUTDOOR PESSOAS
+//   · rodapé: barra quadrada colada embaixo (avatar e modos), com os degraus de notificação
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase/client'
+import { useProfile } from '@/app/contexts/ProfileContext'
+import { useChatUnread } from '@/hooks/useChatUnread'
+import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
+import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
+import { getAvatarUrl } from '@/lib/avatar'
+import { proxyImageUrl } from '@/lib/imageProxy'
+import { Download, Heart, MessageSquare, Share2, Play, UserRound, Store, Car, Search, Package, LayoutDashboard, ClipboardList, Truck, Gauge } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+
+const C = { black: '#0b0b0b', yellow: '#ffc20e', orange: '#ea7b00', white: '#ffffff', blue: '#0078d7', green: '#107c10', purple: '#5c2d91', teal: '#00b294', red: '#e81123', grey: '#6b6b6b' }
+
+type Who = { name: string; slug: string; initials: string; color: string }
+type Post = {
+    id: string
+    /** tipo da história: entrou (perfil novo), loja (loja nova), produto (produto novo), e os conteúdos compartilhados */
+    kind: string
+    category: string
+    author: Who
+    /** o dono do conteúdo que está sendo compartilhado (o primeiro autor); quando é a própria pessoa, some */
+    origin?: Who
+    title: string
+    text?: string
+    /** cor do bloco de mídia (no lugar de foto de verdade, enquanto é protótipo) */
+    media: string[]
+    /** foto real (URL resolvida), quando o conteúdo tem imagem */
+    image?: string
+    likes: number
+    comments: number
+    /** o link para onde toca (qualquer coisa pode ser linkada) */
+    href: string
+    /** "grátis" / "R$ 50,00" / "assistir" — o que a pessoa pode fazer com o conteúdo */
+    action?: string
+}
+
+const outdoorDay = { title: 'Pizzaria Forno de Ouro', sub: 'loja · 3.240 visitas ontem', href: '/pizzaria-forno-de-ouro', color: 'linear-gradient(135deg, #ff8c00 0%, #e81123 100%)', kind: 'loja' as const }
+
+// Outdoor PESSOAS: os perfis com mais pontos (get_outdoor 'pessoas'), de verdade do banco
+type OutdoorPessoa = { id: string; slug: string; name: string; image: string | null; points: number; rank: number }
+
+function Tile({ href, color, children, className = '', label }: { href: string; color: string; children: React.ReactNode; className?: string; label?: string }) {
+    return (
+        <Link href={href} aria-label={label} className={`relative block overflow-hidden text-white transition active:opacity-80 ${className}`} style={{ background: color }}>
+            {children}
+        </Link>
+    )
+}
+
+function Badge({ n }: { n: number }) {
+    if (!n) return null
+    return <span className="absolute right-0 top-0 min-w-[22px] h-[22px] px-1 flex items-center justify-center text-[12px] font-black text-white" style={{ background: C.red }}>{n > 99 ? '99+' : n}</span>
+}
+
+// ===== NAVBAR DE TESTE: releitura da navbar da v3 (mesmas FUNÇÕES: carrinho, trocar de modo, notificações, abas que mudam com o modo),
+// no desenho do Windows Phone (preta, quadrada, colada embaixo, sem sombra). Não é a navbar da v3: é um protótipo.
+type Mode = 'pessoa' | 'loja' | 'motorista'
+const MODE_TABS: Record<Mode, { label: string; icon: LucideIcon; color: string }[]> = {
+    pessoa: [{ label: 'Explorar', icon: Search, color: C.black }, { label: 'Itens', icon: Package, color: C.blue }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
+    loja: [{ label: 'Painel', icon: LayoutDashboard, color: C.black }, { label: 'Pedidos', icon: ClipboardList, color: C.orange }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
+    motorista: [{ label: 'Corridas', icon: Gauge, color: C.black }, { label: 'Entregas', icon: Truck, color: C.green }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
+}
+
+// Contagens REAIS (as mesmas que a v3 mostra nos selos)
+type NavCounts = { novo: number; preparo: number; pronto: number; cart: number; cartTotal: number; chat: number; lojaNovo: number; lojaPreparo: number; lojaPronto: number; entregas: number }
+const ORDER_NOVO = '#22c55e', ORDER_PREPARO = '#eab308', ORDER_PRONTO = '#a855f7', CART_COLOR = '#f97316', CHAT_COLOR = '#16a34a'
+
+function badgesOf(label: string, c: NavCounts): { n: number; color: string }[] {
+    if (label === 'Itens') return [{ n: c.pronto, color: ORDER_PRONTO }, { n: c.preparo, color: ORDER_PREPARO }, { n: c.novo, color: ORDER_NOVO }, { n: c.cart, color: CART_COLOR }]
+    if (label === 'Pedidos') return [{ n: c.lojaPronto, color: ORDER_PRONTO }, { n: c.lojaPreparo, color: ORDER_PREPARO }, { n: c.lojaNovo, color: ORDER_NOVO }]
+    if (label === 'Entregas') return [{ n: c.entregas, color: ORDER_NOVO }]
+    if (label === 'Conversas') return [{ n: c.chat, color: CHAT_COLOR }]
+    return []
+}
+type ModeInfo = { label: string; sub: string; color: string; href: string; icon: typeof UserRound }
+const MODE_LABEL: Record<Mode, string> = { pessoa: 'Pessoa', loja: 'Loja', motorista: 'Motorista' }
+const MODE_COLOR: Record<Mode, string> = { pessoa: C.blue, loja: C.orange, motorista: C.green }
+const MODE_ICON: Record<Mode, typeof UserRound> = { pessoa: UserRound, loja: Store, motorista: Car }
+
+function TesteNavBar({ mode, setMode, counts, modeInfo }: { mode: Mode; setMode: (m: Mode) => void; counts: NavCounts; modeInfo: Record<Mode, ModeInfo> }) {
+    const cartCount = counts.cart
+    const cartTotal = counts.cartTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    const [hub, setHub] = useState(false)
+    const tabs = MODE_TABS[mode]
+    const info = modeInfo[mode]
+    return (
+        <>
+            {/* o menu de modos: sobe da barra, em quadrados */}
+            {hub && (
+                <div className="fixed inset-x-0 z-[60] bg-black/60" style={{ top: 0, bottom: 0 }} onClick={() => setHub(false)}>
+                    <div className="absolute inset-x-0 bottom-0" style={{ background: C.black, paddingBottom: 'var(--staging-banner-h, 0px)' }} onClick={(e) => e.stopPropagation()}>
+                        <p className="px-3 pt-3 pb-2 text-[12px] font-black uppercase tracking-wide text-white">Com qual modo você quer usar o iUser?</p>
+                        <div className="grid grid-cols-3 gap-px">
+                            {(Object.keys(modeInfo) as Mode[]).map((m) => {
+                                const I = modeInfo[m]; const Icon = I.icon; const on = m === mode
+                                return (
+                                    <button key={m} onClick={() => { setMode(m); setHub(false) }} className="h-[96px] p-2 flex flex-col justify-between text-left text-white" style={{ background: I.color, outline: on ? '3px solid #fff' : 'none', outlineOffset: -3 }}>
+                                        <Icon size={20} />
+                                        <div><p className="text-[14px] font-black leading-none">{I.label}</p><p className="text-[10px] truncate opacity-90">{I.sub}</p></div>
+                                    </button>
+                                )
+                            })}
+                        </div>
+                        <Link href={info.href} className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#222' }}>Abrir o painel de {info.label.toLowerCase()}</Link>
+                        <Link href="/cadastrar" className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#111' }}>Criar conta</Link>
+                    </div>
+                </div>
+            )}
+            <nav className="shrink-0 relative z-50" style={{ background: C.black }}>
+                {/* carrinho: aparece quando há itens (como a faixa da v3) */}
+                {cartCount > 0 && (
+                    <Link href="/carrinho" className="flex h-9 items-center justify-between px-3 text-white" style={{ background: C.orange }}>
+                        <span className="text-[13px] font-black">{cartCount} itens · {cartTotal}</span>
+                        <span className="text-[13px] font-black">Ver ›</span>
+                    </Link>
+                )}
+                <div className="flex h-[64px]">
+                    {tabs.map((t, i) => (
+                        <Link key={t.label} href={i === 0 ? '/' : '/atividade'} className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: i === 0 ? C.black : t.color }}>
+                            <t.icon size={18} />
+                            <span className="text-[11px] font-black leading-none">{t.label}</span>
+                            {/* selos reais, em cores por tipo (como na v3): um por status */}
+                            <span className="absolute top-0 right-0 flex">
+                                {badgesOf(t.label, counts).filter((b) => b.n > 0).map((b, k) => (
+                                    <span key={k} className="min-w-[16px] h-[16px] px-0.5 flex items-center justify-center text-[10px] font-black text-white" style={{ background: b.color }}>{b.n > 99 ? '99+' : b.n}</span>
+                                ))}
+                            </span>
+                        </Link>
+                    ))}
+                    {/* o modo: o quadrado do modo atual; toque abre a troca de modos */}
+                    <button onClick={() => setHub((v) => !v)} aria-label="Trocar de modo" className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: info.color }}>
+                        <info.icon size={18} />
+                        <span className="text-[11px] font-black leading-none">Eu · {info.label}</span>
+                    </button>
+                </div>
+            </nav>
+        </>
+    )
+}
+
+// A mídia do post: cores chapadas (quando há mais de uma, vira mosaico quadrado)
+function Media({ post }: { post: Post }) {
+    if (post.image) {
+        return <div className="h-40 relative overflow-hidden" style={{ background: post.media[0] }}><img src={post.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" /></div>
+    }
+    if (post.kind === 'musica') {
+        return (
+            <div className="flex items-center gap-3 p-3" style={{ background: post.media[0] }}>
+                <span className="w-12 h-12 flex items-center justify-center bg-white" style={{ color: C.black }}><Play size={22} fill={C.black} /></span>
+                <div className="flex-1 min-w-0">
+                    <div className="h-1 w-full bg-white/40"><div className="h-1 w-1/3 bg-white" /></div>
+                    <p className="mt-1 text-[11px] font-bold">3:30</p>
+                </div>
+            </div>
+        )
+    }
+    if (post.media.length === 1) {
+        return <div className="h-40" style={{ background: post.media[0] }} />
+    }
+    const cols = post.media.length === 2 ? 2 : 2
+    return (
+        <div className="grid h-40 gap-px" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, background: C.white }}>
+            {post.media.slice(0, 4).map((c, i) => <div key={i} style={{ background: c }} />)}
+        </div>
+    )
+}
+
+function PostCard({ post }: { post: Post }) {
+    const [liked, setLiked] = useState(false)
+    const shared = !!post.origin && post.origin.slug !== post.author.slug
+    return (
+        <article className="border-b-2" style={{ borderColor: C.black }}>
+            {/* cabeçalho: quem está compartilhando (esq.) e o DONO do conteúdo (dir., quando é compartilhado) */}
+            <div className="flex items-stretch">
+                <Link href={`/${post.author.slug}`} className="flex items-center gap-2 p-2 flex-1 min-w-0">
+                    <span className="w-12 h-12 flex-shrink-0 flex items-center justify-center text-white font-black" style={{ background: post.author.color }}>{post.author.initials}</span>
+                    <div className="min-w-0">
+                        <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: post.author.color }}>{post.category}</p>
+                        <p className="text-[15px] font-black leading-tight truncate" style={{ color: C.black }}>{post.author.name}</p>
+                        <p className="text-[11px] truncate" style={{ color: C.grey }}>@{post.author.slug}</p>
+                    </div>
+                </Link>
+                {shared && post.origin && (
+                    <Link href={`/${post.origin.slug}`} className="flex items-center gap-2 p-2 justify-end text-right min-w-0 max-w-[45%]">
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: C.grey }}>Original de</p>
+                            <p className="text-[13px] font-black leading-tight truncate" style={{ color: C.blue }}>{post.origin.name}</p>
+                            <p className="text-[11px] truncate" style={{ color: C.grey }}>@{post.origin.slug}</p>
+                        </div>
+                        <span className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-white font-black text-sm" style={{ background: post.origin.color }}>{post.origin.initials}</span>
+                    </Link>
+                )}
+            </div>
+
+            <Link href={post.href} className="block">
+                <Media post={post} />
+                <div className="p-3">
+                    <h3 className="text-[20px] font-black leading-tight" style={{ color: C.black }}>{post.title}</h3>
+                    {post.text && <p className="mt-1 text-[14px] leading-snug" style={{ color: '#333' }}>{post.text}</p>}
+                    {post.action && (
+                        <span className="mt-3 inline-flex h-9 px-4 items-center text-[13px] font-black text-white" style={{ background: C.black }}>{post.action}</span>
+                    )}
+                </div>
+            </Link>
+
+            {/* ações: quadradas, sem contorno */}
+            <div className="flex items-stretch border-t" style={{ borderColor: '#e5e5e5' }}>
+                <button onClick={() => setLiked((v) => !v)} className="flex-1 h-11 flex items-center justify-center gap-1 text-[13px] font-bold" style={{ color: liked ? C.red : C.black }} aria-label="Curtir">
+                    <Heart size={18} fill={liked ? C.red : 'none'} /> {post.likes + (liked ? 1 : 0)}
+                </button>
+                <Link href={post.href} className="flex-1 h-11 flex items-center justify-center gap-1 text-[13px] font-bold" style={{ color: C.black }} aria-label="Comentários">
+                    <MessageSquare size={18} /> {post.comments}
+                </Link>
+                <button className="flex-1 h-11 flex items-center justify-center" style={{ color: C.black }} aria-label="Compartilhar"><Share2 size={18} /></button>
+                <button className="flex-1 h-11 flex items-center justify-center" style={{ color: C.black }} aria-label="Salvar / baixar"><Download size={18} /></button>
+            </div>
+        </article>
+    )
+}
+
+// O que foi mais visto (ranking de visibilidade do banco: get_most_viewed). Mistura tudo: loja, produto, pessoa, comunidade...
+type Ranked = { item_type: string; item_id: string; name: string; image: string | null; href: string; visits: number; impressions: number; score: number }
+const RANK_COLOR: Record<string, string> = { product: C.orange, store: C.green, profile: C.purple, rental: C.blue, community: C.teal, flash: C.red, service_request: C.grey }
+const RANK_BUCKET: Record<string, string> = { product: 'product-images', store: 'store-logos', profile: 'avatars' }
+
+function rankImage(r: Ranked): string | undefined {
+    if (!r.image) return undefined
+    if (r.image.startsWith('http')) return proxyImageUrl(r.image)
+    if (r.item_type === 'profile') return getAvatarUrl(supabase, r.image)
+    const bucket = RANK_BUCKET[r.item_type]
+    return bucket ? supabase.storage.from(bucket).getPublicUrl(r.image).data.publicUrl : undefined
+}
+
+type TimelineRow = { kind: string; id: string; title: string | null; body: string | null; image: string | null; author_name: string | null; author_slug: string | null; author_image: string | null; href: string; created_at: string; likes: number; comments: number }
+const TIMELINE_KIND: Record<string, { category: string; color: string; action?: string }> = {
+    entrou: { category: 'Novo no iUser', color: C.purple, action: 'Ver perfil' },
+    loja: { category: 'Loja nova', color: C.orange, action: 'Ver loja' },
+    produto: { category: 'Produto novo', color: C.orange, action: 'Ver produto' },
+    publicacao: { category: 'Publicação', color: C.teal, action: 'Ver' },
+    flash: { category: 'Flash', color: C.red, action: 'Ver flash' },
+}
+const initialsOf = (name: string) => (name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+
+function timelineImage(r: TimelineRow): string | undefined {
+    if (r.kind === 'entrou') return r.author_image ? getAvatarUrl(supabase, r.author_image) : undefined
+    if (!r.image) return undefined
+    if (r.image.startsWith('http')) return proxyImageUrl(r.image)
+    if (r.kind === 'produto' || r.kind === 'publicacao') return supabase.storage.from('product-images').getPublicUrl(r.image).data.publicUrl
+    if (r.kind === 'loja') return supabase.storage.from('store-logos').getPublicUrl(r.image).data.publicUrl
+    return undefined
+}
+
+function timelinePost(r: TimelineRow): Post {
+    const k = TIMELINE_KIND[r.kind] ?? { category: r.kind, color: C.black }
+    const name = r.author_name || 'iUser'
+    const title = r.title || (r.kind === 'entrou' ? `${name} entrou no iUser` : r.kind === 'flash' ? `Flash de ${name}` : name)
+    return {
+        id: `${r.kind}-${r.id}`,
+        kind: r.kind,
+        category: k.category,
+        author: { name, slug: r.author_slug || '', initials: initialsOf(name), color: k.color },
+        title,
+        text: r.body || undefined,
+        media: [k.color],
+        image: timelineImage(r),
+        likes: Number(r.likes) || 0,
+        comments: Number(r.comments) || 0,
+        href: r.href,
+        action: k.action,
+    }
+}
+
+export default function TesteHomepage() {
+    const [mode, setMode] = useState<Mode>('pessoa')
+    const [sponsorInfo, setSponsorInfo] = useState(false)
+    // ranking de ONTEM; se ainda não há dados de ontem (primeiro dia), mostra o de hoje e avisa
+    const [rank, setRank] = useState<{ rows: Ranked[]; today: boolean } | null>(null)
+    const [pessoas, setPessoas] = useState<OutdoorPessoa[] | null>(null)
+    useEffect(() => {
+        let alive = true
+        supabase.rpc('get_outdoor', { p_kind: 'pessoas', p_limit: 12 }).then(({ data }) => {
+            if (alive) setPessoas((data as OutdoorPessoa[] | null) ?? [])
+        })
+        ;(async () => {
+            const { data } = await supabase.rpc('get_most_viewed', { p_limit: 12 })
+            let rows = (data as Ranked[] | null) ?? []
+            let today = false
+            if (rows.length === 0) {
+                const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Porto_Velho' })
+                const r2 = await supabase.rpc('get_most_viewed', { p_day: hoje, p_limit: 12 })
+                rows = (r2.data as Ranked[] | null) ?? []
+                today = true
+            }
+            if (alive) setRank({ rows, today })
+        })()
+        return () => { alive = false }
+    }, [])
+    const { userId, profileSlug, profileName } = useProfile()
+    const [timeline, setTimeline] = useState<Post[] | null>(null)
+    const [store, setStore] = useState<{ name: string; slug: string } | null>(null)
+    const [vehicle, setVehicle] = useState<{ model: string | null; kind: string | null } | null>(null)
+    useEffect(() => {
+        let alive = true
+        supabase.rpc('get_home_timeline', { p_limit: 12 }).then(({ data }) => {
+            if (alive) setTimeline(((data as TimelineRow[] | null) ?? []).map(timelinePost))
+        })
+        return () => { alive = false }
+    }, [])
+    const chatUnread = useChatUnread(userId)
+    const oc = useOrderStatusCounts(userId)
+    const cartMap = useCartStore((st) => st.itemsByStore)
+    const [cartReady, setCartReady] = useState(false)
+    useEffect(() => setCartReady(true), [])
+    const [loja, setLoja] = useState({ novo: 0, preparo: 0, pronto: 0 })
+    const [entregas, setEntregas] = useState(0)
+    useEffect(() => {
+        if (!userId) return
+        let alive = true
+        ;(async () => {
+            // pedidos das lojas que a pessoa é dona (o banco deixa a dona ler)
+            const { data: stores } = await supabase.from('stores').select('id, name, storeSlug').eq('owner_id', userId)
+            const ids = (stores || []).map((x) => x.id as string)
+            if (alive) setStore(stores && stores[0] ? { name: stores[0].name as string, slug: stores[0].storeSlug as string } : null)
+            // veículo de motorista (o mais recente)
+            const { data: veh } = await supabase.from('driver_vehicles').select('car_model, vehicle_kind').eq('driver_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle()
+            if (alive) setVehicle(veh ? { model: (veh.car_model as string) ?? null, kind: (veh.vehicle_kind as string) ?? null } : null)
+            if (ids.length && alive) {
+                const { data: ords } = await supabase.from('orders').select('status').in('store_id', ids).in('status', ['pending', 'preparing', 'ready'])
+                const n = (st: string) => (ords || []).filter((o) => o.status === st).length
+                setLoja({ novo: n('pending'), preparo: n('preparing'), pronto: n('ready') })
+            }
+            // entregas de loja que o motorista está fazendo agora
+            const { count } = await supabase.from('ride_requests').select('id', { count: 'exact', head: true }).eq('driver_id', userId).not('order_id', 'is', null).not('status', 'in', '(completed,cancelled)')
+            if (alive) setEntregas(count || 0)
+        })()
+        return () => { alive = false }
+    }, [userId])
+    const cartItems = cartReady ? Object.values(cartMap).reduce((a, items) => a + items.reduce((n, i) => n + i.quantity, 0), 0) : 0
+    const cartValue = cartReady ? Object.values(cartMap).reduce((a, items) => a + items.reduce((n, i) => n + cartItemLineTotal(i), 0), 0) : 0
+    const modeInfo: Record<Mode, ModeInfo> = {
+        pessoa: { label: MODE_LABEL.pessoa, sub: userId ? (profileName || (profileSlug ? `@${profileSlug}` : 'Meu perfil')) : 'Entrar', color: MODE_COLOR.pessoa, href: userId && profileSlug ? `/${profileSlug}` : '/login', icon: MODE_ICON.pessoa },
+        loja: { label: MODE_LABEL.loja, sub: store ? store.name : 'Criar minha loja', color: MODE_COLOR.loja, href: store ? `/painel-loja/${store.slug}` : '/criar-loja', icon: MODE_ICON.loja },
+        motorista: { label: MODE_LABEL.motorista, sub: vehicle ? (vehicle.model || 'Meu veículo') : 'Ser motorista', color: MODE_COLOR.motorista, href: vehicle ? '/canal-do-motorista' : '/painel-motorista', icon: MODE_ICON.motorista },
+    }
+    const counts: NavCounts = {
+        novo: oc.pending, preparo: oc.preparing, pronto: oc.ready,
+        cart: cartItems, cartTotal: cartValue, chat: chatUnread,
+        lojaNovo: loja.novo, lojaPreparo: loja.preparo, lojaPronto: loja.pronto,
+        entregas,
+    }
+    return (
+        // UMA COLUNA: outdoor amarelo no alto; embaixo dele, timeline (esquerda) e outdoor pessoas (direita); a navbar no fim da coluna
+        <div className="flex flex-col h-[100dvh] overflow-hidden" style={{ background: C.white, paddingBottom: 'var(--staging-banner-h, 0px)' }}>
+            {/* faixa de perfis */}
+            <div className="shrink-0 flex gap-1 overflow-x-auto p-1" style={{ scrollbarWidth: 'none', background: C.yellow }}>
+                {rank === null ? (
+                    <div className="h-[68px] w-full flex items-center px-2 text-[12px] font-black" style={{ color: C.black }}>Carregando o mais visto…</div>
+                ) : rank.rows.length === 0 ? (
+                    <div className="h-[68px] w-full flex items-center px-2 text-[12px] font-black" style={{ color: C.black }}>Ainda sem visualizações para o ranking.</div>
+                ) : rank.rows.map((r) => {
+                    const img = rankImage(r)
+                    const initials = (r.name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+                    return (
+                        <Link key={`${r.item_type}-${r.item_id}`} href={r.href} className="relative flex-shrink-0 w-[68px] h-[68px] overflow-hidden flex items-center justify-center text-white text-[18px] font-black" style={{ background: RANK_COLOR[r.item_type] ?? C.black }} aria-label={`${r.name}: ${r.visits} visitas`} title={r.name}>
+                            {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" /> : initials}
+                        </Link>
+                    )
+                })}
+            </div>
+
+            {/* MEIO: timeline (rola sozinha) à esquerda e outdoor pessoas à direita */}
+            <div className="flex flex-1 min-h-0">
+                <section className="flex-1 min-w-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+            {/* OUTDOOR AMARELO: a coisa mais vista de ontem (no alto da coluna) */}
+            <Tile href={outdoorDay.href} color={outdoorDay.color} className="flex flex-col h-[190px] w-full" label={outdoorDay.title}>
+                        <div className="flex-1 p-3 flex flex-col justify-between">
+                            <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: C.black }}>Patrocinado</p>
+                            <div>
+                                <p className="text-[26px] font-black leading-tight" style={{ color: C.white }}>{outdoorDay.title}</p>
+                                <p className="text-[12px] font-bold" style={{ color: C.white }}>{outdoorDay.sub}</p>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="inline-flex h-8 px-3 items-center text-[12px] font-black text-white" style={{ background: C.black }}>Abrir</span>
+                                {/* os 3 pontinhos: mostram como funciona o patrocinado (sem abrir o link) */}
+                                <span role="button" aria-label="Como funciona o patrocinado" className="relative h-8 w-10 flex items-center justify-center font-black text-[18px]" style={{ background: C.black, color: C.white }}
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSponsorInfo((v) => !v) }}>
+                                    ⋯
+                                </span>
+                            </div>
+                            {sponsorInfo && (
+                                <div className="absolute right-2 bottom-12 z-10 w-[220px] p-3 text-[12px] font-bold" style={{ background: C.black, color: C.white }}
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation() }}>
+                                    <p className="text-[13px] font-black">Como funciona o patrocinado</p>
+                                    <p className="mt-1 opacity-80">As regras de quem aparece aqui serão definidas depois.</p>
+                                    <button className="mt-2 h-7 px-2 text-[11px] font-black" style={{ background: C.white, color: C.black }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSponsorInfo(false) }}>Fechar</button>
+                                </div>
+                            )}
+                        </div>
+                    </Tile>
+
+                    <div className="flex items-center justify-between px-3 py-2">
+                        <h2 className="text-[20px] font-black" style={{ color: C.black }}>Linha do tempo</h2>
+                        <span className="text-[11px] font-bold" style={{ color: C.grey }}>o que está acontecendo</span>
+                    </div>
+                    {timeline === null ? (
+                        <p className="px-3 py-6 text-[13px] font-black" style={{ color: C.grey }}>Carregando a linha do tempo…</p>
+                    ) : timeline.length === 0 ? (
+                        <p className="px-3 py-6 text-[13px] font-black" style={{ color: C.grey }}>Ainda sem movimento por aqui.</p>
+                    ) : timeline.map((post) => <PostCard key={post.id} post={post} />)}
+                </section>
+
+                <aside className="w-[76px] flex-shrink-0 flex flex-col gap-1 p-1 overflow-hidden items-center self-stretch" style={{ background: C.orange }}>
+                    {pessoas === null ? (
+                        <p className="text-[11px] font-black text-center" style={{ color: C.white }}>Carregando…</p>
+                    ) : pessoas.length === 0 ? (
+                        <p className="text-[11px] font-black text-center" style={{ color: C.white }}>Sem pontuação ainda.</p>
+                    ) : pessoas.map((p) => {
+                        const img = p.image ? getAvatarUrl(supabase, p.image) : undefined
+                        const initials = (p.name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+                        return (
+                            <Link key={p.id} href={`/${p.slug}`} className="relative w-[68px] h-[68px] flex-shrink-0 overflow-hidden flex items-center justify-center text-white text-[18px] font-black" style={{ background: C.purple }} aria-label={`${p.name}: ${p.points} pontos`} title={`${p.name} · ${p.points} pontos`}>
+                                {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" /> : initials}
+                            </Link>
+                        )
+                    })}
+                </aside>
+            </div>
+
+            {/* NAVBAR: no fim da coluna, sem ficar por cima do conteúdo */}
+            <TesteNavBar mode={mode} setMode={setMode} counts={counts} modeInfo={modeInfo} />
+        </div>
+    )
+}

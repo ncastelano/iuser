@@ -6,6 +6,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { HOME_ICON_BG } from './homeIcon'
 import { useRouter } from 'next/navigation'
 import { ChevronRight, Newspaper, Sparkles, Trophy, UserPlus, Users, Wrench, Zap } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
@@ -72,7 +73,7 @@ export default function SocialAroundCard() {
     return (
         <div className="col-span-2 md:col-span-4 rounded-3xl border" style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}>
             <button onClick={() => router.push('/social')} className="w-full p-3.5 flex items-center gap-3 text-left transition active:opacity-80">
-                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: `${COLOR}1f`, color: COLOR }}><Sparkles size={22} /></span>
+                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: HOME_ICON_BG }}><Sparkles size={22} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>Social</span>
                     <span className="block text-xs mt-0.5 leading-snug" style={{ color: colors.textSecondary }}>Flash, publicações e gente do iUser</span>
@@ -89,7 +90,7 @@ export default function SocialAroundCard() {
                     {tiles.map((t) => {
                         const Icon = t.icon
                         return (
-                            <button key={t.key} onClick={() => router.push(t.href)} className="social-in min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
+                            <button key={t.key} data-imp={t.userId ?? t.key.slice(t.key.indexOf('-') + 1)} onClick={() => router.push(t.href)} className="social-in min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
                                 <PlanAvatarRing userId={t.userId || null} linkToProfile={false}>
                                 <span className={`w-12 h-12 overflow-hidden flex-shrink-0 flex items-center justify-center ${t.round ? 'rounded-full' : 'rounded-xl'}`} style={{ background: `${t.color}22`, color: t.color }}>
                                     {t.image ? <img src={t.image} alt="" loading="lazy" className="w-full h-full object-cover" /> : <Icon size={20} />}

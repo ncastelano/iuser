@@ -2,6 +2,7 @@
 'use client'
 
 import ReportButton from '@/components/moderation/ReportButton'
+import { recordViews } from '@/lib/recordView'
 import { linkify } from '@/lib/linkify'
 import { profileLabel } from '@/lib/profileDisplay'
 import { useParams, useRouter } from 'next/navigation'
@@ -94,6 +95,8 @@ export default function CommunityRoomClient() {
     const [isMember, setIsMember] = useState(false)
     const [joining, setJoining] = useState(false)
     const [messages, setMessages] = useState<CommunityMessage[]>([])
+    // visualização: a sala da comunidade abriu
+    useEffect(() => { if (community?.id) void recordViews('community', [community.id]) }, [community?.id])
     const [messageInput, setMessageInput] = useState('')
     const [sending, setSending] = useState(false)
     // Foto da comunidade: tocar nela abre a campanha de troca (votação) no lugar do texto do cartão

@@ -34,6 +34,8 @@ interface ShareLinkDialogProps {
     imageUrl?: string | null
     /** Avisa que a pessoa compartilhou de verdade (copiou, mandou para uma rede, comunidade ou perfil) */
     onShared?: () => void
+    /** já abre num painel ("chat" = a lista de conversas, para mandar a alguém em um toque) */
+    startPanel?: 'chat' | null
     /** Desliga "No iUser" (ex.: convite, que não faz sentido numa comunidade) */
     internal?: boolean
 }
@@ -65,7 +67,7 @@ export async function copyText(text: string): Promise<boolean> {
     }
 }
 
-export default function ShareLinkDialog({ open, onClose, url, title, text, imageUrl, onShared, internal = true }: ShareLinkDialogProps) {
+export default function ShareLinkDialog({ open, onClose, url, title, text, imageUrl, onShared, internal = true, startPanel = null }: ShareLinkDialogProps) {
     const { colors } = useTheme()
     const [copied, setCopied] = useState(false)
     const [canNativeShare, setCanNativeShare] = useState(false)
@@ -110,7 +112,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
     }, [])
     useEffect(() => {
         if (!open) return
-        setCopied(false); setPanel(null); setQ(''); setFound([]); setState({}); setCommunities(undefined); setChats([]); setRecents(getRecentTargets())
+        setCopied(false); setPanel(startPanel); setQ(''); setFound([]); setState({}); setCommunities(undefined); setChats([]); setRecents(getRecentTargets())
         if (canInternal) {
             listMyCommunities().then(setCommunities, () => setCommunities([]))
             listMyChats().then((c) => setChats(c || []), () => setChats([]))
@@ -118,7 +120,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-    }, [open, onClose, canInternal])
+    }, [open, onClose, canInternal, startPanel])
 
     // Busca de perfis (para quem ainda não tem conversa)
     useEffect(() => {

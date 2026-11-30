@@ -11,7 +11,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-    Search, ShoppingBag, Store as StoreIcon, Car, Wrench, Briefcase, Users, MessageCircle,
+    Search, ShoppingBag, Store as StoreIcon, Car, Wrench, Briefcase, Users, MessageCircle, Zap,
     Home as HomeIcon, ChevronRight, Star, MapPin, Eye, User, LogIn, LogOut, Radar, UserPlus, X, Plus, Package, ShoppingCart, Scissors, Check,
     UtensilsCrossed, Shirt, Smartphone, Hand, Sparkles, Bike, Motorbike, CircleDollarSign, Mic, type LucideIcon,
 } from 'lucide-react'
@@ -36,6 +36,8 @@ import NearbyAroundCard from '@/components/v3/NearbyAroundCard'
 import HomeLocationChip from '@/components/location/HomeLocationChip'
 import Outdoor from '@/components/outdoor/Outdoor'
 import SocialAroundCard from '@/components/v3/SocialAroundCard'
+import FlashHomeCard from '@/components/v3/FlashHomeCard'
+import { HOME_ICON_BG } from '@/components/v3/homeIcon'
 import { FlashSection, PublicationsSection, StorePublicationsSection } from '@/components/social/SocialFeedSections'
 import DriverChannelCard from '@/components/v3/DriverChannelCard'
 import RentalsPreviewCard from '@/components/v3/RentalsPreviewCard'
@@ -568,7 +570,7 @@ export default function ModeloInicialPage() {
     }
 
     // `icons`: quatro ícones (quadrado 2x2) no lugar do ícone único — dão uma ideia do que cabe naquele cartão
-    type Action = { /** Cartão próprio: o que tem por perto (um de cada tipo) */ nearby?: boolean; /** Cartão próprio: um de cada coisa do Social (flash, publicação, perfil em destaque...) */ social?: boolean; /** Cartão próprio: vitrine com alguns imóveis para alugar */ rentals?: boolean; /** Lugar do Canal do Motorista (as corridas abertas) no meio dos cartões */ driver?: boolean; /** Com algo em andamento o cartão vira um retângulo horizontal: fotos do que está em andamento + botão de voltar a isso */ wide?: { images: string[]; cta: string; hot?: boolean; sub?: string; /** O botão da ponta leva a outro lugar que o cartão (ex.: Comprar abre a loja, "Finalizar" abre o carrinho) */ onCta?: () => void }; title: string; desc: string; icon: LucideIcon; icons?: LucideIcon[]; color: string; onClick: () => void; /** Algo esperando a pessoa (ex.: candidatos a escolher) */ alert?: boolean; /** Destaca o texto (o cartão está mostrando o andamento, não só a chamada) */ live?: boolean }
+    type Action = { /** Cartão próprio: o que tem por perto (um de cada tipo) */ nearby?: boolean; /** Cartão próprio: um de cada coisa do Social (flash, publicação, perfil em destaque...) */ social?: boolean; /** Cartão próprio: o Flash (mosaico de flashes e atalhos para os filtros) */ flash?: boolean; /** Cartão próprio: vitrine com alguns imóveis para alugar */ rentals?: boolean; /** Lugar do Canal do Motorista (as corridas abertas) no meio dos cartões */ driver?: boolean; /** Com algo em andamento o cartão vira um retângulo horizontal: fotos do que está em andamento + botão de voltar a isso */ wide?: { images: string[]; cta: string; hot?: boolean; sub?: string; /** O botão da ponta leva a outro lugar que o cartão (ex.: Comprar abre a loja, "Finalizar" abre o carrinho) */ onCta?: () => void }; title: string; desc: string; icon: LucideIcon; icons?: LucideIcon[]; color: string; onClick: () => void; /** Algo esperando a pessoa (ex.: candidatos a escolher) */ alert?: boolean; /** Destaca o texto (o cartão está mostrando o andamento, não só a chamada) */ live?: boolean }
     // Quem PRECISA de algo (o visitante chega por aqui)
     // Os cartões se moldam ao que a pessoa tem em andamento: pedidos de serviço e carrinho
     const reqBuscando = myRequests.filter((r) => r.stage === 'buscando').length
@@ -604,6 +606,7 @@ export default function ModeloInicialPage() {
         // tudo o mais do canal mora na página /canal-do-motorista
         { title: 'Canal do Motorista', desc: '', driver: true, icon: Car, color: '#16a34a', onClick: () => go('/canal-do-motorista') },
         { title: 'Social', desc: 'Flash, publicações e gente do iUser', social: true, icon: Users, color: '#f97316', onClick: () => go('/social') },
+        { title: 'Flash', desc: 'Fotos, vídeos e textos rápidos das pessoas', flash: true, icon: Zap, color: '#ea580c', onClick: () => go('/flash') },
         { title: 'Buscar imóvel', desc: 'Casa, apartamento, salas comerciais, kitnets, etc.', rentals: true, icon: HomeIcon, color: '#16a34a', onClick: () => go('/imoveis') },
     ]
     // Quem QUER GANHAR com o iUser
@@ -669,9 +672,10 @@ export default function ModeloInicialPage() {
                                     if (a.nearby) return <NearbyAroundCard key={a.title} userId={userId} />
                                     if (a.driver) return <DriverChannelCard key={a.title} />
                                     if (a.social) return <SocialAroundCard key={a.title} />
+                                    if (a.flash) return <FlashHomeCard key={a.title} />
                                     if (a.rentals) return <RentalsPreviewCard key={a.title} title={a.title} desc={a.desc} />
                                     // Sobrou um quadrado sozinho na linha (os outros viraram retângulos): ele também vira retângulo, só sem botão
-                                    const squares = needs.filter((n) => !n.wide && !n.nearby && !n.rentals && !n.social && !n.driver)
+                                    const squares = needs.filter((n) => !n.wide && !n.nearby && !n.rentals && !n.social && !n.flash && !n.driver)
                                     const lonely = !a.wide && squares.length % 2 === 1 && squares[squares.length - 1] === a
                                     if (a.wide || lonely) {
                                         const Ic = a.icon
@@ -690,7 +694,7 @@ export default function ModeloInicialPage() {
                                                         ))}
                                                     </span>
                                                 ) : (
-                                                    <span className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: `${a.color}1f`, color: a.color }}><Ic size={26} /></span>
+                                                    <span className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: HOME_ICON_BG }}><Ic size={26} /></span>
                                                 )}
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{a.title}</span>
@@ -716,11 +720,11 @@ export default function ModeloInicialPage() {
                                             style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}
                                         >
                                             {a.icons && a.icons.length === 4 ? (
-                                                <span className="w-14 h-14 rounded-2xl grid grid-cols-2 grid-rows-2 gap-1 p-1.5 place-items-center" style={{ background: `${a.color}1f`, color: a.color }}>
+                                                <span className="w-14 h-14 rounded-2xl grid grid-cols-2 grid-rows-2 gap-1 p-1.5 place-items-center text-white" style={{ background: HOME_ICON_BG }}>
                                                     {a.icons.map((Ic, i) => <Ic key={i} size={18} />)}
                                                 </span>
                                             ) : (
-                                                <span className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: `${a.color}1f`, color: a.color }}>
+                                                <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white" style={{ background: HOME_ICON_BG }}>
                                                     <Icon size={24} />
                                                 </span>
                                             )}
@@ -918,6 +922,7 @@ export default function ModeloInicialPage() {
                                             {group.map((p) => (
                                                 <ListingRowCard
                                                     key={p.id}
+                                                    itemId={p.id}
                                                     title={p.name}
                                                     description={p.description}
                                                     imageUrl={p.imageUrl || p.storeLogoUrl}

@@ -17,7 +17,7 @@ export default function RentalCardView({ l, onOpen, onShare, trailing }: { l: Re
     const photo = l.photos[0]
     const specs = specsLine(l)
     return (
-        <div className="rounded-3xl overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+        <div data-imp={l.id} className="rounded-3xl overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
             <button onClick={onOpen} className="relative block w-full aspect-[16/10] overflow-hidden text-left" style={{ background: GRADIENT }} aria-label={`Ver ${l.title}`}>
                 {photo
                     ? <img src={photo} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />

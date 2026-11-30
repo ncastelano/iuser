@@ -5,6 +5,7 @@
 'use client'
 
 import UpdateAlertsCard from '@/components/forum/UpdateAlertsCard'
+import { recordViews } from '@/lib/recordView'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -72,6 +73,7 @@ export default function ForumScreen() {
 
     const back = () => { if (window.history.length > 1) router.back(); else router.push('/') }
     const card = { background: colors.surface, border: `1px solid ${colors.border}` }
+    useEffect(() => { if (openIdea) void recordViews('forum_idea', [openIdea]) }, [openIdea])
     const current = ideas?.find((i) => i.id === openIdea) || null
 
     return (
@@ -184,6 +186,7 @@ function IdeaRow({ idea, rank, card, onVote, onOpen }: { idea: Idea; rank: numbe
 function ReleaseCard({ r, card, userId, onNeedLogin }: { r: Release; card: any; userId: string | null; onNeedLogin: () => void }) {
     const { colors } = useTheme()
     const [open, setOpen] = useState(false)
+    useEffect(() => { if (open) void recordViews('forum_release', [r.id]) }, [open, r.id])
     const [count, setCount] = useState(r.comments)
     const list = (title: string, items: string[], color: string, Icon: typeof Plus) => items.length > 0 && (
         <div className="mt-3">
