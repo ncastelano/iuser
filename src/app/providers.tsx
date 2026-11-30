@@ -3,6 +3,7 @@
 
 import { QuickReviewHost } from '@/components/ratings/QuickReviewHost'
 import ImpressionWatcher from '@/components/ImpressionWatcher'
+import PresenceBeacon from '@/components/PresenceBeacon'
 import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { FontLoader } from '@/components/FontLoader'
@@ -71,6 +72,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <PwaInstallPrompt />
         <ShareDialogHost />
         <ImpressionWatcher />
+        <PresenceBeacon />
         {/* Termos de Uso (quem ainda não aceitou a versão em vigor) e as declarações do motorista e da loja (ensureLegal) */}
         <LegalHost />
         <PushNotificationSetup />

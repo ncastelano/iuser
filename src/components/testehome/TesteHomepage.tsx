@@ -9,7 +9,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useChatUnread } from '@/hooks/useChatUnread'
@@ -17,7 +17,7 @@ import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
 import { getAvatarUrl } from '@/lib/avatar'
 import { proxyImageUrl } from '@/lib/imageProxy'
-import { Download, Heart, MessageSquare, Share2, Play, UserRound, Store, Car, Search, Package, LayoutDashboard, ClipboardList, Truck, Gauge } from 'lucide-react'
+import { X, Zap, FileText, Wrench, Search as SearchIcon, Car as CarIcon, Home, Store as StoreIcon, MessageSquare as MsgIcon, Plus, Download, Heart, MessageSquare, Share2, Play, UserRound, Store, Car, Search, Package, LayoutDashboard, ClipboardList, Truck, Gauge } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 const C = { black: '#0b0b0b', yellow: '#ffc20e', orange: '#ea7b00', white: '#ffffff', blue: '#0078d7', green: '#107c10', purple: '#5c2d91', teal: '#00b294', red: '#e81123', grey: '#6b6b6b' }
@@ -41,6 +41,8 @@ type Post = {
     comments: number
     /** o link para onde toca (qualquer coisa pode ser linkada) */
     href: string
+    /** quando aconteceu (ISO), para o registro de quem ficou online */
+    at?: string
     /** "grátis" / "R$ 50,00" / "assistir" — o que a pessoa pode fazer com o conteúdo */
     action?: string
 }
@@ -66,6 +68,18 @@ function Badge({ n }: { n: number }) {
 // ===== NAVBAR DE TESTE: releitura da navbar da v3 (mesmas FUNÇÕES: carrinho, trocar de modo, notificações, abas que mudam com o modo),
 // no desenho do Windows Phone (preta, quadrada, colada embaixo, sem sombra). Não é a navbar da v3: é um protótipo.
 type Mode = 'pessoa' | 'loja' | 'motorista'
+// atalhos do botão + (modo pessoa): cada um leva para uma tela que já existe
+const PLUS_SHORTCUTS: { label: string; href: string; icon: LucideIcon; color: string }[] = [
+    { label: 'Flash', href: '/flash?novo=1', icon: Zap, color: C.red },
+    { label: 'Publicar', href: '/publicacoes', icon: FileText, color: C.teal },
+    { label: 'Publicar serviço', href: '/meus-servicos', icon: Wrench, color: C.green },
+    { label: 'Pedir serviço', href: '/solicitar-servico', icon: SearchIcon, color: C.blue },
+    { label: 'Pedir motorista', href: '/pedir-motorista', icon: CarIcon, color: C.black },
+    { label: 'Anunciar imóvel', href: '/anunciar-imovel', icon: Home, color: C.purple },
+    { label: 'Criar loja', href: '/criar-loja', icon: StoreIcon, color: C.orange },
+    { label: 'Comunidade', href: '/comunidade', icon: MsgIcon, color: C.yellow },
+]
+
 const MODE_TABS: Record<Mode, { label: string; icon: LucideIcon; color: string }[]> = {
     pessoa: [{ label: 'Explorar', icon: Search, color: C.black }, { label: 'Itens', icon: Package, color: C.blue }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
     loja: [{ label: 'Painel', icon: LayoutDashboard, color: C.black }, { label: 'Pedidos', icon: ClipboardList, color: C.orange }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
@@ -92,6 +106,7 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
     const cartCount = counts.cart
     const cartTotal = counts.cartTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
     const [hub, setHub] = useState(false)
+    const [plus, setPlus] = useState(false)
     const tabs = MODE_TABS[mode]
     const info = modeInfo[mode]
     return (
@@ -124,6 +139,19 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                 </div>
             )}
             <nav className="shrink-0 relative z-50" style={{ background: C.black }}>
+                {/* atalhos do +: a navbar cresce para cima e cobre o conteúdo de cima (como se estivesse expandindo) */}
+                {mode === 'pessoa' && (
+                    <div className="absolute left-0 right-0 bottom-full overflow-hidden transition-[max-height] duration-300 ease-out" style={{ maxHeight: plus ? 320 : 0, background: C.black }}>
+                        <div className="grid grid-cols-4 gap-px" style={{ background: C.black }}>
+                            {PLUS_SHORTCUTS.map((a) => (
+                                <Link key={a.label} href={a.href} onClick={() => setPlus(false)} className="h-[78px] p-2 flex flex-col justify-between text-white transition active:opacity-80" style={{ background: a.color }}>
+                                    <a.icon size={20} />
+                                    <span className="text-[11px] font-black leading-tight">{a.label}</span>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                )}
                 {/* carrinho: aparece quando há itens (como a faixa da v3) */}
                 {cartCount > 0 && (
                     <Link href="/carrinho" className="flex h-9 items-center justify-between px-3 text-white" style={{ background: C.orange }}>
@@ -133,16 +161,24 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                 )}
                 <div className="flex h-[64px]">
                     {tabs.map((t, i) => (
-                        <Link key={t.label} href={i === 0 ? '/' : '/atividade'} className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: i === 0 ? C.black : t.color }}>
-                            <t.icon size={18} />
-                            <span className="text-[11px] font-black leading-none">{t.label}</span>
-                            {/* selos reais, em cores por tipo (como na v3): um por status */}
-                            <span className="absolute top-0 right-0 flex">
-                                {badgesOf(t.label, counts).filter((b) => b.n > 0).map((b, k) => (
-                                    <span key={k} className="min-w-[16px] h-[16px] px-0.5 flex items-center justify-center text-[10px] font-black text-white" style={{ background: b.color }}>{b.n > 99 ? '99+' : b.n}</span>
-                                ))}
-                            </span>
-                        </Link>
+                        <Fragment key={t.label}>
+                            {/* o botão + de publicação: só no modo pessoa, entre Explorar/Itens e Conversas */}
+                            {mode === 'pessoa' && i === 2 && (
+                                <button onClick={() => setPlus((v) => !v)} aria-label={plus ? 'Fechar atalhos' : 'Publicar e atalhos'} aria-expanded={plus} className="flex-1 flex items-center justify-center text-white transition active:opacity-80" style={{ background: plus ? C.black : C.orange }}>
+                                    {plus ? <X size={30} strokeWidth={3} /> : <Plus size={30} strokeWidth={3} />}
+                                </button>
+                            )}
+                            <Link href={i === 0 ? '/' : '/atividade'} className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: i === 0 ? C.black : t.color }}>
+                                <t.icon size={18} />
+                                <span className="text-[11px] font-black leading-none">{t.label}</span>
+                                {/* selos reais, em cores por tipo (como na v3): um por status */}
+                                <span className="absolute top-0 right-0 flex">
+                                    {badgesOf(t.label, counts).filter((b) => b.n > 0).map((b, k) => (
+                                        <span key={k} className="min-w-[16px] h-[16px] px-0.5 flex items-center justify-center text-[10px] font-black text-white" style={{ background: b.color }}>{b.n > 99 ? '99+' : b.n}</span>
+                                    ))}
+                                </span>
+                            </Link>
+                        </Fragment>
                     ))}
                     {/* o modo: o quadrado do modo atual; toque abre a troca de modos */}
                     <button onClick={() => setHub((v) => !v)} aria-label="Trocar de modo" className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: info.color }}>
@@ -251,10 +287,15 @@ function rankImage(r: Ranked): string | undefined {
 type TimelineRow = { kind: string; id: string; title: string | null; body: string | null; image: string | null; author_name: string | null; author_slug: string | null; author_image: string | null; href: string; created_at: string; likes: number; comments: number }
 const TIMELINE_KIND: Record<string, { category: string; color: string; action?: string }> = {
     entrou: { category: 'Novo no iUser', color: C.purple, action: 'Ver perfil' },
-    loja: { category: 'Loja nova', color: C.orange, action: 'Ver loja' },
+    loja: { category: 'Loja criada', color: C.orange, action: 'Ver loja' },
     produto: { category: 'Produto novo', color: C.orange, action: 'Ver produto' },
+    servico: { category: 'Serviço novo', color: C.teal, action: 'Ver serviço' },
     publicacao: { category: 'Publicação', color: C.teal, action: 'Ver' },
     flash: { category: 'Flash', color: C.red, action: 'Ver flash' },
+    imovel: { category: 'Imóvel para alugar', color: C.blue, action: 'Ver imóvel' },
+    motorista_online: { category: 'Motorista online', color: C.green, action: 'Ver motorista' },
+    pessoa_online: { category: 'Pessoa online', color: C.purple, action: 'Ver perfil' },
+    loja_online: { category: 'Loja online', color: C.orange, action: 'Ver loja' },
 }
 const initialsOf = (name: string) => (name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
@@ -267,10 +308,59 @@ function timelineImage(r: TimelineRow): string | undefined {
     return undefined
 }
 
+// minutos/horas desde um momento (texto curto, como no registro)
+function agoText(iso?: string): string {
+    if (!iso) return ''
+    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
+    if (m < 1) return 'agora'
+    if (m < 60) return `há ${m} min`
+    const h = Math.round(m / 60)
+    return h < 24 ? `há ${h} h` : `há ${Math.round(h / 24)} d`
+}
+
+// Itens da linha do tempo: pessoas que ficaram online em sequência viram UM bloco (o registro)
+type TimelineItem = { type: 'post'; post: Post } | { type: 'online'; id: string; people: Post[] }
+function groupOnline(list: Post[]): TimelineItem[] {
+    // todas as pessoas que ficaram online viram UM bloco, no lugar do mais recente (a lista já vem do mais novo)
+    const people = list.filter((p) => p.kind === 'pessoa_online')
+    const out: TimelineItem[] = []
+    let placed = false
+    for (const p of list) {
+        if (p.kind === 'pessoa_online') {
+            if (!placed && people.length) { out.push({ type: 'online', id: 'online-block', people }); placed = true }
+            continue
+        }
+        out.push({ type: 'post', post: p })
+    }
+    return out
+}
+
+// Cartão de QUEM FICOU ONLINE: desenho do Patrocinado. Mostra UMA pessoa por vez: a última que ficou online
+// que a pessoa AINDA NÃO VIU. Abrir o perfil dela marca como vista; na próxima atualização aparece a seguinte.
+function OnlineCard({ people, seen, onSeen }: { people: Post[]; seen: string[]; onSeen: (id: string) => void }) {
+    const pick = people.find((p) => !seen.includes(p.id)) ?? people[0]
+    if (!pick) return null
+    return (
+        <div className="relative w-full overflow-hidden" style={{ height: 190, background: 'linear-gradient(135deg, #5c2d91 0%, #0078d7 100%)' }}>
+            <Link href={pick.href} onClick={() => onSeen(pick.id)} aria-label={`${pick.author.name} ficou online`} className="absolute inset-0 transition active:opacity-80">
+                <div className="h-full p-3 flex flex-col justify-between">
+                    <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: C.white }}>Ficou online</p>
+                    <div>
+                        <p className="text-[26px] font-black leading-tight truncate" style={{ color: C.white }}>{pick.author.name}</p>
+                        <p className="text-[12px] font-bold" style={{ color: C.white }}>@{pick.author.slug} · {agoText(pick.at)}</p>
+                    </div>
+                    <span className="inline-flex self-start h-8 px-3 items-center text-[12px] font-black text-white" style={{ background: C.black }}>Ver perfil</span>
+                </div>
+            </Link>
+            <Link href="/todas-as-pessoas" className="absolute top-3 right-3 h-7 px-2 flex items-center text-[11px] font-black" style={{ background: C.white, color: C.black }}>Todas</Link>
+        </div>
+    )
+}
+
 function timelinePost(r: TimelineRow): Post {
     const k = TIMELINE_KIND[r.kind] ?? { category: r.kind, color: C.black }
     const name = r.author_name || 'iUser'
-    const title = r.title || (r.kind === 'entrou' ? `${name} entrou no iUser` : r.kind === 'flash' ? `Flash de ${name}` : name)
+    const title = r.kind === 'loja_online' ? `${r.title || name} ficou online` : r.title || (r.kind === 'entrou' ? `${name} entrou no iUser` : r.kind === 'motorista_online' ? `${name} ficou online para corridas` : r.kind === 'pessoa_online' ? `${name} ficou online` : r.kind === 'loja_online' ? `${name} ficou online` : r.kind === 'flash' ? `Flash de ${name}` : name)
     return {
         id: `${r.kind}-${r.id}`,
         kind: r.kind,
@@ -283,6 +373,7 @@ function timelinePost(r: TimelineRow): Post {
         likes: Number(r.likes) || 0,
         comments: Number(r.comments) || 0,
         href: r.href,
+        at: r.created_at,
         action: k.action,
     }
 }
@@ -316,13 +407,44 @@ export default function TesteHomepage() {
     const [timeline, setTimeline] = useState<Post[] | null>(null)
     const [store, setStore] = useState<{ name: string; slug: string } | null>(null)
     const [vehicle, setVehicle] = useState<{ model: string | null; kind: string | null } | null>(null)
+    const [refreshing, setRefreshing] = useState(false)
+    // quem ficou online e já foi visto neste aparelho (o cartão pula essas)
+    const [seenOnline, setSeenOnline] = useState<string[]>([])
     useEffect(() => {
-        let alive = true
-        supabase.rpc('get_home_timeline', { p_limit: 12 }).then(({ data }) => {
-            if (alive) setTimeline(((data as TimelineRow[] | null) ?? []).map(timelinePost))
-        })
-        return () => { alive = false }
+        try { setSeenOnline(JSON.parse(window.localStorage.getItem('iuser_online_seen') || '[]')) } catch { /* sem armazenamento */ }
     }, [])
+    const markSeen = useCallback((id: string) => {
+        setSeenOnline((prev) => {
+            const next = [id, ...prev.filter((x) => x !== id)].slice(0, 300)
+            try { window.localStorage.setItem('iuser_online_seen', JSON.stringify(next)) } catch { /* ignora */ }
+            return next
+        })
+    }, [])
+    const [pull, setPull] = useState(0)
+    const pullStart = useRef<number | null>(null)
+    const loadTimeline = useCallback(async () => {
+        const { data } = await supabase.rpc('get_home_timeline', { p_limit: 60 })
+        setTimeline(((data as TimelineRow[] | null) ?? []).map(timelinePost))
+    }, [])
+    useEffect(() => { void loadTimeline() }, [loadTimeline])
+    // puxar para baixo no topo da linha do tempo atualiza a lista
+    const doRefresh = async () => {
+        setRefreshing(true)
+        try { await loadTimeline() } finally { setRefreshing(false); setPull(0) }
+    }
+    const onPullStart = (e: React.TouchEvent<HTMLElement>) => {
+        pullStart.current = e.currentTarget.scrollTop <= 0 ? e.touches[0].clientY : null
+    }
+    const onPullMove = (e: React.TouchEvent<HTMLElement>) => {
+        if (pullStart.current === null || refreshing) return
+        const d = e.touches[0].clientY - pullStart.current
+        setPull(d > 0 ? Math.min(d, 110) : 0)
+    }
+    const onPullEnd = () => {
+        const go = pull >= 70 && !refreshing
+        pullStart.current = null
+        if (go) void doRefresh(); else setPull(0)
+    }
     const chatUnread = useChatUnread(userId)
     const oc = useOrderStatusCounts(userId)
     const cartMap = useCartStore((st) => st.itemsByStore)
@@ -387,7 +509,13 @@ export default function TesteHomepage() {
 
             {/* MEIO: timeline (rola sozinha) à esquerda e outdoor pessoas à direita */}
             <div className="flex flex-1 min-h-0">
-                <section className="flex-1 min-w-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+                <section className="flex-1 min-w-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }} onTouchStart={onPullStart} onTouchMove={onPullMove} onTouchEnd={onPullEnd}>
+                    {/* indicador de puxar para atualizar */}
+                    {(pull > 0 || refreshing) && (
+                        <div className="flex items-center justify-center text-[11px] font-black transition-all" style={{ height: refreshing ? 36 : Math.round(pull * 0.5), background: C.yellow, color: C.black, overflow: 'hidden' }}>
+                            {refreshing ? 'Atualizando…' : pull >= 70 ? 'Solte para atualizar' : 'Puxe para atualizar'}
+                        </div>
+                    )}
             {/* OUTDOOR AMARELO: a coisa mais vista de ontem (no alto da coluna) */}
             <Tile href={outdoorDay.href} color={outdoorDay.color} className="flex flex-col h-[190px] w-full" label={outdoorDay.title}>
                         <div className="flex-1 p-3 flex flex-col justify-between">
@@ -423,7 +551,9 @@ export default function TesteHomepage() {
                         <p className="px-3 py-6 text-[13px] font-black" style={{ color: C.grey }}>Carregando a linha do tempo…</p>
                     ) : timeline.length === 0 ? (
                         <p className="px-3 py-6 text-[13px] font-black" style={{ color: C.grey }}>Ainda sem movimento por aqui.</p>
-                    ) : timeline.map((post) => <PostCard key={post.id} post={post} />)}
+                    ) : groupOnline(timeline).map((item) => item.type === 'online'
+                        ? <OnlineCard key={item.id} people={item.people} seen={seenOnline} onSeen={markSeen} />
+                        : <PostCard key={item.post.id} post={item.post} />)}
                 </section>
 
                 <aside className="w-[76px] flex-shrink-0 flex flex-col gap-1 p-1 overflow-hidden items-center self-stretch" style={{ background: C.orange }}>
