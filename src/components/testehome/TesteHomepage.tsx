@@ -88,7 +88,7 @@ const MODE_LABEL: Record<Mode, string> = { pessoa: 'Pessoa', loja: 'Loja', motor
 const MODE_COLOR: Record<Mode, string> = { pessoa: C.blue, loja: C.orange, motorista: C.green }
 const MODE_ICON: Record<Mode, typeof UserRound> = { pessoa: UserRound, loja: Store, motorista: Car }
 
-function TesteNavBar({ mode, setMode, counts, modeInfo }: { mode: Mode; setMode: (m: Mode) => void; counts: NavCounts; modeInfo: Record<Mode, ModeInfo> }) {
+function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode; setMode: (m: Mode) => void; counts: NavCounts; modeInfo: Record<Mode, ModeInfo>; signedIn: boolean }) {
     const cartCount = counts.cart
     const cartTotal = counts.cartTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
     const [hub, setHub] = useState(false)
@@ -112,8 +112,14 @@ function TesteNavBar({ mode, setMode, counts, modeInfo }: { mode: Mode; setMode:
                                 )
                             })}
                         </div>
-                        <Link href={info.href} className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#222' }}>Abrir o painel de {info.label.toLowerCase()}</Link>
-                        <Link href="/cadastrar" className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#111' }}>Criar conta</Link>
+                        {signedIn ? (
+                            <Link href={info.href} className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#222' }}>Abrir o painel de {info.label.toLowerCase()}</Link>
+                        ) : (
+                            <>
+                                <Link href="/login" className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#222' }}>Entrar</Link>
+                                <Link href="/cadastrar" className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#111' }}>Criar conta</Link>
+                            </>
+                        )}
                     </div>
                 </div>
             )}
@@ -438,7 +444,7 @@ export default function TesteHomepage() {
             </div>
 
             {/* NAVBAR: no fim da coluna, sem ficar por cima do conteúdo */}
-            <TesteNavBar mode={mode} setMode={setMode} counts={counts} modeInfo={modeInfo} />
+            <TesteNavBar mode={mode} setMode={setMode} counts={counts} modeInfo={modeInfo} signedIn={!!userId} />
         </div>
     )
 }
