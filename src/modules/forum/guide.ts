@@ -221,6 +221,8 @@ export const GUIDE: GuideGroup[] = [
                 steps: [
                     'Em Social, veja os flashes, as publicações e as pessoas em destaque.',
                     'Toque no "+" do Flash para postar. Dá para marcar o local (só a rua e o bairro).',
+                    'No alto do Flash, escolha o filtro: Para você, Seguindo, Me seguem, Perto de mim, Novos por aqui, Em alta, Serviços, Lojas ou Publicações. Cada seção do Social tem "No Flash", que já abre filtrado.',
+                    'Em cada flash dá para Contratar quem oferece serviço, Ver loja, Chamar o motorista e "Enviar" para alguém numa conversa.',
                     'Entre numa comunidade para conversar sobre um assunto ou um lugar.',
                     'Ganhe pontos ao convidar, publicar e receber seguidores: os perfis com mais pontos aparecem no Outdoor iUser.',
                     'Cada Outdoor mostra os 20 primeiros; "Ver mais" abre a lista com todos. Em "Como pontua" dá para comprar pacotes de pontos, que somam e nunca vencem.',

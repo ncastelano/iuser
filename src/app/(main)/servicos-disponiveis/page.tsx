@@ -154,6 +154,7 @@ function ServicosDisponiveis() {
                                 {filtered.slice(0, shown).map((s) => (
                                     <ListingRowCard
                                         key={s.id}
+                                        itemId={s.id}
                                         title={s.name}
                                         description={s.description}
                                         imageUrl={s.imageUrl || s.sellerImage}

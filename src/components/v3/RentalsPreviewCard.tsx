@@ -6,6 +6,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { HOME_ICON_BG } from './homeIcon'
 import { useRouter } from 'next/navigation'
 import { BedDouble, ChevronRight, Home, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
@@ -30,7 +31,7 @@ export default function RentalsPreviewCard({ title, desc }: { title: string; des
     return (
         <div className="col-span-2 md:col-span-4 rounded-3xl border" style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}>
             <button onClick={() => router.push('/imoveis')} className="w-full p-3.5 flex items-center gap-3 text-left transition active:opacity-80">
-                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: `${COLOR}1f`, color: COLOR }}><Home size={22} /></span>
+                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: HOME_ICON_BG }}><Home size={22} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{title}</span>
                     <span className="block text-xs mt-0.5 leading-snug" style={{ color: colors.textSecondary }}>{desc}</span>
@@ -56,7 +57,7 @@ export default function RentalsPreviewCard({ title, desc }: { title: string; des
             ) : (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 md:grid-cols-4 gap-2.5">
                     {items.map((l) => (
-                        <button key={l.id} onClick={() => router.push(`/imoveis/${l.slug}`)} className="min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
+                        <button key={l.id} data-imp={l.id} onClick={() => router.push(`/imoveis/${l.slug}`)} className="min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
                             <span className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: `${COLOR}22`, color: COLOR }}>
                                 {l.photos[0] ? <img src={l.photos[0]} alt="" loading="lazy" className="w-full h-full object-cover" /> : <Home size={20} />}
                             </span>

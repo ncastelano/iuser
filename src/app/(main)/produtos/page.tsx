@@ -139,6 +139,7 @@ function Produtos() {
                                 {filtered.slice(0, shown).map((p) => (
                                     <ListingRowCard
                                         key={p.id}
+                                        itemId={p.id}
                                         title={p.name}
                                         description={p.description}
                                         imageUrl={p.imageUrl || p.storeLogoUrl}

@@ -5,7 +5,9 @@
 // Só o cartão ativo monta um <video> (mudo, sem som); o link da prévia vem do servidor e fica guardado por um tempo.
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useImpressions } from '@/lib/useImpressions'
+import { recordViews } from '@/lib/recordView'
 import { Eye, GraduationCap, Play } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { HOLD_MS, PRODUCT_KIND_LABEL, SPOTLIGHT_MS, previewUrl, type ShowcaseItem } from '@/modules/digital'
@@ -25,7 +27,9 @@ interface Props {
 
 export default function DigitalCard({ p, spotlight, upNext, onVisible, onInteract, onOpen, className = '' }: Props) {
     const { colors } = useTheme()
-    const root = useRef<HTMLDivElement>(null)
+    const root = useRef<HTMLDivElement | null>(null) as MutableRefObject<HTMLDivElement | null>
+    const impressionRef = useImpressions<HTMLDivElement>(p.id)
+    const setRootRef = (el: HTMLDivElement | null) => { root.current = el; impressionRef.current = el }
     const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
     const suppressClick = useRef(false)
     const [hover, setHover] = useState(false)
@@ -56,7 +60,7 @@ export default function DigitalCard({ p, spotlight, upNext, onVisible, onInterac
         return () => { alive = false }
     }, [canPreview, spotlight, upNext, userPreview, p.previewItemId])
 
-    useEffect(() => { if (!previewing) { setReady(false); setProgress(0) } }, [previewing])
+    useEffect(() => { if (!previewing) { setReady(false); setProgress(0) } else if (p.previewItemId) void recordViews('digital_play', [p.previewItemId]) }, [previewing])
     useEffect(() => { if (!userPreview) setFinished(false) }, [userPreview])
 
     const startHold = (e: React.PointerEvent) => {
@@ -71,7 +75,7 @@ export default function DigitalCard({ p, spotlight, upNext, onVisible, onInterac
     const glow = previewing || userPreview
     return (
         <div
-            ref={root}
+            ref={setRootRef}
             data-digital-id={p.id}
             role="button"
             tabIndex={0}

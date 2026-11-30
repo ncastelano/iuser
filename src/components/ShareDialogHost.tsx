@@ -38,6 +38,7 @@ export default function ShareDialogHost() {
             title={opts?.title || 'Compartilhar'}
             text={opts?.text || ''}
             imageUrl={opts?.imageUrl}
+            startPanel={opts?.startPanel ?? null}
         />
     )
 }

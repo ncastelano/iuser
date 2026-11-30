@@ -665,7 +665,7 @@ export default function AllPublicationsPage() {
                                 <>
                                     <div className={''}>
                                         {displayedPublications.map((pub, index) => (
-                                            <div key={`${pub.id}-${index}`} className="animate-fadeIn">
+                                            <div key={`${pub.id}-${index}`} data-imp={pub.id} className="animate-fadeIn">
                                                 <PublicationCardComponent
                                                     pub={pub}
                                                     colors={colors}

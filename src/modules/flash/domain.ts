@@ -7,6 +7,36 @@ export const FLASH_MAX_BYTES = 15 * 1024 * 1024
 
 export type FlashKind = 'flash' | 'publication'
 export type FlashMode = 'all' | 'following'
+
+// FILTROS DO FLASH (29/11/2026, decisão do dono): cada parte do Social vira um filtro (get_flash_filtered, migration ...163).
+export type FlashFilter = 'all' | 'following' | 'followers' | 'nearby' | 'new' | 'top' | 'services' | 'stores' | 'publications'
+export const FLASH_FILTERS: { id: FlashFilter; label: string; needsLogin?: boolean; needsPlace?: boolean; empty: string }[] = [
+    { id: 'all', label: 'Para você', empty: 'Seja a primeira pessoa a postar um flash.' },
+    { id: 'following', label: 'Seguindo', needsLogin: true, empty: 'Siga pessoas para ver os flashes e as publicações delas aqui.' },
+    { id: 'followers', label: 'Me seguem', needsLogin: true, empty: 'Quem segue você ainda não postou nada.' },
+    { id: 'nearby', label: 'Perto de mim', needsPlace: true, empty: 'Ninguém postou um flash com o lugar marcado perto de você.' },
+    { id: 'new', label: 'Novos por aqui', empty: 'Quem entrou no iUser neste mês ainda não postou.' },
+    { id: 'top', label: 'Em alta', empty: 'Nada em alta nas últimas 72 horas.' },
+    { id: 'services', label: 'Serviços', empty: 'Quem oferece serviço ainda não postou.' },
+    { id: 'stores', label: 'Lojas', empty: 'As lojas ainda não publicaram nada.' },
+    { id: 'publications', label: 'Publicações', empty: 'As publicações das pessoas aparecem aqui, uma por card.' },
+]
+/** o filtro do endereço (?filtro=), com os nomes em português; ?aba=publicacoes (link antigo) também vale */
+const FILTER_SLUGS: Record<string, FlashFilter> = {
+    'para-voce': 'all', seguindo: 'following', 'me-seguem': 'followers', perto: 'nearby', novos: 'new', 'em-alta': 'top',
+    servicos: 'services', lojas: 'stores', publicacoes: 'publications',
+}
+export const filterSlug = (f: FlashFilter): string => Object.keys(FILTER_SLUGS).find((k) => FILTER_SLUGS[k] === f) || 'para-voce'
+export function filterFromParam(filtro: string | null, aba?: string | null): FlashFilter | null {
+    if (filtro && FILTER_SLUGS[filtro]) return FILTER_SLUGS[filtro]
+    if (aba === 'publicacoes') return 'publications'
+    return null
+}
+/** "a 800 m" / "a 2,4 km" */
+export function distanceText(km: number | null): string | null {
+    if (km == null || !isFinite(km)) return null
+    return km < 1 ? `a ${Math.max(100, Math.round((km * 1000) / 100) * 100)} m` : `a ${km.toFixed(1).replace('.', ',')} km`
+}
 export interface FlashItem {
     kind: FlashKind
     id: string
@@ -30,6 +60,15 @@ export interface FlashItem {
     link: string | null
     /** "Rua, Bairro" quando quem postou marcou o local (migration ...70; o flash aparece no Radar) */
     placeLabel: string | null
+    /** quem é o "autor": uma pessoa ou, no filtro Lojas, a loja (o @ e o logo são da loja) */
+    authorKind: 'profile' | 'store'
+    /** o que o autor TEM, para os botões do cartão: a loja (Ver loja), serviço (Contratar) e veículo (Chamar) */
+    storeSlug: string | null
+    storeName: string | null
+    hasServices: boolean
+    hasVehicle: boolean
+    /** só no filtro Perto de mim: a distância até o lugar do flash */
+    distanceKm: number | null
 }
 
 /** O local que a pessoa escolhe ao postar: a posição vai ao banco, que a ARREDONDA (~330 m) e tira o número do texto. */
@@ -53,6 +92,8 @@ export function rowToItem(r: Record<string, any>): FlashItem {
         mediaType: r.media_type === 'video' ? 'video' : r.media_type === 'image' ? 'image' : null,
         likeCount: Number(r.like_count) || 0, commentCount: Number(r.comment_count) || 0, shareCount: Number(r.share_count) || 0,
         liked: !!r.liked, following: !!r.following, link: r.link || null, placeLabel: r.place_label || null,
+        authorKind: r.author_kind === 'store' ? 'store' : 'profile', storeSlug: r.store_slug || null, storeName: r.store_name || null,
+        hasServices: !!r.has_services, hasVehicle: !!r.has_vehicle, distanceKm: r.distance_km != null ? Number(r.distance_km) : null,
     }
 }
 

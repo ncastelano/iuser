@@ -7,6 +7,7 @@
 'use client'
 
 import { Clock, Star, Store as StoreIcon, Tag, Truck } from 'lucide-react'
+import { useImpressions } from '@/lib/useImpressions'
 import { resolveCategoria } from '@/lib/categorias'
 import { useTheme } from '@/app/contexts/theme'
 import StoreFrame from '@/components/store/StoreFrame'
@@ -40,12 +41,14 @@ export default function StoreImageCard({ s, onClick, fluid = false }: {
     fluid?: boolean
 }) {
     const { colors } = useTheme()
+    const impressionRef = useImpressions<HTMLButtonElement>(s.id)
     const cat = resolveCategoria(s.category)
     const catLabel = cat?.nome || s.category
     const catColor = cat?.color || '#2563eb'
     const status = s.open ? '#16a34a' : '#dc2626'
     return (
         <button
+            ref={impressionRef}
             onClick={onClick}
             className={`${fluid ? 'w-full' : 'snap-start flex-shrink-0 w-[168px] sm:w-[188px]'} text-left rounded-3xl border flex flex-col items-center px-3 pt-4 pb-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98]`}
             style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}

@@ -13,6 +13,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { recordViews } from '@/lib/recordView'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import mapboxgl from 'mapbox-gl'
@@ -215,6 +216,9 @@ export default function ChamarMotoristaScreen({ driverSlug }: { driverSlug: stri
         })()
         return () => { alive = false }
     }, [driverSlug])
+
+    // visualização: a página de chamar este motorista abriu
+    useEffect(() => { if (driver?.id) void recordViews('driver_call', [driver.id]) }, [driver?.id])
 
     // ===== partida e chegada: da URL (o perfil manda a partida), senão o GPS/o local salvo =====
     const [paramsRead, setParamsRead] = useState(false)

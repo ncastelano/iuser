@@ -4,6 +4,7 @@
 'use client'
 
 import { Eye, Star } from 'lucide-react'
+import { useImpressions } from '@/lib/useImpressions'
 import { useTheme } from '@/app/contexts/theme'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 
@@ -26,14 +27,16 @@ export interface ListingRowCardProps {
 
 const clean = (t?: string | null) => (t || '').replace(/\s*\n+\s*/g, ' · ').trim()
 
-export default function ListingRowCard({ title, description, imageUrl, priceLabel, priceNote, sellerName, sellerImageUrl, sellerId, rating, views, tag, flat = false, onClick }: ListingRowCardProps) {
+export default function ListingRowCard({ title, description, imageUrl, priceLabel, priceNote, sellerName, sellerImageUrl, sellerId, rating, views, tag, flat = false, onClick, itemId }: ListingRowCardProps & { itemId?: string }) {
     const { colors } = useTheme()
+    const impressionRef = useImpressions<HTMLDivElement>(itemId)
     const desc = clean(description)
     // Sem foto o texto ocupa o cartão inteiro: letras maiores para o nome e o valor ganharem o destaque
     const big = !imageUrl
 
     return (
         <div
+            ref={impressionRef}
             onClick={onClick}
             className={'group snap-start py-3 flex items-stretch gap-3 cursor-pointer transition active:opacity-80'}
             style={{ borderBottom: `1px solid ${colors.border}50` }}

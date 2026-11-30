@@ -1,7 +1,7 @@
 // src/modules/flash/load.ts — o Flash falando com o banco (feed, postar, curtir, comentar, seguir). As regras de quem pode o quê moram no banco (RLS).
 import { supabase } from '@/lib/supabase/client'
 import { getAvatarUrl } from '@/lib/avatar'
-import { FlashItem, FlashMode, FlashPlace, FLASH_MAX_BYTES, isR2Key, mediaKindOf, mediaPath, placeLabelOf, r2FallbackAllowed, rowToItem, validateComment, validateFlash } from './domain'
+import { FlashFilter, FlashItem, FlashMode, FlashPlace, FLASH_MAX_BYTES, isR2Key, mediaKindOf, mediaPath, placeLabelOf, r2FallbackAllowed, rowToItem, validateComment, validateFlash } from './domain'
 import { r2Availability, removeFromR2, uploadToR2 } from '@/lib/r2Upload'
 
 export const PAGE_SIZE = 12
@@ -10,6 +10,28 @@ export async function fetchFeed(mode: FlashMode, before?: string | null, kind?: 
     const { data, error } = await supabase.rpc('get_flash_feed', { p_mode: mode, p_limit: PAGE_SIZE, p_before: before ?? null, p_kind: kind ?? null })
     if (error) throw error
     return ((data || []) as Record<string, any>[]).map(rowToItem)
+}
+
+/** O feed com um FILTRO (get_flash_filtered). Sem a função no banco (migration ...163 ainda não aplicada), cai no feed de sempre. */
+export async function fetchFiltered(filter: FlashFilter, before?: string | null, place?: { lat: number; lng: number } | null): Promise<FlashItem[]> {
+    const { data, error } = await supabase.rpc('get_flash_filtered', { p_filter: filter, p_limit: PAGE_SIZE, p_before: before ?? null, p_lat: place?.lat ?? null, p_lng: place?.lng ?? null })
+    if (error) {
+        if ((error as any).code === 'PGRST202' || (error as any).code === '42883') {
+            if (filter === 'all' || filter === 'following') return fetchFeed(filter, before)
+            if (filter === 'publications') return fetchFeed('all', before, 'publication')
+            return []
+        }
+        throw error
+    }
+    return ((data || []) as Record<string, any>[]).map(rowToItem)
+}
+
+/** A foto do autor: a de perfil ou, quando o autor é a LOJA, o logo dela */
+export function authorImage(item: Pick<FlashItem, 'authorAvatar' | 'authorKind'>): string | null {
+    const p = item.authorAvatar
+    if (!p) return null
+    if (item.authorKind === 'store') return /^https?:\/\//.test(p) ? p : supabase.storage.from('store-logos').getPublicUrl(p).data.publicUrl
+    return getAvatarUrl(supabase, p) ?? null
 }
 
 /** Foto/vídeo do item. Vídeo vai direto do Storage (o proxy de imagens só serve imagem). */

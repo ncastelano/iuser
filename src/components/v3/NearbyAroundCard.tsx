@@ -6,6 +6,7 @@
 'use client'
 
 import PlanAvatarRing from '@/components/PlanAvatarRing'
+import { HOME_ICON_BG } from './homeIcon'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Briefcase, ChevronRight, Home, MapPin, Package, Radar, Store as StoreIcon, User, Wrench } from 'lucide-react'
@@ -78,7 +79,7 @@ export default function NearbyAroundCard({ userId }: { userId: string | null }) 
     return (
         <div className="col-span-2 md:col-span-4 rounded-3xl border" style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}>
             <button onClick={() => router.push('/radar')} className="w-full p-3.5 flex items-center gap-3 text-left transition active:opacity-80">
-                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: `${COLOR}1f`, color: COLOR }}><Radar size={22} /></span>
+                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: HOME_ICON_BG }}><Radar size={22} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>Ver ao redor</span>
                     <span className="block text-xs mt-0.5 leading-snug" style={{ color: colors.textSecondary }}>
@@ -100,6 +101,7 @@ export default function NearbyAroundCard({ userId }: { userId: string | null }) 
                         return (
                             <button
                                 key={it.kind + it.id}
+                                data-imp={it.id}
                                 onClick={() => router.push(it.href)}
                                 className="nearby-in min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]"
                                 style={{ background: soft }}

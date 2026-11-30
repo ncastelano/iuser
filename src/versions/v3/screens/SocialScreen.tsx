@@ -183,7 +183,7 @@ export default function SocialScreen() {
 
                     {/* Melhores perfis (mais pontos): logo abaixo do Flash */}
                     {!(top && top.length === 0) && (
-                        <Section colors={colors} icon={Trophy} title="Melhores perfis" subtitle="As pessoas com mais pontos no iUser" onAll={() => setTopMore((v) => !v)} allLabel={topMore ? 'Ver menos' : 'Ver mais'}>
+                        <Section colors={colors} icon={Trophy} title="Melhores perfis" subtitle="As pessoas com mais pontos no iUser" flash="em-alta" onAll={() => setTopMore((v) => !v)} allLabel={topMore ? 'Ver menos' : 'Ver mais'}>
                             {top === null ? <Skel w="100%" h={topMore ? 600 : 250} colors={colors} /> : (
                                 <div className="rounded-3xl overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                                     {top.map((p, i) => (
@@ -204,7 +204,7 @@ export default function SocialScreen() {
 
                     {/* Pessoas perto de você */}
                     {!(nearby && nearby.length === 0) && (
-                        <Section colors={colors} icon={MapPin} title={origin ? 'Pessoas perto de você' : 'Pessoas em destaque na cidade'} subtitle={origin === null ? 'Defina o seu local no Radar para ver quem está mais perto' : 'Quem escolheu aparecer no Radar'} onAll={() => router.push('/radar')} allLabel="Radar">
+                        <Section colors={colors} icon={MapPin} title={origin ? 'Pessoas perto de você' : 'Pessoas em destaque na cidade'} subtitle={origin === null ? 'Defina o seu local no Radar para ver quem está mais perto' : 'Quem escolheu aparecer no Radar'} flash="perto" onAll={() => router.push('/radar')} allLabel="Radar">
                             {nearby === null ? <SkelRow colors={colors} w={112} h={150} n={4} /> : (
                                 <Row>
                                     {nearby.map((p) => <PersonTile key={p.id} p={p} colors={colors} onOpen={openPerson} detail={p.distanceKm != null ? formatKm(p.distanceKm) : p.points > 0 ? `${p.points} pts` : undefined} />)}
@@ -269,14 +269,14 @@ export default function SocialScreen() {
 
                     {/* Novos por aqui */}
                     {!(fresh && fresh.length === 0) && (
-                        <Section colors={colors} icon={UserPlus} title="Novos por aqui" subtitle="Quem acabou de chegar no iUser" onAll={() => router.push('/todas-as-pessoas')} allLabel="Ver todas">
+                        <Section colors={colors} icon={UserPlus} title="Novos por aqui" subtitle="Quem acabou de chegar no iUser" flash="novos" onAll={() => router.push('/todas-as-pessoas')} allLabel="Ver todas">
                             {fresh === null ? <SkelRow colors={colors} w={112} h={150} n={4} /> : <Row>{fresh.map((p) => <PersonTile key={p.id} p={p} colors={colors} onOpen={openPerson} detail={joinedLabel(p.joinedAt).replace('entrou ', '')} />)}</Row>}
                         </Section>
                     )}
 
                     {/* Quem oferece serviços */}
                     {!(providers && providers.length === 0) && (
-                        <Section colors={colors} icon={Wrench} title="Quem oferece serviços" subtitle="Pessoas prontas para atender" onAll={() => router.push('/servicos-disponiveis?tipo=profissionais')} allLabel="Ver todas">
+                        <Section colors={colors} icon={Wrench} title="Quem oferece serviços" subtitle="Pessoas prontas para atender" flash="servicos" onAll={() => router.push('/servicos-disponiveis?tipo=profissionais')} allLabel="Ver todas">
                             {providers === null ? <SkelRow colors={colors} w={176} h={118} n={2} /> : (
                                 <Row>
                                     {providers.map((p) => (

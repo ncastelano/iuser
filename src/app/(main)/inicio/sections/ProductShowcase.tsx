@@ -388,6 +388,7 @@ export default function ProductShowcase({ dragHandle }: ProductShowcaseProps) {
                             dwellMs={2_000_000_000}
                         >
                             <ListingRowCard
+                                itemId={product.id}
                                 title={product.name}
                                 description={product.description}
                                 imageUrl={product.imageUrl || product.storeLogoUrl}

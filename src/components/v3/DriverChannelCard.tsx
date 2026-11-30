@@ -5,6 +5,7 @@
 // havendo mais, passa para as próximas a cada 5 s; tocar numa abre a corrida em /aceitar-corridas. Visitante (ride_offers não é público)
 // vê o convite para entrar. O valor de cada uma é a MESMA conta de /aceitar-corridas (lib/rideQuote, em modules/driver-channel/load.ts).
 import { useEffect, useState } from 'react'
+import { HOME_ICON_BG } from './homeIcon'
 import { useRouter } from 'next/navigation'
 import { Car, ChevronRight, Flame, Package } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
@@ -60,7 +61,7 @@ export default function DriverChannelCard() {
     return (
         <div className="col-span-2 md:col-span-4 rounded-3xl border" style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}>
             <button onClick={() => router.push('/canal-do-motorista')} className="w-full p-3.5 flex items-center gap-3 text-left transition active:opacity-80">
-                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: `${COLOR}1f`, color: COLOR }}><Car size={22} /></span>
+                <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: HOME_ICON_BG }}><Car size={22} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>Canal do Motorista</span>
                     <span className="block text-xs mt-0.5 leading-snug" style={{ color: colors.textSecondary }}>{sub}</span>
