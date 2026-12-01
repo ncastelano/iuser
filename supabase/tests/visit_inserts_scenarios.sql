@@ -1,5 +1,5 @@
 -- Cenários da migration 20261130000178 (M2). Transação DESFEITA, só LOCAL/staging:
---   docker exec -i -e PGPASSWORD=postgres supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/visit_inserts_scenarios.sql
+--   docker exec -i -e PGPASSWORD=<senha-local> supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/visit_inserts_scenarios.sql
 begin;
 
 -- 1) nenhuma política de INSERT aberta (true) sobra nas tabelas de visita

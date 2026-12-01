@@ -1,5 +1,5 @@
 -- Cenários da migration 20261130000176 (limite dos contadores de loja e perfil). Transação DESFEITA, só LOCAL/staging:
---   docker exec -i -e PGPASSWORD=postgres supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/counter_limits_scenarios.sql
+--   docker exec -i -e PGPASSWORD=<senha-local> supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/counter_limits_scenarios.sql
 begin;
 
 create temp table t_s as select id, view_count, share_count, owner_id from public.stores where is_active and owner_id is not null limit 1;

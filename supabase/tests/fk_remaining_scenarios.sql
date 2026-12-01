@@ -1,5 +1,5 @@
 -- Cenários da migration 20261130000180 (chaves estrangeiras restantes). Transação DESFEITA, só LOCAL/staging:
---   docker exec -i -e PGPASSWORD=postgres supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/fk_remaining_scenarios.sql
+--   docker exec -i -e PGPASSWORD=<senha-local> supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/fk_remaining_scenarios.sql
 begin;
 
 -- 1) as 17 chaves existem, estão validadas e nenhuma linha está órfã

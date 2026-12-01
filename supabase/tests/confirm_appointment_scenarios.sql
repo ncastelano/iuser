@@ -1,5 +1,5 @@
 -- Cenários da migration 20261130000175 (confirm_appointment só pelo convidado). Roda numa transação DESFEITA, só LOCAL/staging:
---   docker exec -i -e PGPASSWORD=postgres supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/confirm_appointment_scenarios.sql
+--   docker exec -i -e PGPASSWORD=<senha-local> supabase_db_iuser-local psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/confirm_appointment_scenarios.sql
 -- Cada cenário imprime OK; qualquer falha interrompe com erro.
 begin;
 
