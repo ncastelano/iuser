@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { jsonLdHtml } from '@/lib/jsonLd'
 import { generateProductOrPublicationMetadata } from '@/lib/getOwnerMetadata'
 import SlugClientPage from './SlugClientPage'
 import { buildProductJsonLd } from '@/lib/ownerJsonLd'
@@ -17,7 +18,7 @@ export default async function Page({ params }: Props) {
     const jsonLd = await buildProductJsonLd(resolvedParams.ownerSlug, resolvedParams.slug)
     return (
         <>
-            {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />}
+            {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />}
             <SlugClientPage />
         </>
     )

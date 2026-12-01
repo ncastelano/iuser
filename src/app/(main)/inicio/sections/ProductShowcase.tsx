@@ -2,6 +2,7 @@
 'use client'
 
 import { useState, useEffect, ReactNode } from 'react'
+import { cachedOnce } from '@/lib/cachedOnce'
 import {
     Star,
     Eye,
@@ -19,6 +20,7 @@ import { PageDots, PAGE_SLIDE_CSS } from '@/components/PageDots'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { resolveCategoria } from '@/lib/categorias'
 import { isStoreOpenNow, type BusinessHours } from '@/lib/storeHours'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 // ===== GRADIENTE FIXO LARANJA-VERMELHO =====
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
@@ -122,7 +124,12 @@ function shuffleNoAdjacentStore(products: ProductCard[]): ProductCard[] {
 }
 
 // Todos os produtos (do banco) já com loja/perfil, avaliação e imagem — usado pela home e por /produtos
-export async function loadProductCards(): Promise<ProductCard[]> {
+export function loadProductCards(): Promise<ProductCard[]> {
+    // (auditoria A4) a lista inteira (lojas, produtos, perfis e TODAS as avaliações) era refeita a cada tela: agora é uma busca por minuto
+    return cachedOnce('products:cards', 60_000, loadProductCardsFresh)
+}
+
+async function loadProductCardsFresh(): Promise<ProductCard[]> {
     const { data: storesList, error: storesErr } = await supabase
         .from('stores')
         .select('id, name, storeSlug, address, logo_url, owner_id, category, business_hours')
@@ -156,28 +163,20 @@ export async function loadProductCards(): Promise<ProductCard[]> {
 
     const uniqueProfileIds = [...new Set([...storeOwnerIds, ...productOwnerIds])]
 
-    const { data: allProfiles, error: profileErr } = await supabase
-        .from('profiles')
-        .select('id, name, profileSlug, avatar_url')
-        .in('id', uniqueProfileIds)
+    const { data: allProfiles } = await lookupProfiles(uniqueProfileIds)
 
-    if (profileErr) {
-        console.error('[ProductShowcase] Erro ao buscar perfis:', profileErr)
-    }
 
     const profileMap = new Map(allProfiles?.map(p => [p.id, p]) || [])
 
-    const { data: reviewsList } = await supabase
-        .from('product_reviews')
-        .select('product_id, rating')
-
+    // (auditoria A4) média e quantidade calculadas no banco (get_product_rating_summary), em lotes de 100 ids
+    const reviewIds = productsList.map((p) => p.id)
     const ratingMap = new Map<string, { sum: number; count: number }>()
-    reviewsList?.forEach(r => {
-        if (!ratingMap.has(r.product_id)) ratingMap.set(r.product_id, { sum: 0, count: 0 })
-        const cur = ratingMap.get(r.product_id)!
-        cur.sum += r.rating
-        cur.count += 1
-    })
+    for (let i = 0; i < reviewIds.length; i += 100) {
+        const { data: part } = await supabase.rpc('get_product_rating_summary', { p_ids: reviewIds.slice(i, i + 100) })
+        ;((part as { product_id: string; rating_sum: number; rating_count: number }[]) || []).forEach((r) => {
+            ratingMap.set(r.product_id, { sum: Number(r.rating_sum), count: Number(r.rating_count) })
+        })
+    }
 
     const cards: ProductCard[] = productsList.map(prod => {
         const isProfileProduct = !prod.store_id && !!prod.owner_id

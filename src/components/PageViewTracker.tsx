@@ -32,13 +32,12 @@ export default function PageViewTracker() {
     useEffect(() => {
         if (!pathname || loading || lastTracked.current === pathname) return
         lastTracked.current = pathname
+        // (auditoria M2) a gravação passa pela função do banco, que valida e limita; não há mais INSERT direto na tabela
         supabase
-            .from('site_visits')
-            .insert({
-                path: pathname,
-                user_id: userId,
-                anonymous_id: getAnonymousId(),
-                referrer: document.referrer || null,
+            .rpc('record_site_visit', {
+                p_path: pathname,
+                p_anonymous_id: getAnonymousId(),
+                p_referrer: document.referrer || null,
             })
             .then(() => {}, () => {})
     }, [pathname, userId, loading])
