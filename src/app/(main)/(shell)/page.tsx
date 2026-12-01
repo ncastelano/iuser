@@ -9,6 +9,7 @@
 'use client'
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { cachedOnce } from '@/lib/cachedOnce'
 import { useRouter } from 'next/navigation'
 import {
     Search, ShoppingBag, Store as StoreIcon, Car, Wrench, Briefcase, Users, MessageCircle, Zap,
@@ -53,6 +54,7 @@ import { toast } from '@/lib/toast'
 import { useShellSearch } from '@/versions/v3/shell/ShellFrame'
 import ForumHomeCard from '@/components/forum/ForumHomeCard'
 import { loadMyLocation } from '@/lib/myLocation'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
@@ -473,7 +475,7 @@ export default function ModeloInicialPage() {
 
         // Quais categorias já têm loja (a coluna category ora vem como slug, ora como nome: resolveCategoria unifica)
         safe(async () => {
-            const { data } = await supabase.from('stores').select('category').eq('is_active', true).limit(5000)
+            const { data } = await cachedOnce('home:categories', 60_000, async () => await supabase.from('stores').select('category').eq('is_active', true).limit(5000))
             const counts: Record<string, number> = {}
             for (const r of (data || []) as { category: string | null }[]) {
                 const slug = resolveCategoria(r.category)?.slug
@@ -487,7 +489,7 @@ export default function ModeloInicialPage() {
         safe(async () => {
             const [cards, { data: newest }] = await Promise.all([
                 loadProductCards(),
-                supabase.from('products').select('id').eq('listing_type', 'sale').order('created_at', { ascending: false }).limit(60),
+                cachedOnce('home:newest-products', 60_000, async () => await supabase.from('products').select('id').eq('listing_type', 'sale').order('created_at', { ascending: false }).limit(60)),
             ])
             const byId = new Map(cards.map((c) => [c.id, c]))
             const ordered = ((newest || []).map((r: any) => byId.get(r.id)).filter(Boolean) as ProductCard[]).slice(0, 12)
@@ -531,7 +533,7 @@ export default function ModeloInicialPage() {
             const byRoom = new Map<string, any[]>()
             ;(msgs || []).forEach((m: any) => { const l = byRoom.get(m.community_id) || []; if (l.length < 3) { l.push(m); byRoom.set(m.community_id, l) } })
             const authorIds = [...new Set([...byRoom.values()].flat().map((m: any) => m.profile_id))]
-            const { data: authors } = authorIds.length ? await supabase.from('profiles').select('id, "profileSlug", name, avatar_url').in('id', authorIds) : { data: [] as any[] }
+            const { data: authors } = authorIds.length ? await lookupProfiles(authorIds) : { data: [] as any[] }
             const authorById = new Map((authors || []).map((a: any) => [a.id, a]))
             const nameOf = (a: any) => (a?.profileSlug ? `@${a.profileSlug}` : (a?.name || 'Alguém'))
             const say = (t: string) => (t || '').replace(/(https?:\/\/[^\s<>"']+)/gi, (u) => (/\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(u) ? '📷 imagem' : '🔗 link do iUser')).trim()

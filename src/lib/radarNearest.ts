@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase/client'
 import { parseCoords } from '@/lib/geoParse'
 import { haversineKm } from '@/lib/mapboxRoute'
 import { getRequestTitle } from '@/lib/serviceTypes'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 // 'imovel' = anúncio de aluguel; 'pedido' = pedido de serviço que alguém PRECISA (não o serviço que alguém oferece: esse é 'servico')
 export type NearestKind = 'loja' | 'produto' | 'servico' | 'pessoa' | 'imovel' | 'pedido'
@@ -75,7 +76,7 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
 
     const ownerIds = Array.from(new Set(visibleProducts.filter((p: any) => p.listing_type === 'service_offer' && p.owner_id).map((p: any) => p.owner_id)))
     const { data: owners } = ownerIds.length
-        ? await supabase.from('profiles').select('id, profileSlug, name').in('id', ownerIds)
+        ? await lookupProfiles(ownerIds)
         : { data: [] as any[] }
     const ownerById = new Map((owners || []).map((o: any) => [o.id, o]))
 

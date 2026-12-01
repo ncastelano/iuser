@@ -35,6 +35,7 @@ import LocationPicker from '@/components/LocationPicker'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
 import { toast } from '@/lib/toast'
 import Outdoor from '@/components/outdoor/Outdoor'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 // ===== GRADIENTE FIXO LARANJA-VERMELHO =====
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
@@ -349,7 +350,7 @@ export default function AcceptARider({ dragHandle, onUrgentChange, horizontal = 
 
             const requesterIds = Array.from(new Set((rides || []).map((r) => r.requester_id).filter(Boolean))) as string[]
             const { data: profiles } = requesterIds.length > 0
-                ? await supabase.from('profiles').select('id, name, profileSlug, avatar_url').in('id', requesterIds)
+                ? await lookupProfiles(requesterIds)
                 : { data: [] as { id: string; name: string | null; profileSlug: string | null; avatar_url: string | null }[] }
             if (!active) return
             const profilesById = new Map((profiles || []).map((p) => [p.id, p]))
