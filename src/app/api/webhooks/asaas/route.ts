@@ -8,6 +8,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getSubscription } from '@/lib/asaas'
 import { sendPushToUser } from '@/lib/serverPush'
 import { formatCents, formatPercent } from '@/lib/graduation'
+import { timingSafeEqual } from 'node:crypto'
 
 const ASAAS_WEBHOOK_TOKEN = process.env.ASAAS_WEBHOOK_TOKEN
 
@@ -24,8 +25,16 @@ interface AsaasWebhookPayload {
 
 const DRIVER_DEBT_REFERENCE_PREFIX = 'driver_debt:'
 
+// Compara o token em tempo constante (não vaza, pelo tempo de resposta, quantos caracteres batem).
+function tokenMatches(given: string | null): boolean {
+    if (!ASAAS_WEBHOOK_TOKEN || !given) return false
+    const a = Buffer.from(given)
+    const b = Buffer.from(ASAAS_WEBHOOK_TOKEN)
+    return a.length === b.length && timingSafeEqual(a, b)
+}
+
 export async function POST(req: Request) {
-    if (!ASAAS_WEBHOOK_TOKEN || req.headers.get('asaas-access-token') !== ASAAS_WEBHOOK_TOKEN) {
+    if (!tokenMatches(req.headers.get('asaas-access-token'))) {
         return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
 

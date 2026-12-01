@@ -1,5 +1,6 @@
 // src/modules/flash/load.ts — o Flash falando com o banco (feed, postar, curtir, comentar, seguir). As regras de quem pode o quê moram no banco (RLS).
 import { supabase } from '@/lib/supabase/client'
+import { cachedOnce } from '@/lib/cachedOnce'
 import { getAvatarUrl } from '@/lib/avatar'
 import { FlashFilter, FlashItem, FlashMode, FlashPlace, FLASH_MAX_BYTES, isR2Key, mediaKindOf, mediaPath, placeLabelOf, r2FallbackAllowed, rowToItem, validateComment, validateFlash } from './domain'
 import { r2Availability, removeFromR2, uploadToR2 } from '@/lib/r2Upload'
@@ -7,9 +8,14 @@ import { r2Availability, removeFromR2, uploadToR2 } from '@/lib/r2Upload'
 export const PAGE_SIZE = 12
 
 export async function fetchFeed(mode: FlashMode, before?: string | null, kind?: 'flash' | 'publication' | null): Promise<FlashItem[]> {
-    const { data, error } = await supabase.rpc('get_flash_feed', { p_mode: mode, p_limit: PAGE_SIZE, p_before: before ?? null, p_kind: kind ?? null })
-    if (error) throw error
-    return ((data || []) as Record<string, any>[]).map(rowToItem)
+    // (auditoria A4) cartões que pedem o mesmo feed ao mesmo tempo dividem uma só chamada (60 s); a página seguinte (com `before`) é outra chave
+    const { data: sess } = await supabase.auth.getSession()
+    const who = sess.session?.user?.id ?? 'anon'
+    return cachedOnce(`flash:${who}:${mode}:${kind ?? ''}:${before ?? ''}`, 60_000, async () => {
+        const { data, error } = await supabase.rpc('get_flash_feed', { p_mode: mode, p_limit: PAGE_SIZE, p_before: before ?? null, p_kind: kind ?? null })
+        if (error) throw error
+        return ((data || []) as Record<string, any>[]).map(rowToItem)
+    })
 }
 
 /** O feed com um FILTRO (get_flash_filtered). Sem a função no banco (migration ...163 ainda não aplicada), cai no feed de sempre. */

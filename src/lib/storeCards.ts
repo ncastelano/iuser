@@ -3,6 +3,7 @@
 // Dados do card de loja da 3.0 (home e /lojas): entrega (grátis, valor, a partir de, só retirada), tempo estimado,
 // faixa de preço e avaliação. Uma carga só, usada pelas duas telas.
 import { supabase } from '@/lib/supabase/client'
+import { cachedOnce } from '@/lib/cachedOnce'
 import { isStoreOpenNow, type BusinessHours } from '@/lib/storeHours'
 import { resolveCategoria } from '@/lib/categorias'
 import type { StoreCardItem } from '@/components/StoreImageCard'
@@ -65,7 +66,13 @@ export function priceRangeLabel(min: number | null, max: number | null): string 
     return `${brl(min)} – ${brl(max)}`
 }
 
-export async function fetchStoreCards(opts: { limit?: number; me?: { lat: number; lng: number } | null } = {}): Promise<StoreCardData[]> {
+export function fetchStoreCards(opts: { limit?: number; me?: { lat: number; lng: number } | null } = {}): Promise<StoreCardData[]> {
+    // (auditoria A4) a mesma lista de lojas era buscada por cada tela/cartão: uma busca por 60 s para cada combinação de limite e posição
+    const key = `stores:cards:${opts.limit ?? 'all'}:${opts.me ? `${opts.me.lat.toFixed(3)},${opts.me.lng.toFixed(3)}` : '-'}`
+    return cachedOnce(key, 60_000, () => fetchStoreCardsFresh(opts))
+}
+
+async function fetchStoreCardsFresh(opts: { limit?: number; me?: { lat: number; lng: number } | null }): Promise<StoreCardData[]> {
     const { data } = await supabase
         .from('stores')
         .select('id, name, "storeSlug", logo_url, category, ratings_avg, ratings_count, view_count, business_hours, created_at, store_level, accepts_delivery, accepts_pickup, delivery_type, delivery_fee, delivery_fee_per_km, delivery_base_distance, delivery_base_fee, store_lat, store_lng, prep_time_min, prep_time_max')
