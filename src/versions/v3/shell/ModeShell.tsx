@@ -6,6 +6,7 @@
 // A barra de baixo só aparece nas páginas "raiz" (as de tela cheia, mapas e conversa aberta ficam livres). O conteúdo entra como `children`.
 'use client'
 
+import { LogIn as LogInIcon } from 'lucide-react'
 import { ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
@@ -266,7 +267,10 @@ function VisitorDrawerContent({ onGo }: { onGo: (path: string) => void; onClose?
             {/* o visitante e o criar conta são UM cartão: deixa claro que está sem conta e o próximo passo (quem já tem conta entra pelo "Já tenho conta" do cadastro) */}
             <ModeCard selected kind="user" title="Visitante" desc="Sem conta · crie a sua grátis, leva um minuto" dot="#fde68a"
                 onClick={() => onGo('/cadastrar')}
-                actions={[{ label: 'Criar conta', icon: <UserPlus size={15} />, onClick: () => onGo('/cadastrar'), solid: true }]} />
+                actions={[
+                    { label: 'Criar conta', icon: <UserPlus size={15} />, onClick: () => onGo('/cadastrar'), solid: true },
+                    { label: 'Fazer login', icon: <LogInIcon size={15} />, onClick: () => onGo('/login'), solid: false },
+                ]} />
             {/* deixa claro que dá para ter loja e ser motorista: cria a conta e já cai no próximo passo */}
             <ModeCta kind="store" title="Criar minha loja" desc="Crie a conta e cadastre sua loja grátis" onClick={() => onGo(`/cadastrar?redirect=${encodeURIComponent('/criar-loja')}`)} />
             <ModeCta kind="car" title="Ser motorista" desc="Crie a conta e cadastre seu veículo" onClick={() => onGo(`/cadastrar?redirect=${encodeURIComponent('/canal-do-motorista?aba=painel')}`)} />

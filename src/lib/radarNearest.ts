@@ -25,6 +25,9 @@ export interface NearestItem {
     // Pontuação (só pessoas): sem local de referência, a lista é por pontos
     points?: number
     href: string
+    // Posição (para pôr no mapa do mini radar); ausente quando o item não tem coordenada
+    lat?: number
+    lng?: number
 }
 
 export function formatDistance(km: number): string {
@@ -62,10 +65,11 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
     // --- loja mais próxima ---
     const nearestStores: NearestItem[] = []
     for (const s of (stores || []) as any[]) {
-        const d = km(parseCoords(s.location))
+        const c = parseCoords(s.location)
+        const d = km(c)
         if (d === undefined || !s.storeSlug) continue
         if (userId && s.owner_id === userId) continue
-        nearestStores.push({ kind: 'loja', id: s.id, name: s.name, subtitle: s.category || null, imageUrl: storeImage(s.logo_url), price: null, distanceKm: d, viewCount: Number(s.view_count) || 0, href: `/${s.storeSlug}` })
+        nearestStores.push({ kind: 'loja', id: s.id, name: s.name, subtitle: s.category || null, imageUrl: storeImage(s.logo_url), price: null, distanceKm: d, viewCount: Number(s.view_count) || 0, href: `/${s.storeSlug}`, ...(c ? { lat: c[1], lng: c[0] } : {}) })
     }
 
     // --- produto e serviço mais próximos ---
@@ -83,7 +87,8 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
     const nearestProducts: NearestItem[] = []
     const nearestServices: NearestItem[] = []
     for (const p of visibleProducts as any[]) {
-        const d = km(coordsOf(p))
+        const c = coordsOf(p)
+        const d = km(c)
         if (d === undefined) continue
         const store = storeById.get(p.store_id)
         const owner = ownerById.get(p.owner_id)
@@ -92,11 +97,12 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
         if (!baseSlug || !p.slug) continue
         const isService = p.listing_type === 'service_offer' || p.type === 'service'
         if (isService) {
-            nearestServices.push({ kind: 'servico', id: p.id, name: p.name, subtitle: store?.name || owner?.name || null, imageUrl: productImage(p.image_url), price: p.price != null && Number(p.price) > 0 ? Number(p.price) : null, distanceKm: d, viewCount: Number(p.view_count) || 0, href: `/${baseSlug}/${p.slug}` })
+            nearestServices.push({ kind: 'servico', id: p.id, name: p.name, subtitle: store?.name || owner?.name || null, imageUrl: productImage(p.image_url), price: p.price != null && Number(p.price) > 0 ? Number(p.price) : null, distanceKm: d, viewCount: Number(p.view_count) || 0, href: `/${baseSlug}/${p.slug}`, ...(c ? { lat: c[1], lng: c[0] } : {}) })
         } else if (p.listing_type === 'sale' && p.type === 'physical') {
             nearestProducts.push({
                 kind: 'produto', id: p.id, name: p.name, subtitle: store?.name || null,
                 imageUrl: productImage(p.image_url), price: p.price != null ? Number(p.price) : null, distanceKm: d, viewCount: Number(p.view_count) || 0, href: `/${baseSlug}/${p.slug}`,
+                ...(c ? { lat: c[1], lng: c[0] } : {}),
             })
         }
     }
@@ -106,10 +112,11 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
     const nearestPeople: NearestItem[] = []
     for (const p of (peopleRows || []) as any[]) {
         if (!p.profile_slug || (userId && p.id === userId)) continue
-        const d = km(Number.isFinite(p.lat) && Number.isFinite(p.lng) ? [p.lng, p.lat] as [number, number] : null)
+        const c = Number.isFinite(p.lat) && Number.isFinite(p.lng) ? [p.lng, p.lat] as [number, number] : null
+        const d = km(c)
         if (d === undefined) continue
         const avatar = p.avatar_url ? (String(p.avatar_url).startsWith('http') ? p.avatar_url : supabase.storage.from('avatars').getPublicUrl(p.avatar_url).data.publicUrl) : null
-        nearestPeople.push({ kind: 'pessoa', id: p.id, name: `@${p.profile_slug}`, subtitle: null, imageUrl: avatar, price: null, distanceKm: d, viewCount: 0, points: Number(p.points) || 0, href: `/${p.profile_slug}` })
+        nearestPeople.push({ kind: 'pessoa', id: p.id, name: `@${p.profile_slug}`, subtitle: null, imageUrl: avatar, price: null, distanceKm: d, viewCount: 0, points: Number(p.points) || 0, href: `/${p.profile_slug}`, ...(c ? { lat: c[1], lng: c[0] } : {}) })
     }
 
     // Com local: os 3 mais perto. Sem local: os 3 mais vistos.
@@ -127,11 +134,12 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
     const nearestRentals: NearestItem[] = []
     for (const r of (rentals || []) as any[]) {
         if (userId && r.owner_id === userId) continue
-        const d = km(Number.isFinite(r.approx_lat) && Number.isFinite(r.approx_lng) ? [r.approx_lng, r.approx_lat] as [number, number] : null)
+        const c = Number.isFinite(r.approx_lat) && Number.isFinite(r.approx_lng) ? [r.approx_lng, r.approx_lat] as [number, number] : null
+        const d = km(c)
         if (d === undefined) continue
         const price = `R$ ${Number(r.price).toLocaleString('pt-BR')}/${r.rental_kind === 'temporada' ? 'dia' : 'mês'}`
         const photo = ((r.photos as string[]) || [])[0]
-        nearestRentals.push({ kind: 'imovel', id: r.id, name: r.title, subtitle: `${r.neighborhood} · ${price}`, imageUrl: photo ? productImage(photo) : null, price: null, distanceKm: d, viewCount: Number(r.view_count) || 0, href: `/imoveis/${r.slug}` })
+        nearestRentals.push({ kind: 'imovel', id: r.id, name: r.title, subtitle: `${r.neighborhood} · ${price}`, imageUrl: photo ? productImage(photo) : null, price: null, distanceKm: d, viewCount: Number(r.view_count) || 0, href: `/imoveis/${r.slug}`, ...(c ? { lat: c[1], lng: c[0] } : {}) })
     }
 
     // --- pedidos de serviço em aberto (o que as pessoas PEDEM). Com a posição aproximada do pedido (guardada ao publicar) e um local de

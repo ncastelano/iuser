@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase/client'
 import { notifyNewFollower } from '@/lib/notifyRideStatus'
 import { parseCoords } from '@/lib/geoParse'
 
-type RadarMode = 'servicos' | 'produtos' | 'pessoas'
+type RadarMode = 'servicos' | 'produtos' | 'pessoas' | 'alugueis' | 'pedidos'
 
 const DESC_LIMIT = 110
 
@@ -103,6 +103,18 @@ export default function RadarItemDetails({ mode, item, stores, userId, go }: {
     }, [item?.id, mode, userId, stores.length])
 
     if (!item) return null
+    // Aluguel e pedido: o que tem é o anúncio (ou o pedido) em si; o botão leva para a página dele
+    if (mode === 'alugueis' || mode === 'pedidos') {
+        return (
+            <div className="px-4 pb-4 pt-1 space-y-2">
+                <p className="text-sm font-black leading-snug">{item.name}</p>
+                {item.subtitle && <p className="text-xs opacity-70">{item.subtitle}</p>}
+                <button onClick={() => go(item.href)} className="w-full h-11 rounded-full text-sm font-black text-white" style={{ background: '#f97316' }}>
+                    {mode === 'alugueis' ? 'Ver imóvel' : 'Ver pedido'}
+                </button>
+            </div>
+        )
+    }
     return mode === 'pessoas'
         ? <PersonBody item={item} data={data} loading={loading} userId={userId} expanded={expanded} setExpanded={setExpanded} go={go} setData={setData} />
         : <OfferBody mode={mode} item={item} data={data} loading={loading} expanded={expanded} setExpanded={setExpanded} go={go} />
