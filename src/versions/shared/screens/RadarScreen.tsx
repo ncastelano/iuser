@@ -14,6 +14,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { loadOutdoor, pointsById, pointsLabel } from '@/modules/outdoor'
+import { getRequestTitle } from '@/lib/serviceTypes'
 import { ArrowLeft, Search, Store, ShoppingCart, X, MapPin, Star, Briefcase, Layers, Flame, Navigation, Crosshair, Home, Save, XCircle, Building2, ChevronRight, CheckCircle2, Users, Calendar, MessageCircle, Eye, Clock, AlertCircle, UserCheck, UserPlus, Camera, ChevronDown, Check, Car, Zap } from 'lucide-react'
 import { useAppModeStore } from '@/store/useAppModeStore'
 import { toast } from '@/lib/toast'
@@ -40,7 +41,7 @@ import { saveOwnProfile } from '@/lib/saveOwnProfile'
 
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!
 
-type Mode = 'lojas' | 'servicos' | 'produtos' | 'pessoas' | 'motoristas' | 'flash'
+type Mode = 'lojas' | 'servicos' | 'produtos' | 'pessoas' | 'motoristas' | 'flash' | 'alugueis' | 'pedidos'
 
 // Coordenadas de um item de loja/produto/serviço: primeiro tenta o campo
 // geográfico `location`, depois `lat`/`lng` soltos (é o que fica preenchido
@@ -180,6 +181,8 @@ export default function RadarScreen() {
     const [people, setPeople] = useState<any[]>([])
     // Motoristas disponíveis agora (só para quem está logado): vêm de get_radar_drivers, com a posição aproximada
     const [drivers, setDrivers] = useState<any[]>([])
+    const [rentalItems, setRentalItems] = useState<any[]>([])   // modo Aluguel: imóveis com posição aproximada pública
+    const [requestItems, setRequestItems] = useState<any[]>([]) // modo Pedidos: pedidos de serviço em aberto (posição aproximada)
     const [flashes, setFlashes] = useState<any[]>([])   // modo Flash: flashes com local, recentes e perto (get_radar_flashes)
     const [metrics, setMetrics] = useState<RadarMetrics | null>(null)
     const [rankKey, setRankKey] = useState<RankKey>('outdoor_desc')
@@ -441,6 +444,49 @@ export default function RadarScreen() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mode, driversRef])
 
+    // Aluguel e Pedidos (o que tem no "Ver ao redor" da home): posição aproximada pública, atualiza a cada minuto
+    useEffect(() => {
+        if (mode !== 'alugueis' && mode !== 'pedidos') return
+        let cancelled = false
+        const load = async () => {
+            try {
+                if (mode === 'alugueis') {
+                    const { data } = await supabase.from('rental_listings')
+                        .select('id, slug, title, photos, price, rental_kind, neighborhood, approx_lat, approx_lng').eq('status', 'active').limit(300)
+                    if (cancelled) return
+                    setRentalItems(((data || []) as any[]).filter((r) => Number.isFinite(r.approx_lat) && Number.isFinite(r.approx_lng)).map((r) => {
+                        const photo = ((r.photos as string[]) || [])[0]
+                        const price = `R$ ${Number(r.price).toLocaleString('pt-BR')}/${r.rental_kind === 'temporada' ? 'dia' : 'mês'}`
+                        return {
+                            id: r.id, isRental: true, name: r.title, logo_url: photo ? supabase.storage.from('product-images').getPublicUrl(photo).data.publicUrl : null,
+                            subtitle: `${r.neighborhood} · ${price}`, href: `/imoveis/${r.slug}`,
+                            location: { type: 'Point', coordinates: [r.approx_lng, r.approx_lat] },
+                            searchText: `${r.title} ${r.neighborhood}`.toLowerCase(),
+                        }
+                    }))
+                } else {
+                    const { data } = await supabase.from('service_requests')
+                        .select('id, service_type, custom_service, description, location_address, approx_lat, approx_lng, created_at').eq('status', 'pending')
+                        .order('created_at', { ascending: false }).limit(300)
+                    if (cancelled) return
+                    setRequestItems(((data || []) as any[]).filter((r) => Number.isFinite(r.approx_lat) && Number.isFinite(r.approx_lng)).map((r) => {
+                        const title = getRequestTitle(r.description, r.service_type, r.custom_service, 60)
+                        return {
+                            id: r.id, isRequest: true, name: title, subtitle: (r.location_address || '').split(',')[0]?.trim() || null,
+                            href: `/procurar-servico?ver=${r.id}`,
+                            location: { type: 'Point', coordinates: [r.approx_lng, r.approx_lat] },
+                            searchText: `${title} ${r.location_address || ''}`.toLowerCase(),
+                        }
+                    }))
+                }
+            } catch { /* falha da consulta: mantém o que já havia */ }
+        }
+        load()
+        const id = setInterval(load, 60000)
+        return () => { cancelled = true; clearInterval(id) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mode])
+
     // INIT MAP - CORRIGIDO COM FALLBACK
     useEffect(() => {
         if (!mapContainerRef.current) return
@@ -566,7 +612,7 @@ export default function RadarScreen() {
 
     // Pontos do Outdoor do tipo que está na tela (a pontuação mora no banco; aqui só ordena)
     useEffect(() => {
-        if (mode === 'motoristas' || mode === 'flash') { setOutdoorPts({}); return }
+        if (mode === 'motoristas' || mode === 'flash' || mode === 'alugueis' || mode === 'pedidos') { setOutdoorPts({}); return }
         let alive = true
         void loadOutdoor(mode, 200).then((items) => { if (alive) setOutdoorPts(items ? pointsById(items) : {}) })
         return () => { alive = false }
@@ -591,15 +637,19 @@ export default function RadarScreen() {
             items = drivers
         } else if (mode === 'flash') {
             items = flashes
+        } else if (mode === 'alugueis') {
+            items = rentalItems
+        } else if (mode === 'pedidos') {
+            items = requestItems
         }
 
         const q = search.toLowerCase()
         const matched = q ? items.filter(i => i.name?.toLowerCase().includes(q) || i.searchText?.includes(q)) : items
         // Ordena pelo filtro escolhido (padrão: mais vistos → menos vistos). Motoristas ficam do mais perto pro mais longe (ordem do banco), sem ranking.
-        const result = mode === 'motoristas' || mode === 'flash' ? matched : sortByRank(matched, rankKey, mode === 'lojas', metrics, outdoorPts)
+        const result = mode === 'motoristas' || mode === 'flash' || mode === 'alugueis' || mode === 'pedidos' ? matched : sortByRank(matched, rankKey, mode === 'lojas', metrics, outdoorPts)
         setFiltered(result)
         console.log('[MapPage] 🎯 Filtrados:', { mode, count: result.length, search: q })
-    }, [search, mode, stores, products, people, drivers, flashes, overrideList, rankKey, metrics, outdoorPts])
+    }, [search, mode, stores, products, people, drivers, flashes, rentalItems, requestItems, overrideList, rankKey, metrics, outdoorPts])
 
     // Buscar detalhes extras da loja selecionada (seguidores, whatsapp, instagram,
     // se já sigo, produtos mais vistos, comentários)
@@ -1372,6 +1422,8 @@ export default function RadarScreen() {
         { id: 'produtos', label: 'Produtos', icon: ShoppingCart, onClick: () => selectMode('produtos'), isActive: mode === 'produtos' },
         { id: 'pessoas', label: 'Pessoas', icon: Users, onClick: () => selectMode('pessoas'), isActive: mode === 'pessoas' },
         { id: 'motoristas', label: 'Motoristas', icon: Car, onClick: () => selectMode('motoristas'), isActive: mode === 'motoristas' },
+        { id: 'alugueis', label: 'Aluguel', icon: Home, onClick: () => selectMode('alugueis'), isActive: mode === 'alugueis' },
+        { id: 'pedidos', label: 'Pedidos', icon: MessageCircle, onClick: () => selectMode('pedidos'), isActive: mode === 'pedidos' },
         { id: 'flash', label: 'Flash', icon: Zap, onClick: () => selectMode('flash'), isActive: mode === 'flash' },
     ]
 
@@ -1456,10 +1508,6 @@ export default function RadarScreen() {
                 <div className="absolute bottom-[calc(12px+var(--staging-banner-h,0px))] inset-x-3 z-[60] pointer-events-none flex flex-col gap-2">
                     {/* Filtros de modo (lojas, serviços, produtos, pessoas), em cima da busca */}
                     <div className="flex items-center gap-2 pointer-events-auto">
-                            <span className="flex items-center gap-1.5 rounded-full pl-2.5 pr-3 h-8 text-[11.5px] font-black text-gray-800 whitespace-nowrap border" style={{ background: '#fffdf9', borderColor: '#f1e4d6', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
-                                <Flame className="w-3.5 h-3.5 text-orange-500" />
-                                <span>{filtered.length} {mode === 'lojas' ? (filtered.length === 1 ? 'loja' : 'lojas') : mode === 'servicos' ? (filtered.length === 1 ? 'serviço' : 'serviços') : mode === 'pessoas' ? (filtered.length === 1 ? 'pessoa' : 'pessoas') : mode === 'motoristas' ? (filtered.length === 1 ? 'motorista' : 'motoristas') : mode === 'flash' ? (filtered.length === 1 ? 'flash' : 'flashes') : (filtered.length === 1 ? 'produto' : 'produtos')}</span>
-                            </span>
                         <div className="flex-1 min-w-0 flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 pb-0.5" style={{ overflowAnchor: 'none' }}>
                             {radarTabs.map((t) => {
                                 const Icon = t.icon
@@ -1913,7 +1961,7 @@ export default function RadarScreen() {
                             {mode === 'motoristas' && (
                                 <RadarDriverDetails item={selectedItem} go={(path) => router.push(path)} />
                             )}
-                            {mode !== 'lojas' && mode !== 'motoristas' && mode !== 'flash' && (
+                            {mode !== 'lojas' && mode !== 'motoristas' && mode !== 'flash' && mode !== 'alugueis' && mode !== 'pedidos' && (
                                 <RadarItemDetails
                                     mode={mode}
                                     item={selectedItem}
