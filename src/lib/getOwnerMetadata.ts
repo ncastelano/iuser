@@ -460,16 +460,27 @@ export async function generatePublicationMetadata(slug: string): Promise<Metadat
  * do texto quando o link é colado no WhatsApp/Telegram/iMessage — é a foto
  * que faz o convite parecer pessoal antes mesmo de abrir o link.
  */
-export async function generateInviteMetadata(ref: string | undefined): Promise<Metadata> {
+// kind 'loja' = convite para cadastrar a loja (e a conta) pelo link de quem convida; por padrão, o convite de pessoa.
+export async function generateInviteMetadata(
+    ref: string | undefined,
+    opts: { kind?: 'pessoa' | 'loja'; path?: string } = {},
+): Promise<Metadata> {
+    const kind = opts.kind ?? 'pessoa'
+    const path = opts.path ?? '/convite'
     const defaultLogoUrl = DEFAULT_THUMB_URL
-    const pageUrl = ref ? `${BASE_URL}/convite?ref=${encodeURIComponent(ref)}` : `${BASE_URL}/convite`
+    const pageUrl = ref ? `${BASE_URL}${path}?ref=${encodeURIComponent(ref)}` : `${BASE_URL}${path}`
+
+    const fallbackTitle = kind === 'loja' ? 'Crie a conta e abra sua loja' : 'Convite para o iUser'
+    const fallbackDescription = kind === 'loja'
+        ? 'Cadastre-se em poucos minutos e comece a vender: produtos, pedidos, entrega com motorista iUser e Club VIP.'
+        : 'Compre, venda, preste serviço ou dirija — tudo numa plataforma só.'
 
     const fallback: Metadata = {
-        title: 'Convite para o iUser',
-        description: 'Compre, venda, preste serviço ou dirija — tudo numa plataforma só.',
+        title: fallbackTitle,
+        description: fallbackDescription,
         openGraph: {
-            title: 'Convite para o iUser',
-            description: 'Compre, venda, preste serviço ou dirija — tudo numa plataforma só.',
+            title: fallbackTitle,
+            description: fallbackDescription,
             url: pageUrl,
             siteName: 'iUser',
             images: [{ url: defaultLogoUrl, width: 1254, height: 1254, alt: 'iUser' }],
@@ -490,8 +501,12 @@ export async function generateInviteMetadata(ref: string | undefined): Promise<M
         if (!inviter) return fallback
 
         const displayName = inviter.name || `@${inviter.profileSlug}`
-        const title = `${displayName} te chamou pro iUser`
-        const description = `Entre pelo convite de @${inviter.profileSlug}: compre, venda, dirija ou preste serviço no iUser. Taxa do iUser 0% no plano ou só R$ 0,50 por transação (cartão e Pix têm a taxa do próprio meio de pagamento).`
+        const title = kind === 'loja'
+            ? `${displayName} te convida para cadastrar sua loja no iUser`
+            : `${displayName} te chamou pro iUser`
+        const description = kind === 'loja'
+            ? `Crie a conta e a loja juntos e já entre na rede de @${inviter.profileSlug} no iUser.`
+            : `Entre pelo convite de @${inviter.profileSlug}: compre, venda, dirija ou preste serviço no iUser. Taxa do iUser 0% no plano ou só R$ 0,50 por transação (cartão e Pix têm a taxa do próprio meio de pagamento).`
         const rawAvatarUrl = getPublicStorageUrl('avatars', inviter.avatar_url)
         const avatarUrl = rawAvatarUrl ? toThumbUrl(rawAvatarUrl) : defaultLogoUrl
 
