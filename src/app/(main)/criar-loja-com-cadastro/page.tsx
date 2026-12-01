@@ -5,6 +5,12 @@
 import { cropOnPick } from '@/lib/imageCrop'
 import { addLeafletCredits } from '@/lib/mapCredits'
 import { useState, useRef, useEffect, useCallback, Suspense } from 'react'
+import { createPortal } from 'react-dom'
+import LocationPicker from '@/components/LocationPicker'
+import { InviterAvatar, ConviteShell, V3Card } from '@/components/convite/ConviteParts'
+import { HOME_GRADIENT, HomeGlassCard } from '@/app/(main)/inicio/sections/HomeSectionKit'
+import { normalizeReferralSlug } from '@/lib/referralCapture'
+import { getAvatarUrl } from '@/lib/avatar'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { getCurrentPosition as getNativeCurrentPosition } from '@/lib/nativeGeolocation'
@@ -240,6 +246,29 @@ function CriarLojaComCadastroContent() {
     const [loadingLocation, setLoadingLocation] = useState(false)
     const [hasPicked, setHasPicked] = useState(false)
     const [showAddressSearch, setShowAddressSearch] = useState(false)
+    const [showLocationPicker, setShowLocationPicker] = useState(false)
+    const [missingId, setMissingId] = useState<string | null>(null)
+    // Link de convite de loja (?ref=...): primeira tela igual à do convite de pessoa, antes de começar o cadastro
+    const inviteRef = normalizeReferralSlug(searchParams.get('ref'))
+    const [storeInviter, setStoreInviter] = useState<{ id: string; name: string | null; profileSlug: string | null; avatar_url: string | null } | null>(null)
+    const [storeInviterChecked, setStoreInviterChecked] = useState(!inviteRef)
+    const [storeIntroDone, setStoreIntroDone] = useState(!inviteRef)
+    useEffect(() => {
+        if (!inviteRef) return
+        let cancelled = false
+        supabase
+            .from('profiles')
+            .select('id, name, profileSlug, avatar_url')
+            .eq('profileSlug', inviteRef)
+            .maybeSingle()
+            .then(({ data }) => {
+                if (cancelled) return
+                if (data) setStoreInviter({ ...data, avatar_url: getAvatarUrl(supabase, data.avatar_url) } as any)
+                else setStoreIntroDone(true) // link inválido: segue o cadastro normal, sem a tela de convite
+                setStoreInviterChecked(true)
+            })
+        return () => { cancelled = true }
+    }, [inviteRef])
     const [showLocationConfirm, setShowLocationConfirm] = useState(false)
     const [pendingAddress, setPendingAddress] = useState('')
     const [pendingNumber, setPendingNumber] = useState('')
@@ -270,17 +299,6 @@ function CriarLojaComCadastroContent() {
     const taxWords = ['Taxa iUser 0%!', 'sem taxa do iUser!']
     const taxIcons = [Sparkles, Sparkles]
 
-    useEffect(() => {
-        let step = 0
-        const interval = setInterval(() => {
-            if (step === 0) { setStoreIndex((p) => (p + 1) % storeWords.length); setAnimateBadge('store') }
-            else if (step === 1) { setActionIndex((p) => (p + 1) % actionWords.length); setAnimateBadge('action') }
-            else { setTaxIndex((p) => (p + 1) % taxWords.length); setAnimateBadge('tax') }
-            step = (step + 1) % 3
-            setTimeout(() => setAnimateBadge(null), 200)
-        }, 1500)
-        return () => clearInterval(interval)
-    }, [])
 
     // Preenchido depois que a conta é criada, usado só na etapa 'access'
     const [, setCreatedUserId] = useState<string | null>(null)
@@ -544,14 +562,21 @@ function CriarLojaComCadastroContent() {
         setTimeout(() => searchInputRef.current?.focus(), 150)
     }
 
-    const handleWhatsAppChange = (value: string) => {
-        const cleaned = value.replace(/[^0-9+\s()-]/g, '')
-        setWhatsapp(cleaned)
+    // Mostra o número já formatado enquanto digita: (69) 99999-9999 (DDD + 8 ou 9 dígitos). Só os dígitos são gravados.
+    const formatWhatsApp = (digits: string) => {
+        if (digits.length === 0) return ''
+        if (digits.length <= 2) return `(${digits}`
+        if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`
+        if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
+        return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`
+    }
 
-        if (cleaned.replace(/\D/g, '').length > 0) {
-            const clean = cleaned.replace(/\D/g, '')
-            if (clean.length < 10) setWhatsappError('Número incompleto. Digite DDD + número')
-            else if (clean.length > 13) setWhatsappError('Número muito longo')
+    const handleWhatsAppChange = (value: string) => {
+        const digits = value.replace(/\D/g, '').slice(0, 11)
+        setWhatsapp(formatWhatsApp(digits))
+
+        if (digits.length > 0) {
+            if (digits.length < 10) setWhatsappError('Número incompleto. Digite DDD + número')
             else setWhatsappError('')
         } else {
             setWhatsappError('')
@@ -566,6 +591,18 @@ function CriarLojaComCadastroContent() {
             toast.error('Erro ao processar imagem')
         }
     }
+
+    // Requisitos da etapa da loja: o botão só fica laranja quando tudo isso estiver certo
+    const storeReady =
+        !!imageFile &&
+        !!storeName.trim() &&
+        !!storeSlug &&
+        slugStatus !== 'checking' &&
+        slugStatus !== 'taken' &&
+        !!selectedCategorySlug &&
+        !!addressNumber.trim() &&
+        hasPicked &&
+        whatsapp.replace(/\D/g, '').length >= 10
 
     const handleGoToAccount = () => {
         if (!storeName || !storeSlug) {
@@ -602,10 +639,37 @@ function CriarLojaComCadastroContent() {
             return
         }
         setStep('account')
+        // Entrando no cadastro do usuário, a tela começa lá em cima (não na altura do campo da foto)
+        setTimeout(() => window.scrollTo({ top: 0, behavior: 'auto' }), 0)
+    }
+
+    const accountMissingId = (): string | null => {
+        if (!accountAvatarFile) return 'acc-foto'
+        if (!name.trim()) return 'acc-nome'
+        if (!profileSlug) return 'acc-slug'
+        if (!email.trim()) return 'acc-email'
+        if (![11, 14].includes(cpfCnpj.replace(/\D/g, '').length)) return 'acc-cpf'
+        if (!password) return 'acc-senha'
+        if (!confirmPassword) return 'acc-confirma'
+        return null
     }
 
     const handleCreateAccountAndStore = async (e: React.FormEvent) => {
         e.preventDefault()
+        const missing = accountMissingId()
+        if (missing) {
+            // "câmera" vai até o primeiro campo que falta e destaca ele
+            setAccountError(null)
+            setMissingId(missing)
+            const target = document.getElementById(missing)
+            if (target) {
+                const top = target.getBoundingClientRect().top + window.scrollY - 110
+                window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+                if (missing !== 'acc-foto') target.querySelector('input')?.focus()
+            }
+            setTimeout(() => setMissingId(null), 3000)
+            return
+        }
         setAccountError(null)
         setLoading(true)
 
@@ -794,7 +858,7 @@ function CriarLojaComCadastroContent() {
             // acesso for liberado (etapa 'access' abaixo), porque a criação
             // de loja exige assinatura ativa.
             setCreatedUserId(userId)
-            setPendingStorePayload({
+            const payloadCreated: PendingStorePayload = {
                 name: storeName,
                 storeSlug,
                 description,
@@ -806,8 +870,10 @@ function CriarLojaComCadastroContent() {
                 address_complement: addressComplement || null,
                 category: categoryName,
                 whatsapp: whatsappClean,
-            })
-            setStep('access')
+            }
+            setPendingStorePayload(payloadCreated)
+            // A loja é criada agora, sem tela extra: a conta já está pronta e a primeira loja é gratuita
+            await finalizeStoreCreation(payloadCreated)
         } catch (err: any) {
             setAccountError(err.message)
         } finally {
@@ -815,12 +881,13 @@ function CriarLojaComCadastroContent() {
         }
     }
 
-    const finalizeStoreCreation = async () => {
-        if (!pendingStorePayload) return
+    const finalizeStoreCreation = async (payloadArg?: PendingStorePayload) => {
+        const payload = payloadArg ?? pendingStorePayload
+        if (!payload) return
         setLoading(true)
         try {
             const { error } = await supabase.rpc('create_store_with_access', {
-                p_store: pendingStorePayload,
+                p_store: payload,
             })
             if (error) throw error
 
@@ -828,9 +895,10 @@ function CriarLojaComCadastroContent() {
             await supabase
                 .from('stores')
                 .update({ whatsapp_orders_enabled: whatsappOrders, show_whatsapp: showWhatsapp })
-                .eq('storeSlug', pendingStorePayload.storeSlug)
+                .eq('storeSlug', payload.storeSlug)
 
-            setStep('success')
+            // Vai direto para o painel da loja recém-criada
+            router.push(`/painel-loja/${payload.storeSlug}`)
         } catch (err: any) {
             toast.error(err.message || 'Erro ao criar a loja')
         } finally {
@@ -845,19 +913,100 @@ function CriarLojaComCadastroContent() {
     // ===================================================================
     // ETAPA 'account' — mesmo design do /cadastrar (card escuro flutuante)
     // ===================================================================
+    if (inviteRef && storeInviterChecked && !storeIntroDone && step === 'store') {
+        const chip = (text: string) => (
+            <span
+                key={text}
+                className="text-[11px] font-bold px-3 py-1.5 rounded-full text-center"
+                style={{ background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.35)', color: colors.accent }}
+            >
+                {text}
+            </span>
+        )
+        return (
+            <ConviteShell>
+                <V3Card className="flex flex-col items-center text-center gap-4">
+                    {storeInviter ? (
+                        <InviterAvatar id={storeInviter.id} url={storeInviter.avatar_url} name={storeInviter.name} />
+                    ) : (
+                        <Spinner size={32} color={colors.accent} />
+                    )}
+                    <div>
+                        <h1 className="text-2xl font-black leading-tight" style={{ color: colors.textPrimary }}>{storeInviter?.name || ''}</h1>
+                        <p className="text-sm font-black mt-1" style={{ background: HOME_GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+                            @{inviteRef} te chamou para criar sua loja no iUser
+                        </p>
+                    </div>
+                    <ul className="w-full text-left flex flex-col gap-2.5 mt-1">
+                        {[
+                            'Sua loja com foto, horários e cardápio ou catálogo',
+                            'Seu perfil público, com o seu link próprio',
+                            'Tudo em poucos minutos, sem taxa do iUser no Pré-pago',
+                        ].map((txt) => (
+                            <li key={txt} className="flex items-start gap-2.5 text-sm" style={{ color: colors.textPrimary }}>
+                                <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-500" />
+                                <span>{txt}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </V3Card>
+
+                {/* Mesmo bloco de ação do convite de pessoa */}
+                <V3Card className="flex flex-col gap-3">
+                    <div className="text-center mb-1">
+                        <h2 className="text-lg font-black" style={{ color: colors.textPrimary }}>Convite exclusivo</h2>
+                        <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>Cadastre sua loja e entre na rede de {storeInviter?.name || 'quem te convidou'}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setStoreIntroDone(true)}
+                        className="w-full py-3.5 px-5 rounded-full text-sm font-black text-white transition-transform active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-2"
+                        style={{ background: '#f97316' }}
+                    >
+                        Criar loja
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => router.push(`/login?redirect=${encodeURIComponent('/criar-loja')}`)}
+                        className="w-full py-3 px-5 rounded-full text-sm font-bold transition-transform active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-2"
+                        style={{ background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                    >
+                        Já tenho conta · Entrar
+                    </button>
+                </V3Card>
+
+                {/* Conhecer o iUser: mesmo cartão do convite de pessoa */}
+                <button type="button" onClick={() => router.push('/')} className="text-left active:scale-[0.99] transition-transform">
+                    <V3Card className="p-4 flex items-center gap-3">
+                        <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 4px 12px #f9731650' }}>
+                            <img src="/logotransparente.png" alt="" className="h-7 w-7 object-contain rounded-full" />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                            <span className="block text-sm font-black" style={{ color: colors.textPrimary }}>Conhecer o iUser</span>
+                            <span className="block text-xs" style={{ color: colors.textSecondary }}>Descubra o que as outras pessoas têm a oferecer</span>
+                        </span>
+                        <span className="text-xs font-black" style={{ color: colors.accent }}>Entrar</span>
+                    </V3Card>
+                </button>
+
+                <p className="text-center text-[11px]" style={{ color: colors.textSecondary }}>
+                    Ao entrar, você concorda com os{' '}
+                    <a href="/termos" className="font-bold hover:underline" style={{ color: colors.accent }}>Termos de Uso</a>
+                </p>
+            </ConviteShell>
+        )
+    }
+
     if (step === 'account') {
         return (
             <div className="relative flex flex-col min-h-screen pb-32" style={{ background: colors.background }}>
                 <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-                    <form onSubmit={handleCreateAccountAndStore} className="w-full max-w-md">
+                    <form onSubmit={handleCreateAccountAndStore} noValidate className="w-full max-w-md">
                         <div
                             className="rounded-3xl p-8 flex flex-col gap-6"
                             style={{
-                                background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.6)`,
-                                backdropFilter: 'blur(12px)',
-                                WebkitBackdropFilter: 'blur(12px)',
+                                background: colors.surface,
                                 border: `1px solid ${colors.border}`,
-                                boxShadow: colors.shadow,
                             }}
                         >
                             <div>
@@ -875,21 +1024,22 @@ function CriarLojaComCadastroContent() {
                             <div className="text-center">
                                 <div
                                     className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
-                                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#ffffff', boxShadow: `0 4px 14px #f9731640` }}
+                                    style={{ background: '#f97316', color: '#ffffff', boxShadow: `0 4px 14px #f9731640` }}
                                 >
                                     <img src="/logotransparente.png" alt="iUser" className="w-12 h-12 object-contain" />
                                 </div>
 
-                                <h1 className="text-2xl font-black" style={{ color: colors.textPrimary }}>Crie sua conta</h1>
-                                <p className="text-sm" style={{ color: colors.textSecondary }}>
-                                    Loja: <strong>{storeName}</strong> (/{storeSlug})
-                                </p>
-
-                                <div className="flex items-center justify-center gap-2 mt-4 flex-wrap">
-                                    <AnimatedBadge words={storeWords} icons={storeIcons} iconColor={colors.accent} currentIndex={storeIndex} shouldAnimate={animateBadge === 'store'} />
-                                    <AnimatedBadge words={actionWords} icons={actionIcons} iconColor={colors.accent} currentIndex={actionIndex} shouldAnimate={animateBadge === 'action'} />
-                                    <AnimatedBadge words={taxWords} icons={taxIcons} iconColor={colors.accent} currentIndex={taxIndex} shouldAnimate={animateBadge === 'tax'} />
+                                <div className="rounded-2xl p-4 flex items-center gap-3 text-left mb-4" style={{ background: `${colors.accent}14`, border: `1px solid ${colors.accent}55` }}>
+                                    <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-white flex items-center justify-center" style={{ border: `1px solid ${colors.border}` }}>
+                                        {preview ? <img src={preview} alt={storeName} className="w-full h-full object-cover" /> : <Store className="w-6 h-6" style={{ color: colors.accent }} />}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-black uppercase tracking-wider" style={{ color: colors.accent }}>Você está a um passo de completar o cadastro para sua loja</p>
+                                        <p className="text-sm font-black truncate" style={{ color: colors.textPrimary }}>{storeName}</p>
+                                        <p className="text-[11px] font-mono truncate" style={{ color: colors.textSecondary }}>/{storeSlug}</p>
+                                    </div>
                                 </div>
+                                <h1 className="text-2xl font-black" style={{ color: colors.textPrimary }}>Agora crie seu perfil</h1>
                             </div>
 
                             {accountError && (
@@ -900,8 +1050,14 @@ function CriarLojaComCadastroContent() {
                             )}
 
                             <div className="space-y-4">
-                                <div className="flex flex-col items-center gap-1.5">
+                                <div id="acc-foto" className={`flex flex-col items-center gap-1.5 rounded-xl transition-all ${missingId === "acc-foto" ? "p-2 bg-red-500/10" : ""}`}>
                                     <div className="relative">
+                                        {missingId === 'acc-foto' && (
+                                            <>
+                                                <span className="absolute -inset-3 rounded-full border-2 border-orange-500 animate-ping pointer-events-none" />
+                                                <span className="absolute -inset-1.5 rounded-full border-2 border-red-500 animate-pulse pointer-events-none" />
+                                            </>
+                                        )}
                                         <div className="w-20 h-20 rounded-full p-[2px]" style={{ background: colors.accent }}>
                                             <div className="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center">
                                                 {accountAvatarPreview ? (
@@ -922,13 +1078,13 @@ function CriarLojaComCadastroContent() {
                                             <Camera size={14} />
                                         </button>
                                     </div>
-                                    <span className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Foto de perfil (obrigatória)</span>
+                                    <span className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Foto de perfil <span className="text-red-500">*</span></span>
                                 </div>
 
-                                <div className="space-y-1">
+                                <div id="acc-nome" className={`space-y-1 rounded-xl transition-all ${missingId === "acc-nome" ? "ring-2 ring-red-500 p-2" : ""}`}>
                                     <label className="text-[10px] font-black uppercase tracking-wider flex items-center gap-2" style={{ color: colors.textSecondary }}>
                                         <User className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                                        Nome
+                                        Nome <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -942,10 +1098,10 @@ function CriarLojaComCadastroContent() {
                                     />
                                 </div>
 
-                                <div className="space-y-1">
+                                <div id="acc-slug" className={`space-y-1 rounded-xl transition-all ${missingId === "acc-slug" ? "ring-2 ring-red-500 p-2" : ""}`}>
                                     <label className="text-[10px] font-black uppercase tracking-wider flex items-center gap-2" style={{ color: colors.textSecondary }}>
                                         <LinkIcon className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                                        Seu link de perfil
+                                        Seu link de perfil <span className="text-red-500">*</span>
                                     </label>
                                     <div
                                         className="flex items-center rounded-xl transition-all overflow-hidden focus-within:ring-2"
@@ -968,10 +1124,10 @@ function CriarLojaComCadastroContent() {
                                     </p>
                                 </div>
 
-                                <div className="space-y-1">
+                                <div id="acc-email" className={`space-y-1 rounded-xl transition-all ${missingId === "acc-email" ? "ring-2 ring-red-500 p-2" : ""}`}>
                                     <label className="text-[10px] font-black uppercase tracking-wider flex items-center gap-2" style={{ color: colors.textSecondary }}>
                                         <Mail className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                                        E-mail
+                                        E-mail <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="email"
@@ -985,10 +1141,10 @@ function CriarLojaComCadastroContent() {
                                     />
                                 </div>
 
-                                <div className="space-y-1">
+                                <div id="acc-cpf" className={`space-y-1 rounded-xl transition-all ${missingId === "acc-cpf" ? "ring-2 ring-red-500 p-2" : ""}`}>
                                     <label className="text-[10px] font-black uppercase tracking-wider flex items-center gap-2" style={{ color: colors.textSecondary }}>
                                         <IdCard className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                                        CPF ou CNPJ
+                                        CPF ou CNPJ <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -1007,10 +1163,10 @@ function CriarLojaComCadastroContent() {
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-1">
+                                    <div id="acc-senha" className={`space-y-1 rounded-xl transition-all ${missingId === "acc-senha" ? "ring-2 ring-red-500 p-2" : ""}`}>
                                         <label className="text-[10px] font-black uppercase tracking-wider flex items-center gap-2" style={{ color: colors.textSecondary }}>
                                             <Lock className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                                            Senha
+                                            Senha <span className="text-red-500">*</span>
                                         </label>
                                         <div className="relative">
                                             <input
@@ -1034,10 +1190,10 @@ function CriarLojaComCadastroContent() {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-1">
+                                    <div id="acc-confirma" className={`space-y-1 rounded-xl transition-all ${missingId === "acc-confirma" ? "ring-2 ring-red-500 p-2" : ""}`}>
                                         <label className="text-[10px] font-black uppercase tracking-wider flex items-center gap-2" style={{ color: colors.textSecondary }}>
                                             <Lock className="w-3.5 h-3.5" style={{ color: colors.accent }} />
-                                            Confirmar
+                                            Confirmar <span className="text-red-500">*</span>
                                         </label>
                                         <input
                                             type={showPassword ? 'text' : 'password'}
@@ -1055,9 +1211,9 @@ function CriarLojaComCadastroContent() {
 
                             <button
                                 type="submit"
-                                disabled={loading || !accountAvatarFile}
+                                disabled={loading}
                                 className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.02] disabled:opacity-50"
-                                style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#ffffff', boxShadow: `0 4px 14px #f9731640` }}
+                                style={{ background: '#f97316', color: '#ffffff', boxShadow: `0 4px 14px #f9731640` }}
                             >
                                 {loading ? <Spinner size={20} /> : (
                                     <>
@@ -1066,6 +1222,22 @@ function CriarLojaComCadastroContent() {
                                     </>
                                 )}
                             </button>
+                                                        <div className="flex flex-wrap gap-3 justify-center text-[9px] text-gray-400">
+                                {[
+                                    { ok: !!accountAvatarFile, t: 'Foto' },
+                                    { ok: !!name.trim(), t: 'Nome' },
+                                    { ok: !!profileSlug, t: 'Link' },
+                                    { ok: !!email.trim(), t: 'E-mail' },
+                                    { ok: [11, 14].includes(cpfCnpj.replace(/\D/g, '').length), t: 'CPF/CNPJ' },
+                                    { ok: !!password, t: 'Senha' },
+                                    { ok: !!confirmPassword, t: 'Confirmar' },
+                                ].map((it) => (
+                                    <span key={it.t} className="flex items-center gap-1">
+                                        {it.ok ? <CheckCircle2 className="w-3 h-3 text-green-500" /> : <AlertCircle className="w-3 h-3 text-red-400" />}
+                                        {it.t}
+                                    </span>
+                                ))}
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -1077,11 +1249,7 @@ function CriarLojaComCadastroContent() {
     // ETAPAS 'store' / 'access' / 'success' — mesmo design do /criar-loja
     // ===================================================================
     return (
-        <div className="relative flex flex-col min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-yellow-50 pb-32">
-            <div className="fixed inset-0 z-0">
-                <AnimatedBackground bgMode={bgMode} customBgUrl={customBgUrl} />
-            </div>
-
+        <div className="relative flex flex-col min-h-screen pb-32" style={{ background: colors.background }}>
             <main className="relative z-10 min-h-dvh" style={{ overscrollBehavior: 'none' }}>
                 <Header
                     title="iUser"
@@ -1092,7 +1260,7 @@ function CriarLojaComCadastroContent() {
                 <div className="w-full px-4 md:px-6 py-6">
                     {/* STORE STEP */}
                     {step === 'store' && (
-                        <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-orange-200/50 p-6 space-y-6 shadow-sm">
+                        <HomeGlassCard className="p-6 space-y-6">
                             {/* LOGO */}
                             <div className="space-y-3">
                                 <label className="block text-[10px] font-black uppercase tracking-wider text-gray-700 text-center">
@@ -1100,7 +1268,7 @@ function CriarLojaComCadastroContent() {
                                 </label>
                                 <div
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="w-28 h-28 mx-auto rounded-xl bg-gradient-to-br from-orange-100 to-red-100 border-2 border-orange-200 hover:border-orange-400 flex items-center justify-center cursor-pointer overflow-hidden transition-all group shadow-sm"
+                                    className="w-28 h-28 mx-auto rounded-xl bg-gradient-to-br from-gray-100 to-gray-200 border-2 border-gray-200 hover:border-gray-400 flex items-center justify-center cursor-pointer overflow-hidden transition-all group shadow-sm"
                                 >
                                     {preview ? (
                                         <img src={preview} className="w-full h-full object-cover" />
@@ -1130,7 +1298,7 @@ function CriarLojaComCadastroContent() {
                                     placeholder="Minha Super Loja"
                                     value={storeName}
                                     onChange={(e) => setStoreName(e.target.value)}
-                                    className="w-full bg-white border-2 border-orange-200 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 text-sm focus:outline-none focus:border-orange-500 transition-all"
+                                    className="w-full bg-white border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 text-sm focus:outline-none focus:border-gray-400 transition-all"
                                     required
                                 />
                             </div>
@@ -1141,8 +1309,8 @@ function CriarLojaComCadastroContent() {
                                     <Zap className="w-3 h-3 text-orange-500" />
                                     Username da loja *
                                 </label>
-                                <div className="flex items-center bg-white border-2 border-orange-200 rounded-xl overflow-hidden focus-within:border-orange-500 transition-all">
-                                    <span className="px-3 bg-orange-50 text-gray-600 border-r border-orange-200 text-xs font-bold py-3 whitespace-nowrap">@</span>
+                                <div className="flex items-center bg-white border-2 border-gray-200 rounded-xl overflow-hidden focus-within:border-gray-400 transition-all">
+                                    <span className="px-3 bg-gray-50 text-gray-600 border-r border-gray-200 text-xs font-bold py-3 whitespace-nowrap">@</span>
                                     <input
                                         placeholder="minha-loja"
                                         value={storeSlug}
@@ -1152,7 +1320,7 @@ function CriarLojaComCadastroContent() {
                                 </div>
                                 {storeSlug && slugStatus === 'checking' && (
                                     <div className="flex items-center gap-2 text-[9px] font-bold text-gray-500 mt-1">
-                                        <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" />
+                                        <div className="w-2 h-2 bg-gray-500 rounded-full animate-pulse" />
                                         Verificando...
                                     </div>
                                 )}
@@ -1175,7 +1343,7 @@ function CriarLojaComCadastroContent() {
                                                 key={sug}
                                                 type="button"
                                                 onClick={() => { setStoreSlug(sug); setStoreSlugSuggestions([]) }}
-                                                className="px-3 py-1 bg-orange-50 border border-orange-200 rounded-full text-xs font-bold text-orange-700 hover:bg-orange-100 transition-colors"
+                                                className="px-3 py-1 bg-gray-50 border border-gray-200 rounded-full text-xs font-bold text-gray-700 hover:bg-gray-100 transition-colors"
                                             >
                                                 @{sug}
                                             </button>
@@ -1191,7 +1359,7 @@ function CriarLojaComCadastroContent() {
                                     WhatsApp da Loja *
                                 </label>
                                 <div className="relative">
-                                    <div className="flex items-center bg-white border-2 rounded-xl overflow-hidden focus-within:border-orange-500 transition-all" style={{ borderColor: whatsappError ? '#ef4444' : '#fbd5a4' }}>
+                                    <div className="flex items-center bg-white border-2 rounded-xl overflow-hidden focus-within:border-gray-400 transition-all" style={{ borderColor: whatsappError ? '#ef4444' : '#fbd5a4' }}>
                                         <span className="px-3 bg-green-50 text-gray-600 border-r border-green-200 text-xs font-bold py-3 whitespace-nowrap flex items-center gap-1">
                                             <MessageCircle className="w-3 h-3 text-green-500" />
                                             +55
@@ -1223,7 +1391,7 @@ function CriarLojaComCadastroContent() {
                                             Você escolhe abaixo se este número aparece na página da loja.
                                         </p>
                                     </div>
-                                    <div className="mt-2 p-3 rounded-xl border" style={{ borderColor: '#fbd5a4', background: '#fff7ed' }}>
+                                    <div className="mt-2 p-3 rounded-xl border" style={{ borderColor: '#e5e7eb', background: 'transparent' }}>
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="text-[10px] font-black uppercase tracking-wider text-gray-700">
                                                 Mostrar o WhatsApp na página da loja
@@ -1231,7 +1399,7 @@ function CriarLojaComCadastroContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setShowWhatsapp(!showWhatsapp)}
-                                                className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${showWhatsapp ? 'bg-orange-500' : 'bg-gray-400'}`}
+                                                className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${showWhatsapp ? 'bg-gray-500' : 'bg-gray-400'}`}
                                             >
                                                 <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${showWhatsapp ? 'right-1' : 'left-1'}`} />
                                             </button>
@@ -1242,7 +1410,7 @@ function CriarLojaComCadastroContent() {
                                                 : 'O número fica escondido: os clientes não veem o WhatsApp na página da loja.'}
                                         </p>
                                     </div>
-                                    <div className="mt-2 p-3 rounded-xl border" style={{ borderColor: '#fbd5a4', background: '#fff7ed' }}>
+                                    <div className="mt-2 p-3 rounded-xl border" style={{ borderColor: '#e5e7eb', background: 'transparent' }}>
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="text-[10px] font-black uppercase tracking-wider text-gray-700">
                                                 Receber pedidos também no WhatsApp (opcional)
@@ -1250,7 +1418,7 @@ function CriarLojaComCadastroContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setWhatsappOrders(!whatsappOrders)}
-                                                className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${whatsappOrders ? 'bg-orange-500' : 'bg-gray-400'}`}
+                                                className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${whatsappOrders ? 'bg-gray-500' : 'bg-gray-400'}`}
                                             >
                                                 <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${whatsappOrders ? 'right-1' : 'left-1'}`} />
                                             </button>
@@ -1279,10 +1447,10 @@ function CriarLojaComCadastroContent() {
                                                 key={cat.slug}
                                                 type="button"
                                                 onClick={() => setSelectedCategorySlug(cat.slug)}
-                                                className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all ${isSelected ? 'border-orange-500 bg-orange-50 shadow-md' : 'border-orange-200 bg-white/50 hover:bg-orange-50/50'}`}
+                                                className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all ${isSelected ? 'border-gray-400 bg-gray-50 shadow-md' : 'border-gray-200 bg-white/50 hover:bg-gray-50/50'}`}
                                             >
                                                 <Icon className="w-5 h-5" style={{ color: isSelected ? '#f97316' : cat.color }} />
-                                                <span className={`text-[9px] font-bold ${isSelected ? 'text-orange-600' : 'text-gray-700'}`}>{cat.nome}</span>
+                                                <span className={`text-[9px] font-bold ${isSelected ? 'text-gray-700' : 'text-gray-700'}`}>{cat.nome}</span>
                                             </button>
                                         )
                                     })}
@@ -1302,7 +1470,7 @@ function CriarLojaComCadastroContent() {
                                     placeholder="O que você vende? (opcional)"
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
-                                    className="w-full bg-white border-2 border-orange-200 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 text-sm focus:outline-none focus:border-orange-500 transition-all min-h-[100px]"
+                                    className="w-full bg-white border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder:text-gray-400 text-sm focus:outline-none focus:border-gray-400 transition-all min-h-[100px]"
                                 />
                             </div>
 
@@ -1313,7 +1481,7 @@ function CriarLojaComCadastroContent() {
                                     Localização da Loja *
                                 </label>
 
-                                <div className="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden" style={{ border: `2px solid #fbd5a4`, background: '#fff' }}>
+                                <div className="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden" style={{ border: `2px solid #e5e7eb`, background: '#fff' }}>
                                     <div ref={setMapEl} className="w-full h-full" />
                                     {!mapReady && (
                                         <div className="absolute inset-0 flex items-center justify-center bg-white/80">
@@ -1322,7 +1490,7 @@ function CriarLojaComCadastroContent() {
                                     )}
                                 </div>
 
-                                <div className="flex items-start gap-2.5 px-4 py-3 rounded-2xl shadow-md" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
+                                <div className="flex items-start gap-2.5 px-4 py-3 rounded-2xl shadow-md" style={{ background: '#f97316' }}>
                                     <div className="flex-shrink-0 mt-0.5">
                                         <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center">
                                             <MapPinned size={15} color="#ffffff" />
@@ -1342,44 +1510,38 @@ function CriarLojaComCadastroContent() {
 
                                 <button
                                     type="button"
-                                    onClick={() => { setShowAddressSearch(v => !v); setTimeout(() => searchInputRef.current?.focus(), 150) }}
+                                    onClick={() => setShowLocationPicker(true)}
                                     className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-bold text-white shadow-md hover:scale-[1.01] transition-transform"
-                                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
+                                    style={{ background: '#f97316' }}
                                 >
                                     <Search size={15} />
                                     Escrever endereço...
                                 </button>
 
-                                {showAddressSearch && (
-                                    <div className="flex items-center px-2 py-1 rounded-full bg-white border-2 border-orange-200">
-                                        <input
-                                            ref={searchInputRef}
-                                            type="text"
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                            placeholder="Rua, número, bairro, cidade..."
-                                            className="flex-1 bg-transparent outline-none ml-2 text-sm text-gray-700"
-                                            disabled={loadingLocation}
-                                            onKeyDown={(e) => { if (e.key === 'Enter') handleSearchAddress() }}
-                                        />
-                                        {searchQuery && (
-                                            <button
-                                                type="button"
-                                                onClick={handleSearchAddress}
-                                                disabled={loadingLocation}
-                                                className="px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-red-500 text-white"
-                                            >
-                                                {loadingLocation ? '...' : 'Ir'}
-                                            </button>
-                                        )}
-                                    </div>
+                                {showLocationPicker && createPortal(
+                                    <LocationPicker
+                                        subject="store"
+                                        allowGuest
+                                        allowDriverSync={false}
+                                        initialLocation={address && hasPicked ? { lat: selectedPosition.lat, lng: selectedPosition.lng, address, addressNumber, addressComplement } : null}
+                                        onSave={(loc) => {
+                                            setSelectedPosition({ lat: loc.lat, lng: loc.lng })
+                                            setAddress(loc.address)
+                                            setAddressNumber(loc.addressNumber || '')
+                                            setAddressComplement(loc.addressComplement || '')
+                                            setHasPicked(true)
+                                            setShowLocationPicker(false)
+                                        }}
+                                        onClose={() => setShowLocationPicker(false)}
+                                    />,
+                                    document.body,
                                 )}
 
                                 <button
                                     type="button"
                                     onClick={handleGetCurrentLocation}
                                     disabled={loadingLocation}
-                                    className="w-full flex items-center justify-center gap-2 py-3 bg-orange-50 text-orange-700 border-2 border-orange-200 rounded-xl font-black uppercase text-[9px] tracking-wider hover:bg-orange-100 transition-all"
+                                    className="w-full flex items-center justify-center gap-2 py-3 bg-transparent text-gray-700 border-2 border-gray-200 rounded-xl font-black uppercase text-[9px] tracking-wider hover:bg-orange-100 transition-all"
                                 >
                                     <MapPinned size={14} />
                                     Usar minha localização atual
@@ -1391,7 +1553,7 @@ function CriarLojaComCadastroContent() {
 
                                 {!resolvingAddress && address && (
                                     <div className="space-y-2">
-                                        <div className="px-3 py-2 rounded-xl" style={{ background: `rgba(255,255,255,0.4)`, border: `1px solid #fbd5a4` }}>
+                                        <div className="px-3 py-2 rounded-xl" style={{ background: `rgba(255,255,255,0.4)`, border: `1px solid #e5e7eb` }}>
                                             <label className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider opacity-50 text-gray-600 mb-1">
                                                 <Hash size={12} />
                                                 Número da casa/apto *
@@ -1406,7 +1568,7 @@ function CriarLojaComCadastroContent() {
                                             />
                                         </div>
 
-                                        <div className="px-3 py-2 rounded-xl" style={{ background: `rgba(255,255,255,0.4)`, border: `1px solid #fbd5a4` }}>
+                                        <div className="px-3 py-2 rounded-xl" style={{ background: `rgba(255,255,255,0.4)`, border: `1px solid #e5e7eb` }}>
                                             <label className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider opacity-50 text-gray-600 mb-1">
                                                 <FileText size={12} />
                                                 Complemento (opcional)
@@ -1433,7 +1595,7 @@ function CriarLojaComCadastroContent() {
                                             <h3 className="font-black text-sm uppercase tracking-wider text-gray-800">Confirmar localização</h3>
                                         </div>
                                         <p className="text-sm text-gray-600">Essa é a localização correta?</p>
-                                        <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl">
+                                        <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl">
                                             <p className="text-sm font-medium text-gray-800">{pendingAddress}</p>
                                         </div>
                                         <div className="flex gap-3">
@@ -1447,7 +1609,7 @@ function CriarLojaComCadastroContent() {
                                             <button
                                                 type="button"
                                                 onClick={handleConfirmLocation}
-                                                className="flex-1 py-3 rounded-xl font-black uppercase text-[10px] tracking-wider bg-gradient-to-r from-orange-500 to-red-500 text-white hover:shadow-lg transition-all"
+                                                className="flex-1 py-3 rounded-xl font-black uppercase text-[10px] tracking-wider bg-gray-500 text-white hover:shadow-lg transition-all"
                                             >
                                                 Sim, está correta
                                             </button>
@@ -1459,10 +1621,10 @@ function CriarLojaComCadastroContent() {
                             {/* BOTÃO AVANÇAR */}
                             <button
                                 onClick={handleGoToAccount}
-                                className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-black uppercase text-xs tracking-wider hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                                className={`w-full py-3.5 text-white rounded-xl font-black uppercase text-xs tracking-wider transition-all flex items-center justify-center gap-2 ${storeReady ? "bg-orange-500 hover:shadow-lg" : "bg-gray-400"}`}
                             >
                                 <Sparkles className="w-4 h-4" />
-                                Continuar para cadastro
+                                Cadastrar usuário
                             </button>
 
                             <div className="flex flex-wrap gap-3 justify-center text-[9px] text-gray-400">
@@ -1481,35 +1643,7 @@ function CriarLojaComCadastroContent() {
                                     Localização
                                 </span>
                             </div>
-                        </div>
-                    )}
-
-                    {/* ACCESS STEP - libera a loja (assinatura) antes de criar de verdade */}
-                    {step === 'access' && (
-                        <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-orange-200/50 p-6 space-y-5 shadow-sm">
-                            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-gray-500">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                                Conta criada! Falta confirmar a loja "{storeName}"
-                            </div>
-                                <div className="space-y-4">
-                                    <div className="p-3 bg-orange-50 border border-orange-200 rounded-xl text-sm text-gray-700">
-                                        Agora é só confirmar a criação da loja <strong>{storeName}</strong>.
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={finalizeStoreCreation}
-                                        disabled={loading}
-                                        className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-black uppercase text-xs tracking-wider hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                                    >
-                                        {loading ? <Spinner size={16} color="#fff" /> : (
-                                            <>
-                                                Criar loja
-                                                <Sparkles className="w-4 h-4" />
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
-                        </div>
+                        </HomeGlassCard>
                     )}
 
                     {/* SUCCESS STEP */}
@@ -1531,7 +1665,7 @@ function CriarLojaComCadastroContent() {
                             </p>
                             <button
                                 onClick={handleGoToStore}
-                                className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-black uppercase text-sm tracking-wider hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                                className="w-full py-3.5 bg-orange-500 text-white rounded-xl font-black uppercase text-sm tracking-wider hover:shadow-lg transition-all flex items-center justify-center gap-2"
                             >
                                 Ver minha loja
                                 <ArrowRight className="w-4 h-4" />

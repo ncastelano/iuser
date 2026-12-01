@@ -7,7 +7,7 @@
 'use client'
 
 import { cartAddedFeedback } from '@/lib/cartFeedback'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from '@/lib/toast'
 import { ArrowLeft, CalendarCheck, Car, ChevronRight, Home as HomeIcon, Clock, Flame, LayoutGrid, Package, Plus, Radar, RotateCcw, Search, ShoppingCart, Sparkles, Store as StoreIcon, Truck, Users, Wrench, X } from 'lucide-react'
@@ -20,7 +20,6 @@ import StoreImageCard from '@/components/StoreImageCard'
 import { Spinner } from '@/components/Spinner'
 import { notifyChatMessage } from '@/lib/notifyRideStatus'
 import { usePagedRotation } from '@/hooks/usePagedRotation'
-import Outdoor from '@/components/outdoor/Outdoor'
 import { PageDots, PAGE_SLIDE_CSS } from '@/components/PageDots'
 import {
     isQuickAddable, matchesQuery, sortTrending, limitPerStore, loadShop, servicePriceLabel, serviceCta, sortServices,
@@ -50,6 +49,55 @@ function Section({ colors, icon: Icon, title, subtitle, onAll, allLabel = 'Ver t
 
 export default function ComprarScreen() {
     const router = useRouter()
+    // Veio da homepage (cartão Comprar, ?foco=1): o campo de busca sobe do lugar onde estava na home (como o hero do Flutter)
+    const heroRowRef = useRef<HTMLDivElement>(null)
+    const heroBoxRef = useRef<HTMLDivElement>(null)
+    const heroBackRef = useRef<HTMLButtonElement>(null)
+    useEffect(() => {
+        if (typeof window === 'undefined') return
+        if (new URLSearchParams(window.location.search).get('foco') !== '1') return
+        const raw = sessionStorage.getItem('iuser_hero_busca')
+        sessionStorage.removeItem('iuser_hero_busca')
+        if (raw) heroFromRef.current = JSON.parse(raw)
+        const box = heroBoxRef.current
+        const row = heroRowRef.current
+        if (!box || !row) return
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        if (reduce || !raw) {
+            box.animate([{ boxShadow: `0 0 0 0 ${colors.accent}66` }, { boxShadow: `0 0 0 14px ${colors.accent}00` }], { duration: 1200, iterations: 2 })
+            return
+        }
+        const from = JSON.parse(raw) as { x: number; y: number; w: number; h: number }
+        const to = box.getBoundingClientRect()
+        const dx = from.x - to.left
+        const dy = from.y - to.top
+        const sx = from.w / to.width
+        const sy = from.h / to.height
+        const EASE = 'cubic-bezier(.2,.8,.2,1)'
+        // 1) o campo sobe da posição da home até o lugar dele aqui
+        box.style.transformOrigin = '0 0'
+        const hero = box.animate(
+            [{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transform: 'translate(0, 0) scale(1, 1)' }],
+            { duration: 620, easing: EASE, fill: 'both' },
+        )
+        // 2) o botão de voltar entra pela esquerda, ao lado
+        heroBackRef.current?.animate(
+            [{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'translateX(0)' }],
+            { duration: 420, delay: 260, easing: EASE, fill: 'both' },
+        )
+        // 3) o resto da página sobe por baixo, em sequência
+        Array.from(row.parentElement?.children ?? []).forEach((el, i) => {
+            if (el === row) return
+            ;(el as HTMLElement).animate(
+                [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'translateY(0)' }],
+                { duration: 480, delay: 300 + i * 90, easing: EASE, fill: 'both' },
+            )
+        })
+        // 4) pulso leve quando pousa, para chamar a pessoa a escrever
+        hero.onfinish = () => {
+            box.animate([{ boxShadow: `0 0 0 0 ${colors.accent}66` }, { boxShadow: `0 0 0 12px ${colors.accent}00` }], { duration: 1100, iterations: 2 })
+        }
+    }, [])
     const { colors } = useTheme()
     const { userId, loading: profileLoading } = useProfile()
     const soft = `${colors.border}40`
@@ -170,7 +218,31 @@ export default function ComprarScreen() {
         }
     }, [data, passes, query, category, onlyOpen, freeDelivery])
 
-    const back = () => (window.history.length > 1 ? router.back() : router.push('/'))
+    // Voltar: se o campo veio da homepage, ele desce de volta ao lugar dele lá antes de sair
+    const heroFromRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
+    const back = () => {
+        const from = heroFromRef.current
+        const box = heroBoxRef.current
+        const leave = () => (window.history.length > 1 ? router.back() : router.push('/'))
+        const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        if (!from || !box || reduce) return leave()
+        const cur = box.getBoundingClientRect()
+        const dx = from.x - cur.left
+        const dy = from.y - cur.top
+        const sx = from.w / cur.width
+        const sy = from.h / cur.height
+        const EASE = 'cubic-bezier(.4,0,.2,1)'
+        // o resto da página some e o campo desce até a posição da home
+        Array.from(heroRowRef.current?.parentElement?.children ?? []).forEach((el) => {
+            if (el !== heroRowRef.current) (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: EASE, fill: 'forwards' })
+        })
+        heroBackRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' })
+        const down = box.animate(
+            [{ transform: 'translate(0, 0) scale(1, 1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }],
+            { duration: 520, easing: EASE, fill: 'forwards' },
+        )
+        down.onfinish = leave
+    }
     const searching = query.trim().length > 0
     // "Todos os produtos": poucos por vez (4), que passam sozinhos, deslizando ou pelos pontinhos — como "Produtos em destaque"; o resto fica no "Ver todos"
     const allProducts = usePagedRotation(view?.products.length ?? 0, 4)
@@ -313,49 +385,27 @@ export default function ComprarScreen() {
 
     return (
         <div className="pb-28">
-            {/* Voltar + busca */}
-            <div className="flex items-center gap-2">
-                <button onClick={back} aria-label="Voltar" className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95" style={{ width: 46, height: 46, background: soft, color: colors.textPrimary }}>
+            {/* Voltar + busca: a mesma pílula da homepage (é ela que sobe da home até aqui) */}
+            <div ref={heroRowRef} className="flex items-center gap-2 mt-3 mb-3">
+                <button ref={heroBackRef} onClick={back} aria-label="Voltar" className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95" style={{ width: 40, height: 40, background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                     <ArrowLeft size={20} />
                 </button>
-                <div className="flex-1 min-w-0 flex items-center gap-2 px-4 rounded-full" style={{ height: 46, background: soft }}>
-                    <Search size={17} className="flex-shrink-0" style={{ color: colors.textSecondary }} />
+                <div ref={heroBoxRef} data-hero="busca" className="flex-1 min-w-0 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
+                    <Search size={18} className="flex-shrink-0" style={{ color: colors.accent }} />
                     <input
+                        type="search"
+                        inputMode="search"
+                        enterKeyHint="search"
                         value={query}
                         onChange={(e) => { setQuery(e.target.value); setLimit(PAGE) }}
                         placeholder="O que você quer comprar?"
-                        className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none appearance-none [&::-webkit-search-cancel-button]:hidden"
                         style={{ color: colors.textPrimary }}
                     />
-                    {query && <button onClick={() => setQuery('')} aria-label="Limpar busca" style={{ color: colors.textSecondary }}><X size={16} /></button>}
+                    {query && <button onClick={() => setQuery('')} aria-label="Limpar busca" style={{ color: colors.textSecondary }}><X size={17} /></button>}
                 </div>
             </div>
 
-            {/* Outdoor de lojas: as de mais pontos, logo abaixo da busca */}
-            <Outdoor kind="lojas" className="mt-3" />
-
-            {/* Filtros e categorias numa linha só (rola pro lado): "Aberto agora" e "Entrega grátis" primeiro, pra ficarem à mão */}
-            <div className="mt-3 flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" style={{ overflowAnchor: 'none' }}>
-                <button onClick={() => setOnlyOpen((v) => !v)} className="flex-shrink-0 h-10 px-3.5 rounded-full text-[13px] font-black flex items-center gap-1.5 whitespace-nowrap transition active:scale-95" style={onlyOpen ? { background: '#16a34a', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: onlyOpen ? '#fff' : '#16a34a' }} /> Aberto agora
-                </button>
-                <button onClick={() => setFreeDelivery((v) => !v)} className="flex-shrink-0 h-10 px-3.5 rounded-full text-[13px] font-black flex items-center gap-1.5 whitespace-nowrap transition active:scale-95" style={freeDelivery ? { background: '#16a34a', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
-                    <Truck size={14} /> Entrega grátis
-                </button>
-                <span aria-hidden className="flex-shrink-0 w-px h-6" style={{ background: colors.border }} />
-                <button onClick={() => pickCategory('todas')} className="flex-shrink-0 h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-[13px] font-black whitespace-nowrap transition active:scale-95" style={chip(category === 'todas')}>
-                    <LayoutGrid size={14} /> Tudo
-                </button>
-                {orderedCats.map((c) => {
-                    const Icon = c.icone
-                    const active = category === c.slug
-                    return (
-                        <button key={c.slug} onClick={() => pickCategory(c.slug)} className="flex-shrink-0 h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-[13px] font-black whitespace-nowrap transition active:scale-95" style={chip(active, c.color)}>
-                            <Icon size={14} /> {c.nome}
-                        </button>
-                    )
-                })}
-            </div>
 
             {/* Conteúdo */}
             {view === null ? (
@@ -389,7 +439,6 @@ export default function ComprarScreen() {
                 </>
             ) : (
                 <>
-                    <Section colors={colors} icon={Sparkles} title="Também dá para pedir" subtitle="Além de comprar, o iUser leva você e traz quem faz">{quickRow}</Section>
                     {view.reorder.length > 0 && (
                         <Section colors={colors} icon={RotateCcw} title="Pedir de novo" subtitle="O que você já pediu">{productRow(view.reorder)}</Section>
                     )}
@@ -398,6 +447,7 @@ export default function ComprarScreen() {
                             {storeRow(view.stores)}
                         </Section>
                     )}
+                    <Section colors={colors} icon={Sparkles} title="Também dá para pedir" subtitle="Além de comprar, o iUser leva você e traz quem faz">{quickRow}</Section>
                     {view.trending.length > 0 && (
                         <Section colors={colors} icon={Flame} title="Em alta" subtitle="O que mais sai agora" onAll={() => router.push('/produtos?ordem=alta')}>{productRow(view.trending)}</Section>
                     )}

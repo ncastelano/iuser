@@ -3,6 +3,7 @@
 'use client'
 
 import { useEffect, useState, Suspense } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
@@ -11,10 +12,11 @@ import Header from '@/components/Header'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import { PlanRingFrame, useAvatarBorder } from '@/components/PlanAvatarRing'
 import ShareLinkDialog from '@/components/ShareLinkDialog'
-import { HomeGlassCard, HOME_GRADIENT } from '@/app/(main)/inicio/sections/HomeSectionKit'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/lib/toast'
 import { normalizeReferralSlug } from '@/lib/referralCapture'
+import { InviterAvatar, ConviteShell, V3Card } from '@/components/convite/ConviteParts'
+import { HOME_GRADIENT } from '@/app/(main)/inicio/sections/HomeSectionKit'
 
 function ConviteContent() {
     const router = useRouter()
@@ -256,7 +258,7 @@ function ConviteContent() {
     const GRADIENT = HOME_GRADIENT
     const glass: React.CSSProperties = { border: '1px solid rgba(249,115,22,0.35)', boxShadow: '0 8px 32px rgba(249,115,22,0.16)' }
     const primaryBtn = 'w-full py-3.5 px-5 rounded-full text-sm font-black text-white transition-transform active:scale-95 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
-    const primaryStyle: React.CSSProperties = { background: GRADIENT, boxShadow: '0 4px 14px #f9731660' }
+    const primaryStyle: React.CSSProperties = { background: accentColor }
     const ghostBtn = 'w-full py-3 px-5 rounded-full text-sm font-bold transition-transform active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-2'
     const ghostStyle: React.CSSProperties = { background: 'transparent', border: `1px solid ${borderColor}`, color: textPrimary }
 
@@ -278,7 +280,7 @@ function ConviteContent() {
     if (!profileSlug) {
         return shell(
             <>
-                <HomeGlassCard className="p-6 text-center" style={glass}>
+                <V3Card className="text-center">
                     <h1 className="text-2xl font-black" style={{ color: textPrimary }}>Link de convite</h1>
                     <p className="text-sm mt-2" style={{ color: textSecondary }}>
                         Para aceitar um convite, você precisa de um link válido com o nome de quem te convidou.
@@ -287,7 +289,7 @@ function ConviteContent() {
                         <p className="text-xs mb-1" style={{ color: textSecondary }}>Exemplo:</p>
                         <code className="text-sm font-mono break-all" style={{ color: accentColor }}>iuser.com.br/convite?ref=joaosilva</code>
                     </div>
-                </HomeGlassCard>
+                </V3Card>
                 <button onClick={() => router.push('/')} className={primaryBtn} style={primaryStyle}>Explorar iUser</button>
             </>
         )
@@ -297,10 +299,10 @@ function ConviteContent() {
     if (error || !inviter) {
         return shell(
             <>
-                <HomeGlassCard className="p-6 text-center" style={glass}>
+                <V3Card className="text-center">
                     <h1 className="text-2xl font-black" style={{ color: textPrimary }}>Convite inválido</h1>
                     <p className="text-sm mt-2" style={{ color: textSecondary }}>Este link de convite não existe ou expirou.</p>
-                </HomeGlassCard>
+                </V3Card>
                 <button onClick={() => router.push('/')} className={primaryBtn} style={primaryStyle}>Explorar iUser</button>
             </>
         )
@@ -320,7 +322,7 @@ function ConviteContent() {
     return shell(
         <>
             {/* Quem convidou */}
-            <HomeGlassCard className="p-6 flex flex-col items-center text-center gap-4" style={glass}>
+            <V3Card className="flex flex-col items-center text-center gap-4">
                 <InviterAvatar id={inviter.id} url={inviter.avatar_url} name={inviter.name} />
                 <div>
                     <h1 className="text-2xl font-black leading-tight" style={{ color: textPrimary }}>{inviter.name}</h1>
@@ -331,15 +333,22 @@ function ConviteContent() {
                         @{inviter.profileSlug} te chamou para o iUser
                     </p>
                 </div>
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                    {chip('Sua loja')}
-                    {chip('Venda em tempo real')}
-                    {chip('Taxa do iUser 0% no Pré-pago ou pague só pelo que usar no Pós-pago')}
-                </div>
-            </HomeGlassCard>
+                <ul className="w-full text-left flex flex-col gap-2.5 mt-1">
+                    {[
+                        'Compre, venda e contrate serviços numa plataforma só',
+                        'Seu perfil público, com o seu link próprio',
+                        'Taxa do iUser 0% no Pré-pago, ou pague só pelo que usar no Pós-pago',
+                    ].map((txt) => (
+                        <li key={txt} className="flex items-start gap-2.5 text-sm" style={{ color: textPrimary }}>
+                            <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-500" />
+                            <span>{txt}</span>
+                        </li>
+                    ))}
+                </ul>
+            </V3Card>
 
             {/* O que fazer com o convite */}
-            <HomeGlassCard className="p-6 flex flex-col gap-3" style={glass}>
+            <V3Card className="flex flex-col gap-3">
                 <div className="text-center mb-1">
                     <h2 className="text-lg font-black" style={{ color: textPrimary }}>Convite exclusivo</h2>
                     <p className="text-xs mt-0.5" style={{ color: textSecondary }}>Entre e faça parte da rede de {inviter.name}</p>
@@ -392,11 +401,11 @@ function ConviteContent() {
                         </button>
                     )
                 )}
-            </HomeGlassCard>
+            </V3Card>
 
             {/* Conhecer o iUser */}
             <button onClick={() => router.push('/')} className="text-left active:scale-[0.99] transition-transform">
-                <HomeGlassCard className="p-4 flex items-center gap-3" style={glass}>
+                <V3Card className="p-4 flex items-center gap-3">
                     <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT, boxShadow: '0 4px 12px #f9731650' }}>
                         <img src="/logotransparente.png" alt="" className="h-7 w-7 object-contain rounded-full" />
                     </span>
@@ -405,7 +414,7 @@ function ConviteContent() {
                         <span className="block text-xs" style={{ color: textSecondary }}>Descubra o que as outras pessoas têm a oferecer</span>
                     </span>
                     <span className="text-xs font-black" style={{ color: accentColor }}>Entrar</span>
-                </HomeGlassCard>
+                </V3Card>
             </button>
 
             <p className="text-center text-[11px]" style={{ color: textSecondary }}>
@@ -419,52 +428,6 @@ function ConviteContent() {
 }
 
 /** Foto de quem convidou, sempre com borda: a que a pessoa usa (girando) ou, sem nenhuma, o degradê laranja→vermelho */
-function InviterAvatar({ id, url, name }: { id: string; url?: string | null; name?: string | null }) {
-    const border = useAvatarBorder(id)
-    const photo = url ? (
-        <img src={url} alt={name || ''} className="w-24 h-24 rounded-full object-cover block" />
-    ) : (
-        <span className="w-24 h-24 rounded-full flex items-center justify-center text-3xl font-black text-white" style={{ background: HOME_GRADIENT }}>
-            {name?.charAt(0) || '?'}
-        </span>
-    )
-    return (
-        <div className="relative flex items-center justify-center" style={{ filter: 'drop-shadow(0 0 22px rgba(249,115,22,0.45))' }}>
-            {border ? (
-                <PlanRingFrame colors={border} width={4}>{photo}</PlanRingFrame>
-            ) : (
-                <span className="rounded-full p-1 block" style={{ background: HOME_GRADIENT }}>
-                    <span className="block rounded-full p-0.5 bg-white/90">{photo}</span>
-                </span>
-            )}
-        </div>
-    )
-}
-
-/** Casco da página igual ao da home: fundo animado + Header "iUser" com "Olá, @..." + coluna central */
-function ConviteShell({ children }: { children: React.ReactNode }) {
-    const router = useRouter()
-    const { colors } = useTheme()
-    const { bgMode, customBgUrl, avatarUrl, profileSlug, loading } = useProfile()
-    return (
-        <div className="relative min-h-dvh" style={{ background: colors.background }}>
-            <div className="fixed inset-0 z-0">
-                <AnimatedBackgroundiUser bgMode={bgMode} customBgUrl={customBgUrl} />
-            </div>
-            <main className="relative z-10 min-h-dvh pb-28">
-                <Header
-                    title="iUser"
-                    showBack={false}
-                    showSearch={false}
-                />
-                <div className="px-4 pt-6 flex justify-center">
-                    <div className="w-full max-w-md flex flex-col gap-4">{children}</div>
-                </div>
-            </main>
-        </div>
-    )
-}
-
 // Página principal com Suspense
 export default function ConviteClientPage() {
     return (

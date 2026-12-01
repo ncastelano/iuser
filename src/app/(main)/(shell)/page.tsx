@@ -594,9 +594,17 @@ export default function ModeloInicialPage() {
             : activeRide.started ? 'Em viagem' : activeRide.arrived ? 'O motorista chegou' : activeRide.enRoute ? 'Motorista a caminho' : 'Motorista escolhido'
     const needs: Action[] = [
         {
-            title: 'Comprar', desc: cartCount > 0 ? `${cartCount} ${cartCount === 1 ? 'item' : 'itens'} no carrinho${money(cartTotal) ? ` · ${money(cartTotal)}` : ''}` : 'Lojas e produtos perto de você', live: cartCount > 0,
-            wide: cartCount > 0 ? { images: cartImages, cta: 'Finalizar', onCta: () => go('/carrinho') } : undefined,
-            icon: ShoppingBag, icons: [ShoppingBag, UtensilsCrossed, Shirt, Smartphone], color: TYPE.loja.color, onClick: () => go('/comprar') },
+            title: 'Lista', desc: 'Tudo o que você pode comprar: lojas, produtos e serviços.',
+            wide: { images: cartImages, cta: 'Ver lojas', onCta: () => go('/comprar') },
+            icon: ShoppingBag, icons: [ShoppingBag, UtensilsCrossed, Shirt, Smartphone], color: TYPE.loja.color, onClick: () => {
+                // guarda onde está o campo da busca da home: a página Comprar sobe o campo desse lugar até o seu
+                const el = document.querySelector('[data-hero="busca"]') as HTMLElement | null
+                if (el) {
+                    const r = el.getBoundingClientRect()
+                    try { sessionStorage.setItem('iuser_hero_busca', JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })) } catch { /* sem sessionStorage, sem animação */ }
+                }
+                go('/comprar?foco=1')
+            } },
         { title: 'Contratar serviço', desc: serviceParts.length > 0 ? serviceParts.join(' · ') : 'Descreva o que você precisa', live: serviceParts.length > 0, alert: reqEscolher > 0 || reqAvaliar > 0,
             wide: serviceParts.length > 0 ? { images: reqImages, cta: reqEscolher > 0 ? 'Escolher' : reqAvaliar > 0 ? 'Avaliar' : 'Ver', hot: reqEscolher > 0 || reqAvaliar > 0 } : undefined,
             icon: Wrench, icons: [Wrench, Scissors, Hand, Sparkles], color: TYPE.servico.color, onClick: () => go('/solicitar-servico') },
@@ -634,7 +642,7 @@ export default function ModeloInicialPage() {
                 <Outdoor kind="pessoas" className="mt-2" />
 
                 {/* Busca sempre à mão, em cima de Comprar / Contratar serviço (a lupa da barra leva o foco pra cá) */}
-                <div className="mt-3 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
+                <div data-hero="busca" className="mt-3 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
                     <Search size={18} className="flex-shrink-0" style={{ color: colors.accent }} />
                     <input
                         ref={searchInputRef}
