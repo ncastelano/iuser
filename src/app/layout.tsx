@@ -1,6 +1,7 @@
 // app/layout.tsx
 
 import type { Viewport, Metadata } from 'next'
+import { jsonLdHtml } from '@/lib/jsonLd'
 import { Providers } from './providers'
 import './globals.css'
 import StagingBanner from '@/components/StagingBanner'
@@ -113,11 +114,11 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(organizationJsonLd) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(websiteJsonLd) }}
         />
         <StagingBanner />
         <Providers>

@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { getAvatarUrl } from '@/lib/avatar'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 export interface PersonInfo {
     id: string
@@ -28,13 +29,9 @@ export function useProfilesById(ids: (string | null | undefined)[]): Map<string,
         if (missing.length === 0) return
         missing.forEach((id) => inflight.add(id))
         let cancelled = false
-        supabase
-            .from('profiles')
-            .select('id, name, profileSlug, avatar_url')
-            .in('id', missing)
-            .then(({ data, error }) => {
+        lookupProfiles(missing)
+            .then(({ data }) => {
                 missing.forEach((id) => inflight.delete(id))
-                if (error) return // sem cache: tenta de novo na próxima montagem
                 const found = new Map((data || []).map((p) => [p.id as string, p]))
                 missing.forEach((id) => {
                     const p = found.get(id)

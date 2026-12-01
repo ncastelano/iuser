@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { getServiceIcon, getServiceLabel } from '@/lib/serviceTypes'
 import { getAvatarUrl } from '@/lib/avatar'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 export interface ServiceRequestRow {
     id: string
@@ -108,10 +109,7 @@ export async function fetchOpenBoardItems(limit?: number): Promise<BoardItem[]> 
     const requesterIds = Array.from(new Set(rows.map((r) => r.requester_id)))
     let requestersById = new Map<string, BoardRequester>()
     if (requesterIds.length > 0) {
-        const { data: profiles } = await supabase
-            .from('profiles')
-            .select('id, name, profileSlug, avatar_url')
-            .in('id', requesterIds)
+        const { data: profiles } = await lookupProfiles(requesterIds)
         const { data: tips } = await supabase.rpc('get_requester_tip_counts', { p_ids: requesterIds })
         const tipsBy = new Map<string, number>(((tips as { profile_id: string; tips: number }[]) || []).map((t) => [t.profile_id, t.tips]))
         requestersById = new Map((profiles || []).map((p) => [

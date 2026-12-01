@@ -424,6 +424,10 @@ O manual (um capítulo por **palavra**: Versões, Contas, Entregas, Pedidos...) 
 
 Diálogo, menu ou janela que impede a página de rolar usa `lockBodyScroll()` de `src/lib/bodyScrollLock.ts` (devolve a função que solta; `npm run test:scroll-lock`). **Nunca** escreva `document.body.style.overflow = 'hidden'` guardando o valor anterior à mão: com dois travamentos sobrepostos (ex.: o menu da barra aberto e uma janela por cima) o que fechasse por último "restaurava" o `hidden` do outro e a página ficava SEM ROLAR até recarregar. Hoje usam: `ModeShell` (menu da barra), `ServiceRequestViewDialog`, `ImageZoomDialog` e `StorePromotions`.
 
+## JSON dentro de <script>: sempre por `jsonLdHtml`
+
+Todo `<script type="application/ld+json">` (dados estruturados para o Google) usa `jsonLdHtml()` de `src/lib/jsonLd.ts`, nunca `JSON.stringify` direto: nome e descrição de loja, perfil e produto são escritos pelo dono, e um texto com `</script><script>…` fecharia o bloco e rodaria código para todo visitante (auditoria de 30/11/2026, item C1; a página da loja e do perfil estava sem o escape). `npm run test:json-ld` (no CI) falha se algum arquivo voltar a usar `JSON.stringify` nesse lugar.
+
 ## Telemetria própria de Egress/Realtime — não mexer sem saber
 
 O Supabase não expõe Egress nem Realtime Messages por nenhuma API pública documentada (confirmado testando ao vivo os endpoints da Management API — ver commit `b1b81d8`). Por isso o iUser mede isso sozinho:

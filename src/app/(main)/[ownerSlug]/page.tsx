@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { jsonLdHtml } from '@/lib/jsonLd'
 import { Suspense } from 'react'
 import { generateOwnerMetadata } from '@/lib/getOwnerMetadata'
 import OwnerClientPage from './OwnerClientPage'
@@ -20,7 +21,7 @@ export default async function Page({ params }: Props) {
     const jsonLd = await buildOwnerJsonLd(ownerSlug)
     return (
         <>
-            {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
+            {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />}
             <Suspense fallback={<OwnerSkeleton />}>
                 <OwnerClientPage />
             </Suspense>

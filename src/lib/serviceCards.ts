@@ -4,9 +4,11 @@
 // se a loja está aberta / a pessoa online. Das mais vistas para as menos. Usado por /servicos-disponiveis e pela vitrine
 // "Serviços que você pode gostar" da home 3.0 (as duas mostram a mesma coisa).
 import { supabase } from '@/lib/supabase/client'
+import { cachedOnce } from '@/lib/cachedOnce'
 import { getAvatarUrl } from '@/lib/avatar'
 import { resolveCategoria } from '@/lib/categorias'
 import { isStoreOpenNow, type BusinessHours } from '@/lib/storeHours'
+import { lookupProfiles } from '@/lib/profileLookup'
 
 export interface ServiceCard {
     id: string
@@ -36,7 +38,12 @@ const publicImage = (bucket: string, path: string | null | undefined) => {
     return path.startsWith('http') ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
-export async function loadServiceCards(): Promise<ServiceCard[]> {
+export function loadServiceCards(): Promise<ServiceCard[]> {
+    // (auditoria A4) uma busca por 60 s, dividida entre a home e a lista de serviços
+    return cachedOnce('services:cards', 60_000, loadServiceCardsFresh)
+}
+
+async function loadServiceCardsFresh(): Promise<ServiceCard[]> {
     const { data: rows } = await supabase
         .from('products')
         .select('id, name, slug, description, image_url, price, duration_minutes, view_count, owner_id, store_id, owner_image_url, created_at')
@@ -49,18 +56,17 @@ export async function loadServiceCards(): Promise<ServiceCard[]> {
 
     const storeIds = [...new Set(list.filter((r) => r.store_id).map((r) => r.store_id))]
     const ownerIds = [...new Set(list.filter((r) => !r.store_id && r.owner_id).map((r) => r.owner_id))]
-    const [{ data: stores }, { data: profiles }, { data: reviews }] = await Promise.all([
+    const [{ data: stores }, { data: profiles }, { data: ratings }] = await Promise.all([
         storeIds.length ? supabase.from('stores').select('id, name, "storeSlug", logo_url, owner_id, business_hours, category').in('id', storeIds) : Promise.resolve({ data: [] as any[] }),
-        ownerIds.length ? supabase.from('profiles').select('id, name, "profileSlug", avatar_url').in('id', ownerIds) : Promise.resolve({ data: [] as any[] }),
-        supabase.from('product_reviews').select('product_id, rating').in('product_id', list.map((r) => r.id)),
+        ownerIds.length ? lookupProfiles(ownerIds) : Promise.resolve({ data: [] as any[] }),
+        // (auditoria A4) média e quantidade no banco, em vez de baixar cada avaliação
+        supabase.rpc('get_product_rating_summary', { p_ids: list.map((r) => r.id) }),
     ])
     const storeById = new Map((stores || []).map((s: any) => [s.id, s]))
     const profileById = new Map((profiles || []).map((p: any) => [p.id, p]))
     const sums = new Map<string, { sum: number; n: number }>()
-    ;(reviews || []).forEach((r: any) => {
-        const cur = sums.get(r.product_id) || { sum: 0, n: 0 }
-        cur.sum += r.rating; cur.n += 1
-        sums.set(r.product_id, cur)
+    ;((ratings as { product_id: string; rating_sum: number; rating_count: number }[]) || []).forEach((r) => {
+        sums.set(r.product_id, { sum: Number(r.rating_sum), n: Number(r.rating_count) })
     })
 
     // Pessoa que presta o serviço está online agora? (quem não mostra a presença aparece como offline)

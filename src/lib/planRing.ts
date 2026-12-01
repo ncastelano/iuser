@@ -42,7 +42,8 @@ async function flush() {
 }
 
 function schedule() {
-    if (!timer) timer = setTimeout(flush, 40)
+    // 250 ms: as seções da home chegam em momentos diferentes; uma janela curta separava os pedidos em várias chamadas (auditoria A4)
+    if (!timer) timer = setTimeout(flush, 250)
 }
 
 /** Pede (em lote) a borda desse usuário. Devolve o valor se já souber (null = sem borda). */
