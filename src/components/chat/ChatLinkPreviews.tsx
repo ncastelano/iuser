@@ -33,6 +33,44 @@ function IuserCard({ path, request, colors, compact }: { path: string; request: 
     )
 }
 
+// Link de convite (/criar-loja-com-cadastro?ref=<perfil> ou /convite?ref=<perfil>): não é loja, perfil nem item, então o cartão
+// é montado com o perfil de quem convida (foto e nome), igual à prévia do link lá fora.
+function InviteCard({ url, slug, kind, colors, compact }: { url: string; slug: string; kind: 'loja' | 'pessoa'; colors: any; compact: boolean }) {
+    const [card, setCard] = useState<ShareCard | null>(null)
+    useEffect(() => {
+        let alive = true
+        resolveIuserLink(`/${slug}`).then(async (r) => {
+            if (!r || r.kind !== 'profile' || !alive) return
+            const cards = await fetchShareCards([{ ref_profile_id: r.id }])
+            if (alive) setCard(Object.values(cards)[0] || null)
+        }, () => {})
+        return () => { alive = false }
+    }, [slug])
+    if (!card) return null
+    const who = card.title
+    const title = kind === 'loja' ? `${who} te convida para cadastrar sua loja no iUser` : `${who} te chamou pro iUser`
+    const subtitle = kind === 'loja' ? 'Crie a conta e a loja juntos e já entre na rede dele.' : 'Entre pelo convite e comece agora.'
+    return (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="block w-full max-w-[320px] rounded-2xl overflow-hidden"
+            style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+            <div className="flex items-center gap-3 p-3">
+                {card.imageUrl ? (
+                    <img src={card.imageUrl} alt={who} referrerPolicy="no-referrer" className={`${compact ? 'w-12 h-12' : 'w-14 h-14'} rounded-full object-cover flex-shrink-0`} />
+                ) : (
+                    <div className={`${compact ? 'w-12 h-12' : 'w-14 h-14'} rounded-full flex-shrink-0`} style={{ background: colors.border }} />
+                )}
+                <div className="min-w-0">
+                    <p className="text-sm font-black leading-snug">{title}</p>
+                    <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>{subtitle}</p>
+                </div>
+            </div>
+            <div className="px-3 pb-3">
+                <span className="block text-center text-xs font-black rounded-full py-2 text-white" style={{ background: '#f97316' }}>Abrir o convite</span>
+            </div>
+        </a>
+    )
+}
+
 export default function ChatLinkPreviews({ content, colors, compact = false, max = 3 }: { content: string; colors: any; compact?: boolean; max?: number }) {
     const urls = urlsIn(content).slice(0, max)
     const [broken, setBroken] = useState<Record<string, boolean>>({})
@@ -50,6 +88,8 @@ export default function ChatLinkPreviews({ content, colors, compact = false, max
                     )
                 }
                 const t = iuserTarget(u)
+                const inviteRef = t && (t.path === '/criar-loja-com-cadastro' || t.path === '/convite') ? t.search.get('ref') : null
+                if (inviteRef) return <InviteCard key={u} url={u} slug={inviteRef} kind={t!.path === '/convite' ? 'pessoa' : 'loja'} colors={colors} compact={compact} />
                 const request = t && t.path === '/procurar-servico' ? (t.search.get('ver') || t.search.get('pedido')) : null
                 return t ? <IuserCard key={u} path={t.path} request={request} colors={colors} compact={compact} /> : null
             })}
