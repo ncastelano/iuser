@@ -32,6 +32,7 @@ import { getDeviceId } from '@/lib/deviceId'
 import { isCpfCnpjTaken, CPF_CNPJ_TAKEN_MESSAGE } from '@/lib/checkCpfCnpjAvailable'
 
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+import { signUpWithDevice, DEVICE_SIGNUP_NOTE } from '@/lib/signupDevice'
 interface LoginAndRegisterProps {
     onLoginSuccess?: () => void
     // Abre direto na tela de cadastro (ex.: "Ser motorista")
@@ -206,7 +207,7 @@ function LoginAndRegisterContent({ onLoginSuccess, initialMode = 'login' }: Logi
             }
 
             // Criar usuário no Auth
-            const { data: authData, error: authError } = await supabase.auth.signUp({
+            const { data: authData, error: authError } = await signUpWithDevice(supabase, {
                 email: registerEmail,
                 password: registerPassword,
                 options: {
@@ -810,6 +811,7 @@ function LoginAndRegisterContent({ onLoginSuccess, initialMode = 'login' }: Logi
                                     </div>
                                 </div>
 
+                                <p className="text-[11px] text-center opacity-70">{DEVICE_SIGNUP_NOTE}</p>
                                 <button
                                     type="submit"
                                     disabled={registerLoading || !avatarFile}

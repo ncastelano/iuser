@@ -6,6 +6,7 @@ import { profileLabel } from '@/lib/profileDisplay'
 import { useLevelsFor } from '@/hooks/useLevelsFor'
 import LevelBadge from '@/components/Graduation/LevelBadge'
 import ProfileHeaderV3 from '@/components/v3/ProfileHeaderV3'
+import AchievementsShelf from '@/components/conquistas/AchievementsShelf'
 import { buildSocialLinks } from '@/lib/socialLinks'
 import { notifyNewFollower } from '@/lib/notifyRideStatus'
 import { useCallback, useEffect, useState, useMemo, useRef } from 'react'
@@ -1662,6 +1663,9 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             ))}
 
             {isOwner && <input type="file" ref={coverInputRef} onChange={handleCoverChange} accept="image/*" style={{ display: 'none' }} />}
+
+            {/* ===== CONQUISTAS: medalhas, títulos e placas (iUser Conquistas) ===== */}
+            <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
 
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
             {hasVehicle && (

@@ -16,7 +16,7 @@ export default function PrivacidadePage() {
     return (
         <LegalDoc
             title="Política de Privacidade"
-            updated="18 de novembro de 2026"
+            updated="1 de dezembro de 2026"
             intro={<p>
                 Esta política explica como o iUser trata os seus dados pessoais, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018, &quot;LGPD&quot;).
                 {e.company ? <> O controlador dos dados é <b>{e.company}</b>{e.cnpj ? `, CNPJ ${e.cnpj}` : ''}.</> : ''}
@@ -30,7 +30,7 @@ export default function PrivacidadePage() {
                     <li><b>Motoristas e entregadores:</b> selfie, dados e fotos do veículo, avaliações e, se cadastrada, a chave Pix para receber.</li>
                     <li><b>Lojas e prestadores:</b> dados da loja, endereço, horários, chave Pix e link de pagamento da loja, produtos, serviços e conteúdos enviados.</li>
                     <li><b>Uso do app:</b> pedidos, corridas, agendamentos, avaliações, publicações, mensagens, buscas, seguidores, denúncias e as declarações de pagamento (&quot;já paguei&quot;, &quot;recebi&quot;).</li>
-                    <li><b>Dados técnicos:</b> tipo de aparelho e navegador, endereço IP, registros de acesso e o identificador para notificações (push).</li>
+                    <li><b>Dados técnicos:</b> tipo de aparelho e navegador, endereço IP, registros de acesso, o identificador para notificações (push) e um <b>código do aparelho</b> criado pelo próprio app (um número aleatório, não é o seu telefone). Guardamos só uma versão embaralhada dele, que não permite saber qual é o aparelho, para cumprir a regra de uma conta por aparelho e evitar contas falsas.</li>
                     <li><b>Pagamentos ao iUser</b> (planos): processados pela Asaas. Não guardamos número de cartão.</li>
                 </Ul>
             </Sec>
@@ -38,7 +38,7 @@ export default function PrivacidadePage() {
             <Sec n={2} title="Para que usamos e com qual base legal">
                 <Ul>
                     <li><b>Executar o serviço que você pediu</b> (contrato — LGPD art. 7º, V): criar e manter a conta, mostrar sua loja/perfil, levar o pedido até a loja, encontrar um motorista, agendar, enviar avisos do andamento.</li>
-                    <li><b>Segurança e prevenção a fraudes</b> (legítimo interesse e proteção ao crédito — art. 7º, IX e X): CPF único, limites de uso, liberação por etapas para entregadores, moderação de conteúdo, investigação de golpes.</li>
+                    <li><b>Segurança e prevenção a fraudes</b> (legítimo interesse e proteção ao crédito — art. 7º, IX e X): CPF único, uma conta por aparelho, convites e pontos que só contam com atividade real, limites de uso, liberação por etapas para entregadores, moderação de conteúdo, investigação de golpes.</li>
                     <li><b>Cumprir a lei</b> (art. 7º, II): guardar registros de acesso, dados fiscais e responder a ordens judiciais.</li>
                     <li><b>Melhorar o iUser</b> (legítimo interesse): estatísticas de uso, sempre que possível sem identificar você.</li>
                     <li><b>Com o seu consentimento</b> (art. 7º, I): localização do aparelho, notificações, aparecer no mapa do Radar e o "Estou aqui" (só quando você confirma que está numa loja: o seu nome e foto aparecem na página dela por até 3 horas; a sua posição não é guardada). Você pode retirar o consentimento a qualquer momento nas configurações do aparelho ou do app.</li>
@@ -69,7 +69,7 @@ export default function PrivacidadePage() {
             <Sec n={5} title="Cookies e armazenamento no aparelho">
                 <p>
                     Usamos cookies e o armazenamento do navegador para manter você conectado, lembrar preferências (tema, última aba, carrinho),
-                    registrar quem convidou você (programa Convidados) e para segurança. Não usamos cookies de publicidade de terceiros.
+                    registrar quem convidou você (programa Convidados) e para segurança (o código do aparelho, que impede criar várias contas no mesmo aparelho). Não usamos cookies de publicidade de terceiros.
                 </p>
             </Sec>
 

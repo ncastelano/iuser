@@ -53,6 +53,7 @@ import { categorias } from '@/lib/categorias'
 import { isCpfCnpjTaken, CPF_CNPJ_TAKEN_MESSAGE } from '@/lib/checkCpfCnpjAvailable'
 
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+import { signUpWithDevice, DEVICE_SIGNUP_NOTE } from '@/lib/signupDevice'
 const CATEGORIAS_LOJAS = categorias.filter(cat => cat.slug !== 'social')
 
 type Step = 'store' | 'account' | 'access' | 'success'
@@ -759,7 +760,7 @@ function CriarLojaComCadastroContent() {
             }
 
             // 2. Criar usuário (auth)
-            const { data: authData, error: authError } = await supabase.auth.signUp({
+            const { data: authData, error: authError } = await signUpWithDevice(supabase, {
                 email,
                 password,
                 options: {
@@ -1209,6 +1210,7 @@ function CriarLojaComCadastroContent() {
                                 </div>
                             </div>
 
+                            <p className="text-[11px] text-center opacity-70">{DEVICE_SIGNUP_NOTE}</p>
                             <button
                                 type="submit"
                                 disabled={loading}

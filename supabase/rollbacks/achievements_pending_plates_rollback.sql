@@ -1,0 +1,2 @@
+-- Rollback de 20261130000199: volta o resumo do admin à definição da 20261130000198 (sem pendingPlates).
+-- Aplique a definição de public.admin_achievements_overview() da migration 20261130000198 (é só reexecutar aquele CREATE OR REPLACE).

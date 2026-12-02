@@ -20,6 +20,9 @@ export async function POST(req: Request) {
     }
     if (!MODES.includes(b.grant_mode)) return NextResponse.json({ error: 'Modo inválido' }, { status: 400 })
 
+    if (!!b.required_track !== !!b.required_rank) return NextResponse.json({ error: 'Escolha a trilha e a patente juntas (ou nenhuma).' }, { status: 400 })
+    if (b.required_track && !/^[a-z_]{3,30}$/.test(String(b.required_track))) return NextResponse.json({ error: 'Trilha inválida' }, { status: 400 })
+    if (b.required_rank && !/^[a-z]{3,12}$/.test(String(b.required_rank))) return NextResponse.json({ error: 'Patente inválida' }, { status: 400 })
     const row = {
         name,
         description: b.description ? String(b.description).trim() : null,
@@ -31,6 +34,8 @@ export async function POST(req: Request) {
         requires_prepaid: !!b.requires_prepaid,
         for_hierarchy: !!b.for_hierarchy,
         required_level_id: b.required_level_id || null,
+        required_track: b.required_track || null,
+        required_rank: b.required_rank || null,
         sort_order: Number.isFinite(Number(b.sort_order)) ? Math.round(Number(b.sort_order)) : 0,
         updated_at: new Date().toISOString(),
     }

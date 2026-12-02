@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { useFontStore } from '@/store/useFontStore'
+import { registerMyDevice } from '@/lib/signupDevice'
 
 type BgMode = 'animated' | 'black' | 'custom'
 
@@ -139,6 +140,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
             authListener.subscription.unsubscribe()
         }
     }, [fetchProfile, setTheme, setFontSize])
+
+    // Registra o aparelho na conta (uma vez por sessão): convite feito no mesmo aparelho não pontua (lib/signupDevice).
+    useEffect(() => {
+        if (userId) registerMyDevice(supabase, userId)
+    }, [userId])
 
     // Avisa o banco que a pessoa está online (abrir o app, voltar pra aba e a cada 2 min com a aba visível).
     // Quem pode ver isso é escolha de cada um (Visto por último, no perfil).

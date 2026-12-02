@@ -28,6 +28,7 @@ import PromoRail from './PromoRail'
 import { promoInfoOf, isPromoProduct, fetchComboItems, type ComboItem } from '@/modules/promotions'
 import { captureReferral } from '@/lib/referralCapture'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+import { signUpWithDevice } from '@/lib/signupDevice'
 
 interface Product {
     id: string
@@ -647,7 +648,7 @@ export default function CatalogoClientPage() {
             setAuthLoading(false)
             return
         }
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await signUpWithDevice(supabase, {
             email: authEmail,
             password: authPassword,
             options: { data: { full_name: authName, slug: authProfileSlug } },

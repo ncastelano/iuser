@@ -65,7 +65,17 @@ export async function POST(req: Request) {
             if (d.description !== undefined) data.description = String(d.description)
             if (!id && (!data.name || data.commission_prepaid_bp === undefined)) return bad('Informe o nome e a comissão do novo nível')
             const r = await rpc('admin_upsert_level', { p_admin: admin.id, p_id: id, p_data: data })
-            return r.error ?? NextResponse.json({ id: r.data })
+            if (r.error) return r.error
+            // XP do Recrutador pra chegar ao nível (decisão de 01/12/2026: a graduação sobe pelo XP). Mesmas regras de ordem no banco.
+            if (d.minTrackXp !== undefined && String(d.minTrackXp).trim() !== '') {
+                const xp = Number(d.minTrackXp)
+                if (!Number.isInteger(xp) || xp < 0) return bad('O XP do nível precisa ser um número inteiro, zero ou mais')
+                const levelId = id ?? (typeof r.data === 'string' ? r.data : (r.data as { id?: string } | null)?.id ?? null)
+                if (!levelId) return bad('Nível não encontrado')
+                const x = await rpc('admin_set_level_track_xp', { p_admin: admin.id, p_id: levelId, p_xp: xp })
+                if (x.error) return x.error
+            }
+            return NextResponse.json({ id: r.data })
         }
 
         case 'reorder': {
