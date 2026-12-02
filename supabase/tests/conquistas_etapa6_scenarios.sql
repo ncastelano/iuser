@@ -25,16 +25,16 @@ do $$ declare pe uuid; begin
     exists (select 1 from public.profile_achievements where profile_id = pe and code = 'primeira-compra'));
 end $$;
 
--- 3) título por XP da trilha: 100 XP de Comerciante concede "Vendedor Prata"; 99 não
+-- 3) título por XP da trilha: 500 XP de Comerciante concede "Vendedor Prata" (faixas de 02/12/2026); 20 não
 do $$ declare pe uuid; begin
   select pessoa into pe from _p;
-  perform public._award_points(pe, 'sale_completed', 'teste-e6-venda-1');   -- 20 XP de Comerciante (ainda não chega a 100)
+  perform public._award_points(pe, 'sale_completed', 'teste-e6-venda-1');   -- 20 XP de Comerciante (ainda não chega a 500)
   insert into _ok values (3, 'XP abaixo do mínimo não concede título',
     not exists (select 1 from public.profile_achievements where profile_id = pe and code = 'vendedor-prata'));
-  insert into public.profile_track_points (profile_id, track, total) values (pe, 'comerciante', 100)
-  on conflict (profile_id, track) do update set total = 100;
+  insert into public.profile_track_points (profile_id, track, total) values (pe, 'comerciante', 500)
+  on conflict (profile_id, track) do update set total = 500;
   perform public._check_achievements(pe);
-  insert into _ok values (4, '100 XP de Comerciante concede Vendedor Prata',
+  insert into _ok values (4, '500 XP de Comerciante concede Vendedor Prata',
     exists (select 1 from public.profile_achievements where profile_id = pe and code = 'vendedor-prata'));
 end $$;
 

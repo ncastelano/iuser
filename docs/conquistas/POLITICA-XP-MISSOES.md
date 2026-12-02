@@ -249,3 +249,24 @@ Para cada risco, a proteção que proponho:
 4. Teste no local, depois staging e produção, como combinado.
 
 *Simulação e script: rodáveis com `python3 scratchpad/simulacao_xp.py`. Números de progressão dependem das premissas da seção 4.*
+
+---
+
+## 9. Decisões de 02/12/2026 (aplicadas)
+
+| # | Decisão | Como ficou |
+|---|---|---|
+| 1 | Escolher a melhor patente | **Uma escala só para as quatro trilhas:** Bronze 0–499 · Prata 500–1.499 · Ouro 1.500–3.499 · Platina 3.500–6.999 · Diamante 7.000+. Aplicada na migration `20261130000205`. Títulos e placas ligados a patente acompanham. **Pendente:** a trilha Recrutador ainda usa a graduação (seis níveis); a conversão para as cinco faixas encosta na comissão, então vai para você decidir. |
+| 2 | Bônus (não XP extra) | Missões que repetem uma ação com XP normal **somam bônus de marco**, sem contar a ação de novo. |
+| 3 | Piso de Bronze | **Não.** Bronze começa em 0. |
+| 4 | Favoritar | **Criado** para produto e para motorista (`product_favorites`, `driver_favorites`, funções `toggle_product_favorite` e `toggle_driver_favorite`, com `my_favorites`). Missões novas: **C12 Favorite 10 produtos** (Fácil, 60 XP, inicial) e **C13 Favorite 3 motoristas** (Muito fácil, 25 XP, inicial). |
+| 5 | Contador de compartilhamento | **Já existe** para loja (`stores.share_count`) e perfil (`profiles.share_count`), com limite de uma contagem por dia por pessoa e item. Não precisou criar. Missões: **M11 Divulgue sua loja** (já possível) e **P9 Divulgue seu perfil profissional** (Muito fácil, 20 XP, 3 compartilhamentos por semana). |
+| 6 | Tempo online | **Registrado** (`driver_online_minutes`, função `record_driver_online`: 4 minutos por batida, no máximo uma batida a cada 4 minutos, só com modo motorista ligado). Missão nova: **D10 Fique online 4 horas** (diária, Média, 40 XP por dia, uma vez por dia). |
+| 7 | Teto diário | **Sobe para 300 XP por trilha por dia.** Não afeta nada, porque o motor de missões ainda não foi criado. |
+| 8 | Revisão do catálogo | Não é preciso revisar. O restante do catálogo (até 250) segue a mesma regra e será escrito depois. |
+
+**Catálogo:** são agora **50 missões** (as 47 da seção 3 mais C12, C13 e D10), mais P9.
+
+**Ainda não feito (interface):** o coração de favorito nas telas de produto e de motorista ainda não foi colocado; as funções estão prontas. O registro de tempo online também precisa do app chamar `record_driver_online` com o modo motorista ligado.
+
+**Testes:** `supabase/tests/missoes_base_scenarios.sql` (6 de 6) e as etapas 1 a 4, 6, 7 e 8 passaram depois da troca de faixas. Duas expectativas antigas foram atualizadas (etapa 3 e etapa 6), porque testavam os números antigos.

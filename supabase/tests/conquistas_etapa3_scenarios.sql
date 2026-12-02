@@ -13,16 +13,16 @@ end $$;
 do $$ declare pe uuid; r jsonb; begin
   select pessoa into pe from _p;
   r := public.track_rank_info(pe, 'comerciante');
-  insert into _ok values (1, 'começa em Bronze', r->>'name' = 'Bronze' and r->>'next_name' = 'Prata' and (r->>'next_min_xp')::int = 100);
+  insert into _ok values (1, 'começa em Bronze', r->>'name' = 'Bronze' and r->>'next_name' = 'Prata' and (r->>'next_min_xp')::int = 500);
 end $$;
 
--- 2) XP sobe a patente: 100 XP → Prata; 60 XP faltando sobe quando passa
+-- 2) XP sobe a patente: 500 XP → Prata (faixas únicas de 02/12/2026); faltam 1.000 para Ouro
 do $$ declare pe uuid; r jsonb; begin
   select pessoa into pe from _p;
-  insert into public.profile_track_points (profile_id, track, total) values (pe, 'comerciante', 100)
-  on conflict (profile_id, track) do update set total = 100;
+  insert into public.profile_track_points (profile_id, track, total) values (pe, 'comerciante', 500)
+  on conflict (profile_id, track) do update set total = 500;
   r := public.track_rank_info(pe, 'comerciante');
-  insert into _ok values (2, '100 XP vira Prata e mostra a próxima', r->>'name' = 'Prata' and r->>'next_name' = 'Ouro' and (r->>'xp_to_next')::int = 400);
+  insert into _ok values (2, '500 XP vira Prata e mostra a próxima', r->>'name' = 'Prata' and r->>'next_name' = 'Ouro' and (r->>'xp_to_next')::int = 1000);
 end $$;
 
 -- 3) trilha Recrutador: a patente é a própria graduação (pelo nível efetivo da pessoa)
@@ -55,7 +55,7 @@ do $$ declare pe uuid; b uuid; motivo text; begin
   insert into public.avatar_borders (slug, name, colors, grant_mode, sort_order, is_active, required_track, required_rank)
   values ('teste-e3-patente', 'Teste E3', '{}', 'claim', 999, true, 'comerciante', 'ouro') returning id into b;
   motivo := public._avatar_border_block_reason(pe, b);
-  update public.profile_track_points set total = 600 where profile_id = pe and track = 'comerciante';
+  update public.profile_track_points set total = 1600 where profile_id = pe and track = 'comerciante';
   insert into _ok values (7, 'borda por patente: bloqueia e libera', motivo like 'Chegue à patente ouro%' and public._avatar_border_block_reason(pe, b) is null);
   delete from public.user_avatar_borders where border_id = b;
   delete from public.avatar_borders where id = b;
