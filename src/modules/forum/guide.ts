@@ -230,6 +230,7 @@ export const GUIDE: GuideGroup[] = [
                     'Cada trilha tem patentes: Bronze, Prata, Ouro, Platina e Diamante, conforme o XP dela. Na trilha Recrutador a patente é a sua graduação, que sobe pelo XP do Recrutador (200 XP por indicado ativo que faz uma atividade real).',
                     'Conquistas aparecem no seu perfil: medalhas (primeira compra, primeira venda, primeira corrida...), títulos e placas. Você escolhe qual título mostrar. As conquistas são permanentes.',
                     'Ranking da temporada: em Convidados → Pontuação você vê o top 10 de cada trilha e a sua posição. A temporada dura 30 dias e o ranking começa de novo; o XP, as patentes e as conquistas continuam os mesmos.',
+                    'Recompensas: em Convidados → Pontuação você vê o seu crédito promocional e o que pode resgatar. O crédito é só para usar no iUser; não é dinheiro e não sai. Brindes físicos são entregues pela equipe.',
                     'Cada Outdoor mostra os 20 primeiros; "Ver mais" abre a lista com todos. Em "Como pontua" dá para comprar pacotes de pontos, que somam e nunca vencem.',
                 ],
                 link: { label: 'Abrir o Social', path: '/social' },

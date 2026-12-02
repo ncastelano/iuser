@@ -91,6 +91,7 @@ export async function POST(req: Request) {
     }
 
     const CODE_A = /^[a-z0-9-]{3,40}$/
+    const UUID_RE = /^[0-9a-f-]{36}$/i
     const slugOf = (v: unknown) => String(v || '').trim().replace(/^@/, '').toLowerCase()
 
     if (action === 'achievement_active') {
@@ -129,6 +130,42 @@ export async function POST(req: Request) {
     }
     if (action === 'season_restart') {
         const { error } = await supabaseAdmin.rpc('admin_season_restart', { p_admin: admin.id })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true })
+    }
+
+    // ── Recompensas (etapa 8): orçamento do dono, catálogo e entregas (auditado no banco) ──
+    if (action === 'rewards') {
+        const { data, error } = await supabaseAdmin.rpc('admin_reward_overview')
+        if (error || !data) return NextResponse.json({ error: 'As recompensas ainda não estão neste banco.' }, { status: 503 })
+        return NextResponse.json(data)
+    }
+    if (action === 'budget_add') {
+        const period = String(body.period || '')
+        const amount = Math.round(Number(body.amountCents))
+        const { error } = await supabaseAdmin.rpc('admin_budget_add', { p_admin: admin.id, p_period: period, p_amount_cents: amount, p_note: body.note ? String(body.note).slice(0, 200) : null })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true })
+    }
+    if (action === 'reward_update') {
+        const code = String(body.code || '')
+        if (!CODE_A.test(code)) return NextResponse.json({ error: 'Recompensa inválida.' }, { status: 400 })
+        const patch: Record<string, unknown> = {}
+        if (typeof body.isActive === 'boolean') patch.is_active = body.isActive
+        if (body.stock !== undefined) {
+            const n = body.stock === null || body.stock === '' ? null : Number(body.stock)
+            if (n !== null && (!Number.isInteger(n) || n < 0)) return NextResponse.json({ error: 'Estoque inválido.' }, { status: 400 })
+            patch.stock = n === null ? '' : String(n)
+        }
+        const { error } = await supabaseAdmin.rpc('admin_reward_upsert', { p_admin: admin.id, p_code: code, p_data: patch })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true })
+    }
+    if (action === 'redemption') {
+        const id = String(body.id || '')
+        const status = String(body.status || '')
+        if (!UUID_RE.test(id) || (status !== 'delivered' && status !== 'cancelled')) return NextResponse.json({ error: 'Resgate inválido.' }, { status: 400 })
+        const { error } = await supabaseAdmin.rpc('admin_redemption_status', { p_admin: admin.id, p_id: id, p_status: status })
         if (error) return NextResponse.json({ error: error.message }, { status: 400 })
         return NextResponse.json({ success: true })
     }

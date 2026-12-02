@@ -70,7 +70,7 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | E5 | Missões unificadas (migrar as da loja) | **pendente (pulada a pedido do dono em 02/12/2026; fica para depois)** |
 | E6 | Medalhas, títulos e placas + vitrine no perfil | **feita (02/12/2026)** |
 | E7 | Temporadas e rankings por trilha | **feita (local, 02/12/2026)** |
-| E8 | Recompensas, orçamento, créditos promocionais e resgates | |
+| E8 | Recompensas, orçamento, créditos promocionais e resgates | **feita (local, 02/12/2026)** |
 | E9 | Painel do administrador completo + auditoria | |
 | E10 | Finalização, documentação e revisão de segurança | |
 
@@ -164,3 +164,16 @@ App: `SeasonRankingCard` em "Minha pontuação" (top 10 por trilha e a sua posi�
 **Decisão técnica:** a temporada 1 começa no momento da migração. As atividades antes disso ficam fora do ranking sazonal (o XP permanente conta tudo). Se você quiser que o histórico entre no ranking da temporada 1, dá para lançar depois.
 
 Testes: `supabase/tests/conquistas_etapa7_scenarios.sql` (7 de 7) e as etapas 1, 2, 3, 4 e 6 (16, 10, 10, 7, 8). Rollback: `seasons_rollback.sql` (testado).
+
+## 11. Etapa 8 — recompensas, orçamento, créditos promocionais e resgates
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000203_rewards` | **Orçamento do dono** (`reward_budget_entries`, append-only: crédito, débito e devolução). Recompensas (`rewards`): `credito` (vira saldo promocional), `conquista` (dá uma conquista do catálogo) e `fisico` (pedido que a equipe entrega). Cada uma com custo, estoque, validade, uma por pessoa e condição (conquista exigida, trilha com XP mínimo). **Créditos promocionais** (`promo_credit_ledger`): saldo próprio, sem saque e sem transferência, fora de `wallet_transactions`. **Resgate** (`redeem_reward`): confere tudo sob trava (estoque, validade, orçamento, condição, uma por pessoa) e debita. **Físico cancelado** devolve o custo e o estoque. Admin (só o serviço, auditado): `admin_reward_overview`, `admin_budget_add`, `admin_reward_upsert`, `admin_redemption_status`. Catálogo inicial: crédito de R$ 5 (exige a 1ª compra) e camiseta (exige a 1ª venda, estoque 50, custo R$ 35). |
+| `20261130000204_forum_release_3_0_44_recompensas` | Novidade 3.0.44 no Fórum. |
+
+App: `RewardsCard` em "Minha pontuação" (saldo promocional, catálogo e resgate); Admin → Conquistas tem "Recompensas e orçamento" (saldo disponível, lançar orçamento, pausar, pedidos físicos para entregar ou cancelar).
+
+**Decisões técnicas:** o dono é quem põe o orçamento (nada sai do bolso de ninguém). O crédito promocional nunca vira dinheiro. **Pendente:** o crédito promocional ainda NÃO é descontado automaticamente no pedido (liga no checkout em uma etapa própria, com o mesmo cuidado dos cartões do iUser). O endereço para entregar a camiseta ainda não está no painel (decidir de onde a equipe pega o endereço, que é dado privado).
+
+Testes: `supabase/tests/conquistas_etapa8_scenarios.sql` (9 de 9) e as etapas 1, 2, 3, 4, 6 e 7 (16, 10, 10, 7, 8, 7). Rollback: `rewards_rollback.sql` (testado).

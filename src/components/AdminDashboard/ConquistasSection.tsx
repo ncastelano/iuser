@@ -17,6 +17,9 @@ interface RankRow { track: string; code: string; name: string; minXp: number; or
 interface AchRow { code: string; kind: 'medalha' | 'titulo' | 'placa'; name: string; description: string | null; icon: string; color: string; rule_type: string; rule_track: string | null; rule_action: string | null; rule_value: number | null; physical: boolean; isActive: boolean; holders: number; pendingShip: number }
 interface AchRecent { code: string; profile: string; source: 'rule' | 'admin'; granted_at: string; shipped_at: string | null }
 interface AchOverview { catalog: AchRow[]; recent: AchRecent[]; pendingPlates: { code: string; profile: string; granted_at: string }[] }
+interface RewardRow { code: string; kind: 'credito' | 'conquista' | 'fisico'; name: string; value_cents: number; cost_cents: number; stock: number | null; stock_used: number; is_active: boolean; one_per_person: boolean; valid_until: string | null }
+interface RewardRedemption { id: string; profile: string; reward_code: string; kind: string; status: 'done' | 'requested' | 'delivered' | 'cancelled'; cost_cents: number; created_at: string }
+interface RewardOverview { enabled: boolean; budget_available_cents: number; budget: { period: string; kind: string; amount_cents: number; note: string | null; created_at: string }[]; rewards: RewardRow[]; redemptions: RewardRedemption[] }
 interface SeasonOverview { length_days: number; current: { id: string; number: number; starts_at: string; ends_at: string } | null; history: { number: number; closed_at: string | null; starts_at: string; top: { track: string; rank: number; slug: string; total: number }[] }[]; live: { track: string; name: string; players: number }[] }
 interface Overview { tracks: TrackRow[]; ranks: RankRow[]; devices: { enabled: boolean; maxAccounts: number; devices: number; sharedDevices: number } }
 
@@ -35,12 +38,17 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
     const [grantRevoke, setGrantRevoke] = useState(false)
     const [season, setSeason] = useState<SeasonOverview | null>(null)
     const [lengthDraft, setLengthDraft] = useState('')
+    const [rw, setRw] = useState<RewardOverview | null>(null)
+    const [budgetPeriod, setBudgetPeriod] = useState(() => new Date().toISOString().slice(0, 7))
+    const [budgetAmount, setBudgetAmount] = useState('')
+    const [budgetNote, setBudgetNote] = useState('')
 
     const load = useCallback(async () => {
         try {
             setData(await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' }))
             setAch(await callAdminApi<AchOverview>('/api/admin/conquistas', { action: 'achievements' }).catch(() => null))
             setSeason(await callAdminApi<SeasonOverview>('/api/admin/conquistas', { action: 'seasons' }).catch(() => null))
+            setRw(await callAdminApi<RewardOverview>('/api/admin/conquistas', { action: 'rewards' }).catch(() => null))
         }
         catch (e) { toast.error(e instanceof Error ? e.message : 'Erro ao carregar') } finally { setLoading(false) }
     }, [])
@@ -224,6 +232,54 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                         )}
                     </>
                 ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>As temporadas ainda não estão neste banco.</p>}
+            </div>
+
+            <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
+                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Recompensas e orçamento</p>
+                <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                    O orçamento é seu: cada resgate com custo debita dele. Crédito promocional não é dinheiro e não sai. Recompensa física: você entrega e marca como entregue (ou cancela, e o custo volta).
+                </p>
+                {rw ? (
+                    <>
+                        <div className="rounded-xl p-3 flex items-center justify-between" style={{ background: soft }}>
+                            <span className="text-sm font-black" style={{ color: colors.textPrimary }}>Disponível agora</span>
+                            <span className="text-sm font-black" style={{ color: rw.budget_available_cents < 0 ? '#ef4444' : '#16a34a' }}>{(rw.budget_available_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                        </div>
+                        <div className="rounded-xl p-3 flex flex-col gap-2" style={{ background: soft }}>
+                            <p className="text-xs font-black" style={{ color: colors.textPrimary }}>Pôr orçamento</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <input value={budgetPeriod} onChange={(e) => setBudgetPeriod(e.target.value)} placeholder="AAAA-MM" className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
+                                <input value={budgetAmount} onChange={(e) => setBudgetAmount(e.target.value.replace(/[^0-9,]/g, ''))} placeholder="Valor (R$)" inputMode="decimal" className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
+                            </div>
+                            <input value={budgetNote} onChange={(e) => setBudgetNote(e.target.value)} placeholder="Observação (opcional)" className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
+                            <button disabled={busy || !budgetAmount} onClick={() => run({ action: 'budget_add', period: budgetPeriod, amountCents: Math.round(Number(budgetAmount.replace(',', '.')) * 100), note: budgetNote }, 'Orçamento lançado.').then(() => { setBudgetAmount(''); setBudgetNote('') })}
+                                className="rounded-full py-2 text-sm font-black text-white disabled:opacity-40" style={{ background: '#f97316' }}>Lançar orçamento</button>
+                        </div>
+                        {rw.rewards.map((r) => (
+                            <div key={r.code} className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: soft, opacity: r.is_active ? 1 : 0.55 }}>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-black truncate" style={{ color: colors.textPrimary }}>{r.name} <span className="text-[10px] font-bold opacity-70">· {r.kind}</span></p>
+                                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                                        custo {(r.cost_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {r.stock === null ? 'sem estoque' : `estoque ${r.stock_used}/${r.stock}`}
+                                    </p>
+                                </div>
+                                <button disabled={busy} onClick={() => run({ action: 'reward_update', code: r.code, isActive: !r.is_active }, r.is_active ? 'Recompensa pausada.' : 'Recompensa ligada.')}
+                                    className="text-xs font-black px-3 py-1.5 rounded-full disabled:opacity-40" style={{ background: colors.surface, color: r.is_active ? '#ef4444' : '#16a34a' }}>
+                                    {r.is_active ? 'Pausar' : 'Ligar'}
+                                </button>
+                            </div>
+                        ))}
+                        <p className="text-xs font-black" style={{ color: colors.textPrimary }}>Pedidos físicos a entregar</p>
+                        {rw.redemptions.filter((x) => x.status === 'requested').length === 0 && <p className="text-[11px]" style={{ color: colors.textSecondary }}>Nenhum pedido pendente.</p>}
+                        {rw.redemptions.filter((x) => x.status === 'requested').map((x) => (
+                            <div key={x.id} className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: soft }}>
+                                <span className="flex-1 text-xs" style={{ color: colors.textPrimary }}>@{x.profile} · {rw.rewards.find((r) => r.code === x.reward_code)?.name || x.reward_code}</span>
+                                <button disabled={busy} onClick={() => run({ action: 'redemption', id: x.id, status: 'delivered' }, 'Marcado como entregue.')} className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: '#16a34a' }}>Entregue</button>
+                                <button disabled={busy} onClick={() => run({ action: 'redemption', id: x.id, status: 'cancelled' }, 'Cancelado; o custo voltou ao orçamento.')} className="text-xs font-black px-3 py-1.5 rounded-full disabled:opacity-40" style={{ background: colors.surface, color: '#ef4444' }}>Cancelar</button>
+                            </div>
+                        ))}
+                    </>
+                ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>As recompensas ainda não estão neste banco.</p>}
             </div>
 
             <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
