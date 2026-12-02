@@ -24,12 +24,13 @@ import IuserStatusSection from './IuserStatusSection'
 import ManualSection from './ManualSection'
 import DeliveryDisputesSection from './DeliveryDisputesSection'
 import ModerationSection from './ModerationSection'
+import InvestorsSection from './InvestorsSection'
 import UploadsSection from './UploadsSection'
 import CreditsSection from './CreditsSection'
 import ForumAdminSection from './ForumAdminSection'
 import { callAdminApi } from '@/lib/callAdminApi'
 
-type Section = 'avisos' | 'pagamentos' | 'concedidos' | 'graduacao' | 'saques' | 'planos' | 'tarifas' | 'entregas' | 'brinde' | 'bordas' | 'pontuacao' | 'hierarquia' | 'whatsapp' | 'atividade' | 'financeiro' | 'status' | 'manual' | 'disputas' | 'denuncias' | 'uploads' | 'creditos' | 'forum'
+type Section = 'avisos' | 'pagamentos' | 'concedidos' | 'graduacao' | 'saques' | 'planos' | 'tarifas' | 'entregas' | 'brinde' | 'bordas' | 'pontuacao' | 'hierarquia' | 'whatsapp' | 'atividade' | 'financeiro' | 'status' | 'manual' | 'disputas' | 'denuncias' | 'participacoes' | 'uploads' | 'creditos' | 'forum'
 
 const SECTIONS: { id: Section; label: string; icon: typeof Send }[] = [
     { id: 'atividade', label: 'Atividade', icon: Activity },
@@ -52,6 +53,7 @@ const SECTIONS: { id: Section; label: string; icon: typeof Send }[] = [
     { id: 'saques', label: 'Saques', icon: Send },
     { id: 'disputas', label: 'Disputas', icon: Gavel },
     { id: 'denuncias', label: 'Denúncias', icon: Flag },
+    { id: 'participacoes', label: 'Participações', icon: PiggyBank },
     { id: 'uploads', label: 'Uploads', icon: UploadCloud },
     { id: 'manual', label: 'Manual', icon: BookLock },
 ]
@@ -134,6 +136,7 @@ export default function AdminDashboard() {
             {section === 'graduacao' && <GraduationSection cardStyle={cardStyle} colors={colors} />}
             {section === 'status' && <IuserStatusSection cardStyle={cardStyle} colors={colors} />}
             {section === 'denuncias' && <ModerationSection cardStyle={cardStyle} colors={colors} />}
+            {section === 'participacoes' && <InvestorsSection cardStyle={cardStyle} colors={colors} />}
             {section === 'uploads' && <UploadsSection cardStyle={cardStyle} colors={colors} />}
             {section === 'creditos' && <CreditsSection cardStyle={cardStyle} colors={colors} />}
             {section === 'forum' && <ForumAdminSection cardStyle={cardStyle} colors={colors} />}
