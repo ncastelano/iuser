@@ -2,7 +2,7 @@
 // Hoje (V1) o Pix vai direto para a chave da loja e a loja precisa conferir e tocar em "Liberar acesso". No fluxo automático o cliente paga uma
 // cobrança Pix gerada pelo iUser (Asaas), o banco avisa na hora em que o dinheiro cai e o acesso é liberado sozinho, 24 horas por dia.
 // O valor da venda é TODO da loja (a Asaas só desconta a taxa do Pix): nada é dividido com o iUser. A taxa do iUser (R$ 0,50 por venda no
-// Pós-pago, R$ 0 no Pré-pago) NÃO sai da venda: ela ACUMULA na conta do plano e, ao chegar no limite (R$ 50 = 100 vendas), as vendas automáticas pausam até quitar.
+// Pós-pago, R$ 0 no Pré-pago) NÃO sai da venda: ela ACUMULA na conta do plano e, ao chegar no limite (hoje R$ 100 = 200 vendas), as vendas automáticas pausam até quitar.
 'use client'
 
 import { useEffect, useState } from 'react'

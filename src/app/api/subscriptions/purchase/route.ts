@@ -54,6 +54,21 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Você já tem esse plano ativo' }, { status: 409 })
         }
 
+        // Plano pago (Pré-pago): dívida do Pós-pago acima do limite precisa ser paga antes de assinar.
+        // Até o limite não é cobrada (vira zero quando o plano ativa: ver o webhook da Asaas).
+        if (chargeValue > 0) {
+            const { data: debtRaw } = await supabaseAdmin.rpc('get_driver_postpaid_debt', { p_driver_id: user.id })
+            const { data: limitRaw } = await supabaseAdmin.rpc('get_prepaid_free_debt_limit')
+            const debt = Number(debtRaw) || 0
+            const limit = Number(limitRaw) || 60
+            if (debt > limit) {
+                return NextResponse.json({
+                    error: `Sua dívida no Pós-pago é de R$ ${debt.toFixed(2).replace('.', ',')}. Acima de R$ ${limit.toFixed(2).replace('.', ',')}, pague por Pix antes de assinar o Pré-pago.`,
+                    debt, limit,
+                }, { status: 409 })
+            }
+        }
+
         // Plano sem mensalidade (Pós-pago): ativa direto, sem cobrança na Asaas —
         // o dinheiro entra depois, R$ 0,50 por serviço (ver migration
         // postpaid_plan_all_services). Como não há pagamento antecipado, exige

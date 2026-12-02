@@ -1,5 +1,6 @@
 // src/modules/promotions/load.ts — fala com o banco: combos da loja (listar, montar, pausar, apagar) e a vitrine pública das promoções.
 import { supabase } from '@/lib/supabase/client'
+import { cachedOnce } from '@/lib/cachedOnce'
 import { comboErrorFromHint, checkComboImage } from './domain'
 
 const publicImage = (bucket: string, path: string | null) => (path ? (path.startsWith('http') ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl) : null)
@@ -93,7 +94,7 @@ export async function deleteCombo(comboId: string): Promise<void> {
 }
 
 /** Vitrine pública (home): promoções de lojas ativas, no máximo 3 por loja, mais novas primeiro. */
-export async function fetchHomePromotions(limit = 12): Promise<PromotionShowcaseItem[]> {
+async function fetchHomePromotionsFresh(limit = 12): Promise<PromotionShowcaseItem[]> {
     const { data, error } = await supabase.rpc('get_store_promotions', { p_limit: limit })
     if (error) throw new Error(error.message)
     return ((data || []) as any[]).map((r) => ({
@@ -102,4 +103,9 @@ export async function fetchHomePromotions(limit = 12): Promise<PromotionShowcase
         combo_image_uploaded: !!r.combo_image_uploaded,
         items: ((r.items || []) as any[]).map((i) => ({ name: i.name, image_url: publicImage('product-images', i.image_url), quantity: i.quantity })),
     })) as PromotionShowcaseItem[]
+}
+
+/** Promoções da home: 60 s (auditoria A4). */
+export function fetchHomePromotions(limit = 12): Promise<PromotionShowcaseItem[]> {
+    return cachedOnce(`promo:home:${limit}`, 60_000, () => fetchHomePromotionsFresh(limit))
 }
