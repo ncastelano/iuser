@@ -41,20 +41,20 @@ do $$ declare r uuid; begin
     (select name from public.network_levels where id = public._effective_level_id(r)) = 'Platina');
 end $$;
 
--- 5) o próximo nível mostra quanto XP falta (Diamante 4.000 - 3.400 = 600)
+-- 5) já chegou à Platina e não desce: o próximo é Diamante (7.000 - 3.400 = 3.600 XP)
 do $$ declare r uuid; j jsonb; begin
   select recrutador into r from _p;
   j := public.track_rank_info(r, 'recrutador');
   insert into _ok values (5, 'próximo nível e XP que falta',
-    j->>'kind' = 'graduacao' and j->>'name' = 'Platina' and j->>'next_name' = 'Diamante' and (j->>'xp_to_next')::int = 600);
+    j->>'kind' = 'graduacao' and j->>'name' = 'Platina' and j->>'next_name' = 'Diamante' and (j->>'xp_to_next')::int = 3600);
 end $$;
 
--- 6) graduação de um usuário novo sem XP segue Inicial
+-- 6) graduação de um usuário novo sem XP é Bronze (a entrada da escada única)
 do $$ declare u uuid := gen_random_uuid(); begin
   insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
     (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'teste-e4-novo@exemplo.test', jsonb_build_object('name', 'Novo E4', 'profileSlug', 'teste-e4n-' || left(u::text, 8)), now(), now());
-  insert into _ok values (6, 'sem XP continua Inicial',
-    (select name from public.network_levels where id = public._effective_level_id(u)) = 'Inicial');
+  insert into _ok values (6, 'sem XP é Bronze',
+    (select name from public.network_levels where id = public._effective_level_id(u)) = 'Bronze');
 end $$;
 
 -- 7) o app não lê o XP de outra pessoa pela função nova (só o dono da conta, via get_my_points)

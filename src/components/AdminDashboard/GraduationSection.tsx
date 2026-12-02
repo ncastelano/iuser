@@ -245,7 +245,7 @@ function LevelsPanel({ overview, reload, cardStyle, colors }: { overview: Overvi
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                         <Stat label="Comissão pré-pago" value={formatPercent(l.commission_prepaid_bp)} colors={colors} />
                         <Stat label="Comissão pós-pago" value={formatPercent(l.commission_postpaid_bp)} colors={colors} />
-                        <Stat label="Requisito" value={l.min_track_xp === 0 ? 'Inicial' : `${l.min_track_xp.toLocaleString('pt-BR')} XP`} colors={colors} />
+                        <Stat label="Requisito" value={l.min_track_xp === 0 ? '0 XP (entrada)' : `${l.min_track_xp.toLocaleString('pt-BR')} XP`} colors={colors} />
                         <Stat label="Pessoas no nível" value={String(l.users ?? 0)} colors={colors} />
                     </div>
                 </div>

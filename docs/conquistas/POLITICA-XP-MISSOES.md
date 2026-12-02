@@ -270,3 +270,19 @@ Para cada risco, a proteção que proponho:
 **Ainda não feito (interface):** o coração de favorito nas telas de produto e de motorista ainda não foi colocado; as funções estão prontas. O registro de tempo online também precisa do app chamar `record_driver_online` com o modo motorista ligado.
 
 **Testes:** `supabase/tests/missoes_base_scenarios.sql` (6 de 6) e as etapas 1 a 4, 6, 7 e 8 passaram depois da troca de faixas. Duas expectativas antigas foram atualizadas (etapa 3 e etapa 6), porque testavam os números antigos.
+
+## 10. Graduação unificada com as patentes (02/12/2026, migration `20261130000206`)
+
+Uma escala só: **Bronze · Prata · Ouro · Platina · Diamante**. O "Inicial" deixou de ser um nível: virou o Bronze (entrada).
+
+| Patente | XP (trilha Recrutador) | Comissão |
+|---|---|---|
+| Bronze | 0–499 | 40% |
+| Prata | 500–1.499 | 55% |
+| Ouro | 1.500–3.499 | 60% |
+| Platina | 3.500–6.999 | 65% |
+| Diamante | 7.000+ | 70% |
+
+**Efeito na comissão:** hoje 179 pessoas estavam no Inicial (40%) e continuam em 40%. Uma pessoa estava no Bronze de 50% e passa para 40%. Ninguém subiu agora: quem já tem XP suficiente sobe no próximo ponto recebido.
+
+**Pessoa que já tinha 1.600 XP de Recrutador:** passará para Ouro no próximo ponto (a faixa de Ouro começa em 1.500).
