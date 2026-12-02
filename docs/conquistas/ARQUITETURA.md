@@ -71,8 +71,8 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | E6 | Medalhas, títulos e placas + vitrine no perfil | **feita (02/12/2026)** |
 | E7 | Temporadas e rankings por trilha | **feita (local, 02/12/2026)** |
 | E8 | Recompensas, orçamento, créditos promocionais e resgates | **feita (local, 02/12/2026)** |
-| E9 | Painel do administrador completo + auditoria | |
-| E10 | Finalização, documentação e revisão de segurança | |
+| E9 | Painel do administrador completo + auditoria | **feita (local, 02/12/2026)** |
+| E10 | Finalização, documentação e revisão de segurança | **feita (local, 02/12/2026): este documento; publicação pendente** |
 
 ### Pendências de decisão
 - Nenhuma no momento (Platina, entrega das recompensas físicas e painel do aparelho decididos em 01/12/2026).
@@ -177,3 +177,46 @@ App: `RewardsCard` em "Minha pontuação" (saldo promocional, catálogo e resgat
 **Decisões técnicas:** o dono é quem põe o orçamento (nada sai do bolso de ninguém). O crédito promocional nunca vira dinheiro. **Pendente:** o crédito promocional ainda NÃO é descontado automaticamente no pedido (liga no checkout em uma etapa própria, com o mesmo cuidado dos cartões do iUser). O endereço para entregar a camiseta ainda não está no painel (decidir de onde a equipe pega o endereço, que é dado privado).
 
 Testes: `supabase/tests/conquistas_etapa8_scenarios.sql` (9 de 9) e as etapas 1, 2, 3, 4, 6 e 7 (16, 10, 10, 7, 8, 7). Rollback: `rewards_rollback.sql` (testado).
+
+## 12. Etapa 9 — painel do administrador e auditoria
+
+Admin → Conquistas agora mostra, numa tela só: **Resumo** (pessoas com XP, trilhas ligadas, conquistas dadas, placas a enviar, orçamento disponível, temporada atual); **Trilhas** (ligar/desligar); **Patentes** (XP mínimo editável); **Uma conta por aparelho**; **Medalhas, títulos e placas**; **Temporadas e rankings**; **Recompensas e orçamento**; e **Auditoria** (últimas mudanças de Conquistas e Graduação, com data e o que mudou). Tudo numa chamada de leitura (`action: 'panel'`), que evita a renovação de sessão em cadeia (causa do 403 que aparecia antes). Erro agora aparece como erro, com "Tentar de novo" (antes ficava escondido e dizia "não está neste banco").
+
+**Ficou de fora desta etapa:** tela para criar conquista, trilha ou recompensa nova (hoje é pelo banco, com as mesmas regras), e a visão de "campanhas" como tela própria (as temporadas cumprem esse papel).
+
+## 13. Etapa 10 — fechamento local
+
+**Estado (02/12/2026, no banco local; nada publicado):**
+
+| Etapa | Migrations | Cenários (banco local) | Estado |
+|---|---|---|---|
+| 1 Fuso, estorno, convite ativo, uma conta por aparelho | 186 a 189 | 16 de 16 | feita |
+| 2 Trilhas e XP por trilha | 190 a 192 | 10 de 10 | feita |
+| 3 Patentes por trilha, Platina, bordas por patente | 193 a 194 | 10 de 10 | feita |
+| 4 Graduação pelo XP do Recrutador | 195 a 197 | 7 de 7 | feita |
+| 5 Missões unificadas | — | — | **pendente** (pulada a pedido do dono) |
+| 6 Medalhas, títulos e placas | 198 a 200 | 8 de 8 | feita |
+| 7 Temporadas e rankings | 201 a 202 | 7 de 7 | feita |
+| 8 Recompensas, orçamento e créditos | 203 a 204 | 9 de 9 | feita |
+| 9 Painel e auditoria | (sem migration) | — | feita |
+| 10 Fechamento | — | — | este documento |
+
+Suítes do app: `test:conquistas` (10), `test:forum` (4), `test:points` (12), `test:outdoor` (7), `test:graduation` (9), `test:security-exposure` (7), `test:missions` (8), `test:safe-redirect` (2): todas passam. Typecheck limpo. Lint limpo nos arquivos desta frente, inclusive `AvatarBordersSection.tsx` e `GraduationSection.tsx`, que tinham erros antes.
+
+**Revisão de segurança (conferida no banco e no código):**
+- Todas as tabelas novas têm RLS e `REVOKE ALL` para `anon`/`authenticated`; leitura pública só onde é catálogo (`achievements`, `rewards`) ou pela função de vitrine.
+- Toda escrita de pontos, XP, patentes, conquistas, orçamento, crédito e resgate passa por função de banco. O app não tem `INSERT` em nenhuma delas (testado nos cenários).
+- Funções administrativas: só o serviço executa; a rota confere se é o administrador geral e pega o id do login, nunca do corpo.
+- `track_rank_info`, `_recruiter_xp`, `_check_achievements` e as `admin_*` não são executáveis pelo app.
+- Cada mudança do dono gera linha em `admin_config_audit` (escopos `conquistas` e `graduation`).
+
+**Limites conhecidos (que valem a pena ler antes de publicar):**
+1. **Atividades antigas não viraram XP.** As trilhas profissionais começam do zero, e a temporada 1 começa no dia da migração.
+2. **A graduação subiu por XP.** A migração 195 recalcula quem já tem indicados ou XP. Nada desce, mas pode haver subidas, com mais comissão paga. Vale ver a contagem em produção antes de aplicar.
+3. **Crédito promocional ainda não entra no checkout.** Ele aparece no saldo e pode ser resgatado, mas ainda não desconta pedido.
+4. **Endereço para entregar placa e camiseta** ainda não tem origem definida (é dado privado).
+5. **Medalhas não são tiradas por estorno**, como decidido para as patentes.
+6. **Criar conquista, trilha ou recompensa nova** ainda é pelo banco.
+7. **Ativar a Platina e mudar o critério da graduação** foram decisões do dono; se mudar de ideia, é uma migration nova.
+
+**Ordem de publicação (quando você decidir):** primeiro o PR #115 (Participações, migration `...185`); depois o PR #116 com as migrations `...186` a `...204`, na ordem, **antes** do código. Os rollbacks estão em `supabase/rollbacks` e foram testados em cadeia. Não rodar `test:security-exposure:db` contra produção: ele usa `--linked`.

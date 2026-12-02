@@ -7,6 +7,7 @@
 //   action 'rank'          → { track, code, minXp }                        (XP mínimo de uma patente, em ordem crescente; auditado)
 //   action 'achievements' → catálogo de medalhas/títulos/placas e as últimas concessões
 //   action 'seasons' · 'season_length' { days } · 'season_restart' → temporadas e rankings (auditado)
+//   action 'audit' → últimas mudanças de Conquistas e Graduação (somente leitura)
 //   action 'achievement_active' → { code, active }   ·   'grant' / 'revoke' / 'ship' → { code, profileSlug }  (auditado no banco)
 // As tabelas não têm acesso do app (RLS + REVOKE): só esta rota, com a chave de serviço, lê e grava.
 import { NextResponse } from 'next/server'
@@ -168,6 +169,32 @@ export async function POST(req: Request) {
         const { error } = await supabaseAdmin.rpc('admin_redemption_status', { p_admin: admin.id, p_id: id, p_status: status })
         if (error) return NextResponse.json({ error: error.message }, { status: 400 })
         return NextResponse.json({ success: true })
+    }
+
+    // ── Painel de uma vez só (etapa 9): conquistas, temporadas, recompensas e auditoria numa chamada (evita o refresh de sessão em cadeia) ──
+    if (action === 'panel') {
+        const [a, se, rw, au] = await Promise.all([
+            supabaseAdmin.rpc('admin_achievements_overview'),
+            supabaseAdmin.rpc('admin_season_overview'),
+            supabaseAdmin.rpc('admin_reward_overview'),
+            supabaseAdmin.from('admin_config_audit').select('scope, setting, old_value, new_value, changed_at').in('scope', ['conquistas', 'graduation']).order('changed_at', { ascending: false }).limit(60),
+        ])
+        if (a.error || se.error || rw.error || au.error) {
+            return NextResponse.json({ error: 'Não consegui carregar as conquistas agora.' }, { status: 503 })
+        }
+        return NextResponse.json({ achievements: a.data, seasons: se.data, rewards: rw.data, audit: au.data || [] })
+    }
+
+    // ── Auditoria (etapa 9): o que o administrador mudou em Conquistas e Graduação (somente leitura) ──
+    if (action === 'audit') {
+        const { data, error } = await supabaseAdmin
+            .from('admin_config_audit')
+            .select('scope, setting, old_value, new_value, changed_at')
+            .in('scope', ['conquistas', 'graduation'])
+            .order('changed_at', { ascending: false })
+            .limit(60)
+        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        return NextResponse.json({ rows: data || [] })
     }
 
     return NextResponse.json({ error: 'Ação inválida' }, { status: 400 })

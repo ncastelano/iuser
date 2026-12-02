@@ -20,6 +20,7 @@ interface AchOverview { catalog: AchRow[]; recent: AchRecent[]; pendingPlates: {
 interface RewardRow { code: string; kind: 'credito' | 'conquista' | 'fisico'; name: string; value_cents: number; cost_cents: number; stock: number | null; stock_used: number; is_active: boolean; one_per_person: boolean; valid_until: string | null }
 interface RewardRedemption { id: string; profile: string; reward_code: string; kind: string; status: 'done' | 'requested' | 'delivered' | 'cancelled'; cost_cents: number; created_at: string }
 interface RewardOverview { enabled: boolean; budget_available_cents: number; budget: { period: string; kind: string; amount_cents: number; note: string | null; created_at: string }[]; rewards: RewardRow[]; redemptions: RewardRedemption[] }
+interface AuditRow { scope: string; setting: string; old_value: unknown; new_value: unknown; changed_at: string }
 interface SeasonOverview { length_days: number; current: { id: string; number: number; starts_at: string; ends_at: string } | null; history: { number: number; closed_at: string | null; starts_at: string; top: { track: string; rank: number; slug: string; total: number }[] }[]; live: { track: string; name: string; players: number }[] }
 interface Overview { tracks: TrackRow[]; ranks: RankRow[]; devices: { enabled: boolean; maxAccounts: number; devices: number; sharedDevices: number } }
 
@@ -42,21 +43,42 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
     const [budgetPeriod, setBudgetPeriod] = useState(() => new Date().toISOString().slice(0, 7))
     const [budgetAmount, setBudgetAmount] = useState('')
     const [budgetNote, setBudgetNote] = useState('')
+    const [audit, setAudit] = useState<AuditRow[] | null>(null)
 
+    const [panelError, setPanelError] = useState<string | null>(null)
     const load = useCallback(async () => {
         try {
             setData(await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' }))
-            setAch(await callAdminApi<AchOverview>('/api/admin/conquistas', { action: 'achievements' }).catch(() => null))
-            setSeason(await callAdminApi<SeasonOverview>('/api/admin/conquistas', { action: 'seasons' }).catch(() => null))
-            setRw(await callAdminApi<RewardOverview>('/api/admin/conquistas', { action: 'rewards' }).catch(() => null))
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : 'Erro ao carregar')
         }
-        catch (e) { toast.error(e instanceof Error ? e.message : 'Erro ao carregar') } finally { setLoading(false) }
+        try {
+            const p = await callAdminApi<{ achievements: AchOverview; seasons: SeasonOverview; rewards: RewardOverview; audit: AuditRow[] }>('/api/admin/conquistas', { action: 'panel' })
+            setAch(p.achievements); setSeason(p.seasons); setRw(p.rewards); setAudit(p.audit)
+            setPanelError(null)
+        } catch (e) {
+            setPanelError(e instanceof Error ? e.message : 'Não consegui carregar as conquistas agora.')
+        } finally { setLoading(false) }
     }, [])
     useEffect(() => {
         let alive = true
-        callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' })
-            .then((d) => { if (alive) setData(d) }, (e) => { if (alive) toast.error(e instanceof Error ? e.message : 'Erro ao carregar') })
-            .finally(() => { if (alive) setLoading(false) })
+        const run = async () => {
+            try {
+                const d = await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' })
+                if (alive) setData(d)
+            } catch (e) {
+                if (alive) toast.error(e instanceof Error ? e.message : 'Erro ao carregar')
+            }
+            try {
+                const p = await callAdminApi<{ achievements: AchOverview; seasons: SeasonOverview; rewards: RewardOverview; audit: AuditRow[] }>('/api/admin/conquistas', { action: 'panel' })
+                if (alive) { setAch(p.achievements); setSeason(p.seasons); setRw(p.rewards); setAudit(p.audit); setPanelError(null) }
+            } catch (e) {
+                if (alive) setPanelError(e instanceof Error ? e.message : 'Não consegui carregar as conquistas agora.')
+            } finally {
+                if (alive) setLoading(false)
+            }
+        }
+        void run()
         return () => { alive = false }
     }, [])
 
@@ -73,6 +95,36 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
 
     return (
         <div className="flex flex-col gap-4">
+            <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
+                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Resumo do Conquistas</p>
+                <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-xl p-3" style={{ background: soft }}>
+                        <p className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Pessoas com XP</p>
+                        <p className="text-lg font-black" style={{ color: colors.textPrimary }}>{fmt(data.tracks.reduce((s, t) => s + t.people, 0))}</p>
+                    </div>
+                    <div className="rounded-xl p-3" style={{ background: soft }}>
+                        <p className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Trilhas ligadas</p>
+                        <p className="text-lg font-black" style={{ color: colors.textPrimary }}>{data.tracks.filter((t) => t.isActive).length} de {data.tracks.length}</p>
+                    </div>
+                    <div className="rounded-xl p-3" style={{ background: soft }}>
+                        <p className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Conquistas dadas</p>
+                        <p className="text-lg font-black" style={{ color: colors.textPrimary }}>{ach ? fmt(ach.catalog.reduce((s, a) => s + a.holders, 0)) : '—'}</p>
+                    </div>
+                    <div className="rounded-xl p-3" style={{ background: soft }}>
+                        <p className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Placas a enviar</p>
+                        <p className="text-lg font-black" style={{ color: colors.textPrimary }}>{ach ? ach.pendingPlates.length : '—'}</p>
+                    </div>
+                    <div className="rounded-xl p-3" style={{ background: soft }}>
+                        <p className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Orçamento disponível</p>
+                        <p className="text-lg font-black" style={{ color: colors.textPrimary }}>{rw ? (rw.budget_available_cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—'}</p>
+                    </div>
+                    <div className="rounded-xl p-3" style={{ background: soft }}>
+                        <p className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>Temporada</p>
+                        <p className="text-lg font-black" style={{ color: colors.textPrimary }}>{season?.current ? `nº ${season.current.number}` : '—'}</p>
+                    </div>
+                </div>
+            </div>
+
             <div className="rounded-2xl p-4" style={cardStyle}>
                 <h2 className="text-lg font-black" style={{ color: colors.textPrimary }}>Conquistas</h2>
                 <p className="text-xs mt-1" style={{ color: colors.textSecondary }}>
@@ -187,7 +239,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                         )}
                     </>
                 ) : (
-                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>As conquistas ainda não estão neste banco.</p>
+                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>{panelError || 'Carregando as conquistas…'} <button onClick={() => load()} className="font-black underline">Tentar de novo</button></p>
                 )}
             </div>
 
@@ -231,7 +283,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                             </div>
                         )}
                     </>
-                ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>As temporadas ainda não estão neste banco.</p>}
+                ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>{panelError || 'Carregando as temporadas…'} <button onClick={() => load()} className="font-black underline">Tentar de novo</button></p>}
             </div>
 
             <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
@@ -279,7 +331,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                             </div>
                         ))}
                     </>
-                ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>As recompensas ainda não estão neste banco.</p>}
+                ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>{panelError || 'Carregando as recompensas…'} <button onClick={() => load()} className="font-black underline">Tentar de novo</button></p>}
             </div>
 
             <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
@@ -312,6 +364,19 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                     )
                 ) : (
                     <button disabled={busy} onClick={() => run({ action: 'device', enabled: true }, 'Regra ligada.')} className="rounded-full py-2 text-sm font-black text-white" style={{ background: '#16a34a' }}>Ligar a regra</button>
+                )}
+            </div>
+            <div className="rounded-2xl p-4 flex flex-col gap-2" style={cardStyle}>
+                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Auditoria</p>
+                <p className="text-[11px]" style={{ color: colors.textSecondary }}>Últimas mudanças de Conquistas e Graduação (quem mudou fica registrado no banco).</p>
+                {audit === null ? <p className="text-[11px]" style={{ color: colors.textSecondary }}>{panelError || 'Carregando a auditoria…'}</p> : audit.length === 0 ? <p className="text-[11px]" style={{ color: colors.textSecondary }}>Nenhuma mudança registrada ainda.</p> : (
+                    <div className="flex flex-col gap-1 max-h-72 overflow-y-auto">
+                        {audit.map((a, i) => (
+                            <div key={`${a.changed_at}:${i}`} className="rounded-lg px-2.5 py-1.5 text-[11px]" style={{ background: soft, color: colors.textPrimary }}>
+                                <b>{new Date(a.changed_at).toLocaleString('pt-BR')}</b> · {a.scope} · {a.setting}
+                            </div>
+                        ))}
+                    </div>
                 )}
             </div>
         </div>
