@@ -4,13 +4,13 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sparkles, User, ShoppingBag, Store, Wrench, Car, Bike, Wallet, Crown, PlayCircle, Users, Radar, Gift, Home, ShieldCheck, Scale, HelpCircle, ChevronDown, Search, CheckCircle2, ArrowRight, X, type LucideIcon } from 'lucide-react'
+import { Sparkles, User, ShoppingBag, Store, Wrench, Car, Bike, Wallet, Crown, PlayCircle, Users, Radar, Gift, Trophy, Home, ShieldCheck, Scale, HelpCircle, ChevronDown, Search, CheckCircle2, ArrowRight, X, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { GUIDE, type GuideTopic } from '@/modules/forum/guide'
 
 const ICONS: Record<GuideTopic['icon'], LucideIcon> = {
     sparkles: Sparkles, user: User, bag: ShoppingBag, store: Store, wrench: Wrench, car: Car, bike: Bike, wallet: Wallet, crown: Crown,
-    play: PlayCircle, users: Users, radar: Radar, gift: Gift, home: Home, shield: ShieldCheck, scale: Scale, help: HelpCircle,
+    play: PlayCircle, users: Users, radar: Radar, gift: Gift, trophy: Trophy, home: Home, shield: ShieldCheck, scale: Scale, help: HelpCircle,
 }
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 

@@ -5,7 +5,7 @@
 
 export interface GuideTopic {
     id: string
-    icon: 'sparkles' | 'user' | 'bag' | 'store' | 'wrench' | 'car' | 'bike' | 'wallet' | 'crown' | 'play' | 'users' | 'radar' | 'gift' | 'home' | 'shield' | 'scale' | 'help'
+    icon: 'sparkles' | 'user' | 'bag' | 'store' | 'wrench' | 'car' | 'bike' | 'wallet' | 'crown' | 'play' | 'users' | 'radar' | 'gift' | 'trophy' | 'home' | 'shield' | 'scale' | 'help'
     color: string
     title: string
     summary: string
@@ -265,6 +265,21 @@ export const GUIDE: GuideGroup[] = [
                     'Cada aparelho pode criar uma conta no iUser. Se já existe uma conta criada no aparelho, entre nela.',
                 ],
                 link: { label: 'Abrir Convidados', path: '/convidados' },
+            },
+            {
+                id: 'missoes', icon: 'trophy', color: '#f97316', title: 'Missões e XP por trilha',
+                summary: 'Missões são desafios que dão XP na sua trilha (Comunidade, Comerciante, Motorista, Prestador ou Recrutador). Você as cumpre usando o iUser normalmente.',
+                steps: [
+                    'Abra "Minhas missões" em Minha pontuação (ou entre em /missoes).',
+                    'Veja o progresso de cada missão e quando ela reinicia (uma vez, diária, semanal ou mensal).',
+                    'Cumpriu? O XP entra na sua trilha e a missão fica marcada como concluída.',
+                ],
+                rules: [
+                    'Missões que se repetem somam no máximo 300 XP por trilha por dia.',
+                    'Uma missão concluída continua concluída, mesmo se a compra ou a corrida for estornada.',
+                    'Cumprir uma missão não muda os seus pontos da pessoa, só o XP da trilha.',
+                ],
+                link: { label: 'Abrir Missões', path: '/missoes' },
             },
         ],
     },

@@ -7,6 +7,7 @@
 
 import { useMyGraduation } from './MyGraduation'
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import SeasonRankingCard from '@/components/conquistas/SeasonRankingCard'
 import RewardsCard from '@/components/conquistas/RewardsCard'
 import { Trophy, Heart, Store, Car, Briefcase, Users, Star } from 'lucide-react'
@@ -154,6 +155,11 @@ export function MyPointsBody({ data }: { data: MyPointsData }) {
             </div>
 
             {tracks.length > 0 && <TracksCard tracks={tracks} />}
+
+            <Link href="/missoes" className="flex items-center justify-between rounded-2xl p-4 active:opacity-80" style={{ border: `1px solid ${colors.border}` }}>
+                <span className="flex items-center gap-2 text-sm font-black"><Trophy size={16} style={{ color: '#f97316' }} /> Minhas missões</span>
+                <span className="text-xs font-bold" style={{ color: colors.textSecondary }}>Ver o progresso ›</span>
+            </Link>
 
             <RewardsCard colors={colors} />
 

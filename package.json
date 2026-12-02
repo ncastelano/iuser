@@ -56,6 +56,7 @@
     "test:points": "node --test scripts/test-points.mjs",
     "test:conquistas": "node --test scripts/test-conquistas.mjs",
     "test:missions": "node --test scripts/test-missions.mjs",
+    "test:mission-board": "node --test scripts/test-mission-board.mjs",
     "test:store-levels": "node --test scripts/test-store-levels.mjs",
     "test:postpaid-limit": "node --test scripts/test-postpaid-limit.mjs",
     "test:scroll-lock": "node --test scripts/test-body-scroll-lock.mjs",
