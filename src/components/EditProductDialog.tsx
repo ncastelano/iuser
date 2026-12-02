@@ -63,6 +63,8 @@ export default function EditProductDialog({ productId, colors, onClose, onSaved,
     const [priceType, setPriceType] = useState('fixed')
     const [durationMinutes, setDurationMinutes] = useState('')
     const [stockQuantity, setStockQuantity] = useState('')
+    // cuidados de manuseio na entrega (o entregador vê só o aviso, nunca o nome do produto)
+    const [handling, setHandling] = useState<string[]>([])
     const [isActive, setIsActive] = useState(true)
     const [hasAddons, setHasAddons] = useState(false)
     const [deleting, setDeleting] = useState(false)
@@ -90,6 +92,7 @@ export default function EditProductDialog({ productId, colors, onClose, onSaved,
         setPriceType(product.price_type || 'fixed')
         setDurationMinutes(product.duration_minutes?.toString() || '')
         setStockQuantity(product.stock_quantity?.toString() || '')
+        setHandling(Array.isArray(product.handling_tags) ? product.handling_tags : [])
         setIsActive(product.is_active !== false)
         setHasAddons(product.has_addons === true)
         setContact({ showWhatsapp: product.show_whatsapp !== false, showChat: product.show_chat === true })
@@ -162,6 +165,7 @@ export default function EditProductDialog({ productId, colors, onClose, onSaved,
                 updateData.lng = coords?.lng ?? null
             }
 
+            if (!isPublication && productType === 'physical') updateData.handling_tags = handling
             const stockPayload: Record<string, number | null> = {}
             if (!isPublication) {
                 if (stockQuantity.trim() !== '') stockPayload.stock_quantity = parseInt(stockQuantity)
@@ -386,7 +390,33 @@ export default function EditProductDialog({ productId, colors, onClose, onSaved,
                                     </div>
                                 </div>
 
-                                {/* Localização (só serviço avulso de perfil) */}
+                                {/* Cuidados na entrega: só produto físico. O entregador vê o aviso (ex.: "Frágil"), nunca o nome do produto */}
+                {!isPublication && productType === 'physical' && (
+                    <div className="space-y-2">
+                        <label className="text-sm font-bold" style={{ color: colors.textPrimary }}>Cuidados na entrega</label>
+                        <p className="text-xs" style={{ color: colors.textSecondary }}>O entregador vê só o aviso, sem o nome do produto.</p>
+                        <div className="flex flex-wrap gap-2">
+                            {[
+                                { key: 'fragil', label: 'Frágil' },
+                                { key: 'refrigerado', label: 'Refrigerado' },
+                                { key: 'alcool', label: 'Bebida alcoólica (conferir a idade)' },
+                                { key: 'controlado', label: 'Medicamento controlado' },
+                            ].map((o) => {
+                                const on = handling.includes(o.key)
+                                return (
+                                    <button key={o.key} type="button" aria-pressed={on}
+                                        onClick={() => setHandling((h) => (on ? h.filter((x) => x !== o.key) : [...h, o.key]))}
+                                        className="h-9 px-3 rounded-full text-xs font-bold"
+                                        style={on ? { background: '#f97316', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                        {o.label}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </div>
+                )}
+
+                {/* Localização (só serviço avulso de perfil) */}
                                 {isServiceOffer && (
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold" style={{ color: colors.textPrimary }}>Local do atendimento</label>

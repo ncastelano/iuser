@@ -594,9 +594,9 @@ export default function ModeloInicialPage() {
             : activeRide.started ? 'Em viagem' : activeRide.arrived ? 'O motorista chegou' : activeRide.enRoute ? 'Motorista a caminho' : 'Motorista escolhido'
     const needs: Action[] = [
         {
-            title: 'Lista', desc: 'Tudo o que você pode comprar: lojas, produtos e serviços.',
+            title: 'Comprar', desc: 'Tudo o que você pode comprar: lojas, produtos e serviços.',
             wide: { images: cartImages, cta: 'Ver lojas', onCta: () => go('/comprar') },
-            icon: ShoppingBag, icons: [ShoppingBag, UtensilsCrossed, Shirt, Smartphone], color: TYPE.loja.color, onClick: () => {
+            icon: ShoppingBag, icons: [ShoppingBag, UtensilsCrossed, Shirt, Smartphone], color: '#ea580c', onClick: () => {
                 // guarda onde está o campo da busca da home: a página Comprar sobe o campo desse lugar até o seu
                 const el = document.querySelector('[data-hero="busca"]') as HTMLElement | null
                 if (el) {
