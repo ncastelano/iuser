@@ -18,6 +18,7 @@ import { isStoreOpenNow, getNextOpeningInfo, type BusinessHours } from '@/lib/st
 import { toast } from '@/lib/toast'
 
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+import { signUpWithDevice } from '@/lib/signupDevice'
 export type CheckoutStep = 'auth' | 'delivery' | 'payment' | null
 
 interface StoreConfig {
@@ -221,7 +222,7 @@ export function useStoreCheckout(ownerSlug: string | undefined, cartItems: CartI
             setAuthLoading(false)
             return
         }
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await signUpWithDevice(supabase, {
             email: authEmail,
             password: authPassword,
             options: { data: { full_name: authName, slug: authProfileSlug } },

@@ -38,6 +38,7 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { toast } from '@/lib/toast'
 import { useAppointments } from '@/app/(main)/compromissos/dadosDoCompromisso'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+import { signUpWithDevice } from '@/lib/signupDevice'
 
 /* ============= HELPERS ============= */
 function toMinutes(timeStr: string): number {
@@ -327,7 +328,7 @@ export default function StoreSchedule({
             setAuthLoading(false)
             return
         }
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await signUpWithDevice(supabase, {
             email: authEmail,
             password: authPassword,
             options: { data: { full_name: authName, slug: authProfileSlug } },

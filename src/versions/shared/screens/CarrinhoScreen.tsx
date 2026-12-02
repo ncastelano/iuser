@@ -63,6 +63,7 @@ import OrderPaymentCard from '@/components/orders/OrderPaymentCard'
 import OrderAgreementBox from '@/components/orders/OrderAgreementBox'
 import OrderTrackingCard from '@/components/orders/OrderTrackingCard'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+import { signUpWithDevice } from '@/lib/signupDevice'
 
 // ===== GRADIENTE FIXO LARANJA-VERMELHO =====
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
@@ -1186,7 +1187,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
             setAuthLoading(false)
             return
         }
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await signUpWithDevice(supabase, {
             email: authEmail,
             password: authPassword,
             options: { data: { full_name: authName, slug: authProfileSlug } },

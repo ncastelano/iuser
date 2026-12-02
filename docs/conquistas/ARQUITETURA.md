@@ -1,0 +1,91 @@
+# iUser Conquistas — arquitetura, decisões e etapas
+
+Documento vivo do projeto de gamificação. Atualize a cada etapa (o que foi feito, o que mudou, o que falta).
+
+## 1. Decisões do dono (01/12/2026)
+
+| # | Decisão |
+|---|---------|
+| D1 | **Patente e graduação são UMA coisa só.** A escada da graduação (`network_levels`) vira a escada de patentes. A gamificação pode modificar, mesclar ou evoluir a hierarquia (`user_statuses`) e a graduação: eram os primeiros níveis da gamificação. |
+| D2 | **Bordas:** podem ser as bordas das patentes e também bordas exclusivas (sazonais, de campanha, de conquista). Reaproveitar `avatar_borders` / `user_avatar_borders` / `equip_avatar_border`. |
+| D3 | **Refazer ou reaproveitar** o que existe (pontos, Outdoor, missões, níveis) para ter uma gamificação sem erros. Nada de dois placares concorrentes. |
+| D4 | **Missões da loja** (`store_missions`) viram as missões da trilha Comerciante. |
+| D5 | **Fuso:** um fuso só para o "dia" do iUser — `America/Porto_Velho` (`public._iuser_tz()`). |
+| D6 | **XP só por atividade real:** atividade cancelada, estornada, apagada ou ocultada tira os pontos. |
+| D7 | **Contra contas falsas:** uma conta por aparelho, explicado na criação da conta. |
+| D8 | **Convidado ativo** = a 1ª atividade real que faz a pessoa criar conta (compra num comércio, corrida com um motorista, serviço). |
+| D9 | **Recompensas são bancadas pelo dono do iUser**, mas a conta precisa garantir que o iUser sempre ganhe sobre o serviço (orçamento de recompensas = parte da receita do iUser). |
+| D10 | **Só o administrador** gerencia o Conquistas. |
+
+## 2. O que já existia (auditoria, Fase 1)
+
+- **Livro de pontos idempotente:** `_award_points(perfil, evento, ref)` → `profile_points_events` (chave única pessoa + ação + ref) e `profile_points.total`. Regras em `point_rules` (pontos, limite diário, limite total, vigência), eventos em `point_events`. Quem dá pontos são gatilhos do banco.
+- **Outdoor / placar:** `outdoor_rules`, `outdoor_scores`, `profile_scores`, `get_profile_scoreboard` (bônus de diversidade), atualizado a cada 5 min.
+- **Missões da loja:** `store_missions`, `store_mission_awards`, `get_store_missions`, `StoreMissions.tsx`.
+- **Níveis de loja:** `store_levels` + `StoreFrame` (moldura do logo).
+- **Bordas de avatar:** `avatar_borders` (com `grant_mode`, `available_from/until`, `required_level_id`), `user_avatar_borders` (`source`), `claim_avatar_border`, `equip_avatar_border`.
+- **Graduação:** `network_levels` (Inicial, Bronze, Prata, Ouro, Diamante — 40% a 70% de comissão por indicados diretos), `user_network_state`, `commissions`.
+- **Hierarquia:** `user_statuses` (Usuário 0 … Administrador 4), `permissions`, `status_permissions`, `user_permissions`.
+- **Créditos do iUser:** `iuser_credit_campaigns/codes`, `iuser_store_credits` (desconto bancado pelo iUser, pago à loja).
+- **Avisos:** `profile_notifications` + `_notify` (chave anti-duplicação), ilha e push.
+
+Problemas achados (e resolvidos na etapa 1): pontos nunca eram estornados; convite pontuava no cadastro (fazenda de contas); fuso misturado (São Paulo × Porto Velho).
+
+## 3. Arquitetura proposta
+
+**Princípio:** UM livro-caixa (o atual), com a dimensão **trilha**. Toda pontuação nasce de gatilho do banco em evento confirmado, com estorno. O app nunca escreve XP, patente, conquista, crédito ou resgate: só lê e chama funções.
+
+### Trilhas
+`xp_tracks` (consumidor, comerciante, motorista, prestador, recrutador; novas trilhas = nova linha). `point_rules` ganha `track`; o lançamento herda a trilha da regra. `track_progress(perfil, trilha, xp, patente)` mantido por gatilho. Pontuação geral = soma das trilhas (o placar atual).
+
+### Patentes (D1)
+Escada única de nomes (Bronze, Prata, Ouro, Platina, Diamante), com XP mínimo **por trilha** (configurável). Na trilha **Recrutador**, a patente É a graduação: a escada de `network_levels` ganha Platina e continua definindo a comissão. Patente nunca desce por temporada. Cada patente pode liberar uma borda (D2).
+
+### Missões (D4)
+Tabela geral de missões (diária, semanal, mensal, especial, comunitária, sazonal), com trilha, categoria, dificuldade, XP, meta, prazo, limite de participantes, critério verificável (código conferido no banco, como `_store_mission_status`) e status de publicação. As missões da loja migram para cá como trilha Comerciante.
+
+### Conquistas
+Catálogo de itens (medalha, título, placa — digital e física) + concessões por pessoa; título e borda equipáveis no perfil. Bordas seguem em `avatar_borders` (nova origem "conquista").
+
+### Temporadas e rankings
+`seasons` (30 dias, configurável) + placar sazonal separado do XP permanente; ao fechar, guarda o ranking final e zera só o sazonal.
+
+### Recompensas (D9)
+Catálogo com estoque, validade e elegibilidade; resgate transacional (trava de estoque, um resgate por pedido de resgate). **Orçamento de recompensas:** cada receita do iUser (taxa do Pós-pago, plano Pré-pago) alimenta um fundo com uma porcentagem configurável; recompensas com custo só podem ser resgatadas enquanto o fundo tem saldo — assim o iUser sempre fica com a maior parte do que ganhou. **Créditos promocionais:** saldo próprio por pessoa, sem saque nem transferência, usado como desconto no pedido pelo mesmo caminho dos cartões do iUser.
+
+### Segurança
+Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que conferem `auth.uid()` ou só do serviço, idempotência por chave única, estorno por lançamento negativo, auditoria em `admin_config_audit`, cenários em `supabase/tests`, rollback em `supabase/rollbacks`.
+
+## 4. Etapas
+
+| Etapa | Conteúdo | Estado |
+|-------|----------|--------|
+| **E1** | Fuso único, estorno de pontos, convite ativo, uma conta por aparelho, textos (Termos, Privacidade, Fórum) | **feita (01/12/2026)** |
+| E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação") | próxima |
+| E3 | Patentes por trilha; graduação = patente do Recrutador (com Platina); bordas por patente | |
+| E4 | Missões unificadas (migrar as da loja) | |
+| E5 | Medalhas, títulos e placas + vitrine no perfil | |
+| E6 | Temporadas e rankings por trilha | |
+| E7 | Recompensas, orçamento, créditos promocionais e resgates | |
+| E8 | Painel do administrador completo + auditoria | |
+| E9 | Finalização, documentação e revisão de segurança | |
+
+### Pendências de decisão
+- Comissão da nova patente **Platina** (entre Ouro 60% e Diamante 70%; sugestão 65%).
+- Quem entrega as recompensas físicas (camisetas, bonés, placas) e para onde (endereço guardado em tabela privada).
+- Tela no painel para o limite de contas por aparelho (hoje: `signup_device_settings`, por SQL).
+
+## 5. Etapa 1 — o que foi feito
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000186_iuser_timezone` | `_iuser_tz()` = America/Porto_Velho e `_iuser_day_start()`; as funções que usavam São Paulo para "o dia" passam a usar o fuso do iUser (as comunidades seguem com o fuso da própria cidade, de propósito). |
+| `20261130000187_signup_device_limit` | `account_devices` (só o hash do código do aparelho), `signup_device_settings` (ligado, 1 conta por aparelho), gatilho `auth_users_device_guard` em `auth.users` (recusa a 2ª conta e não guarda o código na conta), `signup_device_allowed` (pergunta antes), `register_my_device` (ao entrar), `_same_device`. Isentos: aparelhos do dono do iUser e de Administradores. |
+| `20261130000188_points_reversal_invite` | Estorno por lançamento negativo (`kind` award/reversal/restore, `base_ref`, `reason`): `_revoke_points`, `_restore_points`; gatilhos de estorno (pedido que sai de pago, disputa decidida com culpa, avaliação apagada, deixar de seguir, publicação/serviço apagado, moderação ocultar/restaurar). Convite ativo: `_award_invite_activity` na 1ª compra paga, corrida ou serviço concluído com outra pessoa, nunca no mesmo aparelho nem para o dono do iUser como convidador padrão; estorno do convite se a atividade cai. `get_my_points` desconta estornos. |
+| `20261130000189_forum_release_3_0_38_conquistas` | Novidade 3.0.38 no Fórum. |
+
+App: `src/lib/signupDevice.ts` (código do aparelho, `signUpWithDevice` nas 7 telas que criam conta, `registerMyDevice` no `ProfileContext`), aviso nas telas de cadastro, Termos e Privacidade atualizados, guia do Fórum.
+
+Testes: `supabase/tests/conquistas_etapa1_scenarios.sql` (15 cenários, transação desfeita, só LOCAL). Rollbacks: `supabase/rollbacks/{points_reversal_invite,signup_device_limit,iuser_timezone}_rollback.sql` (nessa ordem).
+
+**Limite honesto da regra do aparelho:** o código vive no aparelho; limpar os dados do navegador, aba anônima ou outro navegador geram código novo. É a 1ª barreira; a principal é o convite e os pontos só contarem com atividade real e com estorno.
