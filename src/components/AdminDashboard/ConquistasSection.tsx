@@ -17,6 +17,7 @@ interface RankRow { track: string; code: string; name: string; minXp: number; or
 interface AchRow { code: string; kind: 'medalha' | 'titulo' | 'placa'; name: string; description: string | null; icon: string; color: string; rule_type: string; rule_track: string | null; rule_action: string | null; rule_value: number | null; physical: boolean; isActive: boolean; holders: number; pendingShip: number }
 interface AchRecent { code: string; profile: string; source: 'rule' | 'admin'; granted_at: string; shipped_at: string | null }
 interface AchOverview { catalog: AchRow[]; recent: AchRecent[]; pendingPlates: { code: string; profile: string; granted_at: string }[] }
+interface SeasonOverview { length_days: number; current: { id: string; number: number; starts_at: string; ends_at: string } | null; history: { number: number; closed_at: string | null; starts_at: string; top: { track: string; rank: number; slug: string; total: number }[] }[]; live: { track: string; name: string; players: number }[] }
 interface Overview { tracks: TrackRow[]; ranks: RankRow[]; devices: { enabled: boolean; maxAccounts: number; devices: number; sharedDevices: number } }
 
 const ICONS: Record<string, typeof Star> = { heart: Heart, store: Store, car: Car, briefcase: Briefcase, users: Users, star: Star }
@@ -32,11 +33,14 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
     const [grantSlug, setGrantSlug] = useState('')
     const [grantCode, setGrantCode] = useState('')
     const [grantRevoke, setGrantRevoke] = useState(false)
+    const [season, setSeason] = useState<SeasonOverview | null>(null)
+    const [lengthDraft, setLengthDraft] = useState('')
 
     const load = useCallback(async () => {
         try {
             setData(await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' }))
             setAch(await callAdminApi<AchOverview>('/api/admin/conquistas', { action: 'achievements' }).catch(() => null))
+            setSeason(await callAdminApi<SeasonOverview>('/api/admin/conquistas', { action: 'seasons' }).catch(() => null))
         }
         catch (e) { toast.error(e instanceof Error ? e.message : 'Erro ao carregar') } finally { setLoading(false) }
     }, [])
@@ -177,6 +181,49 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                 ) : (
                     <p className="text-[11px]" style={{ color: colors.textSecondary }}>As conquistas ainda não estão neste banco.</p>
                 )}
+            </div>
+
+            <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
+                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Temporadas e rankings</p>
+                <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                    O ranking de cada trilha zera a cada temporada. O XP, as patentes, a graduação e as conquistas são permanentes e não mudam.
+                </p>
+                {season ? (
+                    <>
+                        {season.current ? (
+                            <div className="rounded-xl p-3" style={{ background: soft }}>
+                                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Temporada {season.current.number}</p>
+                                <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                                    Começou em {new Date(season.current.starts_at).toLocaleDateString('pt-BR')} · termina em {new Date(season.current.ends_at).toLocaleDateString('pt-BR')}
+                                </p>
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                    {season.live.map((l) => <span key={l.track} className="text-[11px] font-bold px-2 py-1 rounded-full" style={{ background: colors.surface, color: colors.textPrimary }}>{l.name}: {l.players}</span>)}
+                                </div>
+                            </div>
+                        ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>Não há temporada ativa.</p>}
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold" style={{ color: colors.textPrimary }}>Duração (dias)</span>
+                            <input type="number" min={7} max={120} value={lengthDraft === '' ? season.length_days : lengthDraft} onChange={(e) => setLengthDraft(e.target.value)}
+                                className="w-20 rounded-xl px-3 py-1.5 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
+                            <button disabled={busy || lengthDraft === '' || Number(lengthDraft) === season.length_days}
+                                onClick={() => run({ action: 'season_length', days: Number(lengthDraft) }, 'Duração salva. Vale a partir da próxima temporada.').then(() => setLengthDraft(''))}
+                                className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: '#f97316' }}>Salvar</button>
+                        </div>
+                        <button disabled={busy || !season.current} onClick={() => { if (window.confirm('Fechar a temporada agora? O ranking atual é guardado e uma nova começa. O XP continua o mesmo.')) run({ action: 'season_restart' }, 'Temporada fechada. Nova temporada começou.') }}
+                            className="rounded-full py-2 text-sm font-black disabled:opacity-40" style={{ background: soft, color: '#ef4444' }}>Fechar a temporada agora</button>
+                        {season.history.length > 0 && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="text-xs font-black" style={{ color: colors.textPrimary }}>Últimas temporadas (top 3 por trilha)</p>
+                                {season.history.map((h) => (
+                                    <div key={h.number} className="rounded-xl p-2 text-[11px]" style={{ background: soft, color: colors.textPrimary }}>
+                                        <b>Temporada {h.number}</b>
+                                        {h.top.length === 0 ? <span style={{ color: colors.textSecondary }}> · sem pontos</span> : h.top.map((t) => <span key={`${t.track}${t.rank}`}> · {t.track} #{t.rank} @{t.slug}</span>)}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </>
+                ) : <p className="text-[11px]" style={{ color: colors.textSecondary }}>As temporadas ainda não estão neste banco.</p>}
             </div>
 
             <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>

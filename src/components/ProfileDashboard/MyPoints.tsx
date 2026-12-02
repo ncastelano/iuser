@@ -7,6 +7,7 @@
 
 import { useMyGraduation } from './MyGraduation'
 import { useEffect, useState } from 'react'
+import SeasonRankingCard from '@/components/conquistas/SeasonRankingCard'
 import { Trophy, Heart, Store, Car, Briefcase, Users, Star } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
@@ -152,6 +153,8 @@ export function MyPointsBody({ data }: { data: MyPointsData }) {
             </div>
 
             {tracks.length > 0 && <TracksCard tracks={tracks} />}
+
+            {tracks.length > 0 && <SeasonRankingCard tracks={tracks.map((t) => ({ code: t.code, name: t.name, color: t.color }))} colors={colors} />}
 
             <ScoreboardCard />
 

@@ -6,6 +6,7 @@
 //   action 'track'         → { code, isActive }                            (liga/desliga uma trilha; auditado)
 //   action 'rank'          → { track, code, minXp }                        (XP mínimo de uma patente, em ordem crescente; auditado)
 //   action 'achievements' → catálogo de medalhas/títulos/placas e as últimas concessões
+//   action 'seasons' · 'season_length' { days } · 'season_restart' → temporadas e rankings (auditado)
 //   action 'achievement_active' → { code, active }   ·   'grant' / 'revoke' / 'ship' → { code, profileSlug }  (auditado no banco)
 // As tabelas não têm acesso do app (RLS + REVOKE): só esta rota, com a chave de serviço, lê e grava.
 import { NextResponse } from 'next/server'
@@ -111,6 +112,25 @@ export async function POST(req: Request) {
         const { error } = await supabaseAdmin.rpc(fn, { p_admin: admin.id, p_profile: person.id, p_code: code })
         if (error) return NextResponse.json({ error: error.message }, { status: 400 })
         return NextResponse.json({ success: true, profile: person.profileSlug })
+    }
+
+    // ── Temporadas (etapa 7) ──
+    if (action === 'seasons') {
+        const { data, error } = await supabaseAdmin.rpc('admin_season_overview')
+        if (error || !data) return NextResponse.json({ error: 'As temporadas ainda não estão neste banco.' }, { status: 503 })
+        return NextResponse.json(data)
+    }
+    if (action === 'season_length') {
+        const days = Number(body.days)
+        if (!Number.isInteger(days) || days < 7 || days > 120) return NextResponse.json({ error: 'A temporada precisa ter de 7 a 120 dias.' }, { status: 400 })
+        const { error } = await supabaseAdmin.rpc('admin_season_length', { p_admin: admin.id, p_days: days })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true })
+    }
+    if (action === 'season_restart') {
+        const { error } = await supabaseAdmin.rpc('admin_season_restart', { p_admin: admin.id })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true })
     }
 
     return NextResponse.json({ error: 'Ação inválida' }, { status: 400 })

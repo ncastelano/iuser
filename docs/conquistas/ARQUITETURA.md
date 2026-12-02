@@ -69,7 +69,7 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | E4 | Graduação pelo XP do Recrutador (decisão do dono); Platina ligada (18 indicados = 3.600 XP, 65%); painel da graduação em XP | **feita (01/12/2026)** |
 | E5 | Missões unificadas (migrar as da loja) | **pendente (pulada a pedido do dono em 02/12/2026; fica para depois)** |
 | E6 | Medalhas, títulos e placas + vitrine no perfil | **feita (02/12/2026)** |
-| E7 | Temporadas e rankings por trilha | |
+| E7 | Temporadas e rankings por trilha | **feita (local, 02/12/2026)** |
 | E8 | Recompensas, orçamento, créditos promocionais e resgates | |
 | E9 | Painel do administrador completo + auditoria | |
 | E10 | Finalização, documentação e revisão de segurança | |
@@ -151,3 +151,16 @@ Testes: `supabase/tests/conquistas_etapa6_scenarios.sql` (8 de 8) e as etapas 1 
 **Decisões técnicas:** conquistas não são tiradas por estorno (como as patentes). O título é escolhido pela pessoa, mas só entre os que ela tem. A vitrine pública não mostra a data de envio das placas.
 
 **Pendências:** a E5 (missões unificadas) segue pendente. Os valores do catálogo são propostas: o admin ajusta e cria outras pelo banco, por enquanto (criação de conquista pela tela fica para a próxima).
+
+## 10. Etapa 7 — temporadas e rankings por trilha
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000201_seasons` | `seasons` (uma ativa por vez), `season_settings` (30 dias; 7 a 120), `season_track_points` (XP da temporada por pessoa e trilha), `season_results` (ranking final de cada trilha, guardado ao fechar). Cada lançamento guarda `season_id`; estorno/devolução herdam a temporada do original. Gatilho de totais soma no ranking da temporada. `_season_close` guarda o ranking e abre a próxima (o XP permanente não muda). `season_roll()` fecha a temporada vencida (job horário `season-roll`). Leitura pública: `get_season_ranking(trilha, n)` (nome, @, foto). Pessoa: `my_season_position`. Admin: `admin_season_overview`, `admin_season_length` (7 a 120 dias), `admin_season_restart` (auditado). |
+| `20261130000202_forum_release_3_0_43_temporadas` | Novidade 3.0.43 no Fórum. |
+
+App: `SeasonRankingCard` em "Minha pontuação" (top 10 por trilha e a sua posição); Admin → Conquistas tem o cartão "Temporadas e rankings" (temporada atual, duração, fechar agora, histórico).
+
+**Decisão técnica:** a temporada 1 começa no momento da migração. As atividades antes disso ficam fora do ranking sazonal (o XP permanente conta tudo). Se você quiser que o histórico entre no ranking da temporada 1, dá para lançar depois.
+
+Testes: `supabase/tests/conquistas_etapa7_scenarios.sql` (7 de 7) e as etapas 1, 2, 3, 4 e 6 (16, 10, 10, 7, 8). Rollback: `seasons_rollback.sql` (testado).
