@@ -88,7 +88,7 @@ export default function CampaignsSection({ cardStyle, colors }: { cardStyle: Rea
         <div className="flex flex-col gap-3">
             <div style={cardStyle} className="rounded-3xl p-4 flex flex-col gap-3">
                 <p className="text-sm font-black flex items-center gap-2" style={{ color: colors.textPrimary }}><Send size={17} style={{ color: ORANGE }} /> Buzina</p>
-                <p className="text-xs" style={{ color: colors.textSecondary }}>Vai para a barra do aparelho de quem ligou "Ofertas e promoções". O link tem que ser uma página do iUser (começa com /).</p>
+                <p className="text-xs" style={{ color: colors.textSecondary }}>Vai para todo aparelho com o app instalado ou com as notificações ligadas, como as corridas e as mensagens. O link tem que ser uma página do iUser (começa com /).</p>
 
                 <div className="flex gap-2 flex-wrap">
                     {AUDIENCES.map((a) => (
