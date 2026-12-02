@@ -56,6 +56,10 @@ const toLocalInput = (iso: string | null) => {
 }
 const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null)
 
+function errMessage(err: unknown, fallback: string): string {
+    return err instanceof Error && err.message ? err.message : fallback
+}
+
 export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle: React.CSSProperties; colors: ThemeColors }) {
     const [loading, setLoading] = useState(true)
     const [borders, setBorders] = useState<Border[]>([])
@@ -66,19 +70,37 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
     const [grantProfile, setGrantProfile] = useState('')
     const [granting, setGranting] = useState<string | null>(null)
 
+    // o carregamento começa com o spinner ligado (estado inicial); recarregar não pisca o spinner
     const load = useCallback(async () => {
-        setLoading(true)
         try {
             const res = await callAdminApi<{ borders: Border[]; levels: { id: string; name: string; level_order: number }[]; ranks: { track: string; code: string; name: string; sort_order: number }[] }>('/api/admin/avatar-borders/list')
             setBorders(res.borders)
             setLevels(res.levels || [])
             setRanks(res.ranks || [])
-        } catch (err: any) {
-            toast.error(err.message || 'Erro ao carregar as bordas')
+        } catch (err) {
+            toast.error(errMessage(err, 'Erro ao carregar as bordas'))
         }
         setLoading(false)
     }, [])
-    useEffect(() => { load() }, [load])
+    // carregamento inicial dentro do efeito (com checagem de desmontagem); recarregar depois de salvar usa load()
+    useEffect(() => {
+        let alive = true
+        const run = async () => {
+            try {
+                const res = await callAdminApi<{ borders: Border[]; levels: { id: string; name: string; level_order: number }[]; ranks: { track: string; code: string; name: string; sort_order: number }[] }>('/api/admin/avatar-borders/list')
+                if (!alive) return
+                setBorders(res.borders)
+                setLevels(res.levels || [])
+                setRanks(res.ranks || [])
+            } catch (err) {
+                if (alive) toast.error(errMessage(err, 'Erro ao carregar as bordas'))
+            } finally {
+                if (alive) setLoading(false)
+            }
+        }
+        void run()
+        return () => { alive = false }
+    }, [])
 
     const input: React.CSSProperties = { background: colors.background, border: `1px solid ${colors.border}`, color: colors.textPrimary, borderRadius: 12, padding: '8px 12px', fontSize: 13, width: '100%' }
     const label = (t: string) => <span className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>{t}</span>
@@ -91,8 +113,8 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
             toast.success('Borda salva!')
             setEditing(null)
             await load()
-        } catch (err: any) {
-            toast.error(err.message || 'Erro ao salvar')
+        } catch (err) {
+            toast.error(errMessage(err, 'Erro ao salvar'))
         } finally {
             setSaving(false)
         }
@@ -102,7 +124,7 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
         try {
             await callAdminApi('/api/admin/avatar-borders/save', { ...b, is_active: !b.is_active })
             await load()
-        } catch (err: any) { toast.error(err.message || 'Erro') }
+        } catch (err) { toast.error(errMessage(err, 'Erro')) }
     }
 
     const grant = async (b: Border, action: 'grant' | 'revoke') => {
@@ -112,7 +134,7 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
             const res = await callAdminApi<{ name: string }>('/api/admin/avatar-borders/grant', { borderId: b.id, profileSlug: grantProfile, action })
             toast.success(action === 'grant' ? `Borda concedida a ${res.name}` : `Borda removida de ${res.name}`)
             await load()
-        } catch (err: any) { toast.error(err.message || 'Erro') }
+        } catch (err) { toast.error(errMessage(err, 'Erro')) }
         setGranting(null)
     }
 
