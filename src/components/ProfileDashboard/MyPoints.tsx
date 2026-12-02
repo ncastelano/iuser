@@ -11,7 +11,7 @@ import { Trophy, Heart, Store, Car, Briefcase, Users, Star } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { AREA_INFO, POINTS_AREAS, areaShares, bonusLabel, loadScoreboard, type Scoreboard } from '@/modules/points'
-import { rulesByTrack, trackShare, tracksFromRow, xpTotal, type Track, type TrackRule } from '@/modules/conquistas'
+import { rankProgress, rulesByTrack, trackShare, tracksFromRow, xpTotal, type Track, type TrackRule } from '@/modules/conquistas'
 
 interface Rule { action: string; label: string; description: string | null; points: number; daily_limit: number | null; track?: string }
 // tracks/xp_total vêm do banco a partir da etapa 2 do iUser Conquistas (migration 20261130000190); sem eles a tela fica como antes
@@ -95,12 +95,17 @@ function TracksCard({ tracks }: { tracks: Track[] }) {
                             </span>
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-baseline justify-between gap-2">
-                                    <span className="text-[13px] font-black truncate" style={{ color: colors.textPrimary }}>{t.name}</span>
+                                    <span className="text-[13px] font-black truncate" style={{ color: colors.textPrimary }}>
+                                        {t.name}{t.rank ? <span className="font-bold" style={{ color: t.color }} data-keep-color> · {t.rank.name}</span> : null}
+                                    </span>
                                     <span className="text-[12px] font-bold flex-shrink-0" style={{ color: colors.textSecondary }}>{Math.max(0, t.xp).toLocaleString('pt-BR')} XP</span>
                                 </div>
                                 <span className="block h-1.5 mt-1 rounded-full overflow-hidden" style={{ background: `${colors.border}55` }}>
-                                    <span className="block h-full rounded-full" style={{ width: `${t.xp > 0 ? Math.max(4, Math.round(trackShare(t, tracks) * 100)) : 0}%`, background: t.color }} data-keep-color />
+                                    <span className="block h-full rounded-full" style={{ width: `${t.rank?.kind === 'xp' ? Math.max(t.xp > 0 ? 4 : 0, Math.round(rankProgress(t.rank, t.xp) * 100)) : (t.xp > 0 ? Math.max(4, Math.round(trackShare(t, tracks) * 100)) : 0)}%`, background: t.color }} data-keep-color />
                                 </span>
+                                {t.rank?.kind === 'xp' && t.rank.next_name && t.rank.xp_to_next !== null && (
+                                    <span className="block text-[10.5px] mt-0.5" style={{ color: colors.textSecondary }}>Faltam {t.rank.xp_to_next.toLocaleString('pt-BR')} XP para {t.rank.next_name}</span>
+                                )}
                             </div>
                         </div>
                     )

@@ -4,7 +4,8 @@
 // (livro profile_points_events + profile_track_points, migration 20261130000190); aqui só lemos com segurança o que vem dele
 // e organizamos para a tela. Testado em scripts/test-conquistas.mjs (npm run test:conquistas).
 
-export interface Track { code: string; name: string; description: string | null; icon: string; color: string; xp: number }
+export interface TrackRank { kind: 'xp' | 'graduacao'; code: string; name: string; min_xp: number | null; next_name: string | null; next_min_xp: number | null; xp_to_next: number | null }
+export interface Track { code: string; name: string; description: string | null; icon: string; color: string; xp: number; rank: TrackRank | null }
 export interface TrackRule { action: string; label: string; description: string | null; points: number; daily_limit: number | null; track: string }
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -15,6 +16,28 @@ const int = (v: unknown): number => {
     return Number.isFinite(n) ? Math.trunc(n) : 0
 }
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+
+/** Patente de uma trilha (get_my_points → track_rank_info). Linha estranha vira null: a tela não inventa patente. */
+export function rankFromRow(raw: unknown): TrackRank | null {
+    if (!raw || typeof raw !== 'object') return null
+    const o = raw as Record<string, unknown>
+    const name = text(o.name)
+    const code = text(o.code)
+    if (!name || !code) return null
+    const kind = o.kind === 'graduacao' ? 'graduacao' : 'xp'
+    const nextMin = o.next_min_xp === null || o.next_min_xp === undefined ? null : int(o.next_min_xp)
+    const toNext = o.xp_to_next === null || o.xp_to_next === undefined ? null : int(o.xp_to_next)
+    const minXp = o.min_xp === null || o.min_xp === undefined ? null : int(o.min_xp)
+    return { kind, code, name, min_xp: minXp, next_name: text(o.next_name), next_min_xp: nextMin, xp_to_next: toNext }
+}
+
+/** Quanto da faixa atual já foi percorrido (0 a 1) até a próxima patente. Topo ou graduação = 1 (sem próxima faixa em XP). */
+export function rankProgress(rank: TrackRank | null, xp: number): number {
+    if (!rank || rank.kind !== 'xp' || rank.next_min_xp === null || rank.min_xp === null) return 1
+    const span = rank.next_min_xp - rank.min_xp
+    if (span <= 0) return 1
+    return Math.min(1, Math.max(0, (Math.max(0, xp) - rank.min_xp) / span))
+}
 
 /** Lista de trilhas vinda do banco (get_my_points.tracks). Linha estranha é descartada; nunca inventa trilha. */
 export function tracksFromRow(raw: unknown): Track[] {
@@ -27,7 +50,7 @@ export function tracksFromRow(raw: unknown): Track[] {
         const name = text(o.name)
         if (!code || !CODE.test(code) || !name || out.some((t) => t.code === code)) continue
         const color = text(o.color)
-        out.push({ code, name, description: text(o.description), icon: text(o.icon) || 'star', color: color && HEX.test(color) ? color : '#f97316', xp: int(o.xp) })
+        out.push({ code, name, description: text(o.description), icon: text(o.icon) || 'star', color: color && HEX.test(color) ? color : '#f97316', xp: int(o.xp), rank: rankFromRow(o.rank) })
     }
     return out
 }

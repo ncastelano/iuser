@@ -65,8 +65,8 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 |-------|----------|--------|
 | **E1** | Fuso único, estorno de pontos, convite ativo, uma conta por aparelho, textos (Termos, Privacidade, Fórum) | **feita (01/12/2026)** |
 | E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação"); painel Admin → Conquistas (trilhas e aparelho) | **feita (01/12/2026)** |
-| E3 | Patentes por trilha; graduação = patente do Recrutador (com Platina 65%); bordas por patente | próxima |
-| E4 | Missões unificadas (migrar as da loja) | |
+| E3 | Patentes por trilha (XP mínimo editável); graduação = patente do Recrutador; Platina (65%) na escada, desligada; bordas por patente | **feita (01/12/2026)** |
+| E4 | Missões unificadas (migrar as da loja) | próxima |
 | E5 | Medalhas, títulos e placas + vitrine no perfil | |
 | E6 | Temporadas e rankings por trilha | |
 | E7 | Recompensas, orçamento, créditos promocionais e resgates | |
@@ -104,3 +104,19 @@ App: `src/modules/conquistas` (regras puras das trilhas, `npm run test:conquista
 Testes: `supabase/tests/conquistas_etapa2_scenarios.sql` (10 cenários) + os 16 da etapa 1; rollbacks (`xp_tracks`, depois os da etapa 1) testados em cadeia. Pontos e limites das atividades novas são PROPOSTA (Admin → Pontuação).
 
 **Decisão técnica:** a atividade antiga (vendas, corridas, serviços de antes de 01/12/2026) NÃO virou XP — as trilhas profissionais começam do zero, para ninguém começar com XP de simulação ou de um tempo em que as regras eram outras. Dá para lançar o histórico depois, se o dono quiser.
+
+## 7. Etapa 3 — patentes por trilha
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000193_track_ranks` | `track_ranks` (Bronze, Prata, Ouro, Platina, Diamante por trilha, XP mínimo editável; PROPOSTA: consumidor 0/1.000/5.000/15.000/40.000; demais 0/100/500/1.500/4.000). Recrutador não tem patente por XP: a patente dele é a graduação. Platina entra na escada (`network_levels`) com comissão 65%, 18 indicados e **DESLIGADA** (ativar = decisão do dono, muda quem ganha 65%). Diamante passa para a ordem 6. `track_rank_info` (patente, próxima e quanto falta; interna, não liberada ao app) e `_rank_reached`. Bordas: `avatar_borders.required_track/required_rank` (um sem o outro não vale) e checagem em `_avatar_border_block_reason`. `get_my_points` traz a patente de cada trilha. `admin_conquistas_overview` traz as patentes. |
+| `20261130000194_forum_release_3_0_40_patentes` | Novidade 3.0.40 no Fórum. |
+
+App: `modules/conquistas` (patente da trilha, progresso até a próxima); "Suas trilhas" mostra a patente, o que falta e a barra da faixa; Admin → Conquistas edita o XP mínimo de cada patente (em ordem crescente, auditado); Admin → Bordas aceita trilha + patente exigidas (a lista mostra); rota `avatar-borders/save` e `list` aceitam os campos.
+
+**Decisões pendentes:**
+- **Critério da graduação:** continua por indicados diretos (não muda comissão de quem já está na escada). Para a patente Recrutador virar XP, é preciso decidir o critério novo e o que acontece com quem já tem graduação.
+- **Ativar a Platina:** escolher o número de indicados (proposta 18) e confirmar o efeito na comissão.
+- **Números de XP** das patentes: são propostas; o admin ajusta em Conquistas.
+
+Testes: `supabase/tests/conquistas_etapa3_scenarios.sql` (10 cenários), `npm run test:conquistas` (9). Rollback: `supabase/rollbacks/track_ranks_rollback.sql` (testado: volta à etapa 2). Pré-existente, não criado aqui: 5 erros de lint em `AvatarBordersSection.tsx`.

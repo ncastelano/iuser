@@ -4,6 +4,7 @@
 //   action 'load'          → { tracks: [{ code, name, description, color, icon, isActive, people, xp }], devices: { enabled, maxAccounts, devices, sharedDevices } }
 //   action 'device'        → { enabled?: boolean, maxAccounts?: number }   (uma conta por aparelho; auditado)
 //   action 'track'         → { code, isActive }                            (liga/desliga uma trilha; auditado)
+//   action 'rank'          → { track, code, minXp }                        (XP mínimo de uma patente, em ordem crescente; auditado)
 // As tabelas não têm acesso do app (RLS + REVOKE): só esta rota, com a chave de serviço, lê e grava.
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -54,6 +55,28 @@ export async function POST(req: Request) {
         const { error } = await supabaseAdmin.from('xp_tracks').update({ is_active: body.isActive, updated_at: new Date().toISOString() }).eq('code', code)
         if (error) return NextResponse.json({ error: error.message }, { status: 500 })
         await audit(`track:${code}`, { is_active: cur.is_active }, { is_active: body.isActive }, admin.id)
+        return NextResponse.json({ success: true })
+    }
+
+    if (action === 'rank') {
+        // XP mínimo de uma patente: inteiro, e a escada da trilha continua crescendo (cada patente acima da anterior, abaixo da próxima)
+        const track = String(body.track || '')
+        const code = String(body.code || '')
+        const min = Number(body.minXp)
+        if (!CODE.test(track) || !/^[a-z]{3,12}$/.test(code) || !Number.isInteger(min) || min < 0 || min > 10_000_000) {
+            return NextResponse.json({ error: 'Patente inválida.' }, { status: 400 })
+        }
+        const { data: ladder } = await supabaseAdmin.from('track_ranks').select('code, min_xp, sort_order').eq('track', track).order('sort_order')
+        const idx = (ladder || []).findIndex((r) => r.code === code)
+        if (idx < 0) return NextResponse.json({ error: 'Patente não encontrada.' }, { status: 404 })
+        const prev = idx > 0 ? ladder![idx - 1].min_xp : null
+        const next = idx < (ladder || []).length - 1 ? ladder![idx + 1].min_xp : null
+        if (prev !== null && min <= prev) return NextResponse.json({ error: `Precisa ser mais que ${prev} XP (a patente anterior).` }, { status: 400 })
+        if (next !== null && min >= next) return NextResponse.json({ error: `Precisa ser menos que ${next} XP (a próxima patente).` }, { status: 400 })
+        const old = ladder![idx].min_xp
+        const { error } = await supabaseAdmin.from('track_ranks').update({ min_xp: min, updated_at: new Date().toISOString() }).eq('track', track).eq('code', code)
+        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        await audit(`rank:${track}:${code}`, { min_xp: old }, { min_xp: min }, admin.id)
         return NextResponse.json({ success: true })
     }
 

@@ -3,7 +3,7 @@
 // Rodar: npm run test:conquistas
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tracksFromRow, xpTotal, rulesByTrack, trackShare } from '../src/modules/conquistas/domain.ts'
+import { tracksFromRow, xpTotal, rulesByTrack, trackShare, rankFromRow, rankProgress } from '../src/modules/conquistas/domain.ts'
 
 const row = [
     { code: 'consumidor', name: 'Comunidade', description: 'Comprar', icon: 'heart', color: '#ec4899', xp: 120 },
@@ -49,4 +49,32 @@ test('parte de cada trilha no XP geral', () => {
     const tracks = tracksFromRow(row)
     assert.equal(trackShare(tracks[0], tracks), 0.6)
     assert.equal(trackShare(tracks[0], tracksFromRow([{ code: 'consumidor', name: 'C', xp: 0 }])), 0)
+})
+
+test('patente: lê a patente da trilha do banco e a graduação (recrutador)', () => {
+    const r = rankFromRow({ kind: 'xp', code: 'prata', name: 'Prata', min_xp: 100, next_name: 'Ouro', next_min_xp: 500, xp_to_next: 300 })
+    assert.equal(r.name, 'Prata')
+    assert.equal(r.next_min_xp, 500)
+    const g = rankFromRow({ kind: 'graduacao', code: 'inicial', name: 'Inicial', min_xp: null, next_name: null, next_min_xp: null, xp_to_next: null })
+    assert.equal(g.kind, 'graduacao')
+    assert.equal(rankFromRow({ name: '' }), null)
+    assert.equal(rankFromRow(null), null)
+})
+
+test('progresso até a próxima patente: 0 no início, metade no meio, 1 no topo ou na graduação', () => {
+    const prata = rankFromRow({ kind: 'xp', code: 'prata', name: 'Prata', min_xp: 100, next_name: 'Ouro', next_min_xp: 500, xp_to_next: 300 })
+    assert.equal(rankProgress(prata, 100), 0)
+    assert.equal(rankProgress(prata, 300), 0.5)
+    assert.equal(rankProgress(prata, 1000), 1)
+    assert.equal(rankProgress(null, 50), 1)
+    const topo = rankFromRow({ kind: 'xp', code: 'diamante', name: 'Diamante', min_xp: 4000, next_name: null, next_min_xp: null, xp_to_next: null })
+    assert.equal(rankProgress(topo, 9000), 1)
+    const g = rankFromRow({ kind: 'graduacao', code: 'inicial', name: 'Inicial', min_xp: null, next_name: null, next_min_xp: null, xp_to_next: null })
+    assert.equal(rankProgress(g, 0), 1)
+})
+
+test('tracksFromRow lê a patente junto com o XP da trilha', () => {
+    const t = tracksFromRow([{ code: 'comerciante', name: 'Comerciante', xp: 300, rank: { kind: 'xp', code: 'prata', name: 'Prata', min_xp: 100, next_name: 'Ouro', next_min_xp: 500, xp_to_next: 200 } }])
+    assert.equal(t[0].rank.name, 'Prata')
+    assert.equal(tracksFromRow([{ code: 'motorista', name: 'M', xp: 0 }])[0].rank, null)
 })

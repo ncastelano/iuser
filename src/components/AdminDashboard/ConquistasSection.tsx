@@ -13,7 +13,8 @@ import { Spinner } from '@/components/Spinner'
 import type { ThemeColors } from '@/app/contexts/theme'
 
 interface TrackRow { code: string; name: string; description: string | null; icon: string; color: string; isActive: boolean; people: number; xp: number }
-interface Overview { tracks: TrackRow[]; devices: { enabled: boolean; maxAccounts: number; devices: number; sharedDevices: number } }
+interface RankRow { track: string; code: string; name: string; minXp: number; order: number }
+interface Overview { tracks: TrackRow[]; ranks: RankRow[]; devices: { enabled: boolean; maxAccounts: number; devices: number; sharedDevices: number } }
 
 const ICONS: Record<string, typeof Star> = { heart: Heart, store: Store, car: Car, briefcase: Briefcase, users: Users, star: Star }
 const fmt = (n: number) => n.toLocaleString('pt-BR')
@@ -23,6 +24,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
     const [confirmOff, setConfirmOff] = useState(false)
+    const [drafts, setDrafts] = useState<Record<string, string>>({})
 
     const load = useCallback(async () => {
         try { setData(await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' })) }
@@ -75,6 +77,36 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                     )
                 })}
                 <p className="text-[11px]" style={{ color: colors.textSecondary }}>Trilha desligada não recebe XP novo; o XP que já existe fica guardado.</p>
+            </div>
+
+            <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
+                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Patentes por trilha</p>
+                <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                    XP mínimo de cada patente. Cada uma precisa ser maior que a anterior e menor que a próxima. A trilha Recrutador não usa XP: a patente dela é a graduação.
+                </p>
+                {data.tracks.filter((t) => data.ranks.some((r) => r.track === t.code)).map((t) => (
+                    <div key={t.code} className="flex flex-col gap-1.5">
+                        <p className="text-[12px] font-black" style={{ color: t.color }} data-keep-color>{t.name}</p>
+                        {data.ranks.filter((r) => r.track === t.code).map((r) => {
+                            const key = `${r.track}:${r.code}`
+                            const value = drafts[key] ?? String(r.minXp)
+                            const changed = drafts[key] !== undefined && Number(drafts[key]) !== r.minXp
+                            return (
+                                <div key={key} className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: soft }}>
+                                    <span className="text-sm font-black flex-1" style={{ color: colors.textPrimary }}>{r.name}</span>
+                                    <input type="number" min={0} inputMode="numeric" value={value}
+                                        onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
+                                        className="w-28 rounded-xl px-3 py-1.5 text-sm text-right" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
+                                    <span className="text-[11px]" style={{ color: colors.textSecondary }}>XP</span>
+                                    {changed && (
+                                        <button disabled={busy} onClick={() => run({ action: 'rank', track: r.track, code: r.code, minXp: Number(drafts[key]) }, `${r.name} em ${t.name}: XP atualizado.`).then(() => setDrafts((d) => { const n = { ...d }; delete n[key]; return n }))}
+                                            className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: '#f97316' }}>Salvar</button>
+                                    )}
+                                </div>
+                            )
+                        })}
+                    </div>
+                ))}
             </div>
 
             <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
