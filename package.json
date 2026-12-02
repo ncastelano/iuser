@@ -54,6 +54,7 @@
     "test:people": "node --test scripts/test-people.mjs",
     "test:outdoor": "node --test scripts/test-outdoor.mjs",
     "test:points": "node --test scripts/test-points.mjs",
+    "test:conquistas": "node --test scripts/test-conquistas.mjs",
     "test:missions": "node --test scripts/test-missions.mjs",
     "test:store-levels": "node --test scripts/test-store-levels.mjs",
     "test:postpaid-limit": "node --test scripts/test-postpaid-limit.mjs",

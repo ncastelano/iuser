@@ -16,6 +16,9 @@ Documento vivo do projeto de gamificação. Atualize a cada etapa (o que foi fei
 | D8 | **Convidado ativo** = a 1ª atividade real que faz a pessoa criar conta (compra num comércio, corrida com um motorista, serviço). |
 | D9 | **Recompensas são bancadas pelo dono do iUser**, mas a conta precisa garantir que o iUser sempre ganhe sobre o serviço (orçamento de recompensas = parte da receita do iUser). |
 | D10 | **Só o administrador** gerencia o Conquistas. |
+| D11 | **Platina = 65% de comissão** (entre Ouro 60% e Diamante 70%). |
+| D12 | **Recompensas físicas** (camisetas, bonés, placas…) são entregues pelo próprio dono do iUser. |
+| D13 | O **limite de contas por aparelho** fica no painel (Admin → Conquistas). |
 
 ## 2. O que já existia (auditoria, Fase 1)
 
@@ -61,8 +64,8 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | Etapa | Conteúdo | Estado |
 |-------|----------|--------|
 | **E1** | Fuso único, estorno de pontos, convite ativo, uma conta por aparelho, textos (Termos, Privacidade, Fórum) | **feita (01/12/2026)** |
-| E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação") | próxima |
-| E3 | Patentes por trilha; graduação = patente do Recrutador (com Platina); bordas por patente | |
+| E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação"); painel Admin → Conquistas (trilhas e aparelho) | **feita (01/12/2026)** |
+| E3 | Patentes por trilha; graduação = patente do Recrutador (com Platina 65%); bordas por patente | próxima |
 | E4 | Missões unificadas (migrar as da loja) | |
 | E5 | Medalhas, títulos e placas + vitrine no perfil | |
 | E6 | Temporadas e rankings por trilha | |
@@ -71,9 +74,7 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | E9 | Finalização, documentação e revisão de segurança | |
 
 ### Pendências de decisão
-- Comissão da nova patente **Platina** (entre Ouro 60% e Diamante 70%; sugestão 65%).
-- Quem entrega as recompensas físicas (camisetas, bonés, placas) e para onde (endereço guardado em tabela privada).
-- Tela no painel para o limite de contas por aparelho (hoje: `signup_device_settings`, por SQL).
+- Nenhuma no momento (Platina, entrega das recompensas físicas e painel do aparelho decididos em 01/12/2026).
 
 ## 5. Etapa 1 — o que foi feito
 
@@ -89,3 +90,17 @@ App: `src/lib/signupDevice.ts` (código do aparelho, `signUpWithDevice` nas 7 te
 Testes: `supabase/tests/conquistas_etapa1_scenarios.sql` (15 cenários, transação desfeita, só LOCAL). Rollbacks: `supabase/rollbacks/{points_reversal_invite,signup_device_limit,iuser_timezone}_rollback.sql` (nessa ordem).
 
 **Limite honesto da regra do aparelho:** o código vive no aparelho; limpar os dados do navegador, aba anônima ou outro navegador geram código novo. É a 1ª barreira; a principal é o convite e os pontos só contarem com atividade real e com estorno.
+
+## 6. Etapa 2 — o que foi feito
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000190_xp_tracks` | `xp_tracks` (Comunidade, Comerciante, Motorista, Prestador, Recrutador). `point_events`/`point_rules` ganham `track` e `counts_person` (regra criada sem trilha herda a do evento). Cada lançamento guarda `track` e `counts_person` (estorno/devolução herdam do original). `profile_track_points` = XP por trilha; XP geral = soma. Os totais (pessoa e trilha) são mantidos por UM gatilho (`profile_points_events_totals`); as 3 funções do motor só lançam. Atividades novas (só daqui para frente): venda paga (Comerciante), corrida e entrega concluídas (Motorista), serviço concluído (Prestador), corrida como passageiro (Comunidade) — nunca com a própria conta nem no mesmo aparelho; estornam quando a atividade deixa de valer. As atividades profissionais NÃO entram nos pontos de pessoa (`profile_points.total`), porque o placar já conta vendas/corridas/serviços nas áreas do Outdoor: nada é contado duas vezes. `get_my_points` devolve `tracks` e `xp_total`. |
+| `20261130000191_conquistas_admin` | `admin_conquistas_overview()` (só o serviço): pessoas e XP por trilha e números do aparelho, contados no banco. |
+| `20261130000192_forum_release_3_0_39_trilhas` | Novidade 3.0.39 no Fórum. |
+
+App: `src/modules/conquistas` (regras puras das trilhas, `npm run test:conquistas`, no CI), cartão "Suas trilhas" e "Como ganhar mais" por trilha em `MyPoints.tsx` (Convidados → Pontuação; sem a migration a tela fica como antes), Admin → Conquistas (`ConquistasSection.tsx`, rota `/api/admin/conquistas`: trilhas com ligar/desligar e o limite de contas por aparelho, tudo auditado em `admin_config_audit` scope `conquistas`).
+
+Testes: `supabase/tests/conquistas_etapa2_scenarios.sql` (10 cenários) + os 16 da etapa 1; rollbacks (`xp_tracks`, depois os da etapa 1) testados em cadeia. Pontos e limites das atividades novas são PROPOSTA (Admin → Pontuação).
+
+**Decisão técnica:** a atividade antiga (vendas, corridas, serviços de antes de 01/12/2026) NÃO virou XP — as trilhas profissionais começam do zero, para ninguém começar com XP de simulação ou de um tempo em que as regras eram outras. Dá para lançar o histórico depois, se o dono quiser.
