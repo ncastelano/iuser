@@ -67,8 +67,8 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação"); painel Admin → Conquistas (trilhas e aparelho) | **feita (01/12/2026)** |
 | E3 | Patentes por trilha (XP mínimo editável); graduação = patente do Recrutador; Platina (65%) na escada, desligada; bordas por patente | **feita (01/12/2026)** |
 | E4 | Graduação pelo XP do Recrutador (decisão do dono); Platina ligada (18 indicados = 3.600 XP, 65%); painel da graduação em XP | **feita (01/12/2026)** |
-| E5 | Missões unificadas (migrar as da loja) | próxima |
-| E6 | Medalhas, títulos e placas + vitrine no perfil | |
+| E5 | Missões unificadas (migrar as da loja) | **pendente (pulada a pedido do dono em 02/12/2026; fica para depois)** |
+| E6 | Medalhas, títulos e placas + vitrine no perfil | **feita (02/12/2026)** |
 | E7 | Temporadas e rankings por trilha | |
 | E8 | Recompensas, orçamento, créditos promocionais e resgates | |
 | E9 | Painel do administrador completo + auditoria | |
@@ -135,3 +135,19 @@ App: Admin → Graduação edita o XP do nível (o número de indicados vira só
 **Como a migração mexe em quem já está na escada:** nada desce. Quem já chegou a um nível continua nele. O XP de Recrutador só vale para atividades reais (E1): um indicado sem atividade não dá XP, então não sobe de nível por ele. Quem tem XP suficiente para um nível que ainda não tinha sobe no recálculo.
 
 Testes: `supabase/tests/conquistas_etapa4_scenarios.sql` (7 cenários, todos passaram) e as etapas 1 a 3 (16, 10, 10). Rollback: `supabase/rollbacks/graduacao_por_xp_rollback.sql` (testado; não desfaz as subidas já feitas). Rollback da 196: `level_track_xp_rollback.sql`.
+
+## 9. Etapa 6 — medalhas, títulos e placas
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000198_achievements` | `achievements` (catálogo: medalha, título ou placa; regra `track_xp` (XP da trilha ≥ valor), `action_count` (atividades que deram pontos ≥ valor) ou `manual`; placa física marcada). `profile_achievements` (concessão: origem regra ou admin; data de envio da placa). `profile_title_equipped` (o título que aparece). `_check_achievements` concede sozinho a cada lançamento do livro (gatilho), idempotente. **Conquistas são permanentes**: estorno não tira. Leitura: `get_profile_achievements` (pública, pelo @), `my_achievements`, `equip_title`. Admin: `admin_achievements_overview`, `admin_set_achievement`, `admin_grant_achievement`, `admin_revoke_achievement`, `admin_ship_plate` (cada uma auditada). Catálogo inicial: 6 medalhas, 4 títulos, 1 manual (Embaixador) e 2 placas físicas (propostas). |
+| `20261130000199_achievements_pending_plates` | O resumo do admin traz TODAS as placas pendentes de envio. Concessão retroativa: quem já tinha atividade recebe o que as regras já permitem. |
+| `20261130000200_forum_release_3_0_42_conquistas` | Novidade 3.0.42 no Fórum. |
+
+App: `AchievementsShelf` (vitrine no perfil, abaixo do cabeçalho; o dono escolhe o título); Admin → Conquistas tem o cartão "Medalhas, títulos e placas" (ligar/desligar, conceder/tirar, marcar placa enviada). Módulo `modules/conquistas` (`shelfFromRow`, `titlesOf`).
+
+Testes: `supabase/tests/conquistas_etapa6_scenarios.sql` (8 de 8) e as etapas 1 a 4 (16, 10, 10, 7). `npm run test:conquistas` (10). Rollbacks: `achievements_rollback.sql` (testado) e `achievements_pending_plates_rollback.sql`.
+
+**Decisões técnicas:** conquistas não são tiradas por estorno (como as patentes). O título é escolhido pela pessoa, mas só entre os que ela tem. A vitrine pública não mostra a data de envio das placas.
+
+**Pendências:** a E5 (missões unificadas) segue pendente. Os valores do catálogo são propostas: o admin ajusta e cria outras pelo banco, por enquanto (criação de conquista pela tela fica para a próxima).

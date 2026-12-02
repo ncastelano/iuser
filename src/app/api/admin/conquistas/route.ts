@@ -5,6 +5,8 @@
 //   action 'device'        → { enabled?: boolean, maxAccounts?: number }   (uma conta por aparelho; auditado)
 //   action 'track'         → { code, isActive }                            (liga/desliga uma trilha; auditado)
 //   action 'rank'          → { track, code, minXp }                        (XP mínimo de uma patente, em ordem crescente; auditado)
+//   action 'achievements' → catálogo de medalhas/títulos/placas e as últimas concessões
+//   action 'achievement_active' → { code, active }   ·   'grant' / 'revoke' / 'ship' → { code, profileSlug }  (auditado no banco)
 // As tabelas não têm acesso do app (RLS + REVOKE): só esta rota, com a chave de serviço, lê e grava.
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -78,6 +80,37 @@ export async function POST(req: Request) {
         if (error) return NextResponse.json({ error: error.message }, { status: 500 })
         await audit(`rank:${track}:${code}`, { min_xp: old }, { min_xp: min }, admin.id)
         return NextResponse.json({ success: true })
+    }
+
+    // ── Medalhas, títulos e placas (etapa 6): tudo pelas funções do banco (auditadas) ──
+    if (action === 'achievements') {
+        const { data, error } = await supabaseAdmin.rpc('admin_achievements_overview')
+        if (error || !data) return NextResponse.json({ error: 'As conquistas ainda não estão neste banco.' }, { status: 503 })
+        return NextResponse.json(data)
+    }
+
+    const CODE_A = /^[a-z0-9-]{3,40}$/
+    const slugOf = (v: unknown) => String(v || '').trim().replace(/^@/, '').toLowerCase()
+
+    if (action === 'achievement_active') {
+        const code = String(body.code || '')
+        if (!CODE_A.test(code) || typeof body.active !== 'boolean') return NextResponse.json({ error: 'Conquista inválida.' }, { status: 400 })
+        const { error } = await supabaseAdmin.rpc('admin_set_achievement', { p_admin: admin.id, p_code: code, p_active: body.active })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true })
+    }
+
+    if (action === 'grant' || action === 'revoke' || action === 'ship') {
+        const code = String(body.code || '')
+        const slug = slugOf(body.profileSlug)
+        if (!CODE_A.test(code)) return NextResponse.json({ error: 'Conquista inválida.' }, { status: 400 })
+        if (!slug) return NextResponse.json({ error: 'Informe o @ da pessoa.' }, { status: 400 })
+        const { data: person } = await supabaseAdmin.from('profiles').select('id, "profileSlug"').eq('profileSlug', slug).maybeSingle()
+        if (!person) return NextResponse.json({ error: `Não achei a pessoa @${slug}.` }, { status: 404 })
+        const fn = action === 'grant' ? 'admin_grant_achievement' : action === 'revoke' ? 'admin_revoke_achievement' : 'admin_ship_plate'
+        const { error } = await supabaseAdmin.rpc(fn, { p_admin: admin.id, p_profile: person.id, p_code: code })
+        if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+        return NextResponse.json({ success: true, profile: person.profileSlug })
     }
 
     return NextResponse.json({ error: 'Ação inválida' }, { status: 400 })

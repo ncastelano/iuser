@@ -3,7 +3,7 @@
 // Rodar: npm run test:conquistas
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tracksFromRow, xpTotal, rulesByTrack, trackShare, rankFromRow, rankProgress } from '../src/modules/conquistas/domain.ts'
+import { tracksFromRow, xpTotal, rulesByTrack, trackShare, rankFromRow, rankProgress, shelfFromRow, titlesOf } from '../src/modules/conquistas/domain.ts'
 
 const row = [
     { code: 'consumidor', name: 'Comunidade', description: 'Comprar', icon: 'heart', color: '#ec4899', xp: 120 },
@@ -77,4 +77,19 @@ test('tracksFromRow lê a patente junto com o XP da trilha', () => {
     const t = tracksFromRow([{ code: 'comerciante', name: 'Comerciante', xp: 300, rank: { kind: 'xp', code: 'prata', name: 'Prata', min_xp: 100, next_name: 'Ouro', next_min_xp: 500, xp_to_next: 200 } }])
     assert.equal(t[0].rank.name, 'Prata')
     assert.equal(tracksFromRow([{ code: 'motorista', name: 'M', xp: 0 }])[0].rank, null)
+})
+
+test('vitrine: lê medalhas, títulos e placas; título escolhido só vale se for um título da lista', () => {
+    const s = shelfFromRow({ equipped: 'vendedor-prata', items: [
+        { code: 'primeira-venda', kind: 'medalha', name: 'Primeira venda', icon: 'store', color: '#f97316', physical: false },
+        { code: 'vendedor-prata', kind: 'titulo', name: 'Vendedor Prata', icon: 'store', color: '#94a3b8', physical: false },
+        { code: 'placa-x', kind: 'placa', name: 'Placa', icon: 'award', color: '#38bdf8', physical: true },
+        { code: 'lixo', kind: 'outro', name: 'x' },
+        { code: 'primeira-venda', kind: 'medalha', name: 'dup' },
+    ] })
+    assert.equal(s.items.length, 3)
+    assert.equal(s.equipped, 'vendedor-prata')
+    assert.equal(titlesOf(s.items).length, 1)
+    assert.equal(shelfFromRow({ equipped: 'primeira-venda', items: [{ code: 'primeira-venda', kind: 'medalha', name: 'P' }] }).equipped, null)
+    assert.deepEqual(shelfFromRow(null), { equipped: null, items: [] })
 })

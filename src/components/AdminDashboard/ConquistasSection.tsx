@@ -14,6 +14,9 @@ import type { ThemeColors } from '@/app/contexts/theme'
 
 interface TrackRow { code: string; name: string; description: string | null; icon: string; color: string; isActive: boolean; people: number; xp: number }
 interface RankRow { track: string; code: string; name: string; minXp: number; order: number }
+interface AchRow { code: string; kind: 'medalha' | 'titulo' | 'placa'; name: string; description: string | null; icon: string; color: string; rule_type: string; rule_track: string | null; rule_action: string | null; rule_value: number | null; physical: boolean; isActive: boolean; holders: number; pendingShip: number }
+interface AchRecent { code: string; profile: string; source: 'rule' | 'admin'; granted_at: string; shipped_at: string | null }
+interface AchOverview { catalog: AchRow[]; recent: AchRecent[]; pendingPlates: { code: string; profile: string; granted_at: string }[] }
 interface Overview { tracks: TrackRow[]; ranks: RankRow[]; devices: { enabled: boolean; maxAccounts: number; devices: number; sharedDevices: number } }
 
 const ICONS: Record<string, typeof Star> = { heart: Heart, store: Store, car: Car, briefcase: Briefcase, users: Users, star: Star }
@@ -25,9 +28,16 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
     const [busy, setBusy] = useState(false)
     const [confirmOff, setConfirmOff] = useState(false)
     const [drafts, setDrafts] = useState<Record<string, string>>({})
+    const [ach, setAch] = useState<AchOverview | null>(null)
+    const [grantSlug, setGrantSlug] = useState('')
+    const [grantCode, setGrantCode] = useState('')
+    const [grantRevoke, setGrantRevoke] = useState(false)
 
     const load = useCallback(async () => {
-        try { setData(await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' })) }
+        try {
+            setData(await callAdminApi<Overview>('/api/admin/conquistas', { action: 'load' }))
+            setAch(await callAdminApi<AchOverview>('/api/admin/conquistas', { action: 'achievements' }).catch(() => null))
+        }
         catch (e) { toast.error(e instanceof Error ? e.message : 'Erro ao carregar') } finally { setLoading(false) }
     }, [])
     useEffect(() => {
@@ -107,6 +117,66 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                         })}
                     </div>
                 ))}
+            </div>
+
+            <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>
+                <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Medalhas, títulos e placas</p>
+                <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                    As regras concedem sozinhas (XP de trilha ou atividades). Conquistas são permanentes: estorno de pontos não tira. O Embaixador é concedido por você. Placas físicas: você entrega e marca como enviada.
+                </p>
+                {ach ? (
+                    <>
+                        {ach.catalog.map((a) => (
+                            <div key={a.code} className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: soft, opacity: a.isActive ? 1 : 0.55 }}>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-black truncate" style={{ color: colors.textPrimary }}>{a.name} <span className="text-[10px] font-bold opacity-70">· {a.kind}{a.physical ? ' · física' : ''}</span></p>
+                                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                                        {a.rule_type === 'manual' ? 'concessão manual' : a.rule_type === 'track_xp' ? `${a.rule_value?.toLocaleString('pt-BR')} XP em ${a.rule_track}` : `${a.rule_value}× ${a.rule_action}`}
+                                        {' · '}{a.holders} {a.holders === 1 ? 'pessoa' : 'pessoas'}{a.physical && a.pendingShip > 0 ? ` · ${a.pendingShip} a enviar` : ''}
+                                    </p>
+                                </div>
+                                <button disabled={busy} onClick={() => run({ action: 'achievement_active', code: a.code, active: !a.isActive }, a.isActive ? 'Conquista desligada.' : 'Conquista ligada.')}
+                                    className="text-xs font-black px-3 py-1.5 rounded-full disabled:opacity-40" style={{ background: colors.surface, color: a.isActive ? '#ef4444' : '#16a34a' }}>
+                                    {a.isActive ? 'Desligar' : 'Ligar'}
+                                </button>
+                            </div>
+                        ))}
+
+                        <div className="rounded-xl p-3 flex flex-col gap-2" style={{ background: soft }}>
+                            <p className="text-xs font-black" style={{ color: colors.textPrimary }}>Conceder ou tirar</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <input value={grantSlug} onChange={(e) => setGrantSlug(e.target.value)} placeholder="@ da pessoa" className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
+                                <select value={grantCode} onChange={(e) => setGrantCode(e.target.value)} className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}>
+                                    <option value="">Escolha a conquista</option>
+                                    {ach.catalog.map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}
+                                </select>
+                            </div>
+                            <label className="flex items-center gap-2 text-[11px]" style={{ color: colors.textSecondary }}>
+                                <input type="checkbox" checked={grantRevoke} onChange={(e) => setGrantRevoke(e.target.checked)} /> Tirar em vez de conceder
+                            </label>
+                            <button disabled={busy || !grantSlug.trim() || !grantCode} onClick={() => run({ action: grantRevoke ? 'revoke' : 'grant', code: grantCode, profileSlug: grantSlug }, grantRevoke ? 'Conquista tirada.' : 'Conquista concedida.').then(() => setGrantSlug(''))}
+                                className="rounded-full py-2 text-sm font-black text-white disabled:opacity-40" style={{ background: '#f97316' }}>{grantRevoke ? 'Tirar' : 'Conceder'}</button>
+                        </div>
+
+                        {ach.catalog.filter((a) => a.physical).length > 0 && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="text-xs font-black" style={{ color: colors.textPrimary }}>Placas a enviar</p>
+                                {ach.pendingPlates.length === 0 && (
+                                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>Nenhuma placa pendente de envio.</p>
+                                )}
+                                {ach.pendingPlates.map((r) => (
+                                    <div key={`${r.code}:${r.profile}`} className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: soft }}>
+                                        <span className="flex-1 text-xs" style={{ color: colors.textPrimary }}>@{r.profile} · {ach.catalog.find((a) => a.code === r.code)?.name}</span>
+                                        <button disabled={busy} onClick={() => run({ action: 'ship', code: r.code, profileSlug: r.profile }, 'Marcada como enviada.')}
+                                            className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: '#16a34a' }}>Marcar enviada</button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>As conquistas ainda não estão neste banco.</p>
+                )}
             </div>
 
             <div className="rounded-2xl p-4 flex flex-col gap-3" style={cardStyle}>

@@ -70,3 +70,33 @@ export function trackShare(track: Track, tracks: Track[]): number {
     const total = xpTotal(tracks)
     return total > 0 ? Math.max(0, track.xp) / total : 0
 }
+
+// ── Medalhas, títulos e placas (etapa 6) ─────────────────────────────────────────────────────────────────────────
+export type AchievementKind = 'medalha' | 'titulo' | 'placa'
+export interface Achievement { code: string; kind: AchievementKind; name: string; icon: string; color: string; physical: boolean; description?: string | null }
+
+const KINDS: AchievementKind[] = ['medalha', 'titulo', 'placa']
+
+/** Vitrine de uma pessoa (get_profile_achievements): título escolhido + conquistas. Linha estranha é descartada. */
+export function shelfFromRow(raw: unknown): { equipped: string | null; items: Achievement[] } {
+    if (!raw || typeof raw !== 'object') return { equipped: null, items: [] }
+    const o = raw as Record<string, unknown>
+    const items: Achievement[] = []
+    if (Array.isArray(o.items)) {
+        for (const r of o.items) {
+            if (!r || typeof r !== 'object') continue
+            const x = r as Record<string, unknown>
+            const code = text(x.code)
+            const name = text(x.name)
+            const kind = KINDS.find((k) => k === x.kind)
+            if (!code || !name || !kind || items.some((i) => i.code === code)) continue
+            const color = text(x.color)
+            items.push({ code, kind, name, icon: text(x.icon) || 'award', color: color && HEX.test(color) ? color : '#f97316', physical: x.physical === true })
+        }
+    }
+    const equipped = text(o.equipped)
+    return { equipped: equipped && items.some((i) => i.code === equipped && i.kind === 'titulo') ? equipped : null, items }
+}
+
+/** Títulos que a pessoa tem (para escolher o que aparece). */
+export const titlesOf = (items: Achievement[]): Achievement[] => items.filter((i) => i.kind === 'titulo')
