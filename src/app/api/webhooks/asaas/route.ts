@@ -75,7 +75,7 @@ export async function POST(req: Request) {
                 return NextResponse.json({ error: error.message }, { status: 500 })
             }
 
-            // A quitação (hoje R$ 50) é a "venda" do pós-pago: quem indicou ganha a comissão pós-pago da sua
+            // A quitação (o valor realmente pago) é a "venda" do pós-pago: quem indicou ganha a comissão pós-pago da sua
             // graduação sobre o valor REALMENTE pago. O livro-caixa é idempotente por pagamento, então
             // reentrega do mesmo evento não credita duas vezes.
             // A assinatura Pós-pago de quem quitou liga o crédito ao resumo de ganhos por indicado.
@@ -128,6 +128,9 @@ export async function POST(req: Request) {
                     updated_at: new Date().toISOString(),
                 })
                 .eq('id', subscription.id)
+
+            // Dívida do Pós-pago de até o limite não é cobrada ao ativar o plano pago (acima do limite a compra já foi recusada)
+            await supabaseAdmin.rpc('_settle_debt_on_prepaid', { p_driver: subscription.user_id })
 
             // Usa o valor REALMENTE cobrado nesse pagamento (payment.value),
             // nunca o preço atual da tabela de planos — a Asaas não recobra

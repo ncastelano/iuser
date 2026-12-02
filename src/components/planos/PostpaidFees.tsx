@@ -17,25 +17,24 @@ export type ChargeType =
 
 export const TYPE_INFO: Record<ChargeType, { label: string; plural: string; icon: any; how: string }> = {
     ride_fee: { label: 'Corrida finalizada', plural: 'corridas', icon: Car, how: 'Cada corrida que você finaliza como motorista.' },
-    service_listing_fee: { label: 'Serviço publicado', plural: 'serviços publicados', icon: Briefcase, how: 'Cada serviço novo que você publica, no seu perfil ou na sua loja. Publicou, pagou a taxa — uma vez por serviço.' },
+    service_listing_fee: { label: 'Serviço publicado', plural: 'serviços publicados', icon: Briefcase, how: 'Não cobramos mais por isso. Cobranças antigas continuam no extrato até quitar.' },
     service_fee: { label: 'Serviço aceito', plural: 'serviços', icon: Wrench, how: 'Cada pedido de serviço em que o cliente escolhe você. Se inscrever num pedido não cobra nada: só conta se o cliente aceitar.' },
     order_fee: { label: 'Pedido de loja pago', plural: 'pedidos', icon: ShoppingBag, how: 'Cada pedido pago na sua loja.' },
     in_person_fee: { label: 'Venda presencial', plural: 'vendas presenciais', icon: ShoppingBag, how: 'Cada venda presencial registrada no balcão da loja.' },
-    product_fee: { label: 'Produto cadastrado', plural: 'produtos', icon: Package, how: 'Cada produto novo que você adiciona à sua loja ou ao seu perfil.' },
-    publication_fee: { label: 'Publicação criada', plural: 'publicações', icon: Megaphone, how: 'Cada publicação nova na sua loja ou no seu perfil.' },
+    product_fee: { label: 'Produto cadastrado', plural: 'produtos', icon: Package, how: 'Não cobramos mais por isso. Cobranças antigas continuam no extrato até quitar.' },
+    publication_fee: { label: 'Publicação criada', plural: 'publicações', icon: Megaphone, how: 'Não cobramos mais por isso. Cobranças antigas continuam no extrato até quitar.' },
     schedule_activation_fee: { label: 'Agenda ativada', plural: 'ativações de agenda', icon: CalendarPlus, how: 'Ao ativar a agenda da loja ou do perfil (uma única vez em cada).' },
     appointment_fee: { label: 'Agendamento aceito', plural: 'agendamentos', icon: CalendarCheck, how: 'Cada agendamento de cliente que você aceita, na loja ou no perfil.' },
     whatsapp_bot_message_fee: { label: 'Mensagem do bot de WhatsApp', plural: 'mensagens do bot', icon: MessageCircle, how: 'Cada mensagem do bot depois da cota gratuita mensal da Meta — sempre cobrada à parte, em qualquer plano. No Pós-pago conta como um uso normal e entra no saldo; no Pré-pago custa R$ 0,25 por mensagem, fora da mensalidade.' },
-    rental_listing_fee: { label: 'Imóvel anunciado', plural: 'imóveis anunciados', icon: Home, how: 'Cada imóvel novo que você anuncia para aluguel (casa, apartamento, quarto, sala comercial...). Anunciou, pagou a taxa — uma vez por imóvel. A visita marcada pelo interessado conta como agendamento aceito.' },
+    rental_listing_fee: { label: 'Imóvel anunciado', plural: 'imóveis anunciados', icon: Home, how: 'Não cobramos mais por isso. Cobranças antigas continuam no extrato até quitar.' },
     payment: { label: 'Pagamento via Pix', plural: 'pagamentos', icon: Wallet, how: '' },
 }
 
 const GROUPS: { title: string; icon: any; types: ChargeType[] }[] = [
-    { title: 'Loja', icon: Store, types: ['order_fee', 'in_person_fee', 'product_fee', 'publication_fee'] },
+    { title: 'Loja', icon: Store, types: ['order_fee', 'in_person_fee'] },
     { title: 'Motorista', icon: Car, types: ['ride_fee'] },
-    { title: 'Serviços', icon: Briefcase, types: ['service_listing_fee', 'service_fee'] },
+    { title: 'Serviços', icon: Briefcase, types: ['service_fee'] },
     { title: 'Agenda', icon: CalendarCheck, types: ['schedule_activation_fee', 'appointment_fee'] },
-    { title: 'Imóveis', icon: Home, types: ['rental_listing_fee'] },
     { title: 'WhatsApp', icon: MessageCircle, types: ['whatsapp_bot_message_fee'] },
 ]
 
