@@ -107,9 +107,12 @@ export default function DeliveryNavMap({
     useEffect(() => {
         if (!box.current || map.current) return
         const c = me || store || (target ? { lat: target.lat, lng: target.lng } : { lat: -8.76, lng: -63.9 })
-        const m = new mapboxgl.Map({ container: box.current, style: 'mapbox://styles/mapbox/streets-v12', center: [c.lng, c.lat], zoom: 14.5, attributionControl: false })
+        const m = new mapboxgl.Map({ container: box.current, style: 'mapbox://styles/mapbox/streets-v12', center: [c.lng, c.lat], zoom: 14.5, attributionControl: false, logoPosition: 'top-left' })
         map.current = m
         addMapboxCredits(mapboxgl, m)   // logo do Mapbox visível + créditos compactos (lib/mapCredits)
+        // o logo fica no canto de cima, logo abaixo do cartão de instrução (que ocupa o topo do mapa)
+        const logoBox = box.current.querySelector('.mapboxgl-ctrl-top-left') as HTMLElement | null
+        if (logoBox) logoBox.style.marginTop = '88px'
         ;(window as any).__navMap = m   // depuração local
         m.on('error', (e) => console.warn('[DeliveryNavMap] mapbox:', (e as any)?.error?.message || e))
         m.on('dragstart', () => setFollow(false))
