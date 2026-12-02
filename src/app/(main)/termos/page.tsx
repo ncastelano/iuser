@@ -16,7 +16,7 @@ export default function TermosPage() {
     return (
         <LegalDoc
             title="Termos de Uso"
-            updated="18 de novembro de 2026"
+            updated="1 de dezembro de 2026"
             intro={<p>
                 Bem-vindo ao iUser. Estes Termos explicam as regras para usar o aplicativo e o site <b>iuser.com.br</b>{' '}(o &quot;iUser&quot;).
                 Ao criar uma conta ou usar o iUser você concorda com eles e com a <a href="/privacidade" className="underline">Política de Privacidade</a>.
@@ -40,6 +40,7 @@ export default function TermosPage() {
                 <Ul>
                     <li>Para criar conta é preciso ter <b>18 anos ou mais</b> e capacidade para assinar contratos.</li>
                     <li>Os dados do cadastro precisam ser verdadeiros e seus. Uma pessoa não pode usar a conta de outra, nem criar contas para fraudar regras, pontos ou indicações.</li>
+                    <li><b>Cada aparelho pode criar uma conta.</b> Se já existe uma conta criada no aparelho, entre nela. O app guarda um código do aparelho para cumprir essa regra (veja a Política de Privacidade).</li>
                     <li>Você é responsável pelo que acontece na sua conta: guarde sua senha e avise-nos se notar uso que não reconhece.</li>
                 </Ul>
             </Sec>
@@ -90,6 +91,7 @@ export default function TermosPage() {
                 <Ul>
                     <li>Você pode convidar pessoas para o iUser. Quando alguém que você indicou <b>paga um plano do iUser</b>, você pode receber uma comissão sobre esse pagamento, conforme a sua graduação e as regras exibidas no app.</li>
                     <li>A comissão vem <b>somente de pagamentos reais de planos</b>, nunca do simples cadastro de pessoas. Não há taxa de adesão ao programa, não é investimento e não há promessa de ganho.</li>
+                    <li>Os <b>pontos por convite</b> só contam quando a pessoa convidada faz a primeira compra paga, corrida ou serviço concluído com outra pessoa (não com quem convidou), e nunca quando as duas contas usam o mesmo aparelho. Se essa atividade for cancelada ou estornada, os pontos também saem.</li>
                     <li>Indicações falsas, contas criadas para si mesmo ou combinadas, e qualquer manipulação geram o cancelamento das comissões e a suspensão da conta.</li>
                     <li>O iUser pode mudar ou encerrar o programa com aviso prévio, respeitando as comissões já confirmadas.</li>
                 </Ul>

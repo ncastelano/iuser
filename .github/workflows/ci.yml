@@ -43,6 +43,7 @@ jobs:
           npm run test:driver-call
           npm run test:driver-channel
           npm run test:driver-profile
+          npm run test:conquistas
           npm run test:dues
           npm run test:earnings
           npm run test:fare

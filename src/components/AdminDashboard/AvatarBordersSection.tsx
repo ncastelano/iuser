@@ -28,6 +28,9 @@ interface Border {
     for_hierarchy: boolean
     // Nível mínimo da graduação pra resgatar (null = sem exigência)
     required_level_id: string | null
+    // Patente de uma trilha pra resgatar (as duas juntas, ou nenhuma)
+    required_track: string | null
+    required_rank: string | null
     sort_order: number
     owners?: number
     using?: number
@@ -41,7 +44,7 @@ const MODE_LABEL: Record<Border['grant_mode'], string> = {
 
 const NEW_BORDER: Border = {
     slug: '', name: '', description: '', colors: ['#f97316', '#dc2626'], is_active: true, grant_mode: 'claim',
-    available_from: null, available_until: null, requires_prepaid: false, for_hierarchy: false, required_level_id: null, sort_order: 0,
+    available_from: null, available_until: null, requires_prepaid: false, for_hierarchy: false, required_level_id: null, required_track: null, required_rank: null, sort_order: 0,
 }
 
 // ISO ⇄ <input type="datetime-local"> (horário local)
@@ -53,27 +56,51 @@ const toLocalInput = (iso: string | null) => {
 }
 const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null)
 
+function errMessage(err: unknown, fallback: string): string {
+    return err instanceof Error && err.message ? err.message : fallback
+}
+
 export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle: React.CSSProperties; colors: ThemeColors }) {
     const [loading, setLoading] = useState(true)
     const [borders, setBorders] = useState<Border[]>([])
     const [levels, setLevels] = useState<{ id: string; name: string; level_order: number }[]>([])
+    const [ranks, setRanks] = useState<{ track: string; code: string; name: string; sort_order: number }[]>([])
     const [editing, setEditing] = useState<Border | null>(null)
     const [saving, setSaving] = useState(false)
     const [grantProfile, setGrantProfile] = useState('')
     const [granting, setGranting] = useState<string | null>(null)
 
+    // o carregamento começa com o spinner ligado (estado inicial); recarregar não pisca o spinner
     const load = useCallback(async () => {
-        setLoading(true)
         try {
-            const res = await callAdminApi<{ borders: Border[]; levels: { id: string; name: string; level_order: number }[] }>('/api/admin/avatar-borders/list')
+            const res = await callAdminApi<{ borders: Border[]; levels: { id: string; name: string; level_order: number }[]; ranks: { track: string; code: string; name: string; sort_order: number }[] }>('/api/admin/avatar-borders/list')
             setBorders(res.borders)
             setLevels(res.levels || [])
-        } catch (err: any) {
-            toast.error(err.message || 'Erro ao carregar as bordas')
+            setRanks(res.ranks || [])
+        } catch (err) {
+            toast.error(errMessage(err, 'Erro ao carregar as bordas'))
         }
         setLoading(false)
     }, [])
-    useEffect(() => { load() }, [load])
+    // carregamento inicial dentro do efeito (com checagem de desmontagem); recarregar depois de salvar usa load()
+    useEffect(() => {
+        let alive = true
+        const run = async () => {
+            try {
+                const res = await callAdminApi<{ borders: Border[]; levels: { id: string; name: string; level_order: number }[]; ranks: { track: string; code: string; name: string; sort_order: number }[] }>('/api/admin/avatar-borders/list')
+                if (!alive) return
+                setBorders(res.borders)
+                setLevels(res.levels || [])
+                setRanks(res.ranks || [])
+            } catch (err) {
+                if (alive) toast.error(errMessage(err, 'Erro ao carregar as bordas'))
+            } finally {
+                if (alive) setLoading(false)
+            }
+        }
+        void run()
+        return () => { alive = false }
+    }, [])
 
     const input: React.CSSProperties = { background: colors.background, border: `1px solid ${colors.border}`, color: colors.textPrimary, borderRadius: 12, padding: '8px 12px', fontSize: 13, width: '100%' }
     const label = (t: string) => <span className="text-[10px] font-bold" style={{ color: colors.textSecondary }}>{t}</span>
@@ -86,8 +113,8 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
             toast.success('Borda salva!')
             setEditing(null)
             await load()
-        } catch (err: any) {
-            toast.error(err.message || 'Erro ao salvar')
+        } catch (err) {
+            toast.error(errMessage(err, 'Erro ao salvar'))
         } finally {
             setSaving(false)
         }
@@ -97,7 +124,7 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
         try {
             await callAdminApi('/api/admin/avatar-borders/save', { ...b, is_active: !b.is_active })
             await load()
-        } catch (err: any) { toast.error(err.message || 'Erro') }
+        } catch (err) { toast.error(errMessage(err, 'Erro')) }
     }
 
     const grant = async (b: Border, action: 'grant' | 'revoke') => {
@@ -107,7 +134,7 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
             const res = await callAdminApi<{ name: string }>('/api/admin/avatar-borders/grant', { borderId: b.id, profileSlug: grantProfile, action })
             toast.success(action === 'grant' ? `Borda concedida a ${res.name}` : `Borda removida de ${res.name}`)
             await load()
-        } catch (err: any) { toast.error(err.message || 'Erro') }
+        } catch (err) { toast.error(errMessage(err, 'Erro')) }
         setGranting(null)
     }
 
@@ -157,6 +184,7 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
                                 {b.for_hierarchy && ' · toda a hierarquia'}
                                 {b.requires_prepaid && ' · exige Pré-pago'}
                                 {b.required_level_id && ` · a partir do nível ${levels.find((l) => l.id === b.required_level_id)?.name || '?'}`}
+                                {b.required_rank && b.required_track && ` · patente ${b.required_rank} em ${b.required_track}`}
                             </p>
                         </div>
                         <label className="flex items-center gap-2 text-xs font-bold flex-shrink-0 cursor-pointer" style={{ color: colors.textPrimary }}>
@@ -217,6 +245,14 @@ export default function AvatarBordersSection({ cardStyle, colors }: { cardStyle:
                         <select value={editing.required_level_id || ''} onChange={(e) => setEditing({ ...editing, required_level_id: e.target.value || null })} style={input}>
                             <option value="">Sem exigência de nível</option>
                             {levels.map((l) => <option key={l.id} value={l.id}>A partir do nível {l.name}</option>)}
+                        </select>
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                        {label('Patente de uma trilha pra resgatar')}
+                        <select value={editing.required_track && editing.required_rank ? `${editing.required_track}:${editing.required_rank}` : ''}
+                            onChange={(e) => { const [t, r] = e.target.value ? e.target.value.split(':') : [null, null]; setEditing({ ...editing, required_track: t, required_rank: r }) }} style={input}>
+                            <option value="">Sem exigência de patente</option>
+                            {ranks.map((r) => <option key={`${r.track}:${r.code}`} value={`${r.track}:${r.code}`}>{r.name} em {r.track}</option>)}
                         </select>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

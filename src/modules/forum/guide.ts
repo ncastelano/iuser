@@ -5,7 +5,7 @@
 
 export interface GuideTopic {
     id: string
-    icon: 'sparkles' | 'user' | 'bag' | 'store' | 'wrench' | 'car' | 'bike' | 'wallet' | 'crown' | 'play' | 'users' | 'radar' | 'gift' | 'home' | 'shield' | 'scale' | 'help'
+    icon: 'sparkles' | 'user' | 'bag' | 'store' | 'wrench' | 'car' | 'bike' | 'wallet' | 'crown' | 'play' | 'users' | 'radar' | 'gift' | 'trophy' | 'home' | 'shield' | 'scale' | 'help'
     color: string
     title: string
     summary: string
@@ -225,6 +225,12 @@ export const GUIDE: GuideGroup[] = [
                     'Em cada flash dá para Contratar quem oferece serviço, Ver loja, Chamar o motorista e "Enviar" para alguém numa conversa.',
                     'Entre numa comunidade para conversar sobre um assunto ou um lugar.',
                     'Ganhe pontos ao convidar, publicar e receber seguidores: os perfis com mais pontos aparecem no Outdoor iUser.',
+                    'Pontos só valem por atividade real: se uma compra é estornada, uma avaliação ou publicação é apagada (ou ocultada pela moderação) ou você deixa de seguir alguém, os pontos daquilo saem.',
+                    'Em Convidados → Pontuação você vê "Suas trilhas": Comunidade, Comerciante, Motorista, Prestador e Recrutador. Cada coisa que você faz sobe a trilha certa (vender sobe Comerciante, concluir corridas e entregas sobe Motorista, concluir serviços sobe Prestador).',
+                    'Cada trilha tem patentes: Bronze, Prata, Ouro, Platina e Diamante, conforme o XP dela. Na trilha Recrutador a patente é a sua graduação, que sobe pelo XP do Recrutador (200 XP por indicado ativo que faz uma atividade real).',
+                    'Conquistas aparecem no seu perfil: medalhas (primeira compra, primeira venda, primeira corrida...), títulos e placas. Você escolhe qual título mostrar. As conquistas são permanentes.',
+                    'Ranking da temporada: em Convidados → Pontuação você vê o top 10 de cada trilha e a sua posição. A temporada dura 30 dias e o ranking começa de novo; o XP, as patentes e as conquistas continuam os mesmos.',
+                    'Recompensas: em Convidados → Pontuação você vê o seu crédito promocional e o que pode resgatar. O crédito é só para usar no iUser; não é dinheiro e não sai. Brindes físicos são entregues pela equipe.',
                     'Cada Outdoor mostra os 20 primeiros; "Ver mais" abre a lista com todos. Em "Como pontua" dá para comprar pacotes de pontos, que somam e nunca vencem.',
                 ],
                 link: { label: 'Abrir o Social', path: '/social' },
@@ -253,7 +259,27 @@ export const GUIDE: GuideGroup[] = [
                     'Acompanhe sua rede, o saldo e peça o saque por Pix.',
                     'Ganhou um cartão de desconto do iUser? Escaneie o QR dele: o desconto já fica guardado para o seu pedido.',
                 ],
+                rules: [
+                    'Os pontos do convite contam quando a pessoa convidada faz a 1ª compra paga, corrida ou serviço concluído com outra pessoa (não com você).',
+                    'Convite de conta criada no mesmo aparelho que o seu não conta pontos.',
+                    'Cada aparelho pode criar uma conta no iUser. Se já existe uma conta criada no aparelho, entre nela.',
+                ],
                 link: { label: 'Abrir Convidados', path: '/convidados' },
+            },
+            {
+                id: 'missoes', icon: 'trophy', color: '#f97316', title: 'Missões e XP por trilha',
+                summary: 'Missões são desafios que dão XP na sua trilha (Comunidade, Comerciante, Motorista, Prestador ou Recrutador). Você as cumpre usando o iUser normalmente.',
+                steps: [
+                    'Abra "Minhas missões" em Minha pontuação (ou entre em /missoes).',
+                    'Veja o progresso de cada missão e quando ela reinicia (uma vez, diária, semanal ou mensal).',
+                    'Cumpriu? O XP entra na sua trilha e a missão fica marcada como concluída.',
+                ],
+                rules: [
+                    'Missões que se repetem somam no máximo 300 XP por trilha por dia.',
+                    'Uma missão concluída continua concluída, mesmo se a compra ou a corrida for estornada.',
+                    'Cumprir uma missão não muda os seus pontos da pessoa, só o XP da trilha.',
+                ],
+                link: { label: 'Abrir Missões', path: '/missoes' },
             },
         ],
     },

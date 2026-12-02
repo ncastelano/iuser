@@ -10,7 +10,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
-import { hexToRgb } from '@/lib/color'
 import { callAdminApi } from '@/lib/callAdminApi'
 import { supabase } from '@/lib/supabase/client'
 import type { ThemeColors } from '@/app/contexts/theme'
@@ -48,11 +47,13 @@ interface UserGraduation {
     history: (GraduationHistoryItem & { by: string | null })[]
 }
 
+// valores antes/depois de uma mudança (nível ou outra coisa): os campos que a tela lê são tipados, o resto fica desconhecido
+type LogSnapshot = Partial<{ name: string; commission_prepaid_bp: number; commission_postpaid_bp: number; min_direct_referrals: number; is_active: boolean }> & Record<string, unknown>
 interface SystemLog {
     id: string
     action: string
-    old: any
-    new: any
+    old: LogSnapshot | null
+    new: LogSnapshot | null
     reason: string | null
     at: string
     actor: string | null
@@ -70,6 +71,10 @@ type Tab = 'niveis' | 'pessoas' | 'auditoria' | 'ajustes'
 
 const api = <T,>(action: string, payload: Record<string, unknown> = {}) => callAdminApi<T>('/api/admin/graduation', { action, payload })
 
+function errMessage(err: unknown, fallback: string): string {
+    return err instanceof Error && err.message ? err.message : fallback
+}
+
 export default function GraduationSection({ cardStyle, colors }: Props) {
     const [tab, setTab] = useState<Tab>('niveis')
     const [overview, setOverview] = useState<Overview | null>(null)
@@ -78,13 +83,20 @@ export default function GraduationSection({ cardStyle, colors }: Props) {
     const loadOverview = useCallback(async () => {
         try {
             setOverview(await api<Overview>('overview'))
-        } catch (err: any) {
-            toast.error(err.message || 'Erro ao carregar a graduação')
+        } catch (err) {
+            toast.error(errMessage(err, 'Erro ao carregar a graduação'))
         } finally {
             setLoading(false)
         }
     }, [])
-    useEffect(() => { loadOverview() }, [loadOverview])
+    // carregamento inicial dentro do efeito (com checagem de desmontagem); recarregar depois de salvar usa loadOverview()
+    useEffect(() => {
+        let alive = true
+        api<Overview>('overview')
+            .then((d) => { if (alive) setOverview(d) }, (err) => { if (alive) toast.error(errMessage(err, 'Erro ao carregar a graduação')) })
+            .finally(() => { if (alive) setLoading(false) })
+        return () => { alive = false }
+    }, [])
 
     if (loading) return <div className="flex justify-center py-8"><Spinner size={24} color={colors.accent} /></div>
     if (!overview) return <div style={cardStyle} className="text-sm">Não foi possível carregar a graduação. Confira se a migration foi aplicada.</div>
@@ -181,8 +193,8 @@ function LevelsPanel({ overview, reload, cardStyle, colors }: { overview: Overvi
             await fn()
             toast.success(okMsg)
             await reload()
-        } catch (err: any) {
-            toast.error(err.message || 'Não foi possível salvar')
+        } catch (err) {
+            toast.error(errMessage(err, 'Não foi possível salvar'))
         } finally {
             setBusy(null)
         }
@@ -200,7 +212,7 @@ function LevelsPanel({ overview, reload, cardStyle, colors }: { overview: Overvi
         <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-xs" style={{ color: colors.textSecondary }}>
-                    O primeiro nível ativo é o inicial (0 indicados). A quantidade de indicados precisa crescer de um nível pro outro. Teto de comissão: {formatPercent(overview.settings.max_commission_bp)}.
+                    O primeiro nível ativo é o inicial (0 XP). O XP do Recrutador precisa crescer de um nível pro outro (cada indicado ativo que faz uma atividade real dá 200 XP). Teto de comissão: {formatPercent(overview.settings.max_commission_bp)}.
                 </p>
                 <button onClick={() => setEditing('new')} className="text-xs font-black px-4 py-2 rounded-full text-white" style={{ background: GRADIENT }}>
                     Criar novo nível
@@ -233,7 +245,7 @@ function LevelsPanel({ overview, reload, cardStyle, colors }: { overview: Overvi
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                         <Stat label="Comissão pré-pago" value={formatPercent(l.commission_prepaid_bp)} colors={colors} />
                         <Stat label="Comissão pós-pago" value={formatPercent(l.commission_postpaid_bp)} colors={colors} />
-                        <Stat label="Requisito" value={l.min_direct_referrals === 0 ? 'Inicial' : `${l.min_direct_referrals} indicados`} colors={colors} />
+                        <Stat label="Requisito" value={l.min_track_xp === 0 ? '0 XP (entrada)' : `${l.min_track_xp.toLocaleString('pt-BR')} XP`} colors={colors} />
                         <Stat label="Pessoas no nível" value={String(l.users ?? 0)} colors={colors} />
                     </div>
                 </div>
@@ -272,6 +284,7 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
         prepaid: level ? String(bpToPercent(level.commission_prepaid_bp)) : '',
         postpaid: level ? String(bpToPercent(level.commission_postpaid_bp)) : '',
         min: level ? String(level.min_direct_referrals) : '',
+        xp: level ? String(level.min_track_xp ?? 0) : '',
         isActive: level?.is_active ?? true,
         border_style: level?.border_style ?? 'solid',
         border_color: level?.border_color ?? '#94a3b8',
@@ -286,7 +299,7 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
     const usesGradient = form.border_style === 'gradient' || form.border_style === 'diamond'
 
     const preview: NetworkLevel = {
-        id: 'preview', level_order: 0, requirements: {}, commission_prepaid_bp: 0, commission_postpaid_bp: 0, min_direct_referrals: 0, is_active: true,
+        id: 'preview', level_order: 0, requirements: {}, commission_prepaid_bp: 0, commission_postpaid_bp: 0, min_direct_referrals: 0, min_track_xp: 0, is_active: true,
         name: form.name || 'Nome do nível', border_style: form.border_style as NetworkLevel['border_style'], border_color: form.border_color,
         border_colors: usesGradient ? form.border_colors : [], background_style: form.background_style as NetworkLevel['background_style'],
         badge_style: form.badge_style as NetworkLevel['badge_style'], icon: form.icon || null, description: null,
@@ -302,6 +315,7 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
                     prepaidPercent: form.prepaid,
                     postpaidPercent: form.postpaid === '' ? form.prepaid : form.postpaid,
                     minDirectReferrals: form.min === '' ? 0 : form.min,
+                    minTrackXp: form.xp === '' ? 0 : form.xp,
                     isActive: form.isActive,
                     border_style: form.border_style,
                     border_color: form.border_color,
@@ -314,8 +328,8 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
             })
             toast.success(level ? 'Nível atualizado' : 'Nível criado')
             await onSaved()
-        } catch (err: any) {
-            toast.error(err.message || 'Não foi possível salvar')
+        } catch (err) {
+            toast.error(errMessage(err, 'Não foi possível salvar'))
         } finally {
             setSaving(false)
         }
@@ -340,7 +354,10 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
                     <Field label="Comissão pré-pago (%)" colors={colors}><input value={form.prepaid} onChange={(e) => set('prepaid', e.target.value)} inputMode="decimal" style={inputStyle(colors)} placeholder="50" /></Field>
                     <Field label="Comissão pós-pago (%)" colors={colors} hint="Vazio = igual ao pré-pago"><input value={form.postpaid} onChange={(e) => set('postpaid', e.target.value)} inputMode="decimal" style={inputStyle(colors)} placeholder="50" /></Field>
                 </div>
-                <Field label="Indicados diretos necessários" colors={colors} hint="O primeiro nível precisa ser 0; a quantidade cresce a cada nível">
+                <Field label="XP do Recrutador pra chegar (sobe pelo XP)" colors={colors} hint="O primeiro nível é 0; cada nível precisa de mais XP que o anterior. Um indicado ativo que faz uma atividade real dá 200 XP.">
+                    <input value={form.xp} onChange={(e) => set('xp', e.target.value.replace(/\D/g, ''))} inputMode="numeric" style={inputStyle(colors)} placeholder="0" />
+                </Field>
+                <Field label="Indicados diretos (só para exibir)" colors={colors} hint="Não decide mais a graduação; é a referência de 200 XP por indicado">
                     <input value={form.min} onChange={(e) => set('min', e.target.value.replace(/\D/g, ''))} inputMode="numeric" style={inputStyle(colors)} placeholder="0" />
                 </Field>
 
@@ -399,6 +416,8 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
     const [busy, setBusy] = useState(false)
     const [logs, setLogs] = useState<SystemLog[]>([])
     const activeLevels = overview.levels.filter((l) => l.is_active)
+    // ao apagar a busca, some com a pessoa (sem setState dentro do efeito)
+    const pickSlug = (v: string) => { setSlug(v); if (!v.trim()) setData(null) }
 
     const load = useCallback(async (id: string) => {
         setLoading(true)
@@ -408,8 +427,8 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
             setLogs(l.logs)
             setPre(u.custom_enabled && u.custom_prepaid_bp !== null ? String(bpToPercent(u.custom_prepaid_bp)) : '')
             setPos(u.custom_enabled && u.custom_postpaid_bp !== null ? String(bpToPercent(u.custom_postpaid_bp)) : '')
-        } catch (err: any) {
-            toast.error(err.message || 'Erro ao carregar a pessoa')
+        } catch (err) {
+            toast.error(errMessage(err, 'Erro ao carregar a pessoa'))
         } finally {
             setLoading(false)
         }
@@ -418,7 +437,7 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
     // Escolheu um perfil na busca: acha o id e carrega
     useEffect(() => {
         const clean = slug.trim().replace(/^@/, '')
-        if (!clean) { setData(null); return }
+        if (!clean) return
         let cancelled = false
         supabase.from('profiles').select('id').eq('profileSlug', clean).maybeSingle().then(({ data: p }) => {
             if (!cancelled && p?.id) load(p.id)
@@ -433,8 +452,8 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
             await api(action, { userId: data.user.id, reason, ...extra })
             toast.success(okMsg)
             await load(data.user.id)
-        } catch (err: any) {
-            toast.error(err.message || 'Não foi possível concluir')
+        } catch (err) {
+            toast.error(errMessage(err, 'Não foi possível concluir'))
         } finally {
             setBusy(false)
         }
@@ -460,7 +479,7 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
         <div className="space-y-4">
             <div style={cardStyle}>
                 <p className="text-xs font-black uppercase tracking-wider mb-2" style={{ color: colors.textSecondary }}>Escolha a pessoa</p>
-                <ProfilePicker value={slug} onChange={setSlug} colors={colors} placeholder="Nome ou @ do perfil" />
+                <ProfilePicker value={slug} onChange={pickSlug} colors={colors} placeholder="Nome ou @ do perfil" />
             </div>
 
             {loading && <div className="flex justify-center py-4"><Spinner size={22} color={colors.accent} /></div>}
@@ -628,8 +647,8 @@ function SettingsPanel({ overview, reload, cardStyle, colors }: { overview: Over
             await api('settings', { maxPercent: maxPct, postpaidReferenceReais: postRef })
             toast.success('Ajustes salvos')
             await reload()
-        } catch (err: any) {
-            toast.error(err.message || 'Não foi possível salvar')
+        } catch (err) {
+            toast.error(errMessage(err, 'Não foi possível salvar'))
         } finally {
             setBusy(false)
         }
@@ -639,8 +658,8 @@ function SettingsPanel({ overview, reload, cardStyle, colors }: { overview: Over
         try {
             const r = await api<{ upgraded: number }>('recheck')
             toast.success(r.upgraded ? `${r.upgraded} pessoa(s) subiram de nível` : 'Todo mundo já está no nível certo')
-        } catch (err: any) {
-            toast.error(err.message || 'Não foi possível reavaliar')
+        } catch (err) {
+            toast.error(errMessage(err, 'Não foi possível reavaliar'))
         } finally {
             setBusy(false)
         }

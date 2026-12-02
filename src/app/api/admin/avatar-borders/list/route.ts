@@ -20,5 +20,6 @@ export async function POST(req: Request) {
     }))
     const byId = Object.fromEntries(counts)
     const { data: levels } = await supabaseAdmin.from('network_levels').select('id, name, level_order').order('level_order')
-    return NextResponse.json({ borders: (borders || []).map((b) => ({ ...b, owners: byId[b.id]?.owners || 0, using: byId[b.id]?.using || 0 })), levels: levels || [] })
+    const { data: ranks } = await supabaseAdmin.from('track_ranks').select('track, code, name, sort_order').order('track').order('sort_order')
+    return NextResponse.json({ borders: (borders || []).map((b) => ({ ...b, owners: byId[b.id]?.owners || 0, using: byId[b.id]?.using || 0 })), levels: levels || [], ranks: ranks || [] })
 }

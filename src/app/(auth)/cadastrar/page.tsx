@@ -45,6 +45,7 @@ import { isCpfCnpjTaken, CPF_CNPJ_TAKEN_MESSAGE } from '@/lib/checkCpfCnpjAvaila
 
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
 import { safeInternalPath } from '@/lib/safeRedirect'
+import { signUpWithDevice, DEVICE_SIGNUP_NOTE } from '@/lib/signupDevice'
 function RegisterContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -258,7 +259,7 @@ function RegisterContent() {
         if (defaultUpline) uplineId = defaultUpline as string
       }
 
-      const { data: authData, error: authError } = await supabase.auth.signUp({
+      const { data: authData, error: authError } = await signUpWithDevice(supabase, {
         email,
         password,
         options: {
@@ -593,6 +594,7 @@ function RegisterContent() {
           <p className="text-[11.5px] text-center" style={{ color: textSecondary }}>
             Ao criar a conta você concorda com os <a href="/termos" className="font-bold underline" style={{ color: ORANGE }}>Termos de Uso</a>.
           </p>
+          <p className="text-[11.5px] text-center" style={{ color: textSecondary }}>{DEVICE_SIGNUP_NOTE}</p>
           <p className="text-[13px] text-center pt-1" style={{ color: textSecondary }}>
             Já tem conta?{' '}
             <button type="button" onClick={() => router.push(afterSignup === '/' ? '/login' : `/login?redirect=${encodeURIComponent(afterSignup)}`)} className="font-black" style={{ color: ORANGE }}>Entrar</button>

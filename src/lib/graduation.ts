@@ -20,6 +20,8 @@ export interface NetworkLevel {
     commission_prepaid_bp: number
     commission_postpaid_bp: number
     min_direct_referrals: number
+    // XP do Recrutador pra chegar ao nível (a graduação sobe pelo XP desde 01/12/2026)
+    min_track_xp: number
     requirements: Record<string, unknown>
     is_active: boolean
     border_style: BorderStyle
@@ -61,6 +63,8 @@ export interface MyGraduation {
     highest_level: NetworkLevel
     level_achieved_at: string | null
     direct_referrals: number
+    // XP do Recrutador de quem consulta (a graduação sobe por ele desde 01/12/2026)
+    recruiter_xp?: number
     total_network: number
     standard_prepaid_bp: number
     standard_postpaid_bp: number
