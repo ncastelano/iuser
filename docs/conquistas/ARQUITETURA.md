@@ -67,7 +67,7 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação"); painel Admin → Conquistas (trilhas e aparelho) | **feita (01/12/2026)** |
 | E3 | Patentes por trilha (XP mínimo editável); graduação = patente do Recrutador; Platina (65%) na escada, desligada; bordas por patente | **feita (01/12/2026)** |
 | E4 | Graduação pelo XP do Recrutador (decisão do dono); Platina ligada (18 indicados = 3.600 XP, 65%); painel da graduação em XP | **feita (01/12/2026)** |
-| E5 | Missões unificadas (migrar as da loja) | **pendente (pulada a pedido do dono em 02/12/2026; fica para depois)** |
+| E5 | Missões unificadas (migrar as da loja) | **feita localmente (02/12/2026, migration `20261130000207`, rollback `missions_engine_rollback.sql`, cenários `supabase/tests/missions_engine_scenarios.sql` (11/11)).** Catálogo `missions` com 51 missões (42 ativas, 9 inativas com motivo), `mission_completions` (uma por missão e período), XP pelo motor de pontos (regra `mis_<código>`, `counts_person` falso), teto de 300 XP por trilha por dia nas repetíveis, `check_my_missions()` e `my_missions()` para o app, agendamento `missions-evaluate` a cada 15 min. **Sem tela ainda** e sem o coração de favorito no app. As missões da loja (`store_missions`) continuam no motor antigo; migrar para a trilha Comerciante fica para a etapa seguinte. |
 | E6 | Medalhas, títulos e placas + vitrine no perfil | **feita (02/12/2026)** |
 | E7 | Temporadas e rankings por trilha | **feita (local, 02/12/2026)** |
 | E8 | Recompensas, orçamento, créditos promocionais e resgates | **feita (local, 02/12/2026)** |

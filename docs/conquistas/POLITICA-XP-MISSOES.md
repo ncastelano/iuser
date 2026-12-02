@@ -286,3 +286,19 @@ Uma escala só: **Bronze · Prata · Ouro · Platina · Diamante**. O "Inicial" 
 **Efeito na comissão:** hoje 179 pessoas estavam no Inicial (40%) e continuam em 40%. Uma pessoa estava no Bronze de 50% e passa para 40%. Ninguém subiu agora: quem já tem XP suficiente sobe no próximo ponto recebido.
 
 **Pessoa que já tinha 1.600 XP de Recrutador:** passará para Ouro no próximo ponto (a faixa de Ouro começa em 1.500).
+
+## 11. Motor de missões (02/12/2026, migration `20261130000207`)
+
+Implementado como o catálogo da seção 3 mais C12, C13, D10 e P9 (51 missões). **42 ativas**; **9 inativas** até existir a evidência: C1 (foto padrão), C10 (favorito de pedido), M7 e P5 (histórico de horário e disponibilidade), M11 e P9 (compartilhamento por semana: o contador é acumulado), P7 (evento de resposta), D7 (histórico de foto do veículo) e R6 (data da primeira atividade do convidado).
+
+**Como funciona:** cada missão tem uma métrica no banco (`_mission_metric`), calculada na janela do período em horário de Porto Velho. Quando a meta é atingida, a conquista entra em `mission_completions` (uma por missão e período) e o XP sai pelo motor de pontos, com a regra `mis_<código>` e `counts_person` falso (é XP de trilha, não de pessoa). Estornar a ação não tira a conquista.
+
+**Teto:** missões repetíveis (diária, semanal, mensal) somam no máximo **300 XP por trilha por dia**. Quem passaria do teto não ganha agora; a missão fica pendente até o próximo dia, se o período ainda estiver aberto.
+
+**Desvios conscientes da seção 2 e 5:**
+- Bônus, não XP extra: a ação que alimenta a missão continua dando o XP normal da regra de pontos. R1, R2 e R5 contam convidados ativos e, pela decisão 2, o bônus de marco é aceito como está.
+- D2 e D4: D2 conta cancelamento do motorista (`cancelled_by = 'driver'`). D4 não exige a prova de entrega, porque ela não existe neste ramo.
+- C7 aplica o limite de 3 mensagens por dia e o mínimo de 10 letras, como a política pede.
+- Verificação: o app chama `check_my_missions()`; o agendamento `missions-evaluate` roda a cada 15 min para quem teve atividade nos últimos 2 dias.
+
+**Ainda não:** tela das missões no app, coração de favorito nas telas de produto e motorista, a missão de loja (`store_missions`) migrada para a trilha Comerciante, e as missões inativas acima.
