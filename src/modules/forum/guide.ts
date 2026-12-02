@@ -192,7 +192,9 @@ export const GUIDE: GuideGroup[] = [
                 summary: 'O iUser não cobra comissão sobre as vendas. Quem vende ou trabalha escolhe um dos dois planos.',
                 rules: [
                     'Pré-pago: R$ 100 por mês, sem nenhuma taxa por venda, pedido ou corrida.',
-                    'Pós-pago: R$ 0,50 por uso (pedido, corrida, agendamento, produto publicado), nunca mais que R$ 100 no mês.',
+                    'Pós-pago: sem mensalidade. Cada corrida, venda, pedido, serviço aceito, agendamento ou ativação de agenda soma R$ 0,50 na sua conta. Cadastrar produto, publicar e publicar serviço não tem custo.',
+                    'Ao chegar a R$ 100 na conta, você paga por Pix e o Pós-pago renova automaticamente. Enquanto não pagar, as vendas ficam pausadas.',
+                    'Quem assina o Pré-pago com dívida de até R$ 60 no Pós-pago não paga essa dívida. Acima de R$ 60, é preciso pagar por Pix antes de assinar.',
                     'No Pós-pago, se a conta passar de R$ 100 sem pagar, as ferramentas de venda pausam até quitar.',
                     'Comprar, contratar e pedir corrida como cliente não tem custo do iUser.',
                 ],

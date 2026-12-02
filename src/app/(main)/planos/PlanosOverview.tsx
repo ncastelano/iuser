@@ -258,6 +258,16 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
                 return
             }
 
+            // Pré-pago (plano pago): mostra a dívida do Pós-pago antes de cobrar (regra de 02/12/2026: até R$ 60 não é cobrada)
+            if (Number(plan.price) > 0) {
+                const { data: st } = await supabase.rpc('get_my_prepaid_debt_status')
+                const debt = Number(st?.debt) || 0
+                const limit = Number(st?.limit) || 60
+                if (debt > 0 && debt <= limit) {
+                    toast.info(`Sua dívida de R$ ${debt.toFixed(2).replace('.', ',')} no Pós-pago não será cobrada ao assinar o Pré-pago.`)
+                }
+            }
+
             const res = await fetch('/api/subscriptions/purchase', {
                 method: 'POST',
                 headers: {

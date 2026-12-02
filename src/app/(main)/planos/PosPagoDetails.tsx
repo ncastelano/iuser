@@ -132,7 +132,7 @@ export default function PosPagoDetails() {
                     <div>
                         <h1 className="text-2xl font-black" style={{ color: colors.textPrimary }}>Plano Pós-pago</h1>
                         <p className="text-sm mt-1" style={{ color: colors.textSecondary }}>
-                            Sem mensalidade. Cada serviço realizado gera um crédito (o valor varia por tipo — veja abaixo) e você paga via Pix quando o total chegar a {brl(DEBT_LIMIT)}.{MONTH_CAP ? <> <b>Nunca mais que {brl(MONTH_CAP)} no mês:</b> passou disso, o resto do mês é por nossa conta.</> : null}
+                            Sem mensalidade. Cada ação (corrida, venda, pedido, serviço aceito, agendamento e ativação de agenda) soma R$ 0,50 na sua conta. Ao chegar a <b>{brl(DEBT_LIMIT)}</b>, você paga por Pix e o Pós-pago renova na hora. Se preferir, assine o Pré-pago e não paga por uso.
                         </p>
                     </div>
 
@@ -159,7 +159,7 @@ export default function PosPagoDetails() {
                                 </div>
                                 <p className="text-xs mt-2" style={{ color: colors.textSecondary }}>
                                     {debt >= DEBT_LIMIT
-                                        ? `Você chegou ao limite de ${brl(DEBT_LIMIT)}: quite para voltar a oferecer serviços.`
+                                        ? `Você chegou ao limite de ${brl(DEBT_LIMIT)}: pague por Pix para renovar o Pós-pago e voltar a oferecer serviços.`
                                         : `Faltam ${brl(Math.max(0, DEBT_LIMIT - debt))} para o limite de ${brl(DEBT_LIMIT)}.`}
                                 </p>
                             </div>
