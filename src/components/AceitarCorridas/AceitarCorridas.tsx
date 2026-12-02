@@ -652,7 +652,13 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
             .order('scheduled_for', { ascending: true, nullsFirst: true })
             .order('created_at', { ascending: false })
 
-        const candidateRides = (openRides || []).filter((r) => !offerIsStale(r) && !appliedIds.has(r.id) && (rideAcceptsAnyVehicle(r.vehicle_type) || acceptableVehicleTypes.has(r.vehicle_type)))
+        // Corrida CHAMADA para este motorista (pedido privado) não some por idade nem pelo filtro de veículo:
+        // a pessoa escolheu quem vai atender. Só as corridas públicas seguem a regra de validade e de tipo.
+        const candidateRides = (openRides || []).filter((r) => {
+            if (appliedIds.has(r.id)) return false
+            if (!!contextUserId && r.preferred_driver_id === contextUserId) return true
+            return !offerIsStale(r) && (rideAcceptsAnyVehicle(r.vehicle_type) || acceptableVehicleTypes.has(r.vehicle_type))
+        })
 
         // Consulta separada e best-effort: se a coluna ainda não existir (migração
         // pendente), isso não pode derrubar o quadro de corridas inteiro — só
@@ -900,13 +906,15 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
 
     // Entrega de loja (entregador iUser): o motorista só vê a oferta dentro do raio atual a partir da loja,
     // medido pela posição dele. Sem posição conhecida, não dá pra saber se é da cidade dele: não aparece.
+    // Solicitações = corridas PÚBLICAS do raio. As chamadas para este motorista (pedido privado) ficam SÓ na aba Privado.
     const radiusRides = useMemo(
         () => rides.filter((r) => {
+            if (!!contextUserId && r.preferred_driver_id === contextUserId) return false
             if (!r.order_id || r.visible_radius_km == null || r.origin_lat == null || r.origin_lng == null) return true
             if (!driverCoords) return false
             return haversineKm(driverCoords, [r.origin_lng, r.origin_lat]) <= Math.min(Number(r.visible_radius_km), myDeliveryRadius ?? Number(r.visible_radius_km))
         }),
-        [rides, driverCoords, myDeliveryRadius]
+        [rides, driverCoords, myDeliveryRadius, contextUserId]
     )
     const visibleRides = useMemo(
         () => radiusRides.filter((r) => !skippedIds.has(r.id) && (!onlyRides || !r.order_id)),
@@ -914,7 +922,8 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
     )
     // Privado: corridas chamadas SÓ para este motorista (preferred_driver_id), sem o filtro de raio: o passageiro escolheu ele
     const privateRides = useMemo(
-        () => rides.filter((r) => !r.order_id && !!contextUserId && r.preferred_driver_id === contextUserId && !skippedIds.has(r.id)),
+        // inclui entrega de loja chamada para este motorista (order_id): é um pedido privado igual ao de passageiro
+        () => rides.filter((r) => !!contextUserId && r.preferred_driver_id === contextUserId && !skippedIds.has(r.id)),
         [rides, skippedIds, contextUserId]
     )
     // a aba aberta mostra a sua lista (Privado ou Solicitações)
@@ -1060,7 +1069,8 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
         if (!el) {
             // A corrida do link não está na lista (outro veículo, já aceita, lotada ou cancelada): avisa em vez de largar a pessoa em outra lista sem explicar
             const t = setTimeout(() => {
-                if (focusedRef.current || document.getElementById(`ride-card-${focusRideId}`)) return
+                // já carregada (só falta desenhar o cartão) ou já na tela: não avisa
+                if (focusedRef.current || rides.some((r) => r.id === focusRideId) || document.getElementById(`ride-card-${focusRideId}`)) return
                 focusedRef.current = true
                 toast.info('Essa corrida não está disponível para você agora: pode ser de outro tipo de veículo, já ter sido aceita ou ter sido cancelada.')
             }, 2500)
