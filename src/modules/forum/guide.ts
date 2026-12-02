@@ -227,7 +227,7 @@ export const GUIDE: GuideGroup[] = [
                     'Ganhe pontos ao convidar, publicar e receber seguidores: os perfis com mais pontos aparecem no Outdoor iUser.',
                     'Pontos só valem por atividade real: se uma compra é estornada, uma avaliação ou publicação é apagada (ou ocultada pela moderação) ou você deixa de seguir alguém, os pontos daquilo saem.',
                     'Em Convidados → Pontuação você vê "Suas trilhas": Comunidade, Comerciante, Motorista, Prestador e Recrutador. Cada coisa que você faz sobe a trilha certa (vender sobe Comerciante, concluir corridas e entregas sobe Motorista, concluir serviços sobe Prestador).',
-                    'Cada trilha tem patentes: Bronze, Prata, Ouro, Platina e Diamante, conforme o XP dela. Na trilha Recrutador a patente é a sua graduação.',
+                    'Cada trilha tem patentes: Bronze, Prata, Ouro, Platina e Diamante, conforme o XP dela. Na trilha Recrutador a patente é a sua graduação, que sobe pelo XP do Recrutador (200 XP por indicado ativo que faz uma atividade real).',
                     'Cada Outdoor mostra os 20 primeiros; "Ver mais" abre a lista com todos. Em "Como pontua" dá para comprar pacotes de pontos, que somam e nunca vencem.',
                 ],
                 link: { label: 'Abrir o Social', path: '/social' },

@@ -29,7 +29,7 @@ end $$;
 do $$ declare pe uuid; r jsonb; begin
   select pessoa into pe from _p;
   r := public.track_rank_info(pe, 'recrutador');
-  insert into _ok values (3, 'recrutador usa a graduação', r->>'kind' = 'graduacao' and r->>'name' = 'Inicial' and r->>'next_name' is null);
+  insert into _ok values (3, 'recrutador usa a graduação (e mostra o próximo nível)', r->>'kind' = 'graduacao' and r->>'name' = 'Inicial' and r->>'next_name' = 'Bronze');
 end $$;
 
 -- 4) _rank_reached: XP e graduação
@@ -44,8 +44,8 @@ end $$;
 
 -- 6) Platina entra desligada; a escada ativa segue em ordem e Diamante ficou logo depois
 do $$ begin
-  insert into _ok values (6, 'Platina desligada e Diamante depois de Ouro',
-    (select is_active from public.network_levels where name = 'Platina') = false
+  insert into _ok values (6, 'Platina ligada (decisão da E4) e Diamante depois de Ouro',
+    (select is_active from public.network_levels where name = 'Platina') = true
     and (select level_order from public.network_levels where name = 'Diamante') = (select level_order from public.network_levels where name = 'Platina') + 1);
 end $$;
 

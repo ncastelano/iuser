@@ -135,13 +135,13 @@ export function GraduationOverview({ data }: { data: MyGraduationData }) {
                         </div>
                         <div className="flex items-center justify-between text-xs">
                             <span style={{ color: colors.textSecondary }}>Indicações</span>
-                            <span className="font-black" style={{ color: colors.textPrimary }}>{data.direct_referrals} / {next.min_direct_referrals}</span>
+                            <span className="font-black" style={{ color: colors.textPrimary }}>{(data.recruiter_xp ?? 0).toLocaleString('pt-BR')} / {next.min_track_xp.toLocaleString('pt-BR')} XP</span>
                         </div>
                         <div className="h-2.5 rounded-full overflow-hidden" style={{ background: `${colors.border}40` }} role="progressbar" aria-valuenow={data.progress_percent} aria-valuemin={0} aria-valuemax={100}>
                             <div style={{ width: `${data.progress_percent}%`, background: GRADIENT, height: '100%', transition: 'width .4s' }} />
                         </div>
                         <p className="text-[11px]" style={{ color: colors.textSecondary }}>
-                            {data.progress_percent}% · faltam {Math.max(next.min_direct_referrals - data.direct_referrals, 0)} para {next.name} ({formatPercent(next.commission_prepaid_bp)} no pré-pago)
+                            {data.progress_percent}% · faltam {Math.max(next.min_track_xp - (data.recruiter_xp ?? 0), 0).toLocaleString('pt-BR')} XP para {next.name} ({formatPercent(next.commission_prepaid_bp)} no pré-pago)
                         </p>
                     </div>
                 ) : (
@@ -160,7 +160,7 @@ export function GraduationOverview({ data }: { data: MyGraduationData }) {
                 </div>
 
                 <div className="flex gap-4 text-[11px]" style={{ color: colors.textSecondary }}>
-                    <span><b style={{ color: colors.textPrimary }}>{data.direct_referrals}</b> indicados diretos</span>
+                    <span><b style={{ color: colors.textPrimary }}>{(data.recruiter_xp ?? 0).toLocaleString('pt-BR')}</b> XP do Recrutador · {data.direct_referrals} indicados diretos</span>
                     <span><b style={{ color: colors.textPrimary }}>{data.total_network}</b> na rede toda</span>
                 </div>
             </div>
@@ -182,7 +182,7 @@ export function GraduationOverview({ data }: { data: MyGraduationData }) {
                                 </div>
                                 <div className="text-right text-[11px] flex-shrink-0" style={{ color: colors.textSecondary }}>
                                     <p><b style={{ color: colors.textPrimary }}>{formatPercent(l.commission_prepaid_bp)}</b> pré · <b style={{ color: colors.textPrimary }}>{formatPercent(l.commission_postpaid_bp)}</b> pós</p>
-                                    <p>{l.min_direct_referrals === 0 ? 'começa aqui' : `${l.min_direct_referrals} indicados`}{current ? ' · você' : ''}</p>
+                                    <p>{l.min_track_xp === 0 ? 'começa aqui' : `${l.min_track_xp.toLocaleString('pt-BR')} XP`}{current ? ' · você' : ''}</p>
                                 </div>
                             </div>
                         )

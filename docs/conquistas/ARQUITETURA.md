@@ -66,12 +66,13 @@ Tabelas com `REVOKE ALL` (sem acesso do app), funções `SECURITY DEFINER` que c
 | **E1** | Fuso único, estorno de pontos, convite ativo, uma conta por aparelho, textos (Termos, Privacidade, Fórum) | **feita (01/12/2026)** |
 | E2 | Trilhas + XP por trilha (coluna `track`, progresso por trilha, placar por trilha em "Minha pontuação"); painel Admin → Conquistas (trilhas e aparelho) | **feita (01/12/2026)** |
 | E3 | Patentes por trilha (XP mínimo editável); graduação = patente do Recrutador; Platina (65%) na escada, desligada; bordas por patente | **feita (01/12/2026)** |
-| E4 | Missões unificadas (migrar as da loja) | próxima |
-| E5 | Medalhas, títulos e placas + vitrine no perfil | |
-| E6 | Temporadas e rankings por trilha | |
-| E7 | Recompensas, orçamento, créditos promocionais e resgates | |
-| E8 | Painel do administrador completo + auditoria | |
-| E9 | Finalização, documentação e revisão de segurança | |
+| E4 | Graduação pelo XP do Recrutador (decisão do dono); Platina ligada (18 indicados = 3.600 XP, 65%); painel da graduação em XP | **feita (01/12/2026)** |
+| E5 | Missões unificadas (migrar as da loja) | próxima |
+| E6 | Medalhas, títulos e placas + vitrine no perfil | |
+| E7 | Temporadas e rankings por trilha | |
+| E8 | Recompensas, orçamento, créditos promocionais e resgates | |
+| E9 | Painel do administrador completo + auditoria | |
+| E10 | Finalização, documentação e revisão de segurança | |
 
 ### Pendências de decisão
 - Nenhuma no momento (Platina, entrega das recompensas físicas e painel do aparelho decididos em 01/12/2026).
@@ -120,3 +121,17 @@ App: `modules/conquistas` (patente da trilha, progresso até a próxima); "Suas 
 - **Números de XP** das patentes: são propostas; o admin ajusta em Conquistas.
 
 Testes: `supabase/tests/conquistas_etapa3_scenarios.sql` (10 cenários), `npm run test:conquistas` (9). Rollback: `supabase/rollbacks/track_ranks_rollback.sql` (testado: volta à etapa 2). Pré-existente, não criado aqui: 5 erros de lint em `AvatarBordersSection.tsx`.
+
+## 8. Etapa 4 — graduação pelo XP do Recrutador (decisões de 01/12/2026)
+
+| Migration | O quê |
+|-----------|-------|
+| `20261130000195_graduacao_por_xp` | `network_levels.min_track_xp` (Inicial 0, Bronze 1.000, Prata 2.000, Ouro 3.000, Platina 3.600, Diamante 4.000 = os limites antigos de indicados × 200 XP). A Platina fica LIGADA com 18 indicados e 65%. `_level_requirements_met` passa a exigir o XP do Recrutador (`_recruiter_xp`). Cada ponto do Recrutador recalcula a graduação na hora. A graduação só sobe (`highest_level_id`), como sempre. Recalcula quem tem XP ou indicados. `get_my_graduation` mostra o XP e o progresso por XP. `track_rank_info` (Recrutador) mostra o próximo nível e quanto falta. |
+| `20261130000196_level_track_xp` | `admin_set_level_track_xp`: XP mínimo do nível, com as regras de ordem (Inicial = 0; cada nível entre o anterior e o próximo). Auditado. |
+| `20261130000197_forum_release_3_0_41_graduacao` | Novidade 3.0.41 no Fórum. |
+
+App: Admin → Graduação edita o XP do nível (o número de indicados vira só referência); "Minha graduação" mostra o XP do Recrutador e o que falta; o texto do painel e o guia explicam a regra.
+
+**Como a migração mexe em quem já está na escada:** nada desce. Quem já chegou a um nível continua nele. O XP de Recrutador só vale para atividades reais (E1): um indicado sem atividade não dá XP, então não sobe de nível por ele. Quem tem XP suficiente para um nível que ainda não tinha sobe no recálculo.
+
+Testes: `supabase/tests/conquistas_etapa4_scenarios.sql` (7 cenários, todos passaram) e as etapas 1 a 3 (16, 10, 10). Rollback: `supabase/rollbacks/graduacao_por_xp_rollback.sql` (testado; não desfaz as subidas já feitas). Rollback da 196: `level_track_xp_rollback.sql`.
