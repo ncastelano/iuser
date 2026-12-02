@@ -3,6 +3,7 @@
 // O que está acontecendo em cada comunidade (última mensagem e votação de foto em andamento), em lote.
 // Usado na lista de comunidades e na home pra: mostrar o "evento" de votação e botar na frente quem tem novidade.
 import { supabase } from '@/lib/supabase/client'
+import { cachedOnce } from '@/lib/cachedOnce'
 
 export interface CommunityActivity {
     lastMessageAt: number          // ms (0 = nunca)
@@ -14,7 +15,7 @@ export interface CommunityActivity {
     activityAt: number
 }
 
-export async function fetchCommunitiesActivity(ids: string[]): Promise<Record<string, CommunityActivity>> {
+async function fetchCommunitiesActivityFresh(ids: string[]): Promise<Record<string, CommunityActivity>> {
     if (ids.length === 0) return {}
     const { data } = await supabase.rpc('get_communities_activity', { p_ids: ids })
     const out: Record<string, CommunityActivity> = {}
@@ -31,4 +32,10 @@ export async function fetchCommunitiesActivity(ids: string[]): Promise<Record<st
         }
     })
     return out
+}
+
+/** Atividade das comunidades da home: 60 s por conjunto de comunidades (auditoria A4). */
+export function fetchCommunitiesActivity(ids: string[]): Promise<Record<string, CommunityActivity>> {
+    const key = `community:activity:${[...ids].sort().join(',')}`
+    return cachedOnce(key, 60_000, () => fetchCommunitiesActivityFresh(ids))
 }

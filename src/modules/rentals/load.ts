@@ -3,6 +3,7 @@
 // Carrega o que as telas de aluguel mostram. Só leitura; o endereço completo NÃO vem daqui (get_rental_address, só dono e quem tem visita
 // confirmada). Fotos ficam no bucket `product-images`.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { cachedOnce } from '@/lib/cachedOnce'
 import type { HostTrust, RentalListing } from './domain'
 
 export interface RentalCard extends RentalListing {
@@ -40,7 +41,7 @@ export async function loadRentalListings(client: SupabaseClient): Promise<Rental
 }
 
 /** Alguns imóveis ativos (os mais novos) para a vitrine da home. */
-export async function loadRentalPreview(client: SupabaseClient, limit = 4): Promise<RentalCard[]> {
+async function loadRentalPreviewFresh(client: SupabaseClient, limit = 4): Promise<RentalCard[]> {
     const { data } = await client.from('rental_listings').select(SELECT).eq('status', 'active').order('created_at', { ascending: false }).limit(limit)
     return ((data as any[]) || []).map((r) => toCard(client, r))
 }
@@ -71,4 +72,9 @@ export async function loadRentalExtras(client: SupabaseClient, listing: Pick<Ren
         client.rpc('get_rental_address', { p_listing: listing.id }),
     ])
     return { trust: (t.data as HostTrust | null) || null, reviews: (r.data as RentalReview[] | null) || [], address: (a.data as RentalExtras['address']) || null }
+}
+
+/** Prévia de imóveis da home: 60 s (auditoria A4). Dados públicos; o cliente recebido não muda o resultado. */
+export function loadRentalPreview(client: SupabaseClient, limit = 4): Promise<RentalCard[]> {
+    return cachedOnce(`rentals:preview:${limit}`, 60_000, () => loadRentalPreviewFresh(client, limit))
 }

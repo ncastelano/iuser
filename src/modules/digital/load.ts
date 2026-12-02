@@ -1,5 +1,6 @@
 // src/modules/digital/load.ts — fala com o banco/servidor: vitrine (sumário), biblioteca do comprador, abrir um item e o editor do vendedor.
 import { supabase } from '@/lib/supabase/client'
+import { cachedOnce } from '@/lib/cachedOnce'
 import { uploadToR2, removeFromR2 } from '@/lib/r2Upload'
 import { r2FallbackAllowed, heavyUploadInfo } from '@/lib/r2Types'
 import { storeDigitalFromRow, type StoreDigitalSummary, bucketForKind, DIGITAL_BUCKETS, DIGITAL_HEAVY_KIND, DIGITAL_MAX_BYTES_BY_BUCKET, isHeavyBucket, kindFromFile, storagePathFor, validateItem, validateTeaser, productKindOf, isDigitalProductKind, summaryFromCounts, previewPlaySeconds, isInstallerFile, validateAppInput, SHA256_MAX_BYTES, type AppPlatform, type AppVersion, type CurriculumItem, type DigitalKind, type DigitalProductKind } from './domain'
@@ -219,7 +220,7 @@ export interface ShowcaseItem {
 const publicImage = (bucket: string, path: string | null) => (path ? (path.startsWith('http') ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl) : null)
 
 /** `storeId`: só os digitais de UMA loja (a aba "Digitais" da página dela) */
-export async function loadDigitalShowcase(limit = 24, search?: string, storeId?: string): Promise<ShowcaseItem[]> {
+async function loadDigitalShowcaseFresh(limit = 24, search?: string, storeId?: string): Promise<ShowcaseItem[]> {
     const { data, error } = await supabase.rpc('get_digital_showcase', { p_limit: limit, p_search: search?.trim() || null, ...(storeId ? { p_store: storeId } : {}) })
     if (error) throw new Error(error.message)
     return ((data || []) as any[]).map((r) => ({
@@ -285,4 +286,9 @@ export async function makeBookPreview(itemId: string, pages: number): Promise<{ 
     const j = await r.json().catch(() => ({}))
     if (!r.ok) throw new Error(j.error || 'Não foi possível gerar a prévia.')
     return j
+}
+
+/** A vitrine é a mesma para todos: 60 s por combinação de filtros (auditoria A4). */
+export function loadDigitalShowcase(limit = 24, search?: string, storeId?: string): Promise<ShowcaseItem[]> {
+    return cachedOnce(`digital:showcase:${limit}:${search?.trim() || ''}:${storeId || ''}`, 60_000, () => loadDigitalShowcaseFresh(limit, search, storeId))
 }
