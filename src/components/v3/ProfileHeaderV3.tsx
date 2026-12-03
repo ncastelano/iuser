@@ -107,7 +107,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
             <div className={`px-4 pb-4 ${p.driverLayout ? (p.cover ? 'pt-2 relative' : 'pt-14 relative') : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
                 {/* foto redonda (sobre a capa, quando há), nome centralizado */}
                 {p.driverLayout ? (
-                    <div className="flex items-end gap-3">
+                    <div className="flex items-center gap-3">
                         <div className={`flex-shrink-0 relative ${p.cover ? '-mt-10' : ''}`}>{p.avatarSlot}</div>
                         <div className="min-w-0 flex-1 text-left pb-1">
                             <h1 className="text-[19px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{p.name}</h1>
@@ -133,7 +133,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 )}
 
                 {desc && (
-                    <p className="mt-3 text-[13px] leading-relaxed text-center" style={{ color: colors.textSecondary }}>
+                    <p className={`mt-3 text-[13px] leading-relaxed ${p.driverLayout ? 'text-left' : 'text-center'}`} style={{ color: colors.textSecondary }}>
                         {expanded || desc.length <= DESC_LIMIT ? desc : `${desc.slice(0, DESC_LIMIT)}…`}
                         {desc.length > DESC_LIMIT && (
                             <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-black text-[11px]" style={{ color: ORANGE }}>{expanded ? 'ver menos' : 'ver mais'}</button>
@@ -142,7 +142,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 )}
 
                 {p.address && (
-                    <div className="mt-3 flex justify-center">
+                    <div className={`mt-3 flex ${p.driverLayout ? 'justify-start' : 'justify-center'}`}>
                         <button onClick={p.onOpenMaps} className={capsule} style={{ background: soft, color: colors.textPrimary }}>
                             <MapPin size={13} className="flex-shrink-0" style={{ color: ORANGE }} />
                             <span className="truncate max-w-[220px]">{p.address}</span>
