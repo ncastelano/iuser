@@ -21,7 +21,7 @@ import PlanAvatarRing, { usePlanRing } from '@/components/PlanAvatarRing'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
-import { ORDER_COLORS, useShellLive } from '@/hooks/useShellLive'
+import { ORDER_COLORS, SERVICE_COLOR, useShellLive } from '@/hooks/useShellLive'
 import { useMyActiveOrders } from '@/hooks/useMyActiveOrders'
 import { orderStripItems } from '@/modules/orders'
 import { registerIslandConsumer, toast, useIslandMessage } from '@/lib/toast'
@@ -688,11 +688,20 @@ export default function ModeShell({ children }: {
         for (const def of barTabsFor(barKind)) { const p = barPathOf(def.key, barStore); if (p) try { router.prefetch(p) } catch { /* ok */ } }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [barKind, barStore])
+    // modo loja: a aba Pedidos mostra, como a Atividade, um selo por status (prontos, em preparo, novos e serviços)
+    const barStoreCounts = barStoreId ? (storeOrders[barStoreId] || { pending: 0, preparing: 0, ready: 0, services: 0 }) : null
+    const storeOrderBadges = barStoreCounts ? [
+        { count: barStoreCounts.ready, color: ORDER_COLORS.pronto },
+        { count: barStoreCounts.preparing, color: ORDER_COLORS.preparo },
+        { count: barStoreCounts.pending, color: ORDER_COLORS.novo },
+        { count: barStoreCounts.services, color: SERVICE_COLOR },
+    ] : undefined
     const barTabs: BarTab[] = barTabsFor(barKind).map((def) => {
         const badge = def.key === 'orders' ? { count: barStoreNew, color: '#22c55e' }
             : def.key === 'chat' ? { count: topUnread, color: '#16a34a' }
             : null
-        return { key: def.key, label: def.label, icon: ICON[def.key], active: (pendingTab ?? barActive) === def.key, onClick: () => openTab(def.key), badge: badge?.count || 0, badgeColor: badge?.color, badges: def.key === 'activity' && userId ? activityBadges : undefined }
+        const multi = def.key === 'orders' && storeOrderBadges ? storeOrderBadges : def.key === 'activity' && userId ? activityBadges : undefined
+        return { key: def.key, label: def.label, icon: ICON[def.key], active: (pendingTab ?? barActive) === def.key, onClick: () => openTab(def.key), badge: multi ? 0 : (badge?.count || 0), badgeColor: badge?.color, badges: multi }
     })
 
     return (
