@@ -595,7 +595,8 @@ export default function ModeShell({ children }: {
     const calledRides = useCalledPrivate(userId)
     const calledPrivate = { n: calledRides.n, path: calledRides.id ? `/aceitar-corridas?tab=privado&ride=${calledRides.id}` : '/aceitar-corridas?tab=privado' }
     // a faixa da loja: o que chegou por ÚLTIMO fica à ESQUERDA (pedidos e serviços pela hora em que o número subiu); depois os pedidos próprios
-    const storeParts = (live?.parts || []).filter((x) => x.key === 'store-p' || x.key === 'store-s').sort((a, b) => (b.t ?? 0) - (a.t ?? 0))
+    const stampOf = (x: object): number => (x as { t?: number }).t ?? 0
+    const storeParts = (live?.parts || []).filter((x) => x.key === 'store-p' || x.key === 'store-s').sort((a, b) => stampOf(b) - stampOf(a))
     // o pedido privado vale para a pessoa em qualquer modo que não seja o da loja (ele é da conta, não da loja)
     const otherParts = (live?.parts || []).filter((x) => x.key === 'ride' || (x.key === 'called' && barKind !== 'loja'))
     const toExtra = (x: { key?: string; text: string; color: string; path?: string; hot?: boolean }): BarExtra => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot })
