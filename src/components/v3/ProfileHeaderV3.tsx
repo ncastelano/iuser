@@ -13,6 +13,8 @@ import type { SocialLink } from '@/lib/socialLinks'
 import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, Share2, UserCheck, UserPlus, Volume2 } from 'lucide-react'
 
 const ORANGE = '#f97316'
+// o botão padrão do iUser: laranja que vai para o vermelho
+const PRIMARY_BG = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 export interface ProfileHeaderV3Store { id: string; name: string; slug: string; logoUrl: string | null }
 
@@ -178,7 +180,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 {/* ações */}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                     {p.isOwner && (
-                        <button onClick={p.onEdit} className="col-span-2 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}>
+                        <button onClick={p.onEdit} className="col-span-2 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: PRIMARY_BG, color: '#fff' }}>
                             <Pencil size={15} />
                             Editar perfil
                         </button>
@@ -201,7 +203,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                             disabled={!p.canFollow}
                             title={p.canFollow ? undefined : 'Você não segue o seu próprio perfil'}
                             className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-                            style={p.isFollowing ? { background: 'transparent', color: ORANGE, border: `2px solid ${ORANGE}` } : { background: ORANGE, color: '#fff' }}
+                            style={p.isFollowing ? { background: 'transparent', color: ORANGE, border: `2px solid ${ORANGE}` } : { background: PRIMARY_BG, color: '#fff' }}
                         >
                             {p.isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
                             {p.isFollowing ? 'Seguindo' : 'Seguir'}
