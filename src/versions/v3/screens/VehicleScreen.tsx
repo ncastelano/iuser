@@ -34,6 +34,7 @@ import { parseQuote, quoteExamples, quoteModeClientLabel, quoteRule, type Driver
 import ProfileQuoteCard from '@/components/driver/ProfileQuoteCard'
 import { useDefaultMinHourly } from '@/hooks/useDefaultMinHourly'
 import { useRideMinimum } from '@/hooks/useRideMinimum'
+import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!
@@ -426,6 +427,7 @@ export default function VehicleScreen() {
             {reviewsNode}
 
             {/* Dono: painel */}
+            {ownerView && vehicle?.id && <div className="px-4 pt-3"><AnunciarEntrada kind="veiculo" subjectId={vehicle.id} colors={colors} /></div>}
             {ownerView && (
                 <section className="mt-4 flex flex-col gap-2.5">
                     <div className="rounded-2xl p-3.5 flex items-center gap-3" style={{ background: driverActive ? '#16a34a1a' : `${colors.border}30` }}>

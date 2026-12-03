@@ -7,6 +7,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
 import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, UserCheck, UserPlus } from 'lucide-react'
@@ -39,6 +40,8 @@ export interface ProfileHeaderV3Props {
     liveLocSlot?: ReactNode
     dialogsSlot?: ReactNode
     isOwner: boolean
+    /** id do dono (para o cartão 'Anuncie sua entrada'); só aparece quando isOwner */
+    announceId?: string
     onEdit: () => void
     chatEnabled: boolean
     chatSaving: boolean
@@ -223,6 +226,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
 
                 {p.reportSlot && <div className="mt-2 flex justify-end">{p.reportSlot}</div>}
             </div>
+                    {p.isOwner && p.announceId && <div className="px-4 pb-4"><AnunciarEntrada kind="pessoa" subjectId={p.announceId} colors={colors} /></div>}
         </section>
     )
 }

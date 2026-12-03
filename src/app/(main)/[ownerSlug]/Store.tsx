@@ -70,6 +70,7 @@ import StoreDigitalShelves from '@/components/digital/StoreDigitalShelves'
 import { loadDigitalShowcase, pickFeatured, type ShowcaseItem } from '@/modules/digital'
 import PostpaidLimitText from '@/components/PostpaidLimitText'
 import ReportButton from '@/components/moderation/ReportButton'
+import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 
 interface StoreProps {
     ownerSlug: string
@@ -1113,7 +1114,7 @@ export function Store({
 
             {/* ===== CARD DA LOJA (CABEÇALHO) ===== */}
             {((
-                <StoreHeaderV3
+                <StoreHeaderV3 announceId={owner?.id}
                     colors={colors}
                     name={owner.name}
                     imageUrl={imageUrl}

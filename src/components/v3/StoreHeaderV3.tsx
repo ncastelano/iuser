@@ -5,6 +5,7 @@
 'use client'
 
 import ImageZoomDialog from '@/components/ImageZoomDialog'
+import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import type { StoreModel } from '@/lib/storeModel'
 import { useState, type ReactNode } from 'react'
 import LinkLinesV3, { type LinkLine } from './LinkLinesV3'
@@ -53,6 +54,8 @@ export interface StoreHeaderV3Props {
     productsSecondary?: boolean
     onOpenSchedule: () => void
     isOwner: boolean
+    /** id do dono (para o cartão 'Anuncie sua entrada'); só aparece quando isOwner */
+    announceId?: string
     chatEnabled: boolean
     chatSaving: boolean
     onToggleChat: () => void
@@ -253,6 +256,7 @@ export default function StoreHeaderV3(p: StoreHeaderV3Props) {
                     </div>
                 )}
             </div>
+                    {p.isOwner && p.announceId && <div className="px-4 pb-4"><AnunciarEntrada kind="loja" subjectId={p.announceId} colors={colors} /></div>}
         </section>
     )
 }

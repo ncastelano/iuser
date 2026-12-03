@@ -77,6 +77,7 @@ import { ptBR } from 'date-fns/locale'
 import { PROFILE_PUBLIC_SELECT, STORE_PUBLIC_SELECT } from '@/lib/publicColumns'
 import PostpaidLimitText from '@/components/PostpaidLimitText'
 import ReportButton from '@/components/moderation/ReportButton'
+import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 
 interface ProfileProps {
     ownerSlug: string
@@ -1615,7 +1616,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
 
             {/* ===== HEADER DO PERFIL ===== */}
             {((
-                <ProfileHeaderV3
+                <ProfileHeaderV3 announceId={owner?.id}
                     colors={colors}
                     name={owner.name}
                     avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
