@@ -206,47 +206,8 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                 document.body,
             )}
 
-            {/* título do bloco e a situação */}
-            <div className="flex items-center gap-2 px-4 pt-3.5 pb-2.5">
-                <span className="w-8 h-8 rounded-full flex items-center justify-center text-white flex-shrink-0" style={{ background: GREEN }}><Icon size={16} /></span>
-                <h2 className="flex-1 min-w-0 text-[16px] font-black truncate" style={{ color: colors.textPrimary }}>Motorista</h2>
-                <span className="h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1.5" style={active ? { background: `${GREEN}1f`, color: GREEN } : { background: soft, color: colors.textSecondary }}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'animate-pulse' : ''}`} style={{ background: active ? GREEN : colors.textSecondary }} />{active ? 'Dirigindo agora' : 'Fora do ar'}
-                </span>
-            </div>
-
-            {/* o mapa de onde ele está (com o local visível) ou a foto do carro */}
-            {(quote.live || vehicle.photo) && (
-                <div className="relative h-[170px] mx-3 rounded-[22px] overflow-hidden" style={{ background: soft }}>
-                    {quote.live ? <ApproxMap lat={quote.live.lat} lng={quote.live.lng} kind={kind} /> : (
-                        <button onClick={() => setZoomPhoto(true)} aria-label="Ampliar a foto do veículo" className="absolute inset-0">
-                            <img src={vehicle.photo!} alt={vehicle.model || 'Foto do veículo'} className="w-full h-full object-cover"
-                                style={{ objectPosition: `${vehicle.posX}% ${vehicle.posY}%`, transform: `scale(${vehicle.zoom})`, transformOrigin: `${vehicle.posX}% ${vehicle.posY}%` }} />
-                        </button>
-                    )}
-                </div>
-            )}
-
-            <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
-                <div>
-                    <p className="text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{vehicleName(vehicle, KIND_LABEL[kind])}{vehicle.color ? <span className="font-bold" style={{ color: colors.textSecondary }}> · {vehicle.color}</span> : null}</p>
-                    {kind !== 'carro' && <p className="text-[11.5px] mt-0.5 flex items-center gap-1" style={{ color: colors.textSecondary }}><Users size={12} /> leva 1 pessoa ou 1 objeto</p>}
-                </div>
-                {kind === 'carro' && <CarAmenities services={vehicle.services} seats={vehicle.seats} babySeat={vehicle.babySeat} compact />}
-
-                <div className="grid grid-cols-3 gap-2">
-                    {[
-                        { icon: <Star size={14} className="fill-amber-400 text-amber-400" />, v: stats.rating != null ? stats.rating.toFixed(1).replace('.', ',') : 'Novo', l: stats.ratingCount > 0 ? `${stats.ratingCount} ${stats.ratingCount === 1 ? 'avaliação' : 'avaliações'}` : 'sem avaliações' },
-                        { icon: <Route size={14} style={{ color: GREEN }} />, v: String(stats.rides), l: stats.rides === 1 ? 'corrida' : 'corridas' },
-                        { icon: <Calendar size={14} style={{ color: GREEN }} />, v: monthYear(stats.since) ?? 'Novo', l: 'no iUser' },
-                    ].map((x) => (
-                        <div key={x.l} className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center" style={{ background: soft }}>
-                            <span className="flex items-center gap-1 text-[15px] font-black leading-none" style={{ color: colors.textPrimary }}>{x.icon}{x.v}</span>
-                            <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{x.l}</span>
-                        </div>
-                    ))}
-                </div>
-
+            {/* o botão de chamar, no topo do cartão (era o cabeçalho) */}
+            <div className="px-4 pt-3.5 flex flex-col gap-2">
                 {/* o botão: chamar (com o valor) ou, para o dono, a tarifa */}
                 {isOwner ? (
                     <button onClick={() => router.push('/canal-do-motorista?aba=plano')} className="h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.99]" style={{ background: GREEN }}>
@@ -269,6 +230,45 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                 )}
                 {!isOwner && (quote.live ? (eta ? <p className="text-[12px] font-bold flex items-center gap-1 -mt-1" style={{ color: GREEN }}><Navigation size={13} /> {etaText(eta)}</p> : null)
                     : !loggedIn && active ? <p className="text-[11.5px] -mt-1" style={{ color: colors.textSecondary }}>Entre na sua conta para ver por onde o motorista está agora.</p> : null)}
+            </div>
+
+            {/* o mapa de onde ele está (com o local visível) ou a foto do carro */}
+            {(quote.live || vehicle.photo) && (
+                <div className="relative h-[170px] mx-3 rounded-[22px] overflow-hidden" style={{ background: soft }}>
+                    {quote.live ? <ApproxMap lat={quote.live.lat} lng={quote.live.lng} kind={kind} /> : (
+                        <button onClick={() => setZoomPhoto(true)} aria-label="Ampliar a foto do veículo" className="absolute inset-0">
+                            <img src={vehicle.photo!} alt={vehicle.model || 'Foto do veículo'} className="w-full h-full object-cover"
+                                style={{ objectPosition: `${vehicle.posX}% ${vehicle.posY}%`, transform: `scale(${vehicle.zoom})`, transformOrigin: `${vehicle.posX}% ${vehicle.posY}%` }} />
+                        </button>
+                    )}
+                                    <span className="absolute top-2.5 right-2.5 z-[2] h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1.5 shadow-sm" style={active ? { background: '#ffffff', color: GREEN } : { background: 'rgba(255,255,255,0.92)', color: colors.textSecondary }}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'animate-pulse' : ''}`} style={{ background: active ? GREEN : colors.textSecondary }} />{active ? 'Dirigindo agora' : 'Fora do ar'}
+                </span>
+                </div>
+            )}
+            {!(quote.live || vehicle.photo) && <div className="px-4 pt-3 flex justify-end">                <span className="h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1.5 shadow-sm" style={active ? { background: '#ffffff', color: GREEN } : { background: 'rgba(255,255,255,0.92)', color: colors.textSecondary }}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'animate-pulse' : ''}`} style={{ background: active ? GREEN : colors.textSecondary }} />{active ? 'Dirigindo agora' : 'Fora do ar'}
+                </span></div>}
+
+            <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
+                <div>
+                    <p className="text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{vehicleName(vehicle, KIND_LABEL[kind])}{vehicle.color ? <span className="font-bold" style={{ color: colors.textSecondary }}> · {vehicle.color}</span> : null}</p>
+                    {kind !== 'carro' && <p className="text-[11.5px] mt-0.5 flex items-center gap-1" style={{ color: colors.textSecondary }}><Users size={12} /> leva 1 pessoa ou 1 objeto</p>}
+                </div>
+                {kind === 'carro' && <CarAmenities services={vehicle.services} seats={vehicle.seats} babySeat={vehicle.babySeat} compact />}
+
+                <div className="grid grid-cols-3 gap-2">
+                    {[
+                        { icon: <Star size={14} className="fill-amber-400 text-amber-400" />, v: stats.rating != null ? stats.rating.toFixed(1).replace('.', ',') : 'Novo', l: stats.ratingCount > 0 ? `${stats.ratingCount} ${stats.ratingCount === 1 ? 'avaliação' : 'avaliações'}` : 'sem avaliações' },
+                        { icon: <Route size={14} style={{ color: GREEN }} />, v: String(stats.rides), l: stats.rides === 1 ? 'corrida' : 'corridas' },
+                        { icon: <Calendar size={14} style={{ color: GREEN }} />, v: monthYear(stats.since) ?? 'Novo', l: 'no iUser' },
+                    ].map((x) => (
+                        <div key={x.l} className="rounded-2xl px-2 py-2.5 flex flex-col items-center text-center" style={{ background: soft }}>
+                            <span className="flex items-center gap-1 text-[15px] font-black leading-none" style={{ color: colors.textPrimary }}>{x.icon}{x.v}</span>
+                            <span className="mt-1 text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{x.l}</span>
+                        </div>
+                    ))}
+                </div>
 
                 {/* QUANTO CUSTA: recolhido, abre ao tocar */}
                 {priceModes.length > 0 && (
