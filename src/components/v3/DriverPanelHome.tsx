@@ -6,7 +6,7 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { Bike, Car, Package, CheckCircle2, ChevronRight, Hand, Navigation2, Power, Radar, Star, Volume2, VolumeX, History, Wallet } from 'lucide-react'
+import { Bike, BellRing, Car, Package, CheckCircle2, ChevronRight, Hand, Navigation2, Power, Radar, Star, Volume2, VolumeX, History, Wallet } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 
 const ORANGE = '#f97316'
@@ -25,7 +25,7 @@ export default function DriverPanelHome({
     colors, driverStatus, driverModeActive, togglingMode, onToggleMode, missingCount, onContinueSignup,
     rides, deliveries = 0, candidacies, hasAccepted, acceptedIsDelivery = false, incoming = [], goTab,
     vehicleLabel, vehicles, pricingLabel, tariffLines, reviewsAvg, reviewsCount, ridesDone,
-    alertSound, onToggleAlert, voiceNav, onToggleVoice, deliveryRadius, onDeliveryRadius,
+    alertSound, onToggleAlert, alertWindow = true, onToggleAlertWindow, voiceNav, onToggleVoice, deliveryRadius, onDeliveryRadius,
     debt, invite, outdoor, onDeliveries, onEarnings,
 }: {
     colors: any
@@ -57,6 +57,9 @@ export default function DriverPanelHome({
     ridesDone: number
     alertSound: boolean
     onToggleAlert: () => void
+    /** aviso "Pedidos agora" na tela (padrão ligado) */
+    alertWindow?: boolean
+    onToggleAlertWindow?: () => void
     voiceNav: boolean
     onToggleVoice: () => void
     deliveryRadius: number | null
@@ -251,6 +254,7 @@ export default function DriverPanelHome({
             {section('Preferências', (
                 <div className="flex flex-col gap-2.5">
                     {pref(alertSound ? <Volume2 size={20} /> : <VolumeX size={20} />, 'Som do alerta', alertSound ? 'Toca quando chega uma corrida nova' : 'Silenciado', alertSound, onToggleAlert)}
+                    {onToggleAlertWindow && pref(<BellRing size={20} />, 'Receber aviso de corridas na tela', alertWindow ? 'Os pedidos aparecem por cima do app, em "Pedidos agora"' : 'Desligado: os pedidos ficam só em Corridas e entregas', alertWindow, onToggleAlertWindow)}
                     {pref(<Navigation2 size={20} />, 'Orientação por voz', voiceNav ? 'Fala as manobras até a partida e a chegada' : 'Desligada', voiceNav, onToggleVoice)}
                     <div className="rounded-2xl p-3.5" style={{ background: soft }}>
                         <span className="block text-sm font-black" style={{ color: colors.textPrimary }}>Raio das entregas de loja</span>

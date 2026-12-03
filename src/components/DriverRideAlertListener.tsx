@@ -2,7 +2,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
@@ -12,12 +12,29 @@ import { computeRideTariffs, type RideTariffSource } from '@/lib/rideTariffs'
 import { PLATFORM_DEFAULT_PRICING_BY_VEHICLE, computePickupFee } from '@/lib/driverPricing'
 import { haversineKm } from '@/lib/mapboxRoute'
 import { loadPlatformTariffs } from '@/lib/platformTariffs'
-import { NewRideAlertCard, type AlertOption } from '@/components/NewRideAlertCard'
+import type { AlertOption } from '@/components/NewRideAlertCard'
+import { DriverRidesWindow } from '@/components/DriverRidesWindow'
+import { DRIVER_RIDES_TOAST_ID, RIDE_WINDOW_PREF_EVENT, driverRides } from '@/lib/driverRidesWindow'
 import { isAlertRedundant } from '@/lib/alertSuppression'
 import { onDriverMode } from '@/lib/driverMode'
 import { effectiveTimeRate, loadDefaultMinHourly, loadEarningGoal, loadMinRideFare, loadRideMinimum, platformFloor, round2, timeFare } from '@/modules/negotiation'
 
 const rideKindOf = (ride: { vehicle_type?: string | null }) => kindForRideType((ride.vehicle_type as VehicleType) || 'carro')
+
+// A janela "Pedidos agora" fica na tela até a pessoa MINIMIZAR (ou dispensar cada pedido). Ver lib/driverRidesWindow.
+const WINDOW_STAY_MS = 24 * 60 * 60 * 1000
+
+// Mostra/recolhe a janela conforme o estado: com pedido visível e janela aberta = um aviso com todos; senão some.
+function syncWindow() {
+    const snap = driverRides.get()
+    // na página que já lista as corridas (Canal do Motorista) a janela não aparece por cima: a lista está na tela
+    const here = typeof window !== 'undefined' ? window.location.pathname : null
+    if (snap.visible.length > 0 && snap.expanded && !isAlertRedundant('new_ride', here)) {
+        toast.custom(() => <DriverRidesWindow />, { id: DRIVER_RIDES_TOAST_ID, duration: WINDOW_STAY_MS, title: 'Pedidos agora', icon: '🚗' })
+    } else {
+        toast.dismiss(DRIVER_RIDES_TOAST_ID)
+    }
+}
 
 // Global, montado em providers.tsx: com o modo motorista ligado, toca o som e
 // avisa (toast com atalho) quando um pedido de corrida novo entra, em QUALQUER
@@ -26,16 +43,22 @@ const rideKindOf = (ride: { vehicle_type?: string | null }) => kindForRideType((
 export function DriverRideAlertListener() {
     const { userId } = useProfile()
     const pathname = usePathname()
-    const router = useRouter()
     const pathRef = useRef(pathname)
     pathRef.current = pathname
-    // cartões que já estão na tela: ao desligar o modo motorista eles saem; ligar/desligar refaz a escuta na hora
-    const shownRef = useRef<(string | number)[]>([])
+    // modo motorista desligado = a janela esvazia; ligar/desligar refaz a escuta na hora
     const [modeTick, setModeTick] = useState(0)
     useEffect(() => onDriverMode((active) => {
-        if (!active) { shownRef.current.forEach((id) => toast.dismiss(id)); shownRef.current = [] }
+        if (!active) driverRides.clear()
         setModeTick((n) => n + 1)
     }), [])
+    useEffect(() => driverRides.subscribe(syncWindow), [])
+    useEffect(() => {
+        const h = () => setModeTick((n) => n + 1)
+        window.addEventListener(RIDE_WINDOW_PREF_EVENT, h)
+        return () => window.removeEventListener(RIDE_WINDOW_PREF_EVENT, h)
+    }, [])
+    // trocar de página mostra ou esconde a janela conforme a página (ver syncWindow)
+    useEffect(() => { syncWindow() }, [pathname])
 
     useEffect(() => {
         if (!userId) return
@@ -44,10 +67,12 @@ export function DriverRideAlertListener() {
 
         const setup = async () => {
             const [{ data: pricing }, { data: vehicleRows }] = await Promise.all([
-                supabase.from('driver_pricing').select('driver_mode_active, alert_sound_enabled, pricing_mode, base_distance_km, base_fee, price_per_km_after_base, extra_fee_pessoa, extra_fee_animal, extra_fee_objeto, extra_fee_condominio, extra_fee_compras, extra_fee_necessidade_especial, extra_fee_pet_sem_caixa, extra_fee_entrega_interna, extra_fee_ar_condicionado, live_lat, live_lng, live_updated_at').eq('driver_id', userId).maybeSingle(),
+                supabase.from('driver_pricing').select('driver_mode_active, alert_sound_enabled, pricing_mode, base_distance_km, base_fee, price_per_km_after_base, extra_fee_pessoa, extra_fee_animal, extra_fee_objeto, extra_fee_condominio, extra_fee_compras, extra_fee_necessidade_especial, extra_fee_pet_sem_caixa, extra_fee_entrega_interna, extra_fee_ar_condicionado, live_lat, live_lng, live_updated_at, alert_window_enabled').eq('driver_id', userId).maybeSingle(),
                 supabase.from('driver_vehicles').select('vehicle_kind').eq('driver_id', userId),
             ])
             if (cancelled || !pricing?.driver_mode_active) return
+            // aviso na tela desligado (Canal do Motorista → Painel): nenhum pedido aparece por cima; ligar de novo refaz esta escuta
+            if (pricing.alert_window_enabled === false) { driverRides.clear(); return }
             await loadPlatformTariffs(supabase)
             const [minPerMinute, defaultHourly, goal] = await Promise.all([loadRideMinimum(), loadDefaultMinHourly(), loadEarningGoal(userId), loadMinRideFare()])
             const ownMinHourly = goal.isDefault ? null : goal.minHourly
@@ -60,18 +85,20 @@ export function DriverRideAlertListener() {
             const acceptableVehicleTypes = new Set(vehicleKinds.flatMap((k) => ridesAcceptableForVehicleKind(k)))
 
             const seenRides = new Set<string>()
-            // Mostra o cartão de UMA corrida (oferta aberta ou chamada para este motorista). Dedupe por corrida: INSERT e UPDATE podem chegar para a mesma.
-            const showRide = async (ride: RideTariffSource & { id: string; requester_id?: string; preferred_driver_id?: string | null; status?: string; origin_address?: string; destination_address?: string; offered_price?: number | null }) => {
+            // Põe UMA corrida (oferta aberta ou chamada para este motorista) na janela "Pedidos agora". Dedupe por corrida: INSERT e UPDATE podem chegar para a mesma.
+            const showRide = async (ride: RideTariffSource & { id: string; requester_id?: string; preferred_driver_id?: string | null; status?: string; origin_address?: string; destination_address?: string; offered_price?: number | null }, opts?: { silent?: boolean }) => {
                 if (seenRides.has(ride.id)) return
                 seenRides.add(ride.id)
                 if (ride.requester_id === userId) return
                 if (ride.status && ride.status !== 'pending') return
+                const isCalled = !!ride.preferred_driver_id && ride.preferred_driver_id === userId
+                if (driverRides.isMinimized(ride.id)) return   // a pessoa já minimizou/dispensou este pedido
                 if (ride.vehicle_type && !rideAcceptsAnyVehicle(ride.vehicle_type) && !acceptableVehicleTypes.has(ride.vehicle_type)) return
                 if (isAlertRedundant('new_ride', pathRef.current)) return   // a página já mostra as corridas/entregas abertas (lib/alertSuppression)
                 // MODO MOTORISTA DESLIGADO = nenhum aviso: confere de novo AGORA (a escuta pode ter sido montada com o modo ligado e a pessoa desligar depois, em outro aparelho ou aba)
                 const { data: modeNow } = await supabase.from('driver_pricing').select('driver_mode_active').eq('driver_id', userId).maybeSingle()
                 if (cancelled || !modeNow?.driver_mode_active) return
-                if (pricing.alert_sound_enabled !== false) playNotificationSound('new_ride')
+                if (pricing.alert_sound_enabled !== false && !opts?.silent) playNotificationSound('new_ride')
                 const short = (a?: string) => (a || '').split(',')[0]
                 const description = ride.origin_address ? `${short(ride.origin_address)} → ${short(ride.destination_address)}` : undefined
                 // Card na própria notificação: as tarifas que o motorista TEM (Tarifa iUser, Por km se for dele, Por tempo — a dele ou o padrão do iUser), a cor de
@@ -100,24 +127,20 @@ export function DriverRideAlertListener() {
                     ...(customPrice != null ? [{ key: 'km' as const, label: 'Por km', value: customPrice, tag: 'sua tarifa' }] : []),
                     ...(timePrice != null ? [{ key: 'time' as const, label: 'Por tempo', value: timePrice, tag: ownRate ? 'sua tarifa' : 'padrão iUser' }] : []),
                 ]
-                const shownId = toast.custom((toastId) => (
-                    <NewRideAlertCard
-                        rideId={ride.id}
-                        originAddress={ride.origin_address}
-                        destinationAddress={ride.destination_address}
-                        options={options}
-                        platformPrice={platformPrice}
-                        offeredPrice={ride.offered_price != null ? Number(ride.offered_price) : null}
-                        minutes={minutes}
-                        tripMin={tripMin}
-                        tripKm={r.distance_km != null ? Number(r.distance_km) : null}
-                        ownMinHourly={ownMinHourly}
-                        floorPerHour={minPerMinute * 60}
-                        onClose={() => toast.dismiss(toastId)}
-                        onDetails={() => { toast.dismiss(toastId); router.push(ride.preferred_driver_id === userId ? `/aceitar-corridas?tab=privado&ride=${ride.id}` : `/aceitar-corridas?ride=${ride.id}`) }}
-                    />
-                ), { duration: 30000, title: 'Nova corrida disponível!', icon: '🚗' })
-                shownRef.current = [...shownRef.current.slice(-4), shownId]
+                driverRides.add({
+                    id: ride.id,
+                    isCalled,
+                    originAddress: ride.origin_address,
+                    destinationAddress: ride.destination_address,
+                    options,
+                    offeredPrice: ride.offered_price != null ? Number(ride.offered_price) : null,
+                    platformPrice,
+                    minutes,
+                    tripMin,
+                    tripKm: r.distance_km != null ? Number(r.distance_km) : null,
+                    ownMinHourly,
+                    floorPerHour: minPerMinute * 60,
+                })
 
                 // Além do toast (só existe enquanto o app está aberto), dispara
                 // também a notificação na barra do sistema na hora, direto pelo
@@ -125,7 +148,7 @@ export function DriverRideAlertListener() {
                 // fila etc.), e usa a MESMA tag da corrida pra não duplicar caso
                 // o push do servidor também chegue. Quem monta a notificação (com
                 // os botões de valor) é o service worker, o mesmo código do push.
-                if (typeof window !== 'undefined' && 'serviceWorker' in navigator && Notification.permission === 'granted') {
+                if (!opts?.silent && typeof window !== 'undefined' && 'serviceWorker' in navigator && Notification.permission === 'granted') {
                     navigator.serviceWorker.ready.then((registration) => {
                         const payload = {
                             title: 'Nova corrida disponível!',
@@ -151,6 +174,16 @@ export function DriverRideAlertListener() {
                     if (next?.preferred_driver_id === userId && next.status === 'pending') void showRide(next)
                 })
                 .subscribe()
+
+            // pedidos ainda abertos de antes (a página foi recarregada): entram na janela sem tocar o som; os minimizados ficam de fora
+            const { data: pendingRides } = await supabase
+                .from('ride_offers')
+                .select('*')
+                .or(`preferred_driver_id.eq.${userId},preferred_driver_id.is.null`)
+                .eq('status', 'pending')
+                .order('created_at', { ascending: false })
+                .limit(20)
+            if (!cancelled) for (const ride of (pendingRides as Parameters<typeof showRide>[0][] | null) || []) void showRide(ride, { silent: true })
         }
         setup()
 
@@ -158,7 +191,7 @@ export function DriverRideAlertListener() {
             cancelled = true
             if (channel) supabase.removeChannel(channel)
         }
-    }, [userId, router, pathname, modeTick])
+    }, [userId, pathname, modeTick])
 
     return null
 }

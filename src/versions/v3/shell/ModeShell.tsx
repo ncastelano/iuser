@@ -594,7 +594,12 @@ export default function ModeShell({ children }: {
     // o pedido PRIVADO de motorista só aparece na barra no modo motorista (nos outros modos ele fica no cartão do motorista, no menu Eu)
     const calledRides = useCalledPrivate(userId)
     const calledPrivate = { n: calledRides.n, path: calledRides.id ? `/aceitar-corridas?tab=privado&ride=${calledRides.id}` : '/aceitar-corridas?tab=privado' }
-    const barExtras: BarExtra[] = [...orderExtras, ...(live?.parts || []).filter((x) => x.key === 'ride' || (x.key === 'called' && barKind === 'motorista') || x.key === 'store-p' || x.key === 'store-s').map((x) => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot }))]
+    // a faixa da loja: o que chegou por ÚLTIMO fica à ESQUERDA (pedidos e serviços pela hora em que o número subiu); depois os pedidos próprios
+    const storeParts = (live?.parts || []).filter((x) => x.key === 'store-p' || x.key === 'store-s').sort((a, b) => (b.t ?? 0) - (a.t ?? 0))
+    // o pedido privado vale para a pessoa em qualquer modo que não seja o da loja (ele é da conta, não da loja)
+    const otherParts = (live?.parts || []).filter((x) => x.key === 'ride' || (x.key === 'called' && barKind !== 'loja'))
+    const toExtra = (x: { key?: string; text: string; color: string; path?: string; hot?: boolean }): BarExtra => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot })
+    const barExtras: BarExtra[] = [...storeParts.map(toExtra), ...orderExtras, ...otherParts.map(toExtra)]
     // A faixa de cima da barra (carrinho nas páginas de compra + status dos pedidos) ocupa espaço extra embaixo da página
     const stripShown = barShown && stripVisible({ onCartPage, cartExpanded: cartStrip, cartCount: topCart, extras: barExtras.length })
     // altura reservada embaixo da página: 1 ou 2 linhas da faixa, conforme o que aparece

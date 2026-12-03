@@ -17,7 +17,6 @@ import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import PageTabs, { type Tab } from '@/components/PageTabs'
 import SocialProfileList, { type SocialListTab } from '@/components/social/SocialProfileList'
-import Outdoor from '@/components/outdoor/Outdoor'
 import { FlashSection, PublicationsSection, Row, Section, Skel, SkelRow, StorePublicationsSection, useSection } from '@/components/social/SocialFeedSections'
 import { useRecentProfiles } from '@/hooks/useRecentProfiles'
 import { flashGradient, type FlashItem } from '@/modules/flash'
@@ -120,8 +119,6 @@ export default function SocialScreen() {
 
     return (
         <div className="pb-6">
-            {/* Outdoor de pessoas: as de mais pontos, em cima de tudo */}
-            <Outdoor kind="pessoas" className="mb-4" />
             <header>
                 <h1 className="flex items-center gap-2 text-2xl font-black" style={{ color: colors.textPrimary }}><Users size={24} style={{ color: ORANGE }} /> Social</h1>
                 <p className="text-[13px] mt-0.5" style={{ color: colors.textSecondary }}>O que está rolando no mundo, de quem você segue e de quem te segue.</p>
@@ -234,7 +231,7 @@ export default function SocialScreen() {
                                                     /* mapinha do bairro: tocar abre o Radar ali, no modo Pessoas */
                                                     <span role="link" tabIndex={0} aria-label={`Ver ${pl.place} no Radar`} onClick={(e) => { e.stopPropagation(); router.push(`/radar?modo=pessoas&lat=${pl.lat}&lng=${pl.lng}&zoom=14.5`) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); router.push(`/radar?modo=pessoas&lat=${pl.lat}&lng=${pl.lng}&zoom=14.5`) } }} className="relative block w-full h-[72px] rounded-2xl overflow-hidden" style={{ background: `${colors.border}40` }}>
                                                         <img src={`https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${pl.lng},${pl.lat},13.5,0/280x144@2x?attribution=false&logo=false&access_token=${process.env.NEXT_PUBLIC_MAPBOX_TOKEN}`} alt="" loading="lazy" className="w-full h-full object-cover" />
-                                                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full" style={{ background: `${ORANGE}55`, boxShadow: `0 0 0 2px #fff` }}><span className="absolute inset-1 rounded-full" style={{ background: ORANGE }} /></span>
+                                                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full" style={{ background: `${ORANGE}55`, boxShadow: `0 0 0 2px #fff` }}><span className="absolute inset-1 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }} /></span>
                                                         <span className="absolute right-1.5 bottom-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-white/90 text-gray-800">Ver no Radar</span>
                                                         <span className="absolute left-1 bottom-0.5 text-[7px] text-gray-700/80">© Mapbox © OSM</span>
                                                     </span>

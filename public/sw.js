@@ -96,7 +96,7 @@ self.addEventListener('push', (event) => {
         const watching = clientList.some((c) => {
           try {
             const p = new URL(c.url).pathname
-            return c.visibilityState === 'visible' && ['/aceitar-corridas', '/entregas'].some((x) => p === x || p.startsWith(x + '/'))
+            return c.visibilityState === 'visible' && ['/aceitar-corridas', '/entregas', '/canal-do-motorista'].some((x) => p === x || p.startsWith(x + '/'))
           } catch (e) { return false }
         })
         return watching ? undefined : showPushNotification(data)

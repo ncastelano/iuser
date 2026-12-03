@@ -56,23 +56,23 @@ async function loadPending(userId: string): Promise<Pending[]> {
             })
         }
     }
-    // ---- compras pagas sem avaliação (product_reviews.order_id guarda o checkout) ----
-    const { data: orders } = await supabase.from('orders').select('checkout_id, store_id, created_at, stores(name), order_items(product_id, product_name)')
+    // ---- compras pagas sem avaliação (product_reviews.order_id guarda o id do pedido: a chave estrangeira aponta para orders.id) ----
+    const { data: orders } = await supabase.from('orders').select('id, store_id, created_at, stores(name), order_items(product_id, product_name)')
         .eq('buyer_id', userId).eq('status', 'paid').gte('created_at', desde).order('created_at', { ascending: false }).limit(40)
     if (orders?.length) {
-        const { data: revs } = await supabase.from('product_reviews').select('order_id').eq('profile_id', userId).in('order_id', orders.map((o: any) => o.checkout_id))
+        const { data: revs } = await supabase.from('product_reviews').select('order_id').eq('profile_id', userId).in('order_id', orders.map((o: any) => o.id))
         const reviewed = new Set((revs || []).map((r: any) => r.order_id)); const dism = readDismissed('dismissed_reviews')
         const seen = new Set<string>()
         for (const o of orders as any[]) {
-            if (seen.has(o.checkout_id) || reviewed.has(o.checkout_id) || dism.has(o.checkout_id)) continue
-            seen.add(o.checkout_id)
+            if (seen.has(o.id) || reviewed.has(o.id) || dism.has(o.id)) continue
+            seen.add(o.id)
             const itens = [...new Map((o.order_items || []).filter((i: any) => i.product_id).map((i: any) => [i.product_id, i])).values()] as any[]
             if (!itens.length) continue
             out.push({
-                key: `order:${o.checkout_id}`, kind: 'order', at: o.created_at, dismissKey: 'dismissed_reviews', dismissId: o.checkout_id, photo: true,
+                key: `order:${o.id}`, kind: 'order', at: o.created_at, dismissKey: 'dismissed_reviews', dismissId: o.id, photo: true,
                 title: `O que achou da compra na ${o.stores?.name || 'loja'}?`, sub: itens.length > 1 ? `${itens[0].product_name} +${itens.length - 1}` : itens[0].product_name,
                 submit: async ({ rating, comment, photo }) => {
-                    const rows = itens.slice(0, 5).map((i) => ({ store_id: o.store_id, product_id: i.product_id, profile_id: userId, order_id: o.checkout_id, rating, comment: comment || null, is_anonymous: false, photo_path: photo }))
+                    const rows = itens.slice(0, 5).map((i) => ({ store_id: o.store_id, product_id: i.product_id, profile_id: userId, order_id: o.id, rating, comment: comment || null, is_anonymous: false, photo_path: photo }))
                     const { error } = await supabase.from('product_reviews').insert(rows)
                     if (error && error.code !== '23505') throw new Error(error.message)
                 },

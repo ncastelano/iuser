@@ -1,0 +1,105 @@
+// components/DriverRidesWindow.tsx
+'use client'
+
+// Janela "Pedidos agora" (ver lib/driverRidesWindow): uma lista com todos os pedidos que esperam o motorista,
+// os privados primeiro. Cada pedido é o mesmo cartão de sempre (NewRideAlertCard), com o valor e o deslizar;
+// o botão do topo minimiza a janela inteira (a barra guarda a contagem dos privados).
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ChevronDown, ChevronUp, ArrowRight, BellOff } from 'lucide-react'
+import { toast } from '@/lib/toast'
+import { supabase } from '@/lib/supabase/client'
+import { useTheme } from '@/app/contexts/theme'
+import { NewRideAlertCard } from '@/components/NewRideAlertCard'
+import { RIDE_WINDOW_PREF_EVENT, driverRides, type DriverRidesSnapshot } from '@/lib/driverRidesWindow'
+
+function useDriverRides(): DriverRidesSnapshot {
+    const [snap, setSnap] = useState(driverRides.get())
+    useEffect(() => driverRides.subscribe(() => setSnap(driverRides.get())), [])
+    return snap
+}
+
+export function DriverRidesWindow() {
+    const { colors } = useTheme()
+    const router = useRouter()
+    const snap = useDriverRides()
+    // recolher/abrir só a LISTA (o cabeçalho com a contagem e os botões fica)
+    const [listOpen, setListOpen] = useState(true)
+
+    // Silenciar: desliga o aviso na tela (a mesma opção do Painel do Canal do Motorista). Os pedidos seguem em "Corridas e entregas".
+    const silence = async () => {
+        driverRides.clear()
+        window.dispatchEvent(new Event(RIDE_WINDOW_PREF_EVENT))
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) await supabase.from('driver_pricing').update({ alert_window_enabled: false }).eq('driver_id', user.id)
+        toast.success('Avisos de corridas silenciados', { description: 'Você vê os pedidos em Corridas e entregas. Religue no Canal do Motorista → Painel.' })
+    }
+    const privates = snap.visible.filter((i) => i.isCalled).length
+    const opens = snap.visible.length - privates
+    const summary = [
+        privates > 0 ? `${privates} privado${privates > 1 ? 's' : ''}` : null,
+        opens > 0 ? `${opens} aberta${opens > 1 ? 's' : ''}` : null,
+    ].filter(Boolean).join(' · ')
+
+    return (
+        <div className="w-full overflow-hidden rounded-2xl shadow-xl" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+            <div className="flex items-center gap-3 px-3.5 pt-3 pb-2">
+                <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-black uppercase tracking-wide" style={{ color: colors.textPrimary }}>Pedidos agora</p>
+                    <p className="text-[11px] font-bold" style={{ color: colors.textSecondary }}>{summary}</p>
+                </div>
+                <button
+                    onClick={silence}
+                    aria-label="Silenciar os avisos de corridas"
+                    title="Silenciar: não receber mais estes avisos"
+                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{ background: `${colors.border}35`, color: colors.textPrimary }}
+                >
+                    <BellOff size={16} />
+                </button>
+                <button
+                    onClick={() => setListOpen((v) => !v)}
+                    aria-label={listOpen ? 'Recolher a lista de pedidos' : 'Abrir a lista de pedidos'}
+                    title={listOpen ? 'Recolher' : 'Abrir'}
+                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{ background: `${colors.border}35`, color: colors.textPrimary }}
+                >
+                    {listOpen ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+                </button>
+            </div>
+            <div className="px-3.5 pb-2.5">
+                <button
+                    onClick={() => router.push(privates > 0 ? '/canal-do-motorista?aba=solicitacoes&tab=privado' : '/canal-do-motorista?aba=solicitacoes')}
+                    className="h-10 w-full rounded-full text-[13px] font-black text-white flex items-center justify-center gap-2"
+                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
+                >
+                    Ir para as corridas <ArrowRight size={16} />
+                </button>
+            </div>
+            {listOpen && (
+            <div className="max-h-[58vh] overflow-y-auto px-2.5 pb-2.5 flex flex-col gap-2.5">
+                {snap.visible.map((item) => (
+                    <div key={item.id} className="shrink-0">
+                    <NewRideAlertCard
+                        rideId={item.id}
+                        originAddress={item.originAddress}
+                        destinationAddress={item.destinationAddress}
+                        options={item.options}
+                        platformPrice={item.platformPrice}
+                        offeredPrice={item.offeredPrice}
+                        minutes={item.minutes}
+                        tripMin={item.tripMin}
+                        tripKm={item.tripKm}
+                        ownMinHourly={item.ownMinHourly}
+                        floorPerHour={item.floorPerHour}
+                        privateCall={item.isCalled}
+                        onClose={() => driverRides.dismiss(item.id)}
+                        onDetails={() => router.push(item.isCalled ? `/aceitar-corridas?tab=privado&ride=${item.id}` : `/aceitar-corridas?ride=${item.id}`)}
+                    />
+                    </div>
+                ))}
+            </div>
+            )}
+        </div>
+    )
+}
