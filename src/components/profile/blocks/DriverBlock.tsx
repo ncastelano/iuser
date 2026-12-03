@@ -214,16 +214,16 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                         <Pencil size={16} /> Editar a minha tarifa{fromPrice != null ? <span className="font-bold opacity-90"> · a partir de {brl(fromPrice)}</span> : null}
                     </button>
                 ) : (
-                    <button onClick={call} className="min-h-[56px] rounded-[22px] pl-4 pr-2 py-2 flex items-center gap-3 text-left text-white transition active:scale-[0.99]" style={{ background: `linear-gradient(135deg, ${GREEN}, ${GREEN_DARK})` }}>
+                    <button onClick={call} className="min-h-[56px] rounded-[22px] px-4 py-2.5 flex items-center gap-3 text-left text-white transition active:scale-[0.99] shadow-md" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         <Icon size={20} className="flex-shrink-0" />
                         <span className="min-w-0 flex-1">
                             <span className="block text-[15px] font-black leading-tight">Chamar {firstName}</span>
                             <span className="block text-[11.5px] font-bold leading-tight opacity-90 truncate">{[eta ? `chega em ~${eta.minutes} min` : null, quoteModeClientLabel(quote.mode)].filter(Boolean).join(' · ')}</span>
                         </span>
                         {fromPrice != null && (
-                            <span className="flex-shrink-0 rounded-2xl px-3 py-1.5 flex flex-col items-end leading-none bg-white">
-                                <span className="text-[9px] font-black uppercase" style={{ color: '#ea580c' }}>a partir de</span>
-                                <span className="mt-0.5 text-[17px] font-black" style={{ color: '#f97316' }}>{brl(fromPrice)}</span>
+                            <span className="flex-shrink-0 flex flex-col items-end leading-none">
+                                <span className="text-[9px] font-black uppercase opacity-90">a partir de</span>
+                                <span className="mt-0.5 text-[17px] font-black">{brl(fromPrice)}</span>
                             </span>
                         )}
                     </button>
