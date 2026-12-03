@@ -82,7 +82,7 @@ export default function AnunciarEntrada({ kind, subjectId, colors }: { kind: Kin
             <p className="text-xs" style={{ color: colors.textSecondary }}>
                 Avise todas as pessoas com o iUser no celular que você entrou {titulo}. Só dá para anunciar uma vez.
             </p>
-            <button disabled={busy} onClick={anunciar} className="h-10 px-4 rounded-full text-sm font-black text-white disabled:opacity-60 self-start" style={{ background: '#f97316' }}>
+            <button disabled={busy} onClick={anunciar} className="h-10 px-4 rounded-full text-sm font-black text-white disabled:opacity-60 self-start" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                 {busy ? 'Enviando…' : 'Anunciar para todos'}
             </button>
         </div>

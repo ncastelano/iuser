@@ -61,7 +61,7 @@ export default function ModerationSection({ cardStyle, colors }: { cardStyle: Re
                         <p className="text-[12px]" style={{ color: colors.textSecondary }}>{chosen.hint}</p>
                         <div className="grid grid-cols-2 gap-1.5">
                             <button onClick={() => setPick(null)} className="h-10 rounded-full text-[12px] font-black active:scale-95" style={{ background: soft, color: colors.textPrimary }}>Voltar</button>
-                            <button onClick={() => decide(it, chosen.code)} disabled={busy} className="h-10 rounded-full text-[12px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: '#f97316' }}>{busy ? 'Enviando…' : 'Confirmar'}</button>
+                            <button onClick={() => decide(it, chosen.code)} disabled={busy} className="h-10 rounded-full text-[12px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Enviando…' : 'Confirmar'}</button>
                         </div>
                     </div>
                 ) : (

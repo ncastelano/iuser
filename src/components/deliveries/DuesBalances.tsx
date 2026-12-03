@@ -105,7 +105,7 @@ export default function DuesBalances({ viewer, storeId, driverId, balances, sett
                                 </div>
                             </div>
                         ) : (
-                            <button onClick={() => openTarget(b)} disabled={busy === `t-${k}`} className="h-10 rounded-full text-[12.5px] font-black text-white disabled:opacity-50" style={{ background: ORANGE }}>Pagar o saldo de {brl(side.amount)}</button>
+                            <button onClick={() => openTarget(b)} disabled={busy === `t-${k}`} className="h-10 rounded-full text-[12.5px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Pagar o saldo de {brl(side.amount)}</button>
                         ))}
                         {!can && side.payer !== 'none' && <p className="text-[11px]" style={{ color: colors.textSecondary }}>Quando {viewer === 'driver' ? 'a loja' : 'o entregador'} pagar o saldo, você confirma aqui.</p>}
                     </div>

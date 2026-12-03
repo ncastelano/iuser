@@ -118,7 +118,7 @@ export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors
                             {pkg && !pix && (
                                 <div className="mt-3 flex flex-col gap-2">
                                     <p className="text-sm font-black" style={{ color: colors.textPrimary }}>{pkg.label} · {pkg.points.toLocaleString('pt-BR')} pontos · {brl(pkg.amount_cents)}</p>
-                                    <button onClick={() => buy('pix')} disabled={!!busy} className="h-11 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: ORANGE }}>
+                                    <button onClick={() => buy('pix')} disabled={!!busy} className="h-11 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                         {busy === 'pix' ? 'Gerando Pix…' : 'Pagar com Pix'}
                                     </button>
                                     <button onClick={() => buy('card')} disabled={!!busy} className="h-11 rounded-full text-sm font-black disabled:opacity-60" style={{ background: `${colors.border}50`, color: colors.textPrimary }}>

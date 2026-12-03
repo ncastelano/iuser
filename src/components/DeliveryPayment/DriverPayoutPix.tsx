@@ -103,7 +103,7 @@ export default function DriverPayoutPix() {
                 {editing && (
                     <button type="button" onClick={() => { setEditing(false); setKey('') }} className="h-12 rounded-full border px-4 text-sm font-black">Cancelar</button>
                 )}
-                <button type="button" disabled={busy || !key.trim()} onClick={save} className="h-12 flex-1 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: ORANGE }}>
+                <button type="button" disabled={busy || !key.trim()} onClick={save} className="h-12 flex-1 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy ? 'Salvando…' : 'Salvar meu Pix'}
                 </button>
             </div>

@@ -9,7 +9,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, Flame, Star, ThumbsUp, TrendingUp, Gauge, AlertTriangle, X } from 'lucide-react'
+import { ArrowRight, Flame, Star, ThumbsUp, TrendingUp, Gauge, AlertTriangle, ChevronDown, X } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
@@ -43,6 +43,8 @@ interface NewRideAlertCardProps {
     floorPerHour: number
     onClose: () => void
     onDetails: () => void
+    /** pedido PRIVADO (chamado só para este motorista): título próprio e o botão de minimizar (a janela fica até a pessoa minimizar) */
+    privateCall?: boolean
 }
 
 const brl = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`
@@ -55,7 +57,7 @@ const GRADE_STYLE: Record<RideGrade, { strip: string; text: string; value: strin
     low: { strip: '#f59e0b24', text: '#b45309', value: '#b45309', icon: AlertTriangle, solid: false },
 }
 
-export function NewRideAlertCard({ rideId, originAddress, destinationAddress, options, offeredPrice, platformPrice, minutes, tripMin, tripKm, ownMinHourly, floorPerHour, onClose, onDetails }: NewRideAlertCardProps) {
+export function NewRideAlertCard({ rideId, originAddress, destinationAddress, options, offeredPrice, platformPrice, minutes, tripMin, tripKm, ownMinHourly, floorPerHour, onClose, onDetails, privateCall }: NewRideAlertCardProps) {
     const { colors } = useTheme()
     const router = useRouter()
     const [sending, setSending] = useState(false)
@@ -112,10 +114,10 @@ export function NewRideAlertCard({ rideId, originAddress, destinationAddress, op
             <div className="p-3.5 flex flex-col gap-2.5">
                 <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: colors.textSecondary }}>Nova corrida disponível</p>
+                        <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: colors.textSecondary }}>{privateCall ? 'Pedido privado para você' : 'Nova corrida disponível'}</p>
                         {originAddress && <p className="text-[13px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{short(originAddress)} <span style={{ color: colors.textSecondary }}>→</span> {short(destinationAddress)}</p>}
                     </div>
-                    <button onClick={onClose} aria-label="Fechar" className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}35`, color: colors.textSecondary }}><X size={14} /></button>
+                    <button onClick={onClose} aria-label={privateCall ? 'Minimizar o pedido privado' : 'Fechar'} title={privateCall ? 'Minimizar' : 'Fechar'} className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}35`, color: colors.textSecondary }}>{privateCall ? <ChevronDown size={16} /> : <X size={14} />}</button>
                 </div>
 
                 <div className="flex items-end justify-between gap-3">

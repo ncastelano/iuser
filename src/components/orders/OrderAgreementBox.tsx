@@ -78,7 +78,7 @@ export default function OrderAgreementBox({ orderId }: { orderId: string }) {
                         </div>
                     ))}
                     <div className="grid grid-cols-[1fr_auto] gap-2 mt-1">
-                        <button onClick={save} disabled={busy} className="h-10 rounded-full text-[12.5px] font-black text-white disabled:opacity-60" style={{ background: '#f97316' }}>{busy ? 'Salvando…' : changed.length ? 'Salvar mudanças' : 'Fechar'}</button>
+                        <button onClick={save} disabled={busy} className="h-10 rounded-full text-[12.5px] font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Salvando…' : changed.length ? 'Salvar mudanças' : 'Fechar'}</button>
                         <button onClick={() => { setEdit(false); setQty({}) }} className="h-10 px-4 rounded-full text-[12.5px] font-bold" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Voltar</button>
                     </div>
                 </div>

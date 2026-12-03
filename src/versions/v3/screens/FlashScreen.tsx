@@ -145,7 +145,7 @@ function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, on
                         {item.placeLabel && <span className="flex items-center gap-1 text-[11px] font-bold opacity-90 truncate"><MapPin size={11} className="flex-shrink-0" />{item.placeLabel}</span>}
                     </button>
                     {!own && !item.following && item.authorKind === 'profile' && (
-                        <button onClick={() => onFollow(item)} className="ml-1 h-7 px-3 rounded-full text-[11px] font-black flex items-center gap-1 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}><UserPlus size={12} /> Seguir</button>
+                        <button onClick={() => onFollow(item)} className="ml-1 h-7 px-3 rounded-full text-[11px] font-black flex items-center gap-1 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}><UserPlus size={12} /> Seguir</button>
                     )}
                 </div>
                 {/* o que dá para fazer com quem postou: a distância (Perto de mim), Contratar, Ver loja e Chamar */}
@@ -233,7 +233,7 @@ function CommentsSheet({ item, me, onClose, onCounted }: { item: FlashItem; me: 
                 </div>
                 <div className="flex items-center gap-2 px-3 pt-3 flex-shrink-0" style={{ borderTop: `1px solid ${colors.border}`, paddingBottom: 'calc(12px + var(--staging-banner-h, 0px) + env(safe-area-inset-bottom))' }}>
                     <input value={text} onChange={(e) => setText(e.target.value.slice(0, FLASH_COMMENT_MAX_CHARS))} onKeyDown={(e) => { if (e.key === 'Enter') send() }} placeholder={me ? 'Escreva um comentário...' : 'Entre para comentar'} className="flex-1 h-11 rounded-full px-4 text-sm focus:outline-none" style={{ background: `${colors.border}40`, color: colors.textPrimary }} />
-                    <button onClick={send} disabled={sending || !text.trim()} aria-label="Enviar" className="w-11 h-11 rounded-full flex items-center justify-center text-white disabled:opacity-50" style={{ background: ORANGE }}><Send size={18} /></button>
+                    <button onClick={send} disabled={sending || !text.trim()} aria-label="Enviar" className="w-11 h-11 rounded-full flex items-center justify-center text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Send size={18} /></button>
                 </div>
             </div>
         </div>,
@@ -299,7 +299,7 @@ function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => vo
                         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { pick(e.target.files?.[0] || null); e.target.value = '' }} />
                     </label>
                     <span className="text-[11px] ml-auto" style={{ color: colors.textSecondary }}>{text.length}/{FLASH_MAX_CHARS}</span>
-                    <button onClick={post} disabled={busy || !!problem} className="h-11 px-6 rounded-full text-[14px] font-black text-white disabled:opacity-50 transition active:scale-95" style={{ background: ORANGE }}>{busy ? (progress != null && progress < 100 ? `Enviando ${progress}%` : 'Postando…') : 'Postar'}</button>
+                    <button onClick={post} disabled={busy || !!problem} className="h-11 px-6 rounded-full text-[14px] font-black text-white disabled:opacity-50 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? (progress != null && progress < 100 ? `Enviando ${progress}%` : 'Postando…') : 'Postar'}</button>
                 </div>
             </div>
             {pickingPlace && (
@@ -609,7 +609,7 @@ export default function FlashScreen() {
                     </div>
                 </div>
                 <button onClick={() => router.push('/social')} aria-label="Voltar para o Social" className="absolute left-3 z-20 w-9 h-9 rounded-full flex items-center justify-center text-white transition active:scale-95" style={{ top: PEEK_TOP + 10, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' }}><ArrowLeft size={18} /></button>
-                <button onClick={() => (userId ? setComposing(true) : loginFirst())} aria-label="Postar um flash" className="absolute right-3 z-20 w-9 h-9 rounded-full flex items-center justify-center text-white transition active:scale-95" style={{ top: PEEK_TOP + 10, background: ORANGE, boxShadow: '0 4px 14px rgba(249,115,22,0.5)' }}><Plus size={17} strokeWidth={3} /></button>
+                <button onClick={() => (userId ? setComposing(true) : loginFirst())} aria-label="Postar um flash" className="absolute right-3 z-20 w-9 h-9 rounded-full flex items-center justify-center text-white transition active:scale-95" style={{ top: PEEK_TOP + 10, background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 4px 14px rgba(249,115,22,0.5)' }}><Plus size={17} strokeWidth={3} /></button>
 
                 {fresh > 0 && (
                     <button onClick={loadFirst} className="absolute left-1/2 -translate-x-1/2 z-20 h-8 px-4 rounded-full flex items-center gap-1.5 text-[12px] font-black text-white transition active:scale-95" style={{ top: PEEK_TOP + 52, background: '#111827', boxShadow: '0 4px 14px rgba(0,0,0,0.4)' }}>
@@ -625,8 +625,8 @@ export default function FlashScreen() {
                                 <Zap size={34} style={{ color: ORANGE }} />
                                 <p className="text-base font-black" style={{ color: colors.textPrimary }}>{tab === 'nearby' && !place ? 'Onde você está?' : 'Nada por aqui ainda'}</p>
                                 <p className="text-sm" style={{ color: colors.textSecondary }}>{tab === 'nearby' && !place ? 'Para ver os flashes perto de você, use a sua localização. Ela não fica salva.' : FLASH_FILTERS.find((f) => f.id === tab)?.empty}</p>
-                                {tab === 'nearby' && !place && <button onClick={askGps} className="h-10 px-5 rounded-full text-[13px] font-black text-white flex items-center gap-1.5" style={{ background: ORANGE }}><MapPin size={15} /> Usar minha localização</button>}
-                                {tab !== 'all' && <button onClick={() => chooseFilter('all')} className="h-10 px-5 rounded-full text-[13px] font-black" style={tab === 'nearby' && !place ? { background: `${colors.border}40`, color: colors.textPrimary } : { background: ORANGE, color: '#fff' }}>Ver Para você</button>}
+                                {tab === 'nearby' && !place && <button onClick={askGps} className="h-10 px-5 rounded-full text-[13px] font-black text-white flex items-center gap-1.5" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><MapPin size={15} /> Usar minha localização</button>}
+                                {tab !== 'all' && <button onClick={() => chooseFilter('all')} className="h-10 px-5 rounded-full text-[13px] font-black" style={tab === 'nearby' && !place ? { background: `${colors.border}40`, color: colors.textPrimary } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>Ver Para você</button>}
                             </div>
                         )}
                     </div>

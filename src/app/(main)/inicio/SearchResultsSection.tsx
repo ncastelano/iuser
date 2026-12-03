@@ -147,7 +147,7 @@ export default function SearchResultsSection({ searchQuery }: SearchResultsSecti
             {/* Filtro por tipo, numa linha só (rola pro lado) */}
             {!loading && groups.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-3" style={{ WebkitOverflowScrolling: 'touch' }}>
-                    <button onClick={() => setOnly(null)} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12px] font-black whitespace-nowrap" style={!only ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>Tudo</button>
+                    <button onClick={() => setOnly(null)} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12px] font-black whitespace-nowrap" style={!only ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>Tudo</button>
                     {groups.map((g) => {
                         const info = RESULT_INFO[g.kind]
                         const on = only === g.kind

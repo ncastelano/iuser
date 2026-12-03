@@ -14,6 +14,7 @@ import Header from '@/components/Header'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import LoginAndRegister from '@/components/LoginAndRegister/LoginAndRegister'
 import { toast } from '@/lib/toast'
+import { RIDE_WINDOW_PREF_EVENT } from '@/lib/driverRidesWindow'
 import { sendFirstDriverPosition } from '@/lib/driverLocationSync'
 import { TrendingUp, Car, Camera, Star, MessageSquare, Clock, CheckCircle2, Volume2, VolumeX, Navigation2, LayoutDashboard, Trash2, Bike, Radio } from 'lucide-react'
 import { loadPlatformTariffs } from '@/lib/platformTariffs'
@@ -133,6 +134,7 @@ function PainelMotoristaContent() {
     // ===== MODO MOTORISTA (liga/desliga) =====
     const [driverModeActive, setDriverModeActive] = useState(false)
     const [alertSoundEnabled, setAlertSoundEnabled] = useState(true)
+    const [alertWindowEnabled, setAlertWindowEnabled] = useState(true)
     const [deliveryRadius, setDeliveryRadius] = useState<number | null>(null)
     const [voiceNavEnabled, setVoiceNavEnabled] = useState(true)
     const [togglingMode, setTogglingMode] = useState(false)
@@ -297,7 +299,7 @@ function PainelMotoristaContent() {
 
         const { data } = await supabase
             .from('driver_pricing')
-            .select('pricing_mode, base_distance_km, base_fee, price_per_km_after_base, price_per_minute, extra_fee_pessoa, extra_fee_animal, extra_fee_objeto, extra_fee_condominio, extra_fee_compras, extra_fee_necessidade_especial, extra_fee_pet_sem_caixa, extra_fee_entrega_interna, extra_fee_ar_condicionado, driver_mode_active, alert_sound_enabled, voice_navigation_enabled, delivery_radius_km')
+            .select('alert_window_enabled, pricing_mode, base_distance_km, base_fee, price_per_km_after_base, price_per_minute, extra_fee_pessoa, extra_fee_animal, extra_fee_objeto, extra_fee_condominio, extra_fee_compras, extra_fee_necessidade_especial, extra_fee_pet_sem_caixa, extra_fee_entrega_interna, extra_fee_ar_condicionado, driver_mode_active, alert_sound_enabled, voice_navigation_enabled, delivery_radius_km')
             .eq('driver_id', userId)
             .maybeSingle()
 
@@ -319,6 +321,7 @@ function PainelMotoristaContent() {
             if (data.extra_fee_ar_condicionado != null) setExtraFeeArCondicionado(String(data.extra_fee_ar_condicionado))
             setDriverModeActive(!!data.driver_mode_active)
             setAlertSoundEnabled(data.alert_sound_enabled !== false)
+            setAlertWindowEnabled(data.alert_window_enabled !== false)
             setDeliveryRadius(data.delivery_radius_km != null ? Number(data.delivery_radius_km) : null)
             setVoiceNavEnabled(data.voice_navigation_enabled !== false)
         }
@@ -672,6 +675,16 @@ function PainelMotoristaContent() {
         toast.success(next ? 'Som do alerta ligado' : 'Som do alerta desligado')
     }
 
+    const handleToggleAlertWindow = async () => {
+        const next = !alertWindowEnabled
+        setAlertWindowEnabled(next)
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return
+        await supabase.from('driver_pricing').update({ alert_window_enabled: next }).eq('driver_id', user.id)
+        window.dispatchEvent(new Event(RIDE_WINDOW_PREF_EVENT))
+        toast.success(next ? 'Aviso de corridas na tela ligado' : 'Aviso de corridas na tela desligado')
+    }
+
     // Raio das entregas de loja: o motorista só vê/recebe entregas dentro dele (vale o menor entre este e o da oferta)
     const handleDeliveryRadius = async (km: number | null) => {
         setDeliveryRadius(km)
@@ -970,6 +983,8 @@ function PainelMotoristaContent() {
                                     ridesDone={rideHistory.length}
                                     alertSound={alertSoundEnabled}
                                     onToggleAlert={handleToggleAlertSound}
+                                    alertWindow={alertWindowEnabled}
+                                    onToggleAlertWindow={handleToggleAlertWindow}
                                     voiceNav={voiceNavEnabled}
                                     onToggleVoice={handleToggleVoiceNav}
                                     deliveryRadius={deliveryRadius}

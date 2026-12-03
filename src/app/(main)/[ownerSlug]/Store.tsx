@@ -1461,7 +1461,7 @@ export function Store({
                                                                 <Pencil size={12} /> Editar
                                                             </button>
                                                         ) : owner?.allow_scheduling ? (
-                                                            <button onClick={e => { e.stopPropagation(); setScheduleProductId(product.id); setShowScheduleModal(true) }} className="h-9 px-4 rounded-full flex items-center gap-1.5 text-[12px] font-black flex-shrink-0 transition active:scale-95" style={{ background: '#f97316', color: '#fff' }}>
+                                                            <button onClick={e => { e.stopPropagation(); setScheduleProductId(product.id); setShowScheduleModal(true) }} className="h-9 px-4 rounded-full flex items-center gap-1.5 text-[12px] font-black flex-shrink-0 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                                                                 <Calendar size={13} /> Agendar
                                                             </button>
                                                         ) : null}

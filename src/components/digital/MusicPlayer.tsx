@@ -79,7 +79,7 @@ export default function MusicPlayer({ itemId, title, artist, cover, trackLabel, 
 
             <div className="flex items-center gap-5">
                 <button type="button" onClick={() => store.prev()} disabled={!mine || (!hasPrev && pos <= 3)} aria-label="Faixa anterior" className="w-12 h-12 rounded-full flex items-center justify-center disabled:opacity-30 transition active:scale-90" style={{ background: `${colors.border}40`, color: colors.textPrimary }}><SkipBack size={20} /></button>
-                <button type="button" onClick={toggle} disabled={!mine} aria-label={playing ? 'Pausar' : 'Tocar'} className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-50" style={{ background: '#f97316', boxShadow: '0 8px 22px rgba(249,115,22,0.45)' }}>
+                <button type="button" onClick={toggle} disabled={!mine} aria-label={playing ? 'Pausar' : 'Tocar'} className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 8px 22px rgba(249,115,22,0.45)' }}>
                     {mine && store.playing && dur === 0 ? <Spinner size={22} color="#fff" /> : playing ? <Pause size={26} fill="#fff" /> : <Play size={26} fill="#fff" className="ml-0.5" />}
                 </button>
                 <button type="button" onClick={() => store.next()} disabled={!mine || !hasNext} aria-label="Próxima faixa" className="w-12 h-12 rounded-full flex items-center justify-center disabled:opacity-30 transition active:scale-90" style={{ background: `${colors.border}40`, color: colors.textPrimary }}><SkipForward size={20} /></button>

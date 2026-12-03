@@ -360,7 +360,7 @@ function Avaliacoes({ onClose }: { onClose: () => void }) {
                 <div className="flex-1 space-y-1">{[[5, 83], [4, 26], [3, 7], [2, 4], [1, 0]].map(([n, q]) => <div key={n} className="flex items-center gap-2 text-[10.5px] font-bold"><span className="w-3">{n}</span><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: `${colors.border}60` }}><span className="block h-full rounded-full" style={{ width: `${(q / 83) * 100}%`, background: '#eab308' }} /></span><span className="w-6 text-right" style={{ color: colors.textSecondary }}>{q}</span></div>)}</div>
             </div>
             <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 mt-3 pb-1" style={{ scrollbarWidth: 'none' }}>
-                {([['tudo', 'Tudo'], ['prod', 'Produtos'], ['serv', 'Serviços'], ['baixas', 'Até 3 estrelas']] as const).map(([k, l]) => <button key={k} onClick={() => setF(k)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={f === k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}` }}>{l}</button>)}
+                {([['tudo', 'Tudo'], ['prod', 'Produtos'], ['serv', 'Serviços'], ['baixas', 'Até 3 estrelas']] as const).map(([k, l]) => <button key={k} onClick={() => setF(k)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={f === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}` }}>{l}</button>)}
             </div>
             <div className="space-y-2 mt-3">
                 {lista.length === 0 && <Vazio titulo="Nenhuma avaliação aqui" texto="Mude o filtro para ver as outras." />}
@@ -417,7 +417,7 @@ function Agora({ onClose, onIr }: { onClose: () => void; onIr: (k: string) => vo
             <div className="mb-3">
                 <p className="text-[10.5px] font-bold mb-1.5" style={{ color: colors.textSecondary }}>Ver como (exemplo do laboratório):</p>
                 <div className="flex gap-1.5 flex-wrap">
-                    {TIPOS.map((x) => <button key={x.k} onClick={() => setTipo(x.k)} className="h-8 px-3 rounded-full text-[12px] font-black active:scale-95" style={tipo === x.k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}` }}>{x.nome}</button>)}
+                    {TIPOS.map((x) => <button key={x.k} onClick={() => setTipo(x.k)} className="h-8 px-3 rounded-full text-[12px] font-black active:scale-95" style={tipo === x.k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}` }}>{x.nome}</button>)}
                 </div>
             </div>
 
@@ -490,7 +490,7 @@ function PlanoPag({ onClose, plano, setPlano, estado }: { onClose: () => void; p
                     <p className="text-[30px] font-black leading-none mt-1">{brl(total)}</p>
                     <span className="block h-2.5 rounded-full overflow-hidden mt-3" style={{ background: `${colors.border}70` }}><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 100 ? '#ef4444' : 'linear-gradient(90deg,#f97316,#dc2626)' }} /></span>
                     <p className="text-[12px] mt-2" style={{ color: colors.textSecondary }}>{total >= LIMITE_POS ? `Você chegou ao limite de ${brl(LIMITE_POS)}: quite para continuar.` : `Faltam ${brl(LIMITE_POS - total)} para o limite de ${brl(LIMITE_POS)}.`}</p>
-                    <button onClick={() => mostrar('Abriria o Pix para quitar ' + brl(total))} disabled={total === 0} className="w-full mt-3 h-11 rounded-full text-[13.5px] font-black text-white disabled:opacity-40 active:scale-95" style={{ background: '#f97316' }}>Quitar agora · {brl(total)}</button>
+                    <button onClick={() => mostrar('Abriria o Pix para quitar ' + brl(total))} disabled={total === 0} className="w-full mt-3 h-11 rounded-full text-[13.5px] font-black text-white disabled:opacity-40 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Quitar agora · {brl(total)}</button>
                 </div>
                 <Titulo>O que foi cobrado</Titulo>
                 <div className="rounded-3xl overflow-hidden" style={card}>
@@ -509,7 +509,7 @@ function PlanoPag({ onClose, plano, setPlano, estado }: { onClose: () => void; p
                     <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Mensalidade</p>
                     <p className="text-[30px] font-black leading-none mt-1">R$ 100<span className="text-[14px] font-bold">/mês</span></p>
                     <p className="text-[12.5px] mt-2">Ativo até <b>28 de novembro</b> · renova sozinho</p>
-                    <div className="flex gap-2 mt-3"><button onClick={() => mostrar('Plano renovado (exemplo)')} className="flex-1 h-11 rounded-full text-[13px] font-black text-white active:scale-95" style={{ background: '#f97316' }}>Renovar agora</button></div>
+                    <div className="flex gap-2 mt-3"><button onClick={() => mostrar('Plano renovado (exemplo)')} className="flex-1 h-11 rounded-full text-[13px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Renovar agora</button></div>
                 </div>
                 <div className="rounded-3xl p-3.5 mt-3 text-[12.5px] leading-snug" style={card}><b>Sem taxa por venda.</b> No Pré-pago o iUser não cobra nada pelas ações do dia a dia (pedidos, agendamentos, vendas digitais, publicações): é só a mensalidade.</div>
             </>)}

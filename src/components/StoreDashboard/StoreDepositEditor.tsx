@@ -77,7 +77,7 @@ export default function StoreDepositEditor({ storeId }: { storeId: string }) {
 
             <div className="mt-3 flex gap-1.5 flex-wrap">
                 {MODES.map((m) => (
-                    <button key={m.id} onClick={() => setMode(m.id)} className="h-9 px-4 rounded-full text-xs font-black transition active:scale-95" style={mode === m.id ? { background: ORANGE, color: '#fff' } : { background: soft, color: colors.textPrimary }}>{m.label}</button>
+                    <button key={m.id} onClick={() => setMode(m.id)} className="h-9 px-4 rounded-full text-xs font-black transition active:scale-95" style={mode === m.id ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: soft, color: colors.textPrimary }}>{m.label}</button>
                 ))}
             </div>
 
@@ -113,7 +113,7 @@ export default function StoreDepositEditor({ storeId }: { storeId: string }) {
                 </>
             )}
 
-            <button onClick={save} disabled={saving} className="mt-3 w-full h-11 rounded-full text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: ORANGE }}>{saving ? 'Salvando...' : 'Salvar'}</button>
+            <button onClick={save} disabled={saving} className="mt-3 w-full h-11 rounded-full text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{saving ? 'Salvando...' : 'Salvar'}</button>
         </section>
     )
 }

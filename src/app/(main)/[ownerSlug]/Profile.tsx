@@ -57,6 +57,7 @@ import {
 // tarifa do motorista não pesam no perfil de quem não dirige
 import dynamic from 'next/dynamic'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+const CoverDialog = dynamic(() => import('@/components/v3/CoverDialog'), { ssr: false })
 const DriverBlock = dynamic(() => import('@/components/profile/blocks/DriverBlock'), { ssr: false })
 const ServicesBlock = dynamic(() => import('@/components/profile/blocks/ServicesBlock'), { ssr: false })
 const AgendaBlock = dynamic(() => import('@/components/v3/StoreAgendaV3'), { ssr: false })
@@ -111,6 +112,8 @@ interface OwnerData {
     chat_enabled?: boolean
     /** a capa do perfil (profiles.banner_url): qualquer perfil pode pôr */
     banner_url?: string | null
+    /** formato da capa: imagem, banner (tamanho atual) ou vídeo */
+    cover_kind?: 'imagem' | 'banner' | 'video'
 }
 
 type RatingRow = {
@@ -161,6 +164,7 @@ type ProfileTab = 'publications' | 'profile_comments'
 // @/lib/phone (reaproveitadas fora desta pasta, ex: cadastro de entregador
 // em StoreDashboard/Employee.tsx) - reexportadas pra não quebrar quem já
 // importa daqui.
+/** Duração do vídeo em segundos (lida no aparelho, antes do envio). */
 export { formatBrazilianPhone, cleanPhoneNumber }
 
 // ========== FUNÇÕES DE GEOLOCALIZAÇÃO (compartilhadas) ==========
@@ -299,8 +303,8 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const [hasVehicle, setHasVehicle] = useState<boolean | null>(null)
     // o agendamento escolhido na agenda da página (dia e hora) e a capa sendo enviada
     const [schedulePick, setSchedulePick] = useState<{ date: string; time: string } | null>(null)
-    const [coverSaving, setCoverSaving] = useState(false)
-    const coverInputRef = useRef<HTMLInputElement>(null)
+    const [coverOpen, setCoverOpen] = useState(false)
+    const [viewAsClient, setViewAsClient] = useState(false)
     useEffect(() => { if (owner?.slug) rememberOwnerType(owner.slug, 'profile') }, [owner?.slug])
     const [mounted, setMounted] = useState(false)
     const [expandedDesc, setExpandedDesc] = useState(false)
@@ -411,6 +415,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 allow_scheduling: profile.allow_scheduling === true,
                 chat_enabled: profile.chat_enabled === true,
                 banner_url: (profile as any).banner_url ?? null,
+                cover_kind: ((profile as any).cover_kind as 'imagem' | 'banner' | 'video') ?? 'banner',
             }
 
             setOwner(ownerData)
@@ -1411,30 +1416,16 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const goBlock = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     const showAgenda = !!owner.allow_scheduling && !isOwner
     const profileActions = isOwner ? [] : [
-        ...(hasVehicle ? [{ key: 'ride', label: `Chamar ${firstName}`, icon: <Car size={17} />, color: '#16a34a', onClick: () => goBlock('bloco-motorista') }] : []),
         ...(showAgenda ? [{ key: 'agenda', label: 'Agendar', icon: <Calendar size={17} />, color: '#7c3aed', onClick: () => goBlock('bloco-agenda') }] : []),
         ...(services.length > 0 ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
     ]
-    // a CAPA: o dono escolhe uma foto (bucket backgrounds) e ela vira o topo do cartão
-    const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]
-        e.target.value = ''
-        if (!file || !currentUserId) return
-        setCoverSaving(true)
-        try {
-            const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
-            const { data: up, error: upErr } = await supabase.storage.from('backgrounds').upload(`${currentUserId}-capa-${Date.now()}.${ext}`, file, { contentType: file.type || undefined })
-            if (upErr || !up) throw upErr || new Error('Não foi possível enviar a foto')
-            const url = supabase.storage.from('backgrounds').getPublicUrl(up.path).data.publicUrl
-            const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url })
-            if (saveErr) throw saveErr
-            setOwner((o) => (o ? { ...o, banner_url: url } : o))
-            toast.success('Capa atualizada')
-        } catch (err: any) {
-            toast.error(err?.message || 'Não foi possível trocar a capa')
-        } finally {
-            setCoverSaving(false)
-        }
+    // a CAPA: "Trocar capa" abre o diálogo (imagem, banner ou vídeo, com galeria salva); aqui só se grava o escolhido
+    const applyCover = async (kind: 'imagem' | 'banner' | 'video', url: string) => {
+        if (!currentUserId) return
+        const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url, cover_kind: kind })
+        if (saveErr) { toast.error('Não foi possível trocar a capa'); return }
+        setOwner((o) => (o ? { ...o, banner_url: url, cover_kind: kind } : o))
+        toast.success('Capa atualizada')
     }
 
     // Pedaços do cabeçalho reaproveitados pela v2 (cartão grande) e pela v3 (ProfileHeaderV3): mesma lógica, só muda quem os posiciona
@@ -1620,6 +1611,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     colors={colors}
                     name={owner.name}
                     avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
+                    driverLayout={!!hasVehicle}
                     onBack={() => (window.history.length > 1 ? router.back() : router.push('/'))}
                     seen={ownerSeen}
                     description={owner.description}
@@ -1638,7 +1630,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     contactSlot={owner.chat_enabled && owner.id !== currentUserId ? <ChatContactButton profileId={owner.id} colors={colors} variant="v3" label="Enviar mensagem" /> : undefined}
                     liveLocSlot={liveLoc && owner.show_location !== false && process.env.NEXT_PUBLIC_MAPBOX_TOKEN ? liveLocCard : undefined}
                     dialogsSlot={agendaDialogs}
-                    isOwner={isOwner}
+                    isOwner={isOwner && !viewAsClient}
                     reportSlot={!isOwner ? <ReportButton type="profile" id={owner.id} label="Denunciar perfil" size={12} className="opacity-70" /> : undefined}
                     onEdit={() => setShowEditDialog(true)}
                     chatEnabled={!!owner.chat_enabled}
@@ -1657,20 +1649,28 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     }))}
                     onOpenStore={(slug) => router.push(`/${slug}`)}
                     cover={owner.banner_url || null}
-                    onChangeCover={() => coverInputRef.current?.click()}
-                    coverSaving={coverSaving}
+                    onOpenCover={() => setCoverOpen(true)}
+                    onShare={handleShareProfile}
+                    onViewAsClient={() => setViewAsClient(true)}
+                    coverKind={owner.cover_kind}
                     actions={profileActions}
                 />
             ))}
 
-            {isOwner && <input type="file" ref={coverInputRef} onChange={handleCoverChange} accept="image/*" style={{ display: 'none' }} />}
+            {isOwner && !viewAsClient && (
+                <CoverDialog open={coverOpen} onClose={() => setCoverOpen(false)} userId={currentUserId || null} onApply={applyCover} surface={colors.surface} text={colors.textPrimary} />
+            )}
 
-            {/* ===== CONQUISTAS: medalhas, títulos e placas (iUser Conquistas) ===== */}
-            <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
+            {isOwner && viewAsClient && (
+                <div className="fixed bottom-[calc(var(--shell-bottom,0px)+16px)] left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12px] font-black text-white shadow-lg" style={{ background: 'rgba(17,24,39,0.92)' }}>
+                    Você está vendo como o cliente vê
+                    <button onClick={() => setViewAsClient(false)} className="ml-1 h-7 px-3 rounded-full bg-white text-[#111827]">Voltar</button>
+                </div>
+            )}
 
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
             {hasVehicle && (
-                <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
+                <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner && !viewAsClient} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
             )}
             {showAgenda && (
                 <section id="bloco-agenda" className="rounded-[28px] px-4 pb-4 pt-0.5 scroll-mt-24" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
@@ -1680,7 +1680,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 </section>
             )}
             {services.length > 0 && (
-                <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
+                <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner && !viewAsClient} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
                     onSchedule={(title) => { setScheduleService(title); setSchedulePick(null); setShowScheduleModal(true) }} />
             )}
 
@@ -2036,6 +2036,10 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     </div>
                 )}
 
+                {/* ===== CONQUISTAS: por último (depois de publicações e comentários) ===== */}
+                <div className="mt-6">
+                    <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
+                </div>
             </div>
 
             {/* ===== EDIT PROFILE DIALOG ===== */}

@@ -109,7 +109,7 @@ export default function RadarItemDetails({ mode, item, stores, userId, go }: {
             <div className="px-4 pb-4 pt-1 space-y-2">
                 <p className="text-sm font-black leading-snug">{item.name}</p>
                 {item.subtitle && <p className="text-xs opacity-70">{item.subtitle}</p>}
-                <button onClick={() => go(item.href)} className="w-full h-11 rounded-full text-sm font-black text-white" style={{ background: '#f97316' }}>
+                <button onClick={() => go(item.href)} className="w-full h-11 rounded-full text-sm font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {mode === 'alugueis' ? 'Ver imóvel' : 'Ver pedido'}
                 </button>
             </div>

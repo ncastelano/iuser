@@ -44,7 +44,7 @@ export default function DeliveryDisputeBox({ orderId, light = false }: { orderId
             <div className="mx-3.5 mb-3 rounded-2xl p-3 flex flex-col gap-2" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
                 <p className="text-[12px] font-black flex items-center gap-1.5" style={{ color: fg }}><Gavel size={13} /> O que aconteceu?</p>
                 <div className="flex flex-wrap gap-1.5">
-                    {REASONS.map((r) => <button key={r.code} onClick={() => setReason(r.code)} className="h-7 px-2.5 rounded-full text-[11px] font-black active:scale-95" style={reason === r.code ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}60`, color: sub }}>{r.label}</button>)}
+                    {REASONS.map((r) => <button key={r.code} onClick={() => setReason(r.code)} className="h-7 px-2.5 rounded-full text-[11px] font-black active:scale-95" style={reason === r.code ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}60`, color: sub }}>{r.label}</button>)}
                 </div>
                 <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 400))} rows={2} placeholder="Conte o que houve (opcional)" className="rounded-xl p-2 text-[12.5px] outline-none resize-none" style={{ background: light ? '#fff' : colors.surface, color: fg, border: `1px solid ${colors.border}` }} />
                 <p className="text-[10.5px]" style={{ color: sub }}>O iUser analisa as provas da entrega (código, hora e local). Contestar sem motivo pode travar novas contestações.</p>

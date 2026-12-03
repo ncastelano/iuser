@@ -87,7 +87,7 @@ export default function UploadValveCard({ cardStyle, colors }: { cardStyle: Reac
                 {s.enabled ? (
                     <button disabled={busy} onClick={() => call({ action: 'valve_update', patch: { enabled: false } }, 'Válvula desligada. O que ela tinha pausado foi religado.')} className="h-9 px-4 rounded-full text-xs font-black disabled:opacity-50" style={{ background: `${colors.border}55`, color: colors.textPrimary }}>Desligar a válvula</button>
                 ) : (
-                    <button disabled={busy} onClick={() => setConfirmOn(true)} className="h-9 px-4 rounded-full text-xs font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>Ligar a válvula</button>
+                    <button disabled={busy} onClick={() => setConfirmOn(true)} className="h-9 px-4 rounded-full text-xs font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Ligar a válvula</button>
                 )}
                 <button disabled={busy} onClick={() => call({ action: 'valve_tick' }, 'Medição atualizada.')} className="h-9 px-4 rounded-full text-xs font-black disabled:opacity-50" style={{ background: `${colors.border}55`, color: colors.textPrimary }}>Medir agora</button>
                 <button disabled={busy} onClick={() => setForm(form ? null : { f: valveToForm(s, manualActive), errors: {} })} className="h-9 px-4 rounded-full text-xs font-black" style={{ background: `${colors.border}55`, color: colors.textPrimary }}>{form ? 'Fechar configuração' : 'Configurar'}</button>
@@ -96,7 +96,7 @@ export default function UploadValveCard({ cardStyle, colors }: { cardStyle: Reac
                 <div className="rounded-xl p-3 flex flex-col gap-2" style={{ background: '#f9731614', border: '1px solid #f9731655' }}>
                     <p className="text-xs" style={{ color: colors.textPrimary }}>Ao passar de <b>{s.trip_pct}%</b> do armazenamento ou da banda, a válvula <b>pausa os envios</b> de música, programa, curso/arquivos e vídeo do R2 (e o Flash a partir de {s.critical_pct}%) até o uso voltar a {s.resume_pct}%. Quem tentar enviar vê o aviso de espaço cheio. Confirma?</p>
                     <div className="flex gap-2">
-                        <button disabled={busy} onClick={async () => { if (await call({ action: 'valve_update', patch: { enabled: true } }, 'Válvula ligada.')) setConfirmOn(false) }} className="h-9 px-4 rounded-full text-xs font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>Sim, ligar</button>
+                        <button disabled={busy} onClick={async () => { if (await call({ action: 'valve_update', patch: { enabled: true } }, 'Válvula ligada.')) setConfirmOn(false) }} className="h-9 px-4 rounded-full text-xs font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Sim, ligar</button>
                         <button disabled={busy} onClick={() => setConfirmOn(false)} className="h-9 px-4 rounded-full text-xs font-black" style={{ background: `${colors.border}55`, color: colors.textPrimary }}>Cancelar</button>
                     </div>
                 </div>

@@ -87,7 +87,7 @@ export default function StoreSellerInfo({ storeId, onSaved }: { storeId: string;
                 <input value={address} onChange={(e) => setAddress(e.target.value.slice(0, 200))} placeholder="Rua, número, bairro, cidade/UF" className={input} style={inputStyle} />
             </label>
             {shown && <p className="text-[12px] flex items-center gap-1.5" style={{ color: '#16a34a' }}><BadgeCheck size={14} /> Na página da loja: {name} · {shown}</p>}
-            <button onClick={save} disabled={!canSave} className="h-11 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>{busy ? 'Salvando…' : 'Salvar'}</button>
+            <button onClick={save} disabled={!canSave} className="h-11 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Salvando…' : 'Salvar'}</button>
 
             <div className="rounded-2xl p-3.5 mt-1" style={{ background: `${colors.border}20`, border: `1px solid ${colors.border}` }}>
                 <p className="text-[13px] font-black flex items-center gap-1.5" style={{ color: colors.textPrimary }}><ShieldCheck size={16} style={{ color: '#f97316' }} /> Vende remédio, bebida alcoólica, gás ou tabaco?</p>

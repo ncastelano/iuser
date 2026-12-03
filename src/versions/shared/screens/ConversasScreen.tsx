@@ -659,7 +659,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                 }} />
             {onceMode && !attachOpen && !rec.recording && (
                 <div className="px-3 pt-2 flex-shrink-0">
-                    <button onClick={() => setOnceMode(false)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black" style={{ background: '#f97316', color: '#fff' }}>
+                    <button onClick={() => setOnceMode(false)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                         <Eye size={13} /> Ver uma vez ligado · toque para desligar
                     </button>
                 </div>

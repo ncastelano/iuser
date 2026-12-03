@@ -6,13 +6,15 @@
 // da agenda, mapa ao vivo, botão de conversar) chegam prontos por slots, então a regra é a mesma da v2.
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
-import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, UserCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, Share2, UserCheck, UserPlus, Volume2 } from 'lucide-react'
 
 const ORANGE = '#f97316'
+// o botão padrão do iUser: laranja que vai para o vermelho
+const PRIMARY_BG = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 export interface ProfileHeaderV3Store { id: string; name: string; slug: string; logoUrl: string | null }
 
@@ -55,14 +57,22 @@ export interface ProfileHeaderV3Props {
     onOpenStore: (slug: string) => void
     /** a CAPA (profiles.banner_url); o dono troca pelo botão da câmera */
     cover?: string | null
-    onChangeCover?: () => void
-    coverSaving?: boolean
+    /** formato da capa: imagem (mais alta), banner (tamanho atual) ou vídeo (mais alta, mudo em loop) */
+    coverKind?: 'imagem' | 'banner' | 'video'
+    /** abre a janela "Trocar capa" (imagem, banner ou vídeo) */
+    onOpenCover?: () => void
+    /** compartilhar o perfil (para todos) */
+    onShare?: () => void
+    /** o dono vê a página como o cliente vê */
+    onViewAsClient?: () => void
     /** um botão por coisa que a pessoa faz (motorista, agenda, serviços), na cor do bloco; levam ao bloco na página */
     actions?: { key: string; label: string; icon: ReactNode; color: string; onClick: () => void }[]
     /** "Denunciar perfil" (quem não é o dono) */
     reportSlot?: ReactNode
     /** o voltar fica DENTRO do cartão (canto de cima, à esquerda) */
     onBack?: () => void
+    /** cartão de motorista: avatar e nome à esquerda, o botão Seguir à direita */
+    driverLayout?: boolean
 }
 
 export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
@@ -77,9 +87,10 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
         <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
             {/* a capa: com foto, o topo do cartão; sem foto, nada (o dono vê o atalho para pôr uma) */}
             {p.cover && (
-                <div className="relative h-[150px] w-full overflow-hidden" style={{ background: soft }}>
-                    <img src={p.cover} alt="" className="w-full h-full object-cover" />
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-16" style={{ background: `linear-gradient(to bottom, transparent, ${colors.surface})` }} />
+                <div className={`relative w-full overflow-hidden ${p.coverKind === 'banner' || !p.coverKind ? 'h-[150px]' : 'aspect-[4/5] max-h-[560px]'}`} style={{ background: soft }}>
+                    {p.coverKind === 'video'
+                        ? <CoverVideo src={p.cover} />
+                        : <img src={p.cover} alt="" className="w-full h-full object-cover" />}
                 </div>
             )}
             {p.onBack && (
@@ -88,15 +99,29 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     <ArrowLeft size={20} />
                 </button>
             )}
-            {p.isOwner && p.onChangeCover && (
-                <button data-owner-only onClick={p.onChangeCover} disabled={p.coverSaving} aria-label={p.cover ? 'Trocar a capa' : 'Pôr uma capa'}
-                    className="absolute right-3 top-3 z-10 h-9 px-3 rounded-full flex items-center gap-1.5 text-[11.5px] font-black transition active:scale-95 disabled:opacity-60"
+            {p.isOwner && p.onOpenCover && (
+                <button data-owner-only onClick={p.onOpenCover} className="absolute right-3 top-3 z-10 h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[12px] font-black transition active:scale-95"
                     style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
-                    {p.cover ? <Camera size={15} /> : <ImagePlus size={15} />}{p.coverSaving ? 'Enviando…' : p.cover ? 'Capa' : 'Pôr capa'}
+                    <Camera size={14} />
+                    Trocar capa
                 </button>
             )}
-            <div className={`px-4 pb-4 ${p.cover ? '-mt-14 relative' : 'pt-1'}`}>
+            <div className={`px-4 pb-4 ${p.driverLayout ? (p.cover ? 'pt-2 relative' : 'pt-14 relative') : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
                 {/* foto redonda (sobre a capa, quando há), nome centralizado */}
+                {p.driverLayout ? (
+                    <div className="flex items-center gap-3">
+                        <div className={`flex-shrink-0 relative ${p.cover ? '-mt-10' : ''}`}>{p.avatarSlot}</div>
+                        <div className="min-w-0 flex-1 text-left pb-1">
+                            <h1 className="text-[19px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{p.name}</h1>
+                            {p.seen && (
+                                <p className="mt-1 flex items-center gap-1.5 text-[11px] font-bold" style={{ color: p.seen.online ? '#16a34a' : colors.textSecondary }}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${p.seen.online ? 'animate-pulse' : ''}`} style={{ background: p.seen.online ? '#22c55e' : colors.textSecondary, opacity: p.seen.online ? 1 : 0.5 }} />
+                                    {p.seen.text}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                ) : (
                 <div className="flex flex-col items-center text-center">
                     {p.avatarSlot}
                     <h1 className="mt-2 text-[19px] font-black leading-tight" style={{ color: colors.textPrimary }}>{p.name}</h1>
@@ -107,9 +132,10 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                         </p>
                     )}
                 </div>
+                )}
 
                 {desc && (
-                    <p className="mt-3 text-[13px] leading-relaxed text-center" style={{ color: colors.textSecondary }}>
+                    <p className={`mt-3 text-[13px] leading-relaxed ${p.driverLayout ? 'text-left' : 'text-center'}`} style={{ color: colors.textSecondary }}>
                         {expanded || desc.length <= DESC_LIMIT ? desc : `${desc.slice(0, DESC_LIMIT)}…`}
                         {desc.length > DESC_LIMIT && (
                             <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-black text-[11px]" style={{ color: ORANGE }}>{expanded ? 'ver menos' : 'ver mais'}</button>
@@ -118,7 +144,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 )}
 
                 {p.address && (
-                    <div className="mt-3 flex justify-center">
+                    <div className={`mt-3 flex ${p.driverLayout ? 'justify-start' : 'justify-center'}`}>
                         <button onClick={p.onOpenMaps} className={capsule} style={{ background: soft, color: colors.textPrimary }}>
                             <MapPin size={13} className="flex-shrink-0" style={{ color: ORANGE }} />
                             <span className="truncate max-w-[220px]">{p.address}</span>
@@ -152,21 +178,35 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 )}
 
                 {/* ações */}
-                <div className="mt-3 flex items-center gap-2">
-                    {p.canFollow && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                    {p.isOwner && (
+                        <button onClick={p.onEdit} className="col-span-2 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: PRIMARY_BG, color: '#fff' }}>
+                            <Pencil size={15} />
+                            Editar perfil
+                        </button>
+                    )}
+                    {p.isOwner && p.onViewAsClient && (
+                        <button onClick={p.onViewAsClient} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                            <Eye size={15} />
+                            Ver como cliente
+                        </button>
+                    )}
+                    {p.onShare && (
+                        <button onClick={p.onShare} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                            <Share2 size={15} />
+                            Compartilhar
+                        </button>
+                    )}
+                    {(p.canFollow || (p.isOwner && p.driverLayout)) && (
                         <button
-                            onClick={p.onFollowToggle}
-                            className="flex-1 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
-                            style={p.isFollowing ? { background: 'transparent', color: ORANGE, border: `2px solid ${ORANGE}` } : { background: ORANGE, color: '#fff' }}
+                            onClick={p.canFollow ? p.onFollowToggle : undefined}
+                            disabled={!p.canFollow}
+                            title={p.canFollow ? undefined : 'Você não segue o seu próprio perfil'}
+                            className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+                            style={p.isFollowing ? { background: 'transparent', color: ORANGE, border: `2px solid ${ORANGE}` } : { background: PRIMARY_BG, color: '#fff' }}
                         >
                             {p.isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
                             {p.isFollowing ? 'Seguindo' : 'Seguir'}
-                        </button>
-                    )}
-                    {p.isOwner && (
-                        <button onClick={p.onEdit} className="flex-1 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}>
-                            <Pencil size={15} />
-                            Editar perfil
                         </button>
                     )}
                 </div>
@@ -228,5 +268,43 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
             </div>
                     {p.isOwner && p.announceId && <div className="px-4 pb-4"><AnunciarEntrada kind="pessoa" subjectId={p.announceId} colors={colors} /></div>}
         </section>
+    )
+}
+
+/** a capa em vídeo: tenta tocar COM SOM logo ao abrir (navegadores que deixam); se não deixar, fica parada na 1ª imagem
+    e a pessoa toca nela para ouvir. Um botão branco pisca ao entrar na página e some, para mostrar que há som. */
+function CoverVideo({ src }: { src: string }) {
+    const ref = useRef<HTMLVideoElement>(null)
+    const [playing, setPlaying] = useState(false)
+    const [hint, setHint] = useState(true)
+    useEffect(() => {
+        const v = ref.current
+        if (!v) return
+        v.muted = false
+        const t = window.setTimeout(() => setHint(false), 1300)
+        v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+        return () => window.clearTimeout(t)
+    }, [src])
+    const toggle = () => {
+        const v = ref.current
+        if (!v) return
+        if (v.paused) { v.muted = false; void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)) } else { v.pause(); setPlaying(false) }
+    }
+    return (
+        <div className="relative w-full h-full">
+            <style>{`@keyframes coverSoundPulse { 0% { opacity: .45; transform: scale(.92) } 45% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(1.06) } }`}</style>
+            <video ref={ref} src={src} playsInline preload="auto" aria-label="Vídeo da capa" className="w-full h-full object-cover" onEnded={() => setPlaying(false)} onClick={toggle} />
+            {hint && !playing && (
+                <button type="button" onClick={toggle} aria-label="Ouvir o som do vídeo" className="absolute inset-0 m-auto w-16 h-16 rounded-full flex items-center justify-center bg-white text-[#111827] shadow-lg pointer-events-auto"
+                    style={{ animation: 'coverSoundPulse 1.2s ease-out forwards', height: 64, width: 64, top: '50%', left: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' }}>
+                    <Volume2 size={26} />
+                </button>
+            )}
+            {!playing && !hint && (
+                <button type="button" onClick={toggle} aria-label="Tocar o vídeo da capa" className="absolute inset-0 flex items-center justify-center">
+                    <span className="w-14 h-14 rounded-full flex items-center justify-center bg-black/50 text-white text-[22px]">▶</span>
+                </button>
+            )}
+        </div>
     )
 }

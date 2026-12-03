@@ -47,7 +47,7 @@ export default function LogoFolha({ nivel, pontos, cor, setCor, img, setImg, onC
     }
     return (
         <FolhaCasca titulo="Logo e moldura" sub="Pizzaria Forno de Ouro" cor="#f97316" icone={<Store size={18} />} onClose={onClose} z={95}
-            rodape={<button onClick={() => { onClose() }} className="w-full h-12 rounded-full text-[14px] font-black text-white active:scale-95" style={{ background: '#f97316' }}>Pronto</button>}>
+            rodape={<button onClick={() => { onClose() }} className="w-full h-12 rounded-full text-[14px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Pronto</button>}>
             {node}
             <div className="flex flex-col items-center py-2">
                 <LogoBtn nivel={nivel} cor={cor} size={92} img={img} />

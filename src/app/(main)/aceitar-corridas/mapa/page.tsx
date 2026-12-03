@@ -26,6 +26,7 @@ import { addMapboxCredits } from '@/lib/mapCredits'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { ArrowLeft, MessageCircle, LocateFixed, Navigation, MapPin, Flag, Ban, Route } from 'lucide-react'
 import { toast } from '@/lib/toast'
+import { setToastPlacement } from '@/components/IslandToastFallback'
 import { supabase } from '@/lib/supabase/client'
 import { getCurrentPosition as getNativeCurrentPosition, watchPosition as watchNativePosition } from '@/lib/nativeGeolocation'
 import { useProfile } from '@/app/contexts/ProfileContext'
@@ -212,6 +213,8 @@ export default function AceitarCorridasMapaPage() {
 }
 
 function AceitarCorridasMapaContent() {
+    // os avisos (ilha) desta navegação aparecem EM CIMA: a parte de baixo é do card da corrida
+    useEffect(() => { setToastPlacement('top'); return () => setToastPlacement('bottom') }, [])
     const router = useRouter()
     const searchParams = useSearchParams()
     const previewRideId = searchParams.get('ride')

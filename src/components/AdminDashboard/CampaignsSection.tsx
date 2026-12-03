@@ -102,7 +102,7 @@ export default function CampaignsSection({ cardStyle, colors }: { cardStyle: Rea
                     <div className="flex flex-col gap-2">
                         <div className="flex gap-2">
                             <input value={slugs} onChange={(e) => setSlugs(e.target.value)} placeholder="@pessoa1, @pessoa2" className="flex-1 h-10 px-3 rounded-xl text-sm" style={input} />
-                            <button disabled={busy === 'resolve'} onClick={resolvePeople} className="h-10 px-4 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: ORANGE }}>Buscar</button>
+                            <button disabled={busy === 'resolve'} onClick={resolvePeople} className="h-10 px-4 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Buscar</button>
                         </div>
                         {people.length > 0 && <p className="text-xs" style={{ color: colors.textSecondary }}>Escolhidas: {people.map((p) => p.name || `@${p.profileSlug}`).join(', ')}</p>}
                     </div>

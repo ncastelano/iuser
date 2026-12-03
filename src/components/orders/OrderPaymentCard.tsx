@@ -119,7 +119,7 @@ export default function OrderPaymentCard({ orderId, finished = false, paymentMet
                         <>
                             <p className="mt-1.5 text-[11.5px]" style={{ color: colors.textSecondary }}>O dinheiro vai direto para a conta da loja. Ninguém leva troco nem maquininha.</p>
                             <div className="mt-2.5 grid grid-cols-2 gap-2">
-                                <button onClick={copy} className="h-11 rounded-full flex items-center justify-center gap-1.5 text-[12.5px] font-black text-white" style={{ background: '#f97316' }}><Copy size={15} /> Copiar Pix</button>
+                                <button onClick={copy} className="h-11 rounded-full flex items-center justify-center gap-1.5 text-[12.5px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Copy size={15} /> Copiar Pix</button>
                                 <button onClick={() => setShowQr((v) => !v)} className="h-11 rounded-full flex items-center justify-center gap-1.5 text-[12.5px] font-black" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}><QrCode size={15} /> {showQr ? 'Esconder QR' : 'Mostrar QR'}</button>
                             </div>
                             {showQr && qr && <img src={qr} alt="QR Pix da loja" className="mt-2.5 mx-auto w-48 h-48 rounded-xl bg-white p-1.5" />}

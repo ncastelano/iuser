@@ -65,12 +65,12 @@ export default function ResgatarScreen() {
                         placeholder="IU..." autoCapitalize="characters" className="flex-1 min-w-0 h-12 px-4 rounded-full text-[16px] font-black tracking-[0.15em] outline-none"
                         style={{ background: colors.background, border: `1.5px solid ${colors.border}`, color: colors.textPrimary }} />
                     {userId
-                        ? <button onClick={() => check(code)} disabled={busy || code.length < 4} className="h-12 px-5 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: ORANGE }}>{busy ? <Spinner size={18} color="#fff" /> : 'Usar'}</button>
+                        ? <button onClick={() => check(code)} disabled={busy || code.length < 4} className="h-12 px-5 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? <Spinner size={18} color="#fff" /> : 'Usar'}</button>
                         : null}
                 </div>
 
                 {!loading && !userId && (
-                    <button onClick={() => router.push(loginPath)} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2" style={{ background: ORANGE }}>
+                    <button onClick={() => router.push(loginPath)} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         <LogIn size={17} /> Entrar para usar o cartão
                     </button>
                 )}
@@ -86,7 +86,7 @@ export default function ResgatarScreen() {
                             <li>• Uma vez por pessoa. Não vale na sua própria loja.</li>
                         </ul>
                         <div className="mt-4 grid grid-cols-2 gap-2">
-                            <button onClick={() => router.push('/lojas')} className="h-11 rounded-full text-[13.5px] font-black text-white flex items-center justify-center gap-1.5" style={{ background: ORANGE }}><Store size={16} /> Ver lojas</button>
+                            <button onClick={() => router.push('/lojas')} className="h-11 rounded-full text-[13.5px] font-black text-white flex items-center justify-center gap-1.5" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Store size={16} /> Ver lojas</button>
                             <button onClick={() => router.push('/carrinho')} className="h-11 rounded-full text-[13.5px] font-black flex items-center justify-center gap-1.5" style={{ background: `${colors.border}40`, color: colors.textPrimary }}><ShoppingBag size={16} /> Meu carrinho</button>
                         </div>
                     </div>

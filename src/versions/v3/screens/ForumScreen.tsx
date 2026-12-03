@@ -246,7 +246,7 @@ function Comments({ target, userId, onNeedLogin, onAdded }: { target: { idea?: s
                 <input value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} onKeyDown={(e) => { if (e.key === 'Enter') void send() }}
                     placeholder={userId ? 'Escreva um comentário' : 'Entre para comentar'} className="flex-1 min-w-0 h-10 px-3.5 rounded-full text-[13px] outline-none"
                     style={{ background: colors.background, border: `1px solid ${colors.border}`, color: colors.textPrimary }} />
-                <button onClick={send} disabled={busy} aria-label="Enviar" className="w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-50" style={{ background: ORANGE }}>
+                <button onClick={send} disabled={busy} aria-label="Enviar" className="w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy ? <Spinner size={16} color="#fff" /> : <Send size={16} />}
                 </button>
             </div>
@@ -327,7 +327,7 @@ function ComposeSheet({ onClose, onDone }: { onClose: () => void; onDone: (id: s
                 ))}
             </div>
             {err && <p className="mt-2 text-[12px]" style={{ color: '#ef4444' }}>{err}</p>}
-            <button onClick={send} disabled={busy || !!err || !title.trim()} className="mt-4 w-full h-12 rounded-full text-[14.5px] font-black text-white disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: ORANGE }}>
+            <button onClick={send} disabled={busy || !!err || !title.trim()} className="mt-4 w-full h-12 rounded-full text-[14.5px] font-black text-white disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                 {busy ? <Spinner size={18} color="#fff" /> : <><Lightbulb size={17} /> Publicar ideia</>}
             </button>
         </Sheet>

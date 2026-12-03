@@ -83,7 +83,7 @@ export default function StoreDeliveryDues({ storeId, v3 = false }: { storeId: st
                                         </div>
                                     </div>
                                 ) : (
-                                    <button onClick={() => openPay(d)} disabled={busy === `pq-${d.id}`} className="h-10 rounded-full text-[12.5px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: ORANGE }}>Pagar o frete de {brl(d.amount)}</button>
+                                    <button onClick={() => openPay(d)} disabled={busy === `pq-${d.id}`} className="h-10 rounded-full text-[12.5px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Pagar o frete de {brl(d.amount)}</button>
                                 )
                             )}
                             {d.kind !== 'freight' && !(d.settlementId && d.status === 'declared') && (d.status === 'declared' || d.status === 'open') && (
@@ -118,7 +118,7 @@ export default function StoreDeliveryDues({ storeId, v3 = false }: { storeId: st
                                     x.storeReply ? <p className="text-[12px]" style={{ color: colors.textSecondary }}>Você respondeu: “{x.storeReply}”. O iUser vai analisar.</p> : (
                                         <div className="flex gap-2 mt-1">
                                             <input value={note[x.id] || ''} onChange={(e) => setNote((n) => ({ ...n, [x.id]: e.target.value }))} placeholder="Sua versão (opcional ajuda o iUser)" maxLength={400} className="flex-1 min-w-0 h-10 px-3 rounded-full text-[13px] outline-none" style={{ background: colors.surface, color: colors.textPrimary }} />
-                                            <button onClick={() => run(`r-${x.id}`, () => replyDispute(x.id, note[x.id] || ''), 'Resposta enviada.')} disabled={!(note[x.id] || '').trim() || busy === `r-${x.id}`} className="h-10 px-4 rounded-full text-[12.5px] font-black text-white disabled:opacity-40 active:scale-95" style={{ background: ORANGE }}>Enviar</button>
+                                            <button onClick={() => run(`r-${x.id}`, () => replyDispute(x.id, note[x.id] || ''), 'Resposta enviada.')} disabled={!(note[x.id] || '').trim() || busy === `r-${x.id}`} className="h-10 px-4 rounded-full text-[12.5px] font-black text-white disabled:opacity-40 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Enviar</button>
                                         </div>
                                     )
                                 )}
@@ -130,7 +130,7 @@ export default function StoreDeliveryDues({ storeId, v3 = false }: { storeId: st
                                                 <p className="text-[11px]" style={{ color: colors.textSecondary }}>{REFUND_LABEL[x.refundStatus]} · {brl(x.refundAmount)}{x.refundContested ? ' · o cliente diz que não recebeu' : ''}</p>
                                                 {x.refundStatus === 'pending' && (
                                                     <div className="flex flex-wrap gap-1.5">
-                                                        {REFUND_METHODS.map((m) => <button key={m.code} onClick={() => run(`f-${x.id}`, () => declareRefund(x.id, m.code), 'Reembolso declarado. O cliente vai confirmar.')} disabled={busy === `f-${x.id}`} className="h-8 px-3 rounded-full text-[11.5px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: ORANGE }}>Reembolsei por {m.label}</button>)}
+                                                        {REFUND_METHODS.map((m) => <button key={m.code} onClick={() => run(`f-${x.id}`, () => declareRefund(x.id, m.code), 'Reembolso declarado. O cliente vai confirmar.')} disabled={busy === `f-${x.id}`} className="h-8 px-3 rounded-full text-[11.5px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Reembolsei por {m.label}</button>)}
                                                     </div>
                                                 )}
                                             </>

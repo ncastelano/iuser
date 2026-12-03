@@ -189,7 +189,7 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
                 </>
             )}
             {onSchedule && (
-                <button onClick={onSchedule} className="mt-3 w-full h-11 rounded-full text-[14px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}>
+                <button onClick={onSchedule} className="mt-3 w-full h-11 rounded-full text-[14px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                     <Calendar size={16} /> {scheduleLabel || 'Agendar um serviço'}
                 </button>
             )}

@@ -97,14 +97,14 @@ export default function DigitalGet({ productId, productName, price, items, store
                             <span className="block text-[12px] leading-snug" style={{ color: colors.textSecondary }}>{items ? summaryFromCounts(counts) : ''}{!has ? ' · abre na hora, sem pedido' : ''}</span>
                         </span>
                     </div>
-                    <button type="button" disabled={busy || has === null} onClick={has ? (kind === 'programa' ? () => document.getElementById('baixar-programa')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : open) : claim} className="w-full h-11 rounded-full text-sm font-black text-white transition active:scale-95 disabled:opacity-60" style={{ background: '#f97316' }}>
+                    <button type="button" disabled={busy || has === null} onClick={has ? (kind === 'programa' ? () => document.getElementById('baixar-programa')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : open) : claim} className="w-full h-11 rounded-full text-sm font-black text-white transition active:scale-95 disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         {busy ? 'Adicionando…' : has ? (kind === 'programa' ? 'Baixe abaixo ↓' : 'Abrir nos meus itens') : freeCtaLabel(kind)}
                     </button>
                 </div>
             )}
             {showPreview && (
                 <div className="flex items-center gap-3">
-                    <button type="button" onClick={togglePreview} aria-label={playing ? 'Pausar prévia' : 'Ouvir prévia'} className="w-11 h-11 rounded-full flex items-center justify-center text-white flex-shrink-0 transition active:scale-90" style={{ background: '#f97316' }}>
+                    <button type="button" onClick={togglePreview} aria-label={playing ? 'Pausar prévia' : 'Ouvir prévia'} className="w-11 h-11 rounded-full flex items-center justify-center text-white flex-shrink-0 transition active:scale-90" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         {playing ? <Pause size={18} fill="#fff" /> : <Play size={18} fill="#fff" className="ml-0.5" />}
                     </button>
                     <span className="min-w-0 flex-1">
