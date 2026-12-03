@@ -6,7 +6,7 @@
 //   - a situação (dirigindo agora / fora do ar) e o mapa de onde ele está (posição APROXIMADA, ~330 m, só com o local visível) ou a foto do carro
 //   - o veículo e o que ele tem, os números (nota, corridas, desde quando)
 //   - o botão "Chamar" com o valor (o dono vê "Editar a minha tarifa") e em quanto tempo ele chega até quem vê
-//   - Quanto custa (recolhido) e as avaliações dos passageiros
+//   - Como cobro (recolhido) e as avaliações dos passageiros
 // Carregado SÓ quando a pessoa tem veículo (next/dynamic no Profile): o mapa e as contas de tarifa não pesam nos outros perfis.
 // Os dados vêm de funções públicas (get_driver_public_quote, get_driver_public_stats, get_driver_reviews); a conta do valor é de modules/driver-profile.
 'use client'
@@ -207,7 +207,7 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
             )}
 
             {/* o botão de chamar, no topo do cartão (era o cabeçalho) */}
-            <div className="px-4 pt-3.5 flex flex-col gap-2">
+            <div className="px-4 pt-3.5 pb-4 flex flex-col gap-2">
                 {/* o botão: chamar (com o valor) ou, para o dono, a tarifa */}
                 {isOwner ? (
                     <button onClick={() => router.push('/canal-do-motorista?aba=plano')} className="h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.99]" style={{ background: GREEN }}>
@@ -274,7 +274,7 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                 {priceModes.length > 0 && (
                     <div className="rounded-2xl" style={{ background: soft }}>
                         <button onClick={() => setPricesOpen((v) => !v)} aria-expanded={pricesOpen} className="w-full h-11 px-3.5 flex items-center justify-between text-[13px] font-black" style={{ color: colors.textPrimary }}>
-                            Quanto custa <ChevronDown size={17} className="transition-transform" style={{ transform: pricesOpen ? 'rotate(180deg)' : undefined, color: colors.textSecondary }} />
+                            Como cobro <ChevronDown size={17} className="transition-transform" style={{ transform: pricesOpen ? 'rotate(180deg)' : undefined, color: colors.textSecondary }} />
                         </button>
                         {pricesOpen && (
                             <div className="px-3 pb-3 flex flex-col gap-2">
