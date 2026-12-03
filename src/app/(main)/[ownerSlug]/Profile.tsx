@@ -1665,9 +1665,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
 
             {isOwner && <input type="file" ref={coverInputRef} onChange={handleCoverChange} accept="image/*" style={{ display: 'none' }} />}
 
-            {/* ===== CONQUISTAS: medalhas, títulos e placas (iUser Conquistas) ===== */}
-            <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
-
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
             {hasVehicle && (
                 <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
@@ -2036,6 +2033,10 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     </div>
                 )}
 
+                {/* ===== CONQUISTAS: por último (depois de publicações e comentários) ===== */}
+                <div className="mt-6">
+                    <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
+                </div>
             </div>
 
             {/* ===== EDIT PROFILE DIALOG ===== */}
