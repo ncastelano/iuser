@@ -6,11 +6,11 @@
 // da agenda, mapa ao vivo, botão de conversar) chegam prontos por slots, então a regra é a mesma da v2.
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
-import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, UserCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, Share2, UserCheck, UserPlus, Volume2 } from 'lucide-react'
 
 const ORANGE = '#f97316'
 
@@ -59,6 +59,10 @@ export interface ProfileHeaderV3Props {
     coverKind?: 'imagem' | 'banner' | 'video'
     /** abre a janela "Trocar capa" (imagem, banner ou vídeo) */
     onOpenCover?: () => void
+    /** compartilhar o perfil (para todos) */
+    onShare?: () => void
+    /** o dono vê a página como o cliente vê */
+    onViewAsClient?: () => void
     /** um botão por coisa que a pessoa faz (motorista, agenda, serviços), na cor do bloco; levam ao bloco na página */
     actions?: { key: string; label: string; icon: ReactNode; color: string; onClick: () => void }[]
     /** "Denunciar perfil" (quem não é o dono) */
@@ -182,7 +186,25 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 )}
 
                 {/* ações */}
-                <div className="mt-3 flex items-center gap-2">
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                    {p.isOwner && (
+                        <button onClick={p.onEdit} className="col-span-2 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}>
+                            <Pencil size={15} />
+                            Editar perfil
+                        </button>
+                    )}
+                    {p.isOwner && p.onViewAsClient && (
+                        <button onClick={p.onViewAsClient} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                            <Eye size={15} />
+                            Ver como cliente
+                        </button>
+                    )}
+                    {p.onShare && (
+                        <button onClick={p.onShare} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                            <Share2 size={15} />
+                            Compartilhar
+                        </button>
+                    )}
                     {p.canFollow && !p.driverLayout && (
                         <button
                             onClick={p.onFollowToggle}
@@ -191,12 +213,6 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                         >
                             {p.isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
                             {p.isFollowing ? 'Seguindo' : 'Seguir'}
-                        </button>
-                    )}
-                    {p.isOwner && (
-                        <button onClick={p.onEdit} className="flex-1 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: ORANGE, color: '#fff' }}>
-                            <Pencil size={15} />
-                            Editar perfil
                         </button>
                     )}
                 </div>
@@ -261,19 +277,36 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
     )
 }
 
-/** a capa em vídeo: começa parada (sem som sozinha — o navegador não deixa, e a capa pode ser propaganda); toca com som quando a pessoa toca nela */
+/** a capa em vídeo: tenta tocar COM SOM logo ao abrir (navegadores que deixam); se não deixar, fica parada na 1ª imagem
+    e a pessoa toca nela para ouvir. Um botão branco pisca ao entrar na página e some, para mostrar que há som. */
 function CoverVideo({ src }: { src: string }) {
     const ref = useRef<HTMLVideoElement>(null)
     const [playing, setPlaying] = useState(false)
+    const [hint, setHint] = useState(true)
+    useEffect(() => {
+        const v = ref.current
+        if (!v) return
+        v.muted = false
+        const t = window.setTimeout(() => setHint(false), 1300)
+        v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+        return () => window.clearTimeout(t)
+    }, [src])
     const toggle = () => {
         const v = ref.current
         if (!v) return
-        if (v.paused) { void v.play(); setPlaying(true) } else { v.pause(); setPlaying(false) }
+        if (v.paused) { v.muted = false; void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)) } else { v.pause(); setPlaying(false) }
     }
     return (
         <div className="relative w-full h-full">
-            <video ref={ref} src={src} playsInline preload="metadata" aria-label="Vídeo da capa" className="w-full h-full object-cover" onEnded={() => setPlaying(false)} onClick={toggle} />
-            {!playing && (
+            <style>{`@keyframes coverSoundPulse { 0% { opacity: .45; transform: scale(.92) } 45% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(1.06) } }`}</style>
+            <video ref={ref} src={src} playsInline preload="auto" aria-label="Vídeo da capa" className="w-full h-full object-cover" onEnded={() => setPlaying(false)} onClick={toggle} />
+            {hint && !playing && (
+                <button type="button" onClick={toggle} aria-label="Ouvir o som do vídeo" className="absolute inset-0 m-auto w-16 h-16 rounded-full flex items-center justify-center bg-white text-[#111827] shadow-lg pointer-events-auto"
+                    style={{ animation: 'coverSoundPulse 1.2s ease-out forwards', height: 64, width: 64, top: '50%', left: '50%', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' }}>
+                    <Volume2 size={26} />
+                </button>
+            )}
+            {!playing && !hint && (
                 <button type="button" onClick={toggle} aria-label="Tocar o vídeo da capa" className="absolute inset-0 flex items-center justify-center">
                     <span className="w-14 h-14 rounded-full flex items-center justify-center bg-black/50 text-white text-[22px]">▶</span>
                 </button>

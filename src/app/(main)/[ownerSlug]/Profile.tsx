@@ -304,6 +304,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     // o agendamento escolhido na agenda da página (dia e hora) e a capa sendo enviada
     const [schedulePick, setSchedulePick] = useState<{ date: string; time: string } | null>(null)
     const [coverOpen, setCoverOpen] = useState(false)
+    const [viewAsClient, setViewAsClient] = useState(false)
     useEffect(() => { if (owner?.slug) rememberOwnerType(owner.slug, 'profile') }, [owner?.slug])
     const [mounted, setMounted] = useState(false)
     const [expandedDesc, setExpandedDesc] = useState(false)
@@ -1629,7 +1630,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     contactSlot={owner.chat_enabled && owner.id !== currentUserId ? <ChatContactButton profileId={owner.id} colors={colors} variant="v3" label="Enviar mensagem" /> : undefined}
                     liveLocSlot={liveLoc && owner.show_location !== false && process.env.NEXT_PUBLIC_MAPBOX_TOKEN ? liveLocCard : undefined}
                     dialogsSlot={agendaDialogs}
-                    isOwner={isOwner}
+                    isOwner={isOwner && !viewAsClient}
                     reportSlot={!isOwner ? <ReportButton type="profile" id={owner.id} label="Denunciar perfil" size={12} className="opacity-70" /> : undefined}
                     onEdit={() => setShowEditDialog(true)}
                     chatEnabled={!!owner.chat_enabled}
@@ -1649,18 +1650,27 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     onOpenStore={(slug) => router.push(`/${slug}`)}
                     cover={owner.banner_url || null}
                     onOpenCover={() => setCoverOpen(true)}
+                    onShare={handleShareProfile}
+                    onViewAsClient={() => setViewAsClient(true)}
                     coverKind={owner.cover_kind}
                     actions={profileActions}
                 />
             ))}
 
-            {isOwner && (
+            {isOwner && !viewAsClient && (
                 <CoverDialog open={coverOpen} onClose={() => setCoverOpen(false)} userId={currentUserId || null} onApply={applyCover} surface={colors.surface} text={colors.textPrimary} />
+            )}
+
+            {isOwner && viewAsClient && (
+                <div className="fixed bottom-[calc(var(--shell-bottom,0px)+16px)] left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12px] font-black text-white shadow-lg" style={{ background: 'rgba(17,24,39,0.92)' }}>
+                    Você está vendo como o cliente vê
+                    <button onClick={() => setViewAsClient(false)} className="ml-1 h-7 px-3 rounded-full bg-white text-[#111827]">Voltar</button>
+                </div>
             )}
 
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
             {hasVehicle && (
-                <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
+                <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner && !viewAsClient} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
             )}
             {showAgenda && (
                 <section id="bloco-agenda" className="rounded-[28px] px-4 pb-4 pt-0.5 scroll-mt-24" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
@@ -1670,7 +1680,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 </section>
             )}
             {services.length > 0 && (
-                <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
+                <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner && !viewAsClient} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
                     onSchedule={(title) => { setScheduleService(title); setSchedulePick(null); setShowScheduleModal(true) }} />
             )}
 
