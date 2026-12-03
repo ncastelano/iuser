@@ -118,10 +118,12 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                                 </p>
                             )}
                         </div>
-                        {p.canFollow && (
+                        {(p.canFollow || p.isOwner) && (
                             <button
-                                onClick={p.onFollowToggle}
-                                className="flex-shrink-0 mb-1 h-11 px-5 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
+                                onClick={p.canFollow ? p.onFollowToggle : undefined}
+                                disabled={!p.canFollow}
+                                title={p.canFollow ? undefined : 'Você não segue o seu próprio perfil'}
+                                className="flex-shrink-0 mb-1 h-11 px-5 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-50 disabled:active:scale-100"
                                 style={p.isFollowing ? { background: 'transparent', color: ORANGE, border: `2px solid ${ORANGE}` } : { background: ORANGE, color: '#fff' }}
                             >
                                 {p.isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
