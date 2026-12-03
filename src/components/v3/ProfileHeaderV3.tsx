@@ -6,7 +6,7 @@
 // da agenda, mapa ao vivo, botão de conversar) chegam prontos por slots, então a regra é a mesma da v2.
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
@@ -57,8 +57,8 @@ export interface ProfileHeaderV3Props {
     cover?: string | null
     /** formato da capa: imagem (mais alta), banner (tamanho atual) ou vídeo (mais alta, mudo em loop) */
     coverKind?: 'imagem' | 'banner' | 'video'
-    onChangeCover?: (kind: 'imagem' | 'banner' | 'video') => void
-    coverSaving?: boolean
+    /** abre a janela "Trocar capa" (imagem, banner ou vídeo) */
+    onOpenCover?: () => void
     /** um botão por coisa que a pessoa faz (motorista, agenda, serviços), na cor do bloco; levam ao bloco na página */
     actions?: { key: string; label: string; icon: ReactNode; color: string; onClick: () => void }[]
     /** "Denunciar perfil" (quem não é o dono) */
@@ -81,9 +81,9 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
         <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
             {/* a capa: com foto, o topo do cartão; sem foto, nada (o dono vê o atalho para pôr uma) */}
             {p.cover && (
-                <div className={`relative w-full overflow-hidden ${p.coverKind === 'banner' || !p.coverKind ? 'h-[150px]' : 'h-[280px]'}`} style={{ background: soft }}>
+                <div className={`relative w-full overflow-hidden ${p.coverKind === 'banner' || !p.coverKind ? 'h-[150px]' : 'aspect-[4/5] max-h-[560px]'}`} style={{ background: soft }}>
                     {p.coverKind === 'video'
-                        ? <video src={p.cover} autoPlay muted loop playsInline aria-label="Vídeo da capa" className="w-full h-full object-cover" />
+                        ? <CoverVideo src={p.cover} />
                         : <img src={p.cover} alt="" className="w-full h-full object-cover" />}
                 </div>
             )}
@@ -93,17 +93,12 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     <ArrowLeft size={20} />
                 </button>
             )}
-            {p.isOwner && p.onChangeCover && (
-                <div data-owner-only className="absolute right-3 top-3 z-10 flex gap-1.5">
-                    {(['imagem', 'banner', 'video'] as const).map((k) => (
-                        <button key={k} onClick={() => p.onChangeCover?.(k)} disabled={p.coverSaving} aria-label={`Pôr capa de ${k === 'video' ? 'vídeo' : k}`}
-                            className="h-9 px-3 rounded-full flex items-center gap-1 text-[11.5px] font-black transition active:scale-95 disabled:opacity-60"
-                            style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
-                            {k === 'imagem' ? <ImagePlus size={14} /> : k === 'banner' ? <Camera size={14} /> : <Camera size={14} />}
-                            {p.coverSaving ? '…' : k === 'imagem' ? 'Imagem' : k === 'banner' ? 'Banner' : 'Vídeo'}
-                        </button>
-                    ))}
-                </div>
+            {p.isOwner && p.onOpenCover && (
+                <button data-owner-only onClick={p.onOpenCover} className="absolute right-3 top-3 z-10 h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[12px] font-black transition active:scale-95"
+                    style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
+                    <Camera size={14} />
+                    Trocar capa
+                </button>
             )}
             <div className={`px-4 pb-4 ${p.driverLayout ? 'pt-2 relative' : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
                 {/* foto redonda (sobre a capa, quando há), nome centralizado */}
@@ -263,5 +258,26 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
             </div>
                     {p.isOwner && p.announceId && <div className="px-4 pb-4"><AnunciarEntrada kind="pessoa" subjectId={p.announceId} colors={colors} /></div>}
         </section>
+    )
+}
+
+/** a capa em vídeo: começa parada (sem som sozinha — o navegador não deixa, e a capa pode ser propaganda); toca com som quando a pessoa toca nela */
+function CoverVideo({ src }: { src: string }) {
+    const ref = useRef<HTMLVideoElement>(null)
+    const [playing, setPlaying] = useState(false)
+    const toggle = () => {
+        const v = ref.current
+        if (!v) return
+        if (v.paused) { void v.play(); setPlaying(true) } else { v.pause(); setPlaying(false) }
+    }
+    return (
+        <div className="relative w-full h-full">
+            <video ref={ref} src={src} playsInline preload="metadata" aria-label="Vídeo da capa" className="w-full h-full object-cover" onEnded={() => setPlaying(false)} onClick={toggle} />
+            {!playing && (
+                <button type="button" onClick={toggle} aria-label="Tocar o vídeo da capa" className="absolute inset-0 flex items-center justify-center">
+                    <span className="w-14 h-14 rounded-full flex items-center justify-center bg-black/50 text-white text-[22px]">▶</span>
+                </button>
+            )}
+        </div>
     )
 }

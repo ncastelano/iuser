@@ -57,6 +57,7 @@ import {
 // tarifa do motorista não pesam no perfil de quem não dirige
 import dynamic from 'next/dynamic'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
+const CoverDialog = dynamic(() => import('@/components/v3/CoverDialog'), { ssr: false })
 const DriverBlock = dynamic(() => import('@/components/profile/blocks/DriverBlock'), { ssr: false })
 const ServicesBlock = dynamic(() => import('@/components/profile/blocks/ServicesBlock'), { ssr: false })
 const AgendaBlock = dynamic(() => import('@/components/v3/StoreAgendaV3'), { ssr: false })
@@ -164,16 +165,6 @@ type ProfileTab = 'publications' | 'profile_comments'
 // em StoreDashboard/Employee.tsx) - reexportadas pra não quebrar quem já
 // importa daqui.
 /** Duração do vídeo em segundos (lida no aparelho, antes do envio). */
-function videoSeconds(file: File): Promise<number> {
-    return new Promise((resolve, reject) => {
-        const v = document.createElement('video')
-        v.preload = 'metadata'
-        v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); resolve(v.duration) }
-        v.onerror = () => reject(new Error('vídeo ilegível'))
-        v.src = URL.createObjectURL(file)
-    })
-}
-
 export { formatBrazilianPhone, cleanPhoneNumber }
 
 // ========== FUNÇÕES DE GEOLOCALIZAÇÃO (compartilhadas) ==========
@@ -312,9 +303,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const [hasVehicle, setHasVehicle] = useState<boolean | null>(null)
     // o agendamento escolhido na agenda da página (dia e hora) e a capa sendo enviada
     const [schedulePick, setSchedulePick] = useState<{ date: string; time: string } | null>(null)
-    const [coverSaving, setCoverSaving] = useState(false)
-    const [coverPick, setCoverPick] = useState<'imagem' | 'banner' | 'video'>('banner')
-    const coverInputRef = useRef<HTMLInputElement>(null)
+    const [coverOpen, setCoverOpen] = useState(false)
     useEffect(() => { if (owner?.slug) rememberOwnerType(owner.slug, 'profile') }, [owner?.slug])
     const [mounted, setMounted] = useState(false)
     const [expandedDesc, setExpandedDesc] = useState(false)
@@ -1429,45 +1418,13 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         ...(showAgenda ? [{ key: 'agenda', label: 'Agendar', icon: <Calendar size={17} />, color: '#7c3aed', onClick: () => goBlock('bloco-agenda') }] : []),
         ...(services.length > 0 ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
     ]
-    // a CAPA: o dono escolhe uma foto (bucket backgrounds) e ela vira o topo do cartão
-    const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]
-        e.target.value = ''
-        if (!file || !currentUserId) return
-        const kind = coverPick
-        if (kind === 'video') {
-            if (!['video/mp4', 'video/webm'].includes(file.type)) { toast.error('Use um vídeo MP4 ou WebM.'); return }
-            if (file.size > 30 * 1024 * 1024) { toast.error('O vídeo da capa passa de 30 MB.'); return }
-            const secs = await videoSeconds(file).catch(() => NaN)
-            if (!Number.isFinite(secs)) { toast.error('Não foi possível ler o vídeo.'); return }
-            if (secs > 15) { toast.error('O vídeo da capa tem no máximo 15 segundos.'); return }
-        }
-        setCoverSaving(true)
-        try {
-            const ext = (file.name.split('.').pop() || (kind === 'video' ? 'mp4' : 'jpg')).toLowerCase()
-            const bucket = kind === 'video' ? 'cover-videos' : 'backgrounds'
-            const path = kind === 'video' ? `${currentUserId}/${Date.now()}.${ext}` : `${currentUserId}-capa-${Date.now()}.${ext}`
-            const { data: up, error: upErr } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type || undefined })
-            if (upErr || !up) throw upErr || new Error('Não foi possível enviar a capa')
-            const url = supabase.storage.from(bucket).getPublicUrl(up.path).data.publicUrl
-            const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url, cover_kind: kind })
-            if (saveErr) throw saveErr
-            setOwner((o) => (o ? { ...o, banner_url: url, cover_kind: kind } : o))
-            toast.success('Capa atualizada')
-        } catch (err: any) {
-            toast.error(err?.message || 'Não foi possível trocar a capa')
-        } finally {
-            setCoverSaving(false)
-        }
-    }
-
-    // escolhe o formato da capa e abre o seletor de arquivo com o tipo certo
-    const pickCover = (kind: 'imagem' | 'banner' | 'video') => {
-        setCoverPick(kind)
-        if (coverInputRef.current) {
-            coverInputRef.current.accept = kind === 'video' ? 'video/mp4,video/webm' : 'image/*'
-            coverInputRef.current.click()
-        }
+    // a CAPA: "Trocar capa" abre o diálogo (imagem, banner ou vídeo, com galeria salva); aqui só se grava o escolhido
+    const applyCover = async (kind: 'imagem' | 'banner' | 'video', url: string) => {
+        if (!currentUserId) return
+        const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url, cover_kind: kind })
+        if (saveErr) { toast.error('Não foi possível trocar a capa'); return }
+        setOwner((o) => (o ? { ...o, banner_url: url, cover_kind: kind } : o))
+        toast.success('Capa atualizada')
     }
 
     // Pedaços do cabeçalho reaproveitados pela v2 (cartão grande) e pela v3 (ProfileHeaderV3): mesma lógica, só muda quem os posiciona
@@ -1691,14 +1648,15 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     }))}
                     onOpenStore={(slug) => router.push(`/${slug}`)}
                     cover={owner.banner_url || null}
-                    onChangeCover={(k) => pickCover(k)}
+                    onOpenCover={() => setCoverOpen(true)}
                     coverKind={owner.cover_kind}
-                    coverSaving={coverSaving}
                     actions={profileActions}
                 />
             ))}
 
-            {isOwner && <input type="file" ref={coverInputRef} onChange={handleCoverChange} accept="image/*" style={{ display: 'none' }} />}
+            {isOwner && (
+                <CoverDialog open={coverOpen} onClose={() => setCoverOpen(false)} userId={currentUserId || null} onApply={applyCover} surface={colors.surface} text={colors.textPrimary} />
+            )}
 
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
             {hasVehicle && (
