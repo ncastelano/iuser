@@ -129,13 +129,13 @@ export default function ExtratoCompleto({ storeId, storeName, inicial = 'semana'
         <PaginaPainel titulo="Extrato" sub={`${storeName} · tudo que entrou na loja`} cor="#22c55e" icone={<Wallet size={18} />} onClose={onClose}
             rodape={(
                 <div className="flex gap-2">
-                    <button onClick={() => window.print()} className="flex-1 h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-95" style={{ background: ORANGE }}><Printer size={16} />Imprimir / PDF</button>
+                    <button onClick={() => window.print()} className="flex-1 h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Printer size={16} />Imprimir / PDF</button>
                     <button onClick={planilha} disabled={!lista.length} className="flex-1 h-12 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-40" style={{ border: `1px solid ${colors.border}`, color: colors.textPrimary }}><Download size={16} />Planilha</button>
                 </div>
             )}>
             <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
                 {([['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', '7 dias'], ['mes', mesNome]] as const).map(([k, l]) => (
-                    <button key={k} onClick={() => setPeriodo(k)} className="h-10 px-4 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={periodo === k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{l}</button>
+                    <button key={k} onClick={() => setPeriodo(k)} className="h-10 px-4 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={periodo === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{l}</button>
                 ))}
             </div>
 

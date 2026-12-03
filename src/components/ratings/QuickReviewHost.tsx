@@ -247,7 +247,7 @@ function QuickReviewCard({ item, userId, posicao, onDone, onLater }: { item: Pen
 
                 <div className="flex gap-2 mt-3">
                     <button onClick={onLater} className="h-12 px-4 rounded-full text-[13px] font-black" style={{ border: `1px solid ${c.border}`, color: c.textSecondary }}>Depois</button>
-                    <button onClick={enviar} disabled={!rating || sending} className="flex-1 h-12 rounded-full text-[14px] font-black text-white disabled:opacity-40 active:scale-95 transition" style={{ background: ORANGE }}>{sending ? 'Enviando…' : 'Enviar avaliação'}</button>
+                    <button onClick={enviar} disabled={!rating || sending} className="flex-1 h-12 rounded-full text-[14px] font-black text-white disabled:opacity-40 active:scale-95 transition" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{sending ? 'Enviando…' : 'Enviar avaliação'}</button>
                 </div>
             </div>
         </div>,

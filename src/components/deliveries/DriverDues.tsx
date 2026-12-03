@@ -87,7 +87,7 @@ export default function DriverDues() {
                             )}
                             {d.kind !== 'freight' && !(d.settlementId && d.status === 'declared') && (d.status === 'open' || d.status === 'disputed') && (
                                 d.kind === 'machine' ? (
-                                    <button onClick={() => run(d.id, () => declareDue(d.id, 'devolvida'), 'Avisei a loja.')} disabled={busy === d.id} className="h-10 rounded-full text-[13px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: ORANGE }}>Devolvi a maquininha</button>
+                                    <button onClick={() => run(d.id, () => declareDue(d.id, 'devolvida'), 'Avisei a loja.')} disabled={busy === d.id} className="h-10 rounded-full text-[13px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Devolvi a maquininha</button>
                                 ) : pix?.id === d.id ? (
                                     <div className="rounded-2xl p-2.5 flex flex-col gap-2" style={{ background: colors.surface }}>
                                         {pix.key ? (
@@ -100,7 +100,7 @@ export default function DriverDues() {
                                     </div>
                                 ) : (
                                     <div className="grid grid-cols-2 gap-2">
-                                        <button onClick={() => openPix(d)} disabled={busy === `pixq-${d.id}`} className="h-10 rounded-full text-[12.5px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: ORANGE }}>Repassar por Pix</button>
+                                        <button onClick={() => openPix(d)} disabled={busy === `pixq-${d.id}`} className="h-10 rounded-full text-[12.5px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Repassar por Pix</button>
                                         <button onClick={() => run(d.id, () => declareDue(d.id, 'em_maos'), 'Pronto! A loja vai confirmar.')} disabled={busy === d.id} className="h-10 rounded-full text-[12.5px] font-black active:scale-95 disabled:opacity-50" style={{ background: colors.surface, color: colors.textPrimary, border: `1.5px solid ${colors.border}` }}>Entreguei em mãos</button>
                                     </div>
                                 )
@@ -121,7 +121,7 @@ export default function DriverDues() {
                             x.driverReply ? <p className="text-[12px]" style={{ color: colors.textSecondary }}>Você respondeu: “{x.driverReply}”. O iUser vai analisar.</p> : (
                                 <div className="flex gap-2">
                                     <input value={reply[x.id] || ''} onChange={(e) => setReply((r) => ({ ...r, [x.id]: e.target.value }))} placeholder="Conte o que aconteceu" maxLength={400} className="flex-1 min-w-0 h-10 px-3 rounded-full text-[13px] outline-none" style={{ background: soft, color: colors.textPrimary }} />
-                                    <button onClick={() => run(`r-${x.id}`, () => replyDispute(x.id, reply[x.id] || ''), 'Resposta enviada.')} disabled={!(reply[x.id] || '').trim() || busy === `r-${x.id}`} className="h-10 px-4 rounded-full text-[12.5px] font-black text-white disabled:opacity-40 active:scale-95" style={{ background: ORANGE }}>Enviar</button>
+                                    <button onClick={() => run(`r-${x.id}`, () => replyDispute(x.id, reply[x.id] || ''), 'Resposta enviada.')} disabled={!(reply[x.id] || '').trim() || busy === `r-${x.id}`} className="h-10 px-4 rounded-full text-[12.5px] font-black text-white disabled:opacity-40 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Enviar</button>
                                 </div>
                             )
                         ) : <p className="text-[12px] font-bold" style={{ color: colors.textPrimary }}>Decisão: {x.outcome === 'driver_at_fault' ? 'contra você — veja o valor devido no Caixa.' : 'sem culpa sua.'}{x.decisionNote ? ` “${x.decisionNote}”` : ''}</p>}

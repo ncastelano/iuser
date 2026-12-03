@@ -191,7 +191,7 @@ export default function StoreHeaderV3(p: StoreHeaderV3Props) {
                     return (
                         <div className="mt-3 flex items-center gap-2">
                             {buy && (
-                                <button onClick={p.onOpenCatalog} className={`flex-1 ${big}`} style={{ background: ORANGE, color: '#fff' }}>
+                                <button onClick={p.onOpenCatalog} className={`flex-1 ${big}`} style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                                     <ShoppingBag size={16} /> Comprar
                                 </button>
                             )}

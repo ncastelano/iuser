@@ -81,14 +81,14 @@ export default function Extrato({ onClose }: { onClose: () => void }) {
         <PaginaCasca titulo="Extrato" sub="Tudo que entrou na loja" cor={C.novo} icone={<Wallet size={18} />} onClose={onClose}
             rodape={(
                 <div className="flex gap-2">
-                    <button onClick={() => mostrar('PDF do extrato gerado (exemplo)')} className="flex-1 h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-95" style={{ background: ORANGE }}><FileText size={16} />Baixar PDF</button>
+                    <button onClick={() => mostrar('PDF do extrato gerado (exemplo)')} className="flex-1 h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><FileText size={16} />Baixar PDF</button>
                     <button onClick={() => mostrar('Planilha CSV gerada (exemplo)')} className="flex-1 h-12 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 active:scale-95" style={{ border: `1px solid ${colors.border}` }}><Download size={16} />Planilha</button>
                 </div>
             )}>
             {node}
             <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
                 {([['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', '7 dias'], ['mes', 'Novembro']] as const).map(([k, l]) => (
-                    <button key={k} onClick={() => setPeriodo(k)} className="h-10 px-4 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={periodo === k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}` }}>{l}</button>
+                    <button key={k} onClick={() => setPeriodo(k)} className="h-10 px-4 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={periodo === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}` }}>{l}</button>
                 ))}
                 <button onClick={() => mostrar('Escolher datas (exemplo)')} className="h-10 px-4 rounded-full text-[12.5px] font-black flex-shrink-0 flex items-center gap-1.5" style={{ border: `1px dashed ${colors.border}` }}><CalendarDays size={14} />Datas</button>
             </div>

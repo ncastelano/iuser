@@ -49,7 +49,7 @@ export default function Balcao({ onClose }: { onClose: () => void }) {
     if (etapa === 'ok') {
         return (
             <PaginaCasca titulo="Venda registrada" sub="Pizzaria Forno de Ouro" cor={C.novo} icone={<Receipt size={18} />} onClose={onClose}
-                rodape={<div className="flex gap-2"><button onClick={nova} className="flex-1 h-12 rounded-full text-[13.5px] font-black text-white active:scale-95" style={{ background: ORANGE }}>Nova venda</button><button onClick={onClose} className="h-12 px-5 rounded-full text-[13.5px] font-black" style={{ border: `1px solid ${colors.border}` }}>Fechar</button></div>}>
+                rodape={<div className="flex gap-2"><button onClick={nova} className="flex-1 h-12 rounded-full text-[13.5px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Nova venda</button><button onClick={onClose} className="h-12 px-5 rounded-full text-[13.5px] font-black" style={{ border: `1px solid ${colors.border}` }}>Fechar</button></div>}>
                 {node}
                 <div className="text-center pt-4"><span className="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white" style={{ background: C.novo }}><Check size={30} /></span><p className="text-[20px] font-black mt-3">{brl(total)}</p><p className="text-[12.5px]" style={{ color: colors.textSecondary }}>Venda nº 1043 · {forma === 'pix' ? 'Pix' : forma === 'cartao' ? 'Cartão' : 'Dinheiro'} · agora</p></div>
                 <div className="rounded-3xl overflow-hidden mt-5" style={card}>
@@ -94,7 +94,7 @@ export default function Balcao({ onClose }: { onClose: () => void }) {
                     <div className="rounded-3xl p-4 mt-4" style={card}>
                         <p className="text-[12px] font-black mb-2">Quanto o cliente deu?</p>
                         <div className="flex flex-wrap gap-1.5">
-                            {[total, 50, 100, 200].filter((v, i, a) => v >= total && a.indexOf(v) === i).map((v) => <button key={v} onClick={() => setRecebido(v)} className="h-10 px-4 rounded-full text-[12.5px] font-black active:scale-95" style={recebido === v ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}` }}>{v === total ? 'Valor exato' : brl(v)}</button>)}
+                            {[total, 50, 100, 200].filter((v, i, a) => v >= total && a.indexOf(v) === i).map((v) => <button key={v} onClick={() => setRecebido(v)} className="h-10 px-4 rounded-full text-[12.5px] font-black active:scale-95" style={recebido === v ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}` }}>{v === total ? 'Valor exato' : brl(v)}</button>)}
                         </div>
                         {recebido != null && <p className="text-[14px] font-black mt-3" style={{ color: C.novo }}>Troco: {brl(troco)}</p>}
                     </div>
@@ -106,21 +106,21 @@ export default function Balcao({ onClose }: { onClose: () => void }) {
     return (
         <PaginaCasca titulo="Venda no balcão" sub="Toque nos itens para montar a venda" cor={ORANGE} icone={<Store size={18} />} onClose={onClose}
             rodape={qtd > 0 ? (
-                <button onClick={() => setRev(true)} className="w-full h-14 rounded-full px-5 flex items-center gap-3 text-white active:scale-[.99]" style={{ background: ORANGE, boxShadow: `0 10px 26px ${ORANGE}66` }}>
+                <button onClick={() => setRev(true)} className="w-full h-14 rounded-full px-5 flex items-center gap-3 text-white active:scale-[.99]" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: `0 10px 26px ${ORANGE}66` }}>
                     <span className="relative"><ShoppingBag size={22} /><span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[10px] font-black flex items-center justify-center" style={{ color: ORANGE }}>{qtd}</span></span>
                     <span className="flex-1 text-left text-[14px] font-black">Revisar e cobrar</span><span className="text-[15px] font-black">{brl(sub)}</span>
                 </button>
             ) : <p className="text-center text-[12px] font-bold py-3" style={{ color: colors.textSecondary }}>Nenhum item ainda</p>}>
             {node}
             <div className="h-11 rounded-full px-3.5 flex items-center gap-2" style={{ background: colors.surface, border: `1.5px solid ${colors.border}` }}><Search size={15} style={{ color: colors.textSecondary }} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar item" className="flex-1 bg-transparent outline-none text-[13px]" style={{ color: colors.textPrimary }} /></div>
-            <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 py-2" style={{ scrollbarWidth: 'none' }}>{CATS.map((c) => <button key={c} onClick={() => setCat(c)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={cat === c ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}` }}>{c}</button>)}</div>
+            <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 py-2" style={{ scrollbarWidth: 'none' }}>{CATS.map((c) => <button key={c} onClick={() => setCat(c)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black flex-shrink-0 active:scale-95" style={cat === c ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}` }}>{c}</button>)}</div>
             <div className="grid grid-cols-2 gap-2 mt-1">
                 {lista.map((i) => {
                     const n = carro[i.id] || 0
                     return (
                         <div key={i.id} className="rounded-2xl p-3 relative" style={n ? { background: `${ORANGE}12`, border: `2px solid ${ORANGE}` } : card}>
                             <button onClick={() => mexer(i.id, 1)} className="w-full text-left active:scale-[.98]"><p className="text-[12.5px] font-black leading-tight min-h-[32px]">{i.nome}</p><p className="text-[14px] font-black mt-1" style={{ color: ORANGE }}>{brl(i.preco)}</p></button>
-                            {n > 0 && <div className="flex items-center justify-between mt-2"><button onClick={() => mexer(i.id, -1)} aria-label="Tirar um" className="w-8 h-8 rounded-full flex items-center justify-center" style={{ border: `1px solid ${colors.border}` }}>{n === 1 ? <Trash2 size={13} /> : <Minus size={14} />}</button><span className="text-[15px] font-black">{n}</span><button onClick={() => mexer(i.id, 1)} aria-label="Mais um" className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE }}><Plus size={14} /></button></div>}
+                            {n > 0 && <div className="flex items-center justify-between mt-2"><button onClick={() => mexer(i.id, -1)} aria-label="Tirar um" className="w-8 h-8 rounded-full flex items-center justify-center" style={{ border: `1px solid ${colors.border}` }}>{n === 1 ? <Trash2 size={13} /> : <Minus size={14} />}</button><span className="text-[15px] font-black">{n}</span><button onClick={() => mexer(i.id, 1)} aria-label="Mais um" className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={14} /></button></div>}
                         </div>
                     )
                 })}
@@ -128,19 +128,19 @@ export default function Balcao({ onClose }: { onClose: () => void }) {
 
             {rev && (
                 <FolhaCasca titulo="Revisar a venda" sub={`${qtd} ${qtd === 1 ? 'item' : 'itens'}`} cor={ORANGE} icone={<ShoppingBag size={20} />} onClose={() => setRev(false)}
-                    rodape={<button onClick={() => { setRev(false); setEtapa('pagar') }} className="w-full h-12 rounded-full text-[14px] font-black text-white active:scale-95" style={{ background: ORANGE }}>Cobrar {brl(total)}</button>}>
+                    rodape={<button onClick={() => { setRev(false); setEtapa('pagar') }} className="w-full h-12 rounded-full text-[14px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Cobrar {brl(total)}</button>}>
                     <div className="rounded-3xl overflow-hidden" style={card}>
                         {linhas.map((i, k) => (
                             <div key={i.id} className="flex items-center gap-2 px-3.5 py-2.5" style={{ borderTop: k ? `1px solid ${colors.border}` : undefined }}>
                                 <span className="min-w-0 flex-1"><span className="block text-[12.5px] font-black truncate">{i.nome}</span><span className="block text-[11px]" style={{ color: colors.textSecondary }}>{brl(i.preco)} cada</span></span>
                                 <button onClick={() => mexer(i.id, -1)} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ border: `1px solid ${colors.border}` }}><Minus size={13} /></button>
                                 <span className="w-5 text-center text-[13px] font-black">{carro[i.id]}</span>
-                                <button onClick={() => mexer(i.id, 1)} className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE }}><Plus size={13} /></button>
+                                <button onClick={() => mexer(i.id, 1)} className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={13} /></button>
                             </div>
                         ))}
                     </div>
                     <p className="text-[11px] font-black uppercase tracking-wider mt-4 mb-1.5" style={{ color: colors.textSecondary }}>Desconto</p>
-                    <div className="flex flex-wrap gap-1.5">{([['0', 'Sem'], ['5p', '5%'], ['10p', '10%'], ['5r', 'R$ 5']] as const).map(([k, l]) => <button key={k} onClick={() => setDesc(k)} className="h-9 px-4 rounded-full text-[12.5px] font-black" style={desc === k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}` }}>{l}</button>)}</div>
+                    <div className="flex flex-wrap gap-1.5">{([['0', 'Sem'], ['5p', '5%'], ['10p', '10%'], ['5r', 'R$ 5']] as const).map(([k, l]) => <button key={k} onClick={() => setDesc(k)} className="h-9 px-4 rounded-full text-[12.5px] font-black" style={desc === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}` }}>{l}</button>)}</div>
                     <p className="text-[11px] font-black uppercase tracking-wider mt-4 mb-1.5" style={{ color: colors.textSecondary }}>Cliente (opcional)</p>
                     <div className="h-11 rounded-2xl px-3.5 flex items-center gap-2" style={{ background: colors.surface, border: `1.5px solid ${colors.border}` }}><User size={15} style={{ color: colors.textSecondary }} /><input value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="@ do cliente no iUser (para mandar o recibo)" className="flex-1 bg-transparent outline-none text-[13px]" style={{ color: colors.textPrimary }} /></div>
                     <div className="mt-4 space-y-1 text-[13px]"><div className="flex"><span className="flex-1">Subtotal</span><b>{brl(sub)}</b></div>{descV > 0 && <div className="flex" style={{ color: C.novo }}><span className="flex-1">Desconto</span><b>− {brl(descV)}</b></div>}<div className="flex text-[16px] pt-1"><span className="flex-1 font-black">Total</span><b>{brl(total)}</b></div></div>

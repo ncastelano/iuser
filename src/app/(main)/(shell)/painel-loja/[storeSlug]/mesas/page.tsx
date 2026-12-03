@@ -95,7 +95,7 @@ export default function MesasDaLojaPage() {
                         <label className="mt-3 flex items-center gap-2 text-[13px]" style={{ color: colors.textPrimary }}>
                             <input type="checkbox" checked={counter} onChange={(e) => setCounter(e.target.checked)} className="w-4 h-4 accent-orange-500" /> Também um cartão para o balcão / vitrine
                         </label>
-                        <button onClick={print} disabled={making} className="disabled:opacity-60 mt-4 w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2" style={{ background: ORANGE }}>
+                        <button onClick={print} disabled={making} className="disabled:opacity-60 mt-4 w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                             <Printer size={17} /> {making ? 'Gerando o PDF…' : `Baixar ${tables + (counter ? 1 : 0)} cartões em PDF`}
                         </button>
                         <p className="text-[11px] mt-2" style={{ color: colors.textSecondary }}>Dica: imprima em papel mais grosso e dobre ao meio, ou use um display de acrílico.</p>

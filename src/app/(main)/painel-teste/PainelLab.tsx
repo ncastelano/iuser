@@ -788,7 +788,7 @@ export default function PainelLab() {
                 {versao === 'nova' && !nova && temProdutos && (
                     <div className="fixed inset-x-0 bottom-0 flex justify-center pointer-events-none" style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom))' }}>
                         <div className="w-full max-w-md px-4 flex justify-end">
-                            <button onClick={() => ir('balcao')} className="pointer-events-auto h-12 px-5 rounded-full text-[13.5px] font-black text-white flex items-center gap-2 shadow-xl active:scale-95 transition" style={{ background: ORANGE, boxShadow: '0 10px 26px rgba(249,115,22,.45)' }}>
+                            <button onClick={() => ir('balcao')} className="pointer-events-auto h-12 px-5 rounded-full text-[13.5px] font-black text-white flex items-center gap-2 shadow-xl active:scale-95 transition" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 10px 26px rgba(249,115,22,.45)' }}>
                                 <Plus size={18} /><ShoppingBag size={16} />Venda no balcão
                             </button>
                         </div>

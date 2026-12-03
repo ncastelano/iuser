@@ -147,7 +147,7 @@ export default function SocialScreen() {
                                     <Avatar path={r.avatar_url} name={r.name} size={56} userId={r.id} />
                                     <span className="text-[10px] font-bold truncate max-w-[64px]" style={{ color: colors.textSecondary }}>@{r.profileSlug}</span>
                                 </button>
-                                <button onMouseDown={(e) => e.preventDefault()} onClick={() => removeRecent(r.id)} aria-label="Remover" className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE, border: '2px solid #fff' }}><X size={10} /></button>
+                                <button onMouseDown={(e) => e.preventDefault()} onClick={() => removeRecent(r.id)} aria-label="Remover" className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', border: '2px solid #fff' }}><X size={10} /></button>
                             </div>
                         ))}
                     </div>
@@ -224,7 +224,7 @@ export default function SocialScreen() {
                                     {places.map((pl: Place, i) => {
                                         const on = place === pl.place
                                         return (
-                                            <button key={pl.place} onClick={() => setPlace(on ? null : pl.place)} className="snap-start flex-shrink-0 w-[168px] rounded-3xl p-3.5 text-left flex flex-col gap-2 transition active:scale-95" style={on ? { background: ORANGE, color: '#fff' } : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                            <button key={pl.place} onClick={() => setPlace(on ? null : pl.place)} className="snap-start flex-shrink-0 w-[168px] rounded-3xl p-3.5 text-left flex flex-col gap-2 transition active:scale-95" style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                                 <span className="flex items-center justify-between gap-2">
                                                     <span className="text-[15px] font-black truncate">{pl.place}</span>
                                                     {i === 0 && <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0" style={on ? { background: 'rgba(255,255,255,0.3)' } : { background: `${ORANGE}22`, color: ORANGE }}>+ gente</span>}

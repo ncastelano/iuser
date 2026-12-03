@@ -36,7 +36,7 @@ export default function Compartilhar({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-3 px-3.5 py-2.5">
             <span className="w-9 h-9 rounded-full flex items-center justify-center font-black text-white flex-shrink-0" style={{ background: ORANGE }}>{nome.replace('@', '')[0].toUpperCase()}</span>
             <span className="min-w-0 flex-1"><span className="block text-[13px] font-black truncate">{nome}</span>{sub && <span className="block text-[11px]" style={{ color: colors.textSecondary }}>{sub}</span>}</span>
-            <button disabled={enviados[id]} onClick={() => enviar(id, nome)} className="h-9 px-4 rounded-full text-[12px] font-black active:scale-95" style={enviados[id] ? { background: `${C.novo}22`, color: '#16a34a' } : { background: ORANGE, color: '#fff' }}>{enviados[id] ? '✓ Enviado' : 'Enviar'}</button>
+            <button disabled={enviados[id]} onClick={() => enviar(id, nome)} className="h-9 px-4 rounded-full text-[12px] font-black active:scale-95" style={enviados[id] ? { background: `${C.novo}22`, color: '#16a34a' } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>{enviados[id] ? '✓ Enviado' : 'Enviar'}</button>
         </div>
     )
     const externo: { id: string; nome: string; bg: string; icone: ReactNode; aviso: string }[] = [

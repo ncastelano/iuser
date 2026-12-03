@@ -176,7 +176,7 @@ export default function ProPlayer({ itemId, title, nextTitle, onEnded, onNext, t
                             <div className="flex gap-2">
                                 <button type="button" onClick={replay} className="h-10 px-4 rounded-full text-sm font-black inline-flex items-center gap-2" style={{ background: `${colors.border}55` }}><RotateCcw size={15} /> Rever</button>
                                 {countdown !== null && <button type="button" onClick={() => setCountdown(null)} className="h-10 px-4 rounded-full text-sm font-black" style={{ background: `${colors.border}55` }}>Cancelar</button>}
-                                <button type="button" onClick={() => onNext()} className="h-10 px-5 rounded-full text-sm font-black inline-flex items-center gap-2" style={{ background: ORANGE }}>Próxima agora <SkipForward size={15} /></button>
+                                <button type="button" onClick={() => onNext()} className="h-10 px-5 rounded-full text-sm font-black inline-flex items-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Próxima agora <SkipForward size={15} /></button>
                             </div>
                         </>
                     ) : (

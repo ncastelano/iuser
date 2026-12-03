@@ -58,7 +58,7 @@ export default function AppDownloads({ productId, free = false }: { productId: s
                                         </p>
                                     </div>
                                     {v.unlocked ? (
-                                        <button type="button" disabled={busy === v.item_id} onClick={() => download(v)} className="h-10 px-4 rounded-full text-[13px] font-black text-white inline-flex items-center gap-1.5 flex-shrink-0 active:scale-95 disabled:opacity-60" style={{ background: '#f97316' }}>
+                                        <button type="button" disabled={busy === v.item_id} onClick={() => download(v)} className="h-10 px-4 rounded-full text-[13px] font-black text-white inline-flex items-center gap-1.5 flex-shrink-0 active:scale-95 disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                             <Download size={15} /> {busy === v.item_id ? 'Baixando…' : 'Baixar'}
                                         </button>
                                     ) : (

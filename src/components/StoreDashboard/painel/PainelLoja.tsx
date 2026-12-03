@@ -340,7 +340,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
                     <div className="rounded-3xl p-3" style={card}>
                         <div className="flex gap-1.5 mb-2.5">
                             {periodos.map((p) => (
-                                <button key={p.k} onClick={() => setPeriod(p.k)} className="h-8 px-3.5 rounded-full text-[12px] font-black active:scale-95" style={period === p.k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{p.l}</button>
+                                <button key={p.k} onClick={() => setPeriod(p.k)} className="h-8 px-3.5 rounded-full text-[12px] font-black active:scale-95" style={period === p.k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{p.l}</button>
                             ))}
                         </div>
                         <div className="flex items-end justify-between gap-3">
@@ -393,7 +393,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
                                 </div>
                             )}
                         </>) : <p className="text-[12px] mt-2.5 leading-snug" style={{ color: colors.textSecondary }}>Mensalidade de R$ 100 · nenhuma taxa por venda, pedido ou agendamento.</p>}
-                        <button onClick={() => router.push(plan.postpaid ? '/planos/pos-pago' : '/planos')} className="w-full mt-4 h-10 rounded-full text-[12.5px] font-black text-white active:scale-95" style={{ background: ORANGE }}>
+                        <button onClick={() => router.push(plan.postpaid ? '/planos/pos-pago' : '/planos')} className="w-full mt-4 h-10 rounded-full text-[12.5px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                             {plan.postpaid ? 'Ver tudo e quitar agora' : 'Ver o plano'}
                         </button>
                     </div>

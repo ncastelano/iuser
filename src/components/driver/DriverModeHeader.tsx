@@ -53,7 +53,7 @@ export default function DriverModeHeader({ userId, profileSlug, avatarUrl, color
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2">
                 {vehicle.vehicle_slug && <button onClick={() => router.push(`/${vehicle.vehicle_slug}`)} className="h-10 rounded-full text-[11.5px] font-black flex items-center justify-center gap-1" style={btn}><ExternalLink size={13} /> Ver página</button>}
-                {link && <button onClick={share} className="h-10 rounded-full text-[11.5px] font-black flex items-center justify-center gap-1 text-white" style={{ background: '#f97316' }}><Share2 size={13} /> Compartilhar</button>}
+                {link && <button onClick={share} className="h-10 rounded-full text-[11.5px] font-black flex items-center justify-center gap-1 text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Share2 size={13} /> Compartilhar</button>}
                 {profileSlug && <button onClick={() => router.push(`/${profileSlug}`)} className="h-10 rounded-full text-[11.5px] font-black flex items-center justify-center gap-1" style={btn}><User size={13} /> Meu perfil</button>}
             </div>
         </div>

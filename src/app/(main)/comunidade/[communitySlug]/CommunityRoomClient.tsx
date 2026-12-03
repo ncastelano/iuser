@@ -874,7 +874,7 @@ export default function CommunityRoomClient() {
                 </div>
                 </div>
                 {newBelow && (
-                    <button onClick={() => scrollToBottom()} className="absolute left-1/2 -translate-x-1/2 bottom-2 h-9 px-4 rounded-full text-xs font-black text-white shadow-lg transition active:scale-95" style={{ background: '#f97316' }}>
+                    <button onClick={() => scrollToBottom()} className="absolute left-1/2 -translate-x-1/2 bottom-2 h-9 px-4 rounded-full text-xs font-black text-white shadow-lg transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         Novas mensagens ↓
                     </button>
                 )}

@@ -239,7 +239,7 @@ export default function CoverDialog({ open, onClose, userId, onApply, surface, t
                                 )}
                                 {status === 'sent' && sentUrl && (
                                     <div className="grid grid-cols-2 gap-2">
-                                        <button onClick={() => useCover(kind, sentUrl)} disabled={busy} className="h-11 rounded-full text-[13px] font-black text-white disabled:opacity-60" style={{ background: '#f97316' }}>
+                                        <button onClick={() => useCover(kind, sentUrl)} disabled={busy} className="h-11 rounded-full text-[13px] font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                             Usar como capa
                                         </button>
                                         <button onClick={onClose} className="h-11 rounded-full text-[13px] font-black bg-black/5">Fechar</button>

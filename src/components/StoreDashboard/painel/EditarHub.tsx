@@ -157,7 +157,7 @@ export default function EditarHub({ store, storeSlug, hasServices, whatsapp, blo
                 </div>
                 <div className="grid grid-cols-2 gap-2 mt-3">
                     <button onClick={() => router.push(`/${slug}`)} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 active:scale-95 transition" style={{ border: `1px solid ${colors.border}`, color: colors.textPrimary }}><Eye size={14} />Ver como cliente</button>
-                    <button onClick={onShare} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 text-white active:scale-95 transition" style={{ background: ORANGE }}><Share2 size={14} />Compartilhar</button>
+                    <button onClick={onShare} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 text-white active:scale-95 transition" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Share2 size={14} />Compartilhar</button>
                 </div>
             </div>}
 

@@ -23,7 +23,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
                 <main style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, textAlign: 'center' }}>
                     <h1 style={{ fontSize: 22, fontWeight: 800 }}>O iUser teve um problema</h1>
                     <p style={{ maxWidth: '48ch' }}>Já registramos o erro. Tente de novo em instantes.</p>
-                    <button onClick={() => reset()} style={{ padding: '10px 16px', borderRadius: 10, fontWeight: 700, background: '#f97316', color: '#fff', border: 0 }}>Tentar de novo</button>
+                    <button onClick={() => reset()} style={{ padding: '10px 16px', borderRadius: 10, fontWeight: 700, background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', border: 0 }}>Tentar de novo</button>
                 </main>
             </body>
         </html>

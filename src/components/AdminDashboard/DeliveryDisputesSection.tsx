@@ -76,13 +76,13 @@ export default function DeliveryDisputesSection({ cardStyle, colors }: { cardSty
                                     <p className="text-[12px]" style={{ color: colors.textSecondary }}>{OUTCOMES.find((o) => o.code === pick.outcome)?.hint} O cliente, a loja e o entregador serão avisados. Não dá para desfazer.</p>
                                     <div className="grid grid-cols-2 gap-1.5">
                                         <button onClick={() => setPick(null)} className="h-10 rounded-full text-[12px] font-black active:scale-95" style={{ background: soft, color: colors.textPrimary }}>Voltar</button>
-                                        <button onClick={() => act(`${d.id}-${pick.outcome}`, { action: 'decide', id: d.id, outcome: pick.outcome, note: notes[d.id] || '' }, `Decisão registrada: ${OUTCOMES.find((o) => o.code === pick.outcome)?.label}. As partes foram avisadas.`)} disabled={busy?.startsWith(d.id)} className="h-10 rounded-full text-[12px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: '#f97316' }}>{busy?.startsWith(d.id) ? 'Enviando…' : 'Confirmar decisão'}</button>
+                                        <button onClick={() => act(`${d.id}-${pick.outcome}`, { action: 'decide', id: d.id, outcome: pick.outcome, note: notes[d.id] || '' }, `Decisão registrada: ${OUTCOMES.find((o) => o.code === pick.outcome)?.label}. As partes foram avisadas.`)} disabled={busy?.startsWith(d.id)} className="h-10 rounded-full text-[12px] font-black text-white active:scale-95 disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy?.startsWith(d.id) ? 'Enviando…' : 'Confirmar decisão'}</button>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-2 gap-1.5">
                                     {OUTCOMES.map((o) => (
-                                        <button key={o.code} title={o.hint} onClick={() => setPick({ id: d.id, outcome: o.code })} className="h-10 rounded-full text-[12px] font-black active:scale-95" style={o.code === 'rejected' ? { background: colors.surface, color: colors.textPrimary, border: `1.5px solid ${colors.border}` } : { background: '#f97316', color: '#fff' }}>{o.label}</button>
+                                        <button key={o.code} title={o.hint} onClick={() => setPick({ id: d.id, outcome: o.code })} className="h-10 rounded-full text-[12px] font-black active:scale-95" style={o.code === 'rejected' ? { background: colors.surface, color: colors.textPrimary, border: `1.5px solid ${colors.border}` } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>{o.label}</button>
                                     ))}
                                 </div>
                             )}

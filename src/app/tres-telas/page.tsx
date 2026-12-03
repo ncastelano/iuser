@@ -234,7 +234,7 @@ export default function TresTelasPage() {
 
             {big && (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: BAR, zIndex: 1001, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', background: '#0f172a', borderBottom: `2px solid ${SCREENS[big].color}`, color: '#e2e8f0', fontFamily: 'system-ui, sans-serif' }}>
-                    <button onClick={closeBig} style={{ height: 34, padding: '0 14px', borderRadius: 99, border: 'none', background: '#f97316', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', flexShrink: 0 }} title="Voltar às 6 telas (Esc)">← Voltar</button>
+                    <button onClick={closeBig} style={{ height: 34, padding: '0 14px', borderRadius: 99, border: 'none', background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', flexShrink: 0 }} title="Voltar às 6 telas (Esc)">← Voltar</button>
                     <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
                         {WHO.map((w, i) => (
                             <button key={w} onClick={() => openBig(w)} title={`${SCREENS[w].name} (tecla ${i + 1})`} style={{ height: 34, padding: '0 10px', borderRadius: 99, border: `1.5px solid ${SCREENS[w].color}${big === w ? '' : '55'}`, background: big === w ? SCREENS[w].color : '#1e293b', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>

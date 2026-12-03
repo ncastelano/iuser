@@ -55,7 +55,7 @@ export default function FeaturedHero({ item, ownerHint }: { item: ShowcaseItem; 
                 ) : item.previewItemId && !video ? (
                     <button onClick={watch} className="h-10 px-4 rounded-full text-[13px] font-black flex items-center gap-1.5 active:scale-95" style={{ border: `1px solid ${colors.border}`, color: colors.textPrimary }}><Play size={15} />Assistir prévia</button>
                 ) : null}
-                <button onClick={() => { stop(); router.push(`/${item.storeSlug}/${item.slug}`) }} className="h-10 px-5 rounded-full text-[13px] font-black text-white active:scale-95" style={{ background: ORANGE }}>Abrir</button>
+                <button onClick={() => { stop(); router.push(`/${item.storeSlug}/${item.slug}`) }} className="h-10 px-5 rounded-full text-[13px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Abrir</button>
             </div>
             {ownerHint && !item.isFeatured && <p className="px-3 pb-3 -mt-1 text-[11px]" style={{ color: colors.textSecondary }}>Você ainda não escolheu o destaque: aparece o mais visto. Toque em “Destacar no topo” num item abaixo.</p>}
         </section>

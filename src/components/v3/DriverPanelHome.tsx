@@ -132,7 +132,7 @@ export default function DriverPanelHome({
                 </div>
                 <p className="mt-3 text-xs leading-snug" style={{ color: colors.textSecondary }}>{stateText}</p>
                 {driverStatus === 'incomplete' && (
-                    <button onClick={onContinueSignup} className="mt-3 w-full h-11 rounded-full text-sm font-black text-white transition active:scale-[0.98]" style={{ background: ORANGE }}>Continuar cadastro</button>
+                    <button onClick={onContinueSignup} className="mt-3 w-full h-11 rounded-full text-sm font-black text-white transition active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Continuar cadastro</button>
                 )}
             </section>
 
@@ -225,7 +225,7 @@ export default function DriverPanelHome({
                                 <span className="block text-[11px] font-black uppercase tracking-wide" style={{ color: colors.textSecondary }}>Quanto você cobra</span>
                                 <span className="block text-sm font-black" style={{ color: colors.textPrimary }}>{pricingLabel}</span>
                             </span>
-                            <button onClick={() => goTab('plano')} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0 text-white" style={{ background: ORANGE }}>Mudar valores <ChevronRight size={13} /></button>
+                            <button onClick={() => goTab('plano')} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0 text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Mudar valores <ChevronRight size={13} /></button>
                         </div>
                         {tariffLines.map((l, i) => <span key={i} className="block text-xs leading-snug mt-1" style={{ color: colors.textSecondary }}>{l}</span>)}
                         <span className="block text-[11.5px] leading-snug mt-2 rounded-xl px-2.5 py-2" style={{ background: `${ORANGE}10`, color: colors.textPrimary }}>
@@ -259,7 +259,7 @@ export default function DriverPanelHome({
                             {([null, 3, 5, 10, 20] as (number | null)[]).map((km) => {
                                 const on = deliveryRadius === km
                                 return (
-                                    <button key={km ?? 'none'} onClick={() => onDeliveryRadius(km)} className="h-9 px-4 rounded-full text-xs font-black transition active:scale-95" style={on ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}55`, color: colors.textPrimary }}>
+                                    <button key={km ?? 'none'} onClick={() => onDeliveryRadius(km)} className="h-9 px-4 rounded-full text-xs font-black transition active:scale-95" style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}55`, color: colors.textPrimary }}>
                                         {km == null ? 'Sem limite' : `${km} km`}
                                     </button>
                                 )

@@ -308,7 +308,7 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                             {list.map((r, i) => (
                                 <article key={i} className="snap-start flex-shrink-0 w-[78%] max-w-[300px] rounded-2xl p-3" style={{ background: soft }}>
                                     <div className="flex items-center gap-2">
-                                        <button onClick={() => r.slug && router.push(`/${r.slug}`)} disabled={!r.slug} className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white text-[12px] font-black" style={{ background: '#f97316' }}>
+                                        <button onClick={() => r.slug && router.push(`/${r.slug}`)} disabled={!r.slug} className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white text-[12px] font-black" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                             {r.avatar ? <img src={r.avatar} alt="" className="w-full h-full object-cover" /> : (r.name || '?').charAt(0).toUpperCase()}
                                         </button>
                                         <span className="min-w-0 flex-1">

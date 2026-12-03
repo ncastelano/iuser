@@ -54,7 +54,7 @@ function LevelCard({ row, count, colors, cardStyle, reload }: { row: LevelRow; c
                     <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Nível {row.level} · {d.name || '—'}</p>
                     <p className="text-[11px]" style={{ color: colors.textSecondary }}>{count} {count === 1 ? 'loja' : 'lojas'} agora</p>
                 </div>
-                <button onClick={save} disabled={!dirty || busy} className="h-9 px-4 rounded-full text-xs font-black text-white flex items-center gap-1.5 disabled:opacity-40 active:scale-95" style={{ background: '#f97316' }}>
+                <button onClick={save} disabled={!dirty || busy} className="h-9 px-4 rounded-full text-xs font-black text-white flex items-center gap-1.5 disabled:opacity-40 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy ? <Spinner size={14} color="#fff" /> : <Save size={14} />}Salvar
                 </button>
             </div>
@@ -108,7 +108,7 @@ export default function StoreLevelsPanel({ colors, cardStyle }: PanelProps) {
                 <div className="flex flex-wrap items-end gap-4">
                     <Check colors={colors} checked={enabled} onChange={setEnabled}>Molduras ligadas</Check>
                     <Field colors={colors} label="Dias abaixo da linha para descer um degrau"><input style={{ ...inputStyle(colors), width: 90 }} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} /></Field>
-                    <button onClick={saveSettings} disabled={!dirty || busy} className="h-9 px-4 rounded-full text-xs font-black text-white flex items-center gap-1.5 disabled:opacity-40 active:scale-95" style={{ background: '#f97316' }}>
+                    <button onClick={saveSettings} disabled={!dirty || busy} className="h-9 px-4 rounded-full text-xs font-black text-white flex items-center gap-1.5 disabled:opacity-40 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         {busy ? <Spinner size={14} color="#fff" /> : <Save size={14} />}Salvar regra
                     </button>
                 </div>
