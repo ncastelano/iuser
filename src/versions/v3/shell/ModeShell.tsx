@@ -21,7 +21,7 @@ import PlanAvatarRing, { usePlanRing } from '@/components/PlanAvatarRing'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
-import { ORDER_COLORS, SERVICE_COLOR, useShellLive } from '@/hooks/useShellLive'
+import { ORDER_COLORS, SERVICE_COLOR, useCalledPrivate, useShellLive } from '@/hooks/useShellLive'
 import { useMyActiveOrders } from '@/hooks/useMyActiveOrders'
 import { orderStripItems } from '@/modules/orders'
 import { registerIslandConsumer, toast, useIslandMessage } from '@/lib/toast'
@@ -194,9 +194,12 @@ function HubHeader({ title, sub, onClose }: { title: string; sub?: string; onClo
     )
 }
 
-function MenuDrawerContent({ data, active, storeOrders, slug, avatarUrl, counts, onSelect, onGo }: {
+function MenuDrawerContent({ data, active, storeOrders, calledN = 0, calledPath = '/aceitar-corridas?tab=privado', slug, avatarUrl, counts, onSelect, onGo }: {
     /** Pedidos de cada loja (novos, em preparo, prontos) */
     storeOrders: Record<string, { pending: number; preparing: number; ready: number; services: number; way: number }>
+    /** pedidos PRIVADOS de motorista (chamados só para o perfil) — aparecem no cartão do modo motorista */
+    calledN?: number
+    calledPath?: string
     data: DrawerData
     /** Modo selecionado: 'perfil' | 'prestador' | 'loja:<slug>' | 'motorista:<vehicle_slug>' */
     active: string
@@ -254,7 +257,7 @@ function MenuDrawerContent({ data, active, storeOrders, slug, avatarUrl, counts,
             }) : <ModeCta kind="store" title="Criar minha loja" desc="Cadastre sua loja grátis" onClick={() => onGo('/criar-loja')} />}
             {/* Motorista: um card por veículo */}
             {data.vehicles.length > 0 ? data.vehicles.map((v) => (
-                <ModeCard key={v.slug} selected={active === `motorista:${v.slug}`} kind="car" image={v.photo} title={`${VEHICLE_LABEL[v.kind] || 'Veículo'}${v.model ? ` · ${v.model}` : ''}`} desc={`Modo motorista · ${data.driverActive ? 'ativado' : 'desligado'}`} dot={data.driverActive ? '#4ade80' : '#fca5a5'} onClick={() => onSelect(`motorista:${v.slug}`)} actions={vehicleActions(v)} />
+                <ModeCard key={v.slug} selected={active === `motorista:${v.slug}`} kind="car" image={v.photo} title={`${VEHICLE_LABEL[v.kind] || 'Veículo'}${v.model ? ` · ${v.model}` : ''}`} desc={`Modo motorista · ${data.driverActive ? 'ativado' : 'desligado'}`} dot={data.driverActive ? '#4ade80' : '#fca5a5'} onClick={() => onSelect(`motorista:${v.slug}`)} chips={calledN > 0 ? [{ key: 'called', icon: ic(Car), count: calledN, label: calledN === 1 ? 'pedido privado' : 'pedidos privados', color: '#f97316', onClick: () => onGo(calledPath) }] : undefined} actions={vehicleActions(v)} />
             )) : <ModeCta kind="car" title="Ser motorista" desc="Cadastre seu veículo e receba corridas" onClick={() => onGo('/canal-do-motorista?aba=painel')} />}
         </div>
     )
@@ -588,7 +591,10 @@ export default function ModeShell({ children }: {
     // A faixa da barra: o que está vivo além do carrinho e dos status (a corrida e os pedidos novos da loja)
     // + os PEDIDOS que EU fiz, em andamento (enviado → preparando → pronto/a caminho): ficam na faixa, na cor da etapa, até o pedido ser finalizado
     const orderExtras: BarExtra[] = orderStripItems(myOrders).map((o) => ({ key: o.key, label: o.label, text: o.text, color: o.color, path: o.path, icon: o.icon, step: o.step, steps: 4, counts: o.counts }))
-    const barExtras: BarExtra[] = [...orderExtras, ...(live?.parts || []).filter((x) => x.key === 'ride' || x.key === 'called' || x.key === 'store-p' || x.key === 'store-s').map((x) => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot }))]
+    // o pedido PRIVADO de motorista só aparece na barra no modo motorista (nos outros modos ele fica no cartão do motorista, no menu Eu)
+    const calledRides = useCalledPrivate(userId)
+    const calledPrivate = { n: calledRides.n, path: calledRides.id ? `/aceitar-corridas?tab=privado&ride=${calledRides.id}` : '/aceitar-corridas?tab=privado' }
+    const barExtras: BarExtra[] = [...orderExtras, ...(live?.parts || []).filter((x) => x.key === 'ride' || (x.key === 'called' && barKind === 'motorista') || x.key === 'store-p' || x.key === 'store-s').map((x) => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot }))]
     // A faixa de cima da barra (carrinho nas páginas de compra + status dos pedidos) ocupa espaço extra embaixo da página
     const stripShown = barShown && stripVisible({ onCartPage, cartExpanded: cartStrip, cartCount: topCart, extras: barExtras.length })
     // altura reservada embaixo da página: 1 ou 2 linhas da faixa, conforme o que aparece
@@ -643,6 +649,8 @@ export default function ModeShell({ children }: {
                     data={drawerData}
                     active={activeMode}
                     storeOrders={storeOrders}
+                    calledN={calledPrivate.n}
+                    calledPath={calledPrivate.path}
                     slug={profileSlug}
                     avatarUrl={avatarUrl}
                     counts={{ rooms: hubCounts.rooms, cart: topCart, orders: orderCounts, notifs: hubCounts.notifs }}
