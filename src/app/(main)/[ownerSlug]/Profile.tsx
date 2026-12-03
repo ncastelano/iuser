@@ -1426,7 +1426,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const goBlock = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     const showAgenda = !!owner.allow_scheduling && !isOwner
     const profileActions = isOwner ? [] : [
-        ...(hasVehicle ? [{ key: 'ride', label: `Chamar ${firstName}`, icon: <Car size={17} />, color: '#16a34a', onClick: () => goBlock('bloco-motorista') }] : []),
         ...(showAgenda ? [{ key: 'agenda', label: 'Agendar', icon: <Calendar size={17} />, color: '#7c3aed', onClick: () => goBlock('bloco-agenda') }] : []),
         ...(services.length > 0 ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
     ]
@@ -1654,6 +1653,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     colors={colors}
                     name={owner.name}
                     avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
+                    driverLayout={!!hasVehicle}
                     onBack={() => (window.history.length > 1 ? router.back() : router.push('/'))}
                     seen={ownerSeen}
                     description={owner.description}

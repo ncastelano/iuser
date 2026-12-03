@@ -65,6 +65,8 @@ export interface ProfileHeaderV3Props {
     reportSlot?: ReactNode
     /** o voltar fica DENTRO do cartão (canto de cima, à esquerda) */
     onBack?: () => void
+    /** cartão de motorista: avatar e nome à esquerda, o botão Seguir à direita */
+    driverLayout?: boolean
 }
 
 export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
@@ -83,7 +85,6 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     {p.coverKind === 'video'
                         ? <video src={p.cover} autoPlay muted loop playsInline aria-label="Vídeo da capa" className="w-full h-full object-cover" />
                         : <img src={p.cover} alt="" className="w-full h-full object-cover" />}
-                    <span aria-hidden className="absolute inset-x-0 bottom-0 h-16" style={{ background: `linear-gradient(to bottom, transparent, ${colors.surface})` }} />
                 </div>
             )}
             {p.onBack && (
@@ -104,8 +105,32 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     ))}
                 </div>
             )}
-            <div className={`px-4 pb-4 ${p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
+            <div className={`px-4 pb-4 ${p.driverLayout ? 'pt-2 relative' : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
                 {/* foto redonda (sobre a capa, quando há), nome centralizado */}
+                {p.driverLayout ? (
+                    <div className="flex items-end gap-3">
+                        <div className="flex-shrink-0 -mt-10 relative">{p.avatarSlot}</div>
+                        <div className="min-w-0 flex-1 text-left pb-1">
+                            <h1 className="text-[19px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{p.name}</h1>
+                            {p.seen && (
+                                <p className="mt-1 flex items-center gap-1.5 text-[11px] font-bold" style={{ color: p.seen.online ? '#16a34a' : colors.textSecondary }}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${p.seen.online ? 'animate-pulse' : ''}`} style={{ background: p.seen.online ? '#22c55e' : colors.textSecondary, opacity: p.seen.online ? 1 : 0.5 }} />
+                                    {p.seen.text}
+                                </p>
+                            )}
+                        </div>
+                        {p.canFollow && (
+                            <button
+                                onClick={p.onFollowToggle}
+                                className="flex-shrink-0 mb-1 h-11 px-5 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
+                                style={p.isFollowing ? { background: 'transparent', color: ORANGE, border: `2px solid ${ORANGE}` } : { background: ORANGE, color: '#fff' }}
+                            >
+                                {p.isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
+                                {p.isFollowing ? 'Seguindo' : 'Seguir'}
+                            </button>
+                        )}
+                    </div>
+                ) : (
                 <div className="flex flex-col items-center text-center">
                     {p.avatarSlot}
                     <h1 className="mt-2 text-[19px] font-black leading-tight" style={{ color: colors.textPrimary }}>{p.name}</h1>
@@ -116,6 +141,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                         </p>
                     )}
                 </div>
+                )}
 
                 {desc && (
                     <p className="mt-3 text-[13px] leading-relaxed text-center" style={{ color: colors.textSecondary }}>
@@ -162,7 +188,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
 
                 {/* ações */}
                 <div className="mt-3 flex items-center gap-2">
-                    {p.canFollow && (
+                    {p.canFollow && !p.driverLayout && (
                         <button
                             onClick={p.onFollowToggle}
                             className="flex-1 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
