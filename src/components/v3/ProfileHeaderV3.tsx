@@ -104,11 +104,11 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     Trocar capa
                 </button>
             )}
-            <div className={`px-4 pb-4 ${p.driverLayout ? 'pt-2 relative' : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
+            <div className={`px-4 pb-4 ${p.driverLayout ? (p.cover ? 'pt-2 relative' : 'pt-4 relative') : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
                 {/* foto redonda (sobre a capa, quando há), nome centralizado */}
                 {p.driverLayout ? (
                     <div className="flex items-end gap-3">
-                        <div className="flex-shrink-0 -mt-10 relative">{p.avatarSlot}</div>
+                        <div className={`flex-shrink-0 relative ${p.cover ? '-mt-10' : ''}`}>{p.avatarSlot}</div>
                         <div className="min-w-0 flex-1 text-left pb-1">
                             <h1 className="text-[19px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{p.name}</h1>
                             {p.seen && (
