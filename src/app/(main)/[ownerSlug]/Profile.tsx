@@ -111,6 +111,8 @@ interface OwnerData {
     chat_enabled?: boolean
     /** a capa do perfil (profiles.banner_url): qualquer perfil pode pôr */
     banner_url?: string | null
+    /** formato da capa: imagem, banner (tamanho atual) ou vídeo */
+    cover_kind?: 'imagem' | 'banner' | 'video'
 }
 
 type RatingRow = {
@@ -161,6 +163,17 @@ type ProfileTab = 'publications' | 'profile_comments'
 // @/lib/phone (reaproveitadas fora desta pasta, ex: cadastro de entregador
 // em StoreDashboard/Employee.tsx) - reexportadas pra não quebrar quem já
 // importa daqui.
+/** Duração do vídeo em segundos (lida no aparelho, antes do envio). */
+function videoSeconds(file: File): Promise<number> {
+    return new Promise((resolve, reject) => {
+        const v = document.createElement('video')
+        v.preload = 'metadata'
+        v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); resolve(v.duration) }
+        v.onerror = () => reject(new Error('vídeo ilegível'))
+        v.src = URL.createObjectURL(file)
+    })
+}
+
 export { formatBrazilianPhone, cleanPhoneNumber }
 
 // ========== FUNÇÕES DE GEOLOCALIZAÇÃO (compartilhadas) ==========
@@ -300,6 +313,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     // o agendamento escolhido na agenda da página (dia e hora) e a capa sendo enviada
     const [schedulePick, setSchedulePick] = useState<{ date: string; time: string } | null>(null)
     const [coverSaving, setCoverSaving] = useState(false)
+    const [coverPick, setCoverPick] = useState<'imagem' | 'banner' | 'video'>('banner')
     const coverInputRef = useRef<HTMLInputElement>(null)
     useEffect(() => { if (owner?.slug) rememberOwnerType(owner.slug, 'profile') }, [owner?.slug])
     const [mounted, setMounted] = useState(false)
@@ -411,6 +425,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 allow_scheduling: profile.allow_scheduling === true,
                 chat_enabled: profile.chat_enabled === true,
                 banner_url: (profile as any).banner_url ?? null,
+                cover_kind: ((profile as any).cover_kind as 'imagem' | 'banner' | 'video') ?? 'banner',
             }
 
             setOwner(ownerData)
@@ -1420,20 +1435,39 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         const file = e.target.files?.[0]
         e.target.value = ''
         if (!file || !currentUserId) return
+        const kind = coverPick
+        if (kind === 'video') {
+            if (!['video/mp4', 'video/webm'].includes(file.type)) { toast.error('Use um vídeo MP4 ou WebM.'); return }
+            if (file.size > 30 * 1024 * 1024) { toast.error('O vídeo da capa passa de 30 MB.'); return }
+            const secs = await videoSeconds(file).catch(() => NaN)
+            if (!Number.isFinite(secs)) { toast.error('Não foi possível ler o vídeo.'); return }
+            if (secs > 15) { toast.error('O vídeo da capa tem no máximo 15 segundos.'); return }
+        }
         setCoverSaving(true)
         try {
-            const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
-            const { data: up, error: upErr } = await supabase.storage.from('backgrounds').upload(`${currentUserId}-capa-${Date.now()}.${ext}`, file, { contentType: file.type || undefined })
-            if (upErr || !up) throw upErr || new Error('Não foi possível enviar a foto')
-            const url = supabase.storage.from('backgrounds').getPublicUrl(up.path).data.publicUrl
-            const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url })
+            const ext = (file.name.split('.').pop() || (kind === 'video' ? 'mp4' : 'jpg')).toLowerCase()
+            const bucket = kind === 'video' ? 'cover-videos' : 'backgrounds'
+            const path = kind === 'video' ? `${currentUserId}/${Date.now()}.${ext}` : `${currentUserId}-capa-${Date.now()}.${ext}`
+            const { data: up, error: upErr } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type || undefined })
+            if (upErr || !up) throw upErr || new Error('Não foi possível enviar a capa')
+            const url = supabase.storage.from(bucket).getPublicUrl(up.path).data.publicUrl
+            const { error: saveErr } = await saveOwnProfile(supabase, currentUserId, { banner_url: url, cover_kind: kind })
             if (saveErr) throw saveErr
-            setOwner((o) => (o ? { ...o, banner_url: url } : o))
+            setOwner((o) => (o ? { ...o, banner_url: url, cover_kind: kind } : o))
             toast.success('Capa atualizada')
         } catch (err: any) {
             toast.error(err?.message || 'Não foi possível trocar a capa')
         } finally {
             setCoverSaving(false)
+        }
+    }
+
+    // escolhe o formato da capa e abre o seletor de arquivo com o tipo certo
+    const pickCover = (kind: 'imagem' | 'banner' | 'video') => {
+        setCoverPick(kind)
+        if (coverInputRef.current) {
+            coverInputRef.current.accept = kind === 'video' ? 'video/mp4,video/webm' : 'image/*'
+            coverInputRef.current.click()
         }
     }
 
@@ -1657,7 +1691,8 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     }))}
                     onOpenStore={(slug) => router.push(`/${slug}`)}
                     cover={owner.banner_url || null}
-                    onChangeCover={() => coverInputRef.current?.click()}
+                    onChangeCover={(k) => pickCover(k)}
+                    coverKind={owner.cover_kind}
                     coverSaving={coverSaving}
                     actions={profileActions}
                 />

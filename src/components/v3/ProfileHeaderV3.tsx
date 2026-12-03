@@ -55,7 +55,9 @@ export interface ProfileHeaderV3Props {
     onOpenStore: (slug: string) => void
     /** a CAPA (profiles.banner_url); o dono troca pelo botão da câmera */
     cover?: string | null
-    onChangeCover?: () => void
+    /** formato da capa: imagem (mais alta), banner (tamanho atual) ou vídeo (mais alta, mudo em loop) */
+    coverKind?: 'imagem' | 'banner' | 'video'
+    onChangeCover?: (kind: 'imagem' | 'banner' | 'video') => void
     coverSaving?: boolean
     /** um botão por coisa que a pessoa faz (motorista, agenda, serviços), na cor do bloco; levam ao bloco na página */
     actions?: { key: string; label: string; icon: ReactNode; color: string; onClick: () => void }[]
@@ -77,8 +79,10 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
         <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
             {/* a capa: com foto, o topo do cartão; sem foto, nada (o dono vê o atalho para pôr uma) */}
             {p.cover && (
-                <div className="relative h-[150px] w-full overflow-hidden" style={{ background: soft }}>
-                    <img src={p.cover} alt="" className="w-full h-full object-cover" />
+                <div className={`relative w-full overflow-hidden ${p.coverKind === 'banner' || !p.coverKind ? 'h-[150px]' : 'h-[280px]'}`} style={{ background: soft }}>
+                    {p.coverKind === 'video'
+                        ? <video src={p.cover} autoPlay muted loop playsInline aria-label="Vídeo da capa" className="w-full h-full object-cover" />
+                        : <img src={p.cover} alt="" className="w-full h-full object-cover" />}
                     <span aria-hidden className="absolute inset-x-0 bottom-0 h-16" style={{ background: `linear-gradient(to bottom, transparent, ${colors.surface})` }} />
                 </div>
             )}
@@ -89,13 +93,18 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 </button>
             )}
             {p.isOwner && p.onChangeCover && (
-                <button data-owner-only onClick={p.onChangeCover} disabled={p.coverSaving} aria-label={p.cover ? 'Trocar a capa' : 'Pôr uma capa'}
-                    className="absolute right-3 top-3 z-10 h-9 px-3 rounded-full flex items-center gap-1.5 text-[11.5px] font-black transition active:scale-95 disabled:opacity-60"
-                    style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
-                    {p.cover ? <Camera size={15} /> : <ImagePlus size={15} />}{p.coverSaving ? 'Enviando…' : p.cover ? 'Capa' : 'Pôr capa'}
-                </button>
+                <div data-owner-only className="absolute right-3 top-3 z-10 flex gap-1.5">
+                    {(['imagem', 'banner', 'video'] as const).map((k) => (
+                        <button key={k} onClick={() => p.onChangeCover?.(k)} disabled={p.coverSaving} aria-label={`Pôr capa de ${k === 'video' ? 'vídeo' : k}`}
+                            className="h-9 px-3 rounded-full flex items-center gap-1 text-[11.5px] font-black transition active:scale-95 disabled:opacity-60"
+                            style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
+                            {k === 'imagem' ? <ImagePlus size={14} /> : k === 'banner' ? <Camera size={14} /> : <Camera size={14} />}
+                            {p.coverSaving ? '…' : k === 'imagem' ? 'Imagem' : k === 'banner' ? 'Banner' : 'Vídeo'}
+                        </button>
+                    ))}
+                </div>
             )}
-            <div className={`px-4 pb-4 ${p.cover ? '-mt-14 relative' : 'pt-1'}`}>
+            <div className={`px-4 pb-4 ${p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
                 {/* foto redonda (sobre a capa, quando há), nome centralizado */}
                 <div className="flex flex-col items-center text-center">
                     {p.avatarSlot}
