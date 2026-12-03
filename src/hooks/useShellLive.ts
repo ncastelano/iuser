@@ -131,9 +131,13 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
             title: kinds.map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`).join(' · '),
             sub: storeNew.name, path: storeNew.path, hot: true,
             color: kinds[0].color,
-            parts: kinds.map((k) => kinds.length === 1
-                ? { key: k.key, text: `${k.n} ${k.n === 1 ? k.full1 : k.fullN}`, color: k.color }
-                : { key: k.key, text: `${k.n} ${k.n === 1 ? k.one : k.many}`, color: k.color }),
+            // cada aviso leva ao seu lugar: serviços para aceitar → pedidos (aba de serviços); pedidos novos → painel da loja
+            parts: kinds.map((k) => ({
+                key: k.key,
+                text: kinds.length === 1 ? `${k.n} ${k.n === 1 ? k.full1 : k.fullN}` : `${k.n} ${k.n === 1 ? k.one : k.many}`,
+                color: k.color,
+                path: k.key === 'store-s' ? `${storeNew!.path}/pedidos?aba=servicos` : storeNew!.path,
+            })),
         }
         : null
     // No modo da loja os pedidos novos vêm ANTES das mensagens (e as mensagens entram junto, se houver)
