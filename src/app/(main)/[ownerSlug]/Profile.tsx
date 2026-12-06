@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
+import { RatingStars } from '@/components/ratings/RatingStars'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import ChatContactButton from '@/components/ChatContactButton'
 import { useLastSeen } from '@/hooks/useLastSeen'
@@ -114,6 +115,8 @@ interface OwnerData {
     banner_url?: string | null
     /** formato da capa: imagem, banner (tamanho atual) ou vídeo */
     cover_kind?: 'imagem' | 'banner' | 'video'
+    /** blocos ligados ou desligados pelo dono (motorista, servicos, loja); chave ausente = ligado */
+    profile_blocks?: Record<string, boolean>
 }
 
 type RatingRow = {
@@ -319,6 +322,9 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
 
     // ===== PROFILE COMMENT STATES =====
     const [profileComments, setProfileComments] = useState<Comment[]>([])
+    // Avaliações recebidas pela pessoa (corridas avaliadas; públicas pela regra do banco). Aparecem na aba Comentários.
+    type ProfileReview = { id: string; rating: number; comment: string | null; created_at: string; reviewer: { name: string | null; profileSlug: string | null; avatar_url: string | null } | null }
+    const [profileReviews, setProfileReviews] = useState<ProfileReview[]>([])
     const [loadingComments, setLoadingComments] = useState(false)
     const [commentContent, setCommentContent] = useState('')
     const [submittingComment, setSubmittingComment] = useState(false)
@@ -416,6 +422,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 chat_enabled: profile.chat_enabled === true,
                 banner_url: (profile as any).banner_url ?? null,
                 cover_kind: ((profile as any).cover_kind as 'imagem' | 'banner' | 'video') ?? 'banner',
+                profile_blocks: ((profile as any).profile_blocks ?? {}) as Record<string, boolean>,
             }
 
             setOwner(ownerData)
@@ -720,6 +727,24 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         loadProfileData()
     }, [loadProfileData])
 
+    // Avaliações recebidas: buscadas por id da pessoa (o banco só devolve as públicas)
+    const ownerIdForReviews = owner?.id
+    useEffect(() => {
+        if (!ownerIdForReviews) return
+        let cancelled = false
+        supabase.from('ride_reviews')
+            .select('id, rating, comment, created_at, reviewer:profiles!reviewer_id(name, profileSlug, avatar_url)')
+            .eq('reviewee_id', ownerIdForReviews)
+            .order('created_at', { ascending: false })
+            .limit(50)
+            .then(({ data, error }) => {
+                if (cancelled) return
+                if (error) { console.error('Erro ao carregar avaliações:', error); setProfileReviews([]); return }
+                setProfileReviews((data as any[]) || [])
+            })
+        return () => { cancelled = true }
+    }, [ownerIdForReviews])
+
     // ========== FOLLOW ==========
     // Liga/desliga a agenda do perfil. A cobrança de ativação (pós-pago) é feita
     // pelo banco (trigger); aqui só atualizamos e mostramos o erro, se houver.
@@ -738,6 +763,18 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     }
 
     // Liga/desliga o chat: com ele ligado, o perfil mostra o botão "Conversar" (igual ao do WhatsApp)
+    // Liga/desliga um BLOCO do perfil (motorista, serviços, lojas). Chave ausente = ligado.
+    const [blockSaving, setBlockSaving] = useState<string | null>(null)
+    const handleToggleBlock = async (key: string, on: boolean) => {
+        if (!owner || !currentUserId) return
+        setBlockSaving(key)
+        const next = { ...(owner.profile_blocks || {}), [key]: on }
+        const { error } = await saveOwnProfile(supabase, currentUserId, { profile_blocks: next })
+        setBlockSaving(null)
+        if (error) { toast.error(error.message); return }
+        setOwner(prev => prev ? { ...prev, profile_blocks: next } : prev)
+    }
+
     const handleToggleChat = async (enable: boolean) => {
         if (!owner) return
         setChatSaving(true)
@@ -1414,10 +1451,11 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     // ===== O QUE A PESSOA FAZ (29/11/2026: o perfil não tem mais TIPO) — um botão e um bloco para cada coisa que ela TEM =====
     const firstName = (owner.name || '').split(' ')[0]
     const goBlock = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    const showAgenda = !!owner.allow_scheduling && !isOwner
+    const blockOn = (key: string) => owner.profile_blocks?.[key] !== false
+    const showAgenda = !!owner.allow_scheduling && blockOn('agenda')
     const profileActions = isOwner ? [] : [
         ...(showAgenda ? [{ key: 'agenda', label: 'Agendar', icon: <Calendar size={17} />, color: '#7c3aed', onClick: () => goBlock('bloco-agenda') }] : []),
-        ...(services.length > 0 ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
+        ...(services.length > 0 && blockOn('servicos') ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
     ]
     // a CAPA: "Trocar capa" abre o diálogo (imagem, banner ou vídeo, com galeria salva); aqui só se grava o escolhido
     const applyCover = async (kind: 'imagem' | 'banner' | 'video', url: string) => {
@@ -1611,7 +1649,14 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     colors={colors}
                     name={owner.name}
                     avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
-                    driverLayout={!!hasVehicle}
+                    driverLayout={!!hasVehicle && blockOn('motorista')}
+                    hideStores={!blockOn('loja')}
+                    blockToggles={[
+                        { key: 'motorista', label: 'Motorista', icon: <Car size={13} />, on: blockOn('motorista'), saving: blockSaving === 'motorista', available: !!hasVehicle, hint: 'Cadastre um veículo para o bloco do motorista aparecer', onToggle: () => handleToggleBlock('motorista', !blockOn('motorista')) },
+                        { key: 'servicos', label: 'Serviços', icon: <Wrench size={13} />, on: blockOn('servicos'), saving: blockSaving === 'servicos', available: services.length > 0, hint: 'Publique um serviço para o bloco de serviços aparecer', onToggle: () => handleToggleBlock('servicos', !blockOn('servicos')) },
+                        { key: 'loja', label: 'Lojas', icon: <Store size={13} />, on: blockOn('loja'), saving: blockSaving === 'loja', available: stores.length > 0, hint: 'Crie uma loja para a lista de lojas aparecer', onToggle: () => handleToggleBlock('loja', !blockOn('loja')) },
+                        { key: 'agenda', label: 'Agenda', icon: <Calendar size={13} />, on: blockOn('agenda'), saving: blockSaving === 'agenda', available: !!owner.allow_scheduling, hint: 'Ative a agenda para o bloco de agenda aparecer', onToggle: () => handleToggleBlock('agenda', !blockOn('agenda')) },
+                    ]}
                     onBack={() => (window.history.length > 1 ? router.back() : router.push('/'))}
                     seen={ownerSeen}
                     description={owner.description}
@@ -1669,7 +1714,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             )}
 
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
-            {hasVehicle && (
+            {hasVehicle && blockOn('motorista') && (
                 <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner && !viewAsClient} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
             )}
             {showAgenda && (
@@ -1679,7 +1724,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                         onSchedule={() => { setSchedulePick(null); setShowScheduleModal(true) }} />
                 </section>
             )}
-            {services.length > 0 && (
+            {services.length > 0 && blockOn('servicos') && (
                 <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner && !viewAsClient} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
                     onSchedule={(title) => { setScheduleService(title); setSchedulePick(null); setShowScheduleModal(true) }} />
             )}
@@ -1688,7 +1733,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             <div id="abas-do-perfil" className={('flex gap-1.5')} style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
                 {[
                     { id: 'publications', label: 'Publicações', icon: Megaphone, count: publications.length },
-                    { id: 'profile_comments', label: 'Comentários', icon: MessageCircle, count: profileComments.length },
+                    { id: 'profile_comments', label: 'Comentários', icon: MessageCircle, count: profileComments.length + profileReviews.length },
                 ].map(tab => {
                     const Icon = tab.icon
                     const isActive = activeTab === tab.id
@@ -1957,7 +2002,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                                 Comentários do Perfil
                             </h3>
                             <span className="text-xs font-bold ml-auto px-3 py-1 rounded-full" style={{ background: '#f9731620', color: '#f97316' }}>
-                                {profileComments.length}
+                                {profileComments.length + profileReviews.length}
                             </span>
                         </div>
 
@@ -2022,16 +2067,45 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                                     </div>
                                 ))}
                             </div>
-                        ) : profileComments.length === 0 ? (
+                        ) : profileComments.length === 0 && profileReviews.length === 0 ? (
                             <div className={`${('py-5')} text-center ${(floatCls)}`} style={(floatCard)}>
                                 <MessageCircle className={('w-6 h-6 mx-auto mb-1.5')} style={{ color: colors.textSecondary }} />
                                 <p className="text-sm font-bold" style={{ color: colors.textPrimary }}>Nenhum comentário ainda</p>
                                 <p className="text-xs" style={{ color: colors.textSecondary }}>Seja o primeiro a comentar neste perfil!</p>
                             </div>
                         ) : (
-                            <div className={(`${floatCls} p-4 space-y-3`)} style={(floatCard)}>
-                                {renderCommentTree(profileComments, 'profile')}
-                            </div>
+                            <>
+                                {profileReviews.length > 0 && (
+                                    <div className={(`${floatCls} p-4 space-y-3`)} style={(floatCard)}>
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Avaliações</p>
+                                            <p className="text-xs font-bold" style={{ color: colors.textSecondary }}>{profileReviews.length} {profileReviews.length === 1 ? 'avaliação' : 'avaliações'}</p>
+                                        </div>
+                                        {profileReviews.map((r) => (
+                                            <div key={r.id} className="flex gap-3">
+                                                <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-black" style={{ background: colors.border, color: colors.textPrimary }}>
+                                                    {r.reviewer?.avatar_url
+                                                        ? <img src={r.reviewer.avatar_url} alt="" className="w-full h-full object-cover" />
+                                                        : (r.reviewer?.name || '?').slice(0, 1).toUpperCase()}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <span className="text-xs font-bold" style={{ color: colors.textPrimary }}>{r.reviewer?.name || 'Passageiro'}</span>
+                                                        <RatingStars value={r.rating} size={12} />
+                                                        <span className="text-[11px]" style={{ color: colors.textSecondary }}>{new Date(r.created_at).toLocaleDateString('pt-BR')}</span>
+                                                    </div>
+                                                    {r.comment && <p className="text-sm mt-1" style={{ color: colors.textPrimary }}>{r.comment}</p>}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                {profileComments.length > 0 && (
+                                    <div className={(`${floatCls} p-4 space-y-3`)} style={(floatCard)}>
+                                        {renderCommentTree(profileComments, 'profile')}
+                                    </div>
+                                )}
+                            </>
                         )}
                     </div>
                 )}

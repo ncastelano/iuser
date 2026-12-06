@@ -11,6 +11,7 @@ import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
 import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, Share2, UserCheck, UserPlus, Volume2 } from 'lucide-react'
+import { toast } from '@/lib/toast'
 
 const ORANGE = '#f97316'
 // o botão padrão do iUser: laranja que vai para o vermelho
@@ -73,6 +74,10 @@ export interface ProfileHeaderV3Props {
     onBack?: () => void
     /** cartão de motorista: avatar e nome à esquerda, o botão Seguir à direita */
     driverLayout?: boolean
+    /** blocos do perfil que o DONO liga ou desliga (botões no modo dono) */
+    blockToggles?: { key: string; label: string; icon: ReactNode; on: boolean; saving: boolean; available: boolean; hint: string; onToggle: () => void }[]
+    /** bloco de lojas desligado: some para quem não é o dono (o dono continua vendo, para religar) */
+    hideStores?: boolean
 }
 
 export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
@@ -253,12 +258,20 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                         {p.chatEnabled && (
                             <a href="/conversas" className={capsule} style={{ background: soft, color: colors.textPrimary }}>Ver conversas</a>
                         )}
+                        {(p.blockToggles || []).map((b) => (
+                            <button key={b.key} disabled={b.saving} className={`${capsule} disabled:opacity-60`}
+                                onClick={() => (b.available ? b.onToggle() : toast.info(b.hint))}
+                                style={b.on && b.available ? { background: soft, color: colors.textPrimary } : { background: `${colors.border}40`, color: colors.textSecondary, border: `1px dashed ${colors.textSecondary}` }}>
+                                {b.icon}
+                                {!b.available ? `${b.label} · sem cadastro` : b.on ? `${b.label} no perfil` : `${b.label} oculto`}
+                            </button>
+                        ))}
                     </div>
                 )}
 
                 {p.liveLocSlot && <div className="mt-3">{p.liveLocSlot}</div>}
 
-                {p.stores.length > 0 && (
+                {p.stores.length > 0 && (!p.hideStores || p.isOwner) && (
                     <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
                         <span className="flex-shrink-0 text-[10px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Lojas</span>
                         {p.stores.map((s) => (
