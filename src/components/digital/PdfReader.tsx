@@ -1,7 +1,7 @@
 'use client'
 
 // src/components/digital/PdfReader.tsx — o LEITOR de livro em PDF dentro do app (Editora): a prévia de algumas páginas, ou o livro todo se for
-// grátis/da pessoa. Desenha cada página num <canvas> com o pdf.js (o leitor do navegador não funciona no celular: no iPhone mostra só a 1ª
+// grátis/da pessoa. Desenha cada página em um <canvas> com o pdf.js (o leitor do navegador não funciona no celular: no iPhone mostra só a 1ª
 // página e no Android baixa o arquivo). O arquivo vem SEMPRE por link assinado de /api/digital/open — quem decide o acesso é o banco; a prévia
 // é um PDF à parte, cortado pelo servidor, então o livro inteiro nunca chega a quem só pode ver a prévia.
 import { useEffect, useRef, useState } from 'react'

@@ -21,7 +21,7 @@ function readCookie(): string | null {
     } catch { return null }
 }
 
-/** Código do aparelho (cria na 1ª vez). Guardado no armazenamento do navegador e num cookie de 1 ano. */
+/** Código do aparelho (cria na 1ª vez). Guardado no armazenamento do navegador e em um cookie de 1 ano. */
 export function getDeviceId(): string | null {
     if (typeof window === 'undefined') return null
     try {

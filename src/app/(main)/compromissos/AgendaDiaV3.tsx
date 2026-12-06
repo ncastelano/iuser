@@ -2,7 +2,7 @@
 
 // A AGENDA DA LOJA na 3.0 — UM DIA POR VEZ numa linha do tempo (desenho do laboratório /painel-teste): do abrir ao fechar, cada
 // agendamento no horário dele (cor do estado na lateral) e os BURACOS LIVRES à mostra ("livre · 1h30"), o almoço como pausa.
-// Tocar num agendamento abre, ali mesmo, o cartão de sempre (com as ações: entrada, serviço feito, conversar, cancelar...).
+// Tocar em um agendamento abre, ali mesmo, o cartão de sempre (com as ações: entrada, serviço feito, conversar, cancelar...).
 // A regra do dia é pura e testada em src/lib/agendaTimeline.ts.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Coffee, Plus } from 'lucide-react'

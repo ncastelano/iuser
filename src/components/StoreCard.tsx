@@ -36,7 +36,7 @@ export type StoreCardData = {
 }
 
 // ========== COMPONENTE CARD ==========
-// Mesmo idioma dos outros cards da home (cantos grandes, capa, texto legível): o logo da loja aparece INTEIRO num
+// Mesmo idioma dos outros cards da home (cantos grandes, capa, texto legível): o logo da loja aparece INTEIRO em um
 // círculo sobre uma cópia desfocada dele mesmo (nada de logo cortado), e o texto fala como gente.
 export function StoreCard({
     store,
@@ -48,7 +48,7 @@ export function StoreCard({
     colors: any
 }) {
     const router = useRouter()
-    // Tocar num produto/serviço do cartão abre a loja já "levando a câmera" até ele (a página rola até o item e o destaca)
+    // Tocar em um produto/serviço do cartão abre a loja já "levando a câmera" até ele (a página rola até o item e o destaca)
     const openProduct = (e: React.SyntheticEvent, product: NonNullable<StoreCardData['top_products']>[number]) => {
         e.stopPropagation()
         // publicação não tem lugar na vitrine da loja: abre a própria página dela

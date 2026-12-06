@@ -88,7 +88,7 @@ export function useDevDrive(i: UseDevDriveInput): void {
         const t = setInterval(() => {
             const { ready, pos, target, speed, userId, setPos } = ref.current
             if (!ready || !pos || !target) return
-            let r = path.current
+            const r = path.current
             if (!r || r.key !== target.key) {
                 if (loading.current) return
                 loading.current = true

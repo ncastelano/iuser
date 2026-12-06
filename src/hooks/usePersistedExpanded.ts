@@ -23,7 +23,7 @@ export function usePersistedExpanded(key: string, defaultValue: boolean): [boole
         } catch {
             // Sem localStorage disponível — mantém o padrão.
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [storageKey])
 
     const setExpanded = (value: boolean) => {

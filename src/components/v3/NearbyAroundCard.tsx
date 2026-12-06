@@ -1,7 +1,7 @@
 // src/components/v3/NearbyAroundCard.tsx
 //
 // "Ver ao redor" da home 3.0: em vez de só chamar o mapa, mostra um de cada coisa que existe perto — loja, produto, serviço
-// e pessoa — com a distância. Tocar num item abre ele; tocar no título abre o radar (o mapa). Mesma fonte do Radar da home
+// e pessoa — com a distância. Tocar em um item abre ele; tocar no título abre o radar (o mapa). Mesma fonte do Radar da home
 // 2.0 (`fetchNearest`; os 3 mais perto de cada tipo, que se alternam a cada 5 s): sem local definido mostra os mais vistos e avisa que dá para ver o mais perto definindo o local.
 'use client'
 

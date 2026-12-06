@@ -37,7 +37,7 @@ export default function ShareSheet({ open, onClose, onPick, colors }: { open: bo
                 <div className="flex gap-1.5 px-4 overflow-x-auto no-scrollbar pb-2">
                     {SHARE_KINDS.map((k) => (
                         <button key={k.kind} onClick={() => setKind(k.kind)} className="h-9 px-4 rounded-full text-[13px] font-black flex-shrink-0 transition active:scale-95"
-                            style={kind === k.kind ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{k.label}</button>
+                            style={kind === k.kind ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{k.label}</button>
                     ))}
                 </div>
                 <div className="px-4 pb-2">

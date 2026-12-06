@@ -35,6 +35,8 @@ import {
     TrendingUp,
     Save,
     LogOut,
+    PauseCircle,
+    Play,
     Bell,
     Smartphone,
     Image as ImageIcon,
@@ -60,6 +62,8 @@ import ProfileLinkButtons from './ProfileLinkButtons'
 import MyTasks from './MyTasks'
 import StaffPickupCodes from './StaffPickupCodes'
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog'
+import AccountPauseDialog from '@/components/ProfileDashboard/AccountPauseDialog'
+import { setAccountPaused } from '@/lib/accountPause'
 import { callAdminApi } from '@/lib/callAdminApi'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { format, subDays, startOfDay, eachDayOfInterval, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns'
@@ -252,6 +256,24 @@ export default function ProfileDashboard({
     }
 
     const [showDeleteAccount, setShowDeleteAccount] = useState(false)
+    // Pausar conta: some para os outros (ver migration 20261130000220). Só a própria pessoa pausa/despausa.
+    const [showPauseAccount, setShowPauseAccount] = useState(false)
+    const [pauseBusy, setPauseBusy] = useState(false)
+    const accountPaused = profile?.is_active === false
+
+    const handleAccountPause = async (paused: boolean) => {
+        setPauseBusy(true)
+        try {
+            await setAccountPaused(paused)
+            setProfile((prev: any) => ({ ...prev, is_active: !paused }))
+            setShowPauseAccount(false)
+            toast.success(paused ? 'Conta pausada. Seu perfil está oculto até você despausar.' : 'Conta despausada. Seu perfil voltou a aparecer.')
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Não foi possível atualizar sua conta.')
+        } finally {
+            setPauseBusy(false)
+        }
+    }
 
     const handleDeleteAccount = async (password: string) => {
         await callAdminApi('/api/account/delete', { password })
@@ -1933,7 +1955,56 @@ export default function ProfileDashboard({
                 <PlanPromotions profileId={profile.id} />
 
                 {/* Conta: no fim da página */}
-                <DashboardSection storageKey="config-conta" title="Conta" subtitle="Sair ou excluir sua conta">
+                <DashboardSection storageKey="config-conta" title="Conta" subtitle="Sair, pausar ou excluir sua conta">
+                        {accountPaused && (
+                            <div
+                                className="rounded-2xl p-3 text-xs font-bold"
+                                style={{ background: '#f59e0b1a', border: '1px solid #f59e0b60', color: colors.textPrimary }}
+                            >
+                                Sua conta está pausada. Seu perfil não aparece para ninguém, mas você continua logado e pode despausar quando quiser.
+                            </div>
+                        )}
+
+                        {accountPaused ? (
+                            <button
+                                onClick={() => handleAccountPause(false)}
+                                disabled={pauseBusy}
+                                style={{
+                                    ...pillButtonFullStyle,
+                                    background: GRADIENT,
+                                    color: '#ffffff',
+                                    boxShadow: `0 4px 14px #f9731660`,
+                                    width: '100%',
+                                }}
+                                className="hover:scale-105 transition-transform active:scale-95 disabled:opacity-60"
+                            >
+                                <Play className="w-5 h-5" />
+                                {pauseBusy ? 'Despausando...' : 'Despausar conta'}
+                            </button>
+                        ) : (
+                            <button
+                                onClick={() => setShowPauseAccount(true)}
+                                style={{
+                                    ...pillButtonFullStyle,
+                                    background: 'transparent',
+                                    color: '#f59e0b',
+                                    border: '1px solid #f59e0b60',
+                                    width: '100%',
+                                }}
+                                className="hover:scale-105 transition-transform active:scale-95"
+                            >
+                                <PauseCircle className="w-5 h-5" />
+                                Pausar conta
+                            </button>
+                        )}
+
+                        {showPauseAccount && (
+                            <AccountPauseDialog
+                                onConfirm={() => handleAccountPause(true)}
+                                onClose={() => setShowPauseAccount(false)}
+                            />
+                        )}
+
                         <button
                             onClick={handleCfgLogout}
                             style={{

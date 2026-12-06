@@ -1,7 +1,7 @@
 // src/components/negotiation/PassengerOfferBox.tsx
 //
 // No pedido de corrida: a Tarifa iUser sugerida (só a REFERÊNCIA) e, se o passageiro quiser, o valor que ele OFERECE.
-// Padrão = deixar os motoristas proporem (o fluxo de sempre). Quem oferece ajusta com − / + ou toca num valor rápido; o valor nunca fecha a corrida sozinho:
+// Padrão = deixar os motoristas proporem (o fluxo de sempre). Quem oferece ajusta com − / + ou toca em um valor rápido; o valor nunca fecha a corrida sozinho:
 // o motorista precisa aceitar (e o passageiro confirmar o motorista).
 'use client'
 

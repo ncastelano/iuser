@@ -56,7 +56,7 @@ export default function DigitalCards({ items, layout, extra }: { items: Showcase
 
     const wide = layout === 'strip' ? 'snap-start flex-shrink-0 w-[272px] sm:w-[300px]' : 'w-full'
     const cards = items.map((p) => extra ? (
-        // com algo extra embaixo (ex.: "Ouvir prévia"), o cartão e o extra andam juntos num bloco só
+        // com algo extra embaixo (ex.: "Ouvir prévia"), o cartão e o extra andam juntos em um bloco só
         <div key={p.id} className={wide}>
             <DigitalCard p={p} spotlight={active === p.id} upNext={next === p.id} onVisible={onVisible} onInteract={interact} onOpen={() => open(p)} className="w-full" />
             {extra(p)}

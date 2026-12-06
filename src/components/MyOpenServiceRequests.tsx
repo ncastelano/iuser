@@ -128,7 +128,7 @@ export default function MyOpenServiceRequests({ limit = 5, title, onCountChange 
     return (
         <div>
             {title && (
-                <HomeSubheading title={title} subtitle="Toque num pedido para ver os detalhes, editar ou escolher quem vai fazer" />
+                <HomeSubheading title={title} subtitle="Toque em um pedido para ver os detalhes, editar ou escolher quem vai fazer" />
             )}
             {/* O padding (com margem negativa pra não mexer no layout) dá folga pro brilho da borda, pra sombra e pro
                 zoom do hover — sem isso o overflow da rolagem cortava as bordas do card nos quatro lados */}

@@ -222,7 +222,7 @@ export default function ScheduleV3(p: {
                                     onClick={() => !closed && p.onPickDate(d.date)}
                                     disabled={closed}
                                     className="flex-shrink-0 w-[58px] py-2.5 rounded-2xl flex flex-col items-center gap-0.5 transition active:scale-95 disabled:cursor-not-allowed"
-                                    style={on ? { background: ORANGE, color: '#fff' } : { background: soft, color: closed ? colors.textSecondary : colors.textPrimary, opacity: closed ? 0.5 : 1 }}
+                                    style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: soft, color: closed ? colors.textSecondary : colors.textPrimary, opacity: closed ? 0.5 : 1 }}
                                 >
                                     <span className="text-[11px] font-bold capitalize">{weekdayShort(d.date)}</span>
                                     <span className="text-lg font-black leading-none">{d.date.getDate()}</span>
@@ -254,7 +254,7 @@ export default function ScheduleV3(p: {
                                                     style={{ background: openMine ? '#fff1e0' : 'transparent', color: colors.textSecondary, border: `1px solid ${openMine ? '#fdba74' : colors.border}` }}
                                                 >
                                                     {s.time}
-                                                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: ORANGE }} />
+                                                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }} />
                                                 </button>
                                             )
                                         }
@@ -264,7 +264,7 @@ export default function ScheduleV3(p: {
                                                 onClick={() => free && p.onPickTime(s.time)}
                                                 disabled={!free}
                                                 className="h-11 rounded-full text-sm font-black transition active:scale-95 disabled:cursor-not-allowed flex items-center justify-center gap-1"
-                                                style={on ? { background: ORANGE, color: '#fff' } : free ? { background: soft, color: colors.textPrimary } : { background: 'transparent', color: colors.textSecondary, opacity: 0.45, textDecoration: 'line-through' }}
+                                                style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : free ? { background: soft, color: colors.textPrimary } : { background: 'transparent', color: colors.textSecondary, opacity: 0.45, textDecoration: 'line-through' }}
                                             >
                                                 {on && <Check size={14} strokeWidth={3} />}{s.time}
                                             </button>

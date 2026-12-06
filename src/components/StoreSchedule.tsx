@@ -971,7 +971,7 @@ export default function StoreSchedule({
     const accentColor = colors.accent
 
     const v3Flow = !!target && !depositAppt && (step === 'datetime' || step === 'confirm')
-    const title = depositAppt ? 'Pague a entrada' : step === 'search' ? 'Buscar loja' : step === 'datetime' ? ('Agendar atendimento') : 'Confirmar'
+    const title = depositAppt ? 'Pague a entrada' : step === 'search' ? 'Buscar loja' : step === 'datetime' ? ('Agendar serviço') : 'Confirmar'
 
     const formatDate = (date: Date) => {
         return date.toLocaleDateString('pt-BR', {

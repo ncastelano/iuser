@@ -34,7 +34,7 @@ interface ShareLinkDialogProps {
     imageUrl?: string | null
     /** Avisa que a pessoa compartilhou de verdade (copiou, mandou para uma rede, comunidade ou perfil) */
     onShared?: () => void
-    /** já abre num painel ("chat" = a lista de conversas, para mandar a alguém em um toque) */
+    /** já abre em um painel ("chat" = a lista de conversas, para mandar a alguém em um toque) */
     startPanel?: 'chat' | null
     /** Desliga "No iUser" (ex.: convite, que não faz sentido numa comunidade) */
     internal?: boolean

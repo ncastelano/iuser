@@ -174,7 +174,7 @@ export function LocationBubble({ m, mine, colors, onStop }: { m: MediaMessage; m
 export function LocationDurationSheet({ open, onClose, onPick, colors }: { open: boolean; onClose: () => void; onPick: (minutes: number) => void; colors: any }) {
     if (!open) return null
     const opts: { minutes: number; label: string; hint: string }[] = [
-        { minutes: 15, label: '15 minutos', hint: 'Para chegar num lugar' },
+        { minutes: 15, label: '15 minutos', hint: 'Para chegar em um lugar' },
         { minutes: 60, label: '1 hora', hint: 'Para um encontro' },
         { minutes: 480, label: 'Até eu desligar', hint: 'Dura no máximo 8 horas' },
     ]

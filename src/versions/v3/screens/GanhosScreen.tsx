@@ -63,7 +63,7 @@ export default function GanhosScreen({ embedded = false }: { embedded?: boolean 
             <div className="flex gap-2 pt-2">
                 {PERIODS.map((p) => (
                     <button key={p.key} onClick={() => setPeriod(p.key)} className="flex-1 h-10 rounded-full text-xs font-black active:scale-95 transition"
-                        style={p.key === period ? { background: '#f97316', color: '#fff' } : { ...card, color: colors.textPrimary }}>{p.label}</button>
+                        style={p.key === period ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { ...card, color: colors.textPrimary }}>{p.label}</button>
                 ))}
             </div>
 

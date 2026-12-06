@@ -1,6 +1,6 @@
 // src/components/social/SocialFeedSections.tsx
 //
-// As seções de FLASH e PUBLICAÇÕES (das pessoas e das lojas) do Social, num lugar só: o /social e a home (17/11/2026: no lugar
+// As seções de FLASH e PUBLICAÇÕES (das pessoas e das lojas) do Social, em um lugar só: o /social e a home (17/11/2026: no lugar
 // em que ficavam os planos, decisão do dono) usam as MESMAS, então o desenho e os dados não se separam. Cada seção carrega sozinha
 // (esqueleto próprio) e some se vier vazia. Junto vão as peças de seção que o /social usa (título, fileira, esqueletos).
 'use client'
@@ -69,13 +69,13 @@ export function FlashSection({ colors, onOpen, onNew, onAll, following = false }
             {flashes === null ? <SkelRow colors={colors} w={128} h={210} n={3} /> : flashes.length === 0 ? (
                 /* sem nenhum flash: uma linha baixa, sem o espaço do cartão alto vazio */
                 <button onClick={onNew} className="w-full h-14 rounded-2xl flex items-center gap-3 px-3 text-left transition active:scale-[0.99]" style={{ border: `1.5px dashed ${ORANGE}`, background: `${ORANGE}10`, color: ORANGE }}>
-                    <span className="w-9 h-9 rounded-full flex items-center justify-center text-white flex-shrink-0" style={{ background: ORANGE }}><Plus size={18} strokeWidth={3} /></span>
+                    <span className="w-9 h-9 rounded-full flex items-center justify-center text-white flex-shrink-0" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={18} strokeWidth={3} /></span>
                     <span className="text-[13px] font-black">Seja o primeiro: postar um flash</span>
                 </button>
             ) : (
                 <Row>
                     {!following && <button onClick={onNew} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl flex flex-col items-center justify-center gap-2 transition active:scale-95" style={{ border: `2px dashed ${ORANGE}`, color: ORANGE, background: `${ORANGE}10` }}>
-                        <span className="w-11 h-11 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE }}><Plus size={22} strokeWidth={3} /></span>
+                        <span className="w-11 h-11 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={22} strokeWidth={3} /></span>
                         <span className="text-[12px] font-black">Postar um flash</span>
                     </button>}
                     {flashes.map((f) => {

@@ -117,7 +117,7 @@ export default function UploadValveCard({ cardStyle, colors }: { cardStyle: Reac
                         if (!r.ok) { setForm({ f: form.f, errors: r.errors }); return }
                         if (Object.keys(r.patch).length === 0) { toast.info('Nada mudou.'); return }
                         if (await call({ action: 'valve_update', patch: r.patch }, 'Configuração salva.')) setForm(null)
-                    }} className="h-9 rounded-full text-xs font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>Salvar</button>
+                    }} className="h-9 rounded-full text-xs font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Salvar</button>
                 </div>
             )}
 

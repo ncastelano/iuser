@@ -89,7 +89,7 @@ export default function StoreFavoriteDrivers({ storeId, v3 = false }: { storeId:
                     {WINDOW_CHOICES.map((w) => (
                         <button key={w} disabled={!state.favoritesFirst || busy === 'settings'} onClick={() => run('settings', () => saveSettings(storeId, state.favoritesFirst, w))}
                             className="h-7 px-2.5 rounded-full text-[11px] font-black transition active:scale-95 disabled:opacity-40"
-                            style={state.windowSeconds === w ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}60`, color: colors.textSecondary }}>{windowLabel(w)}</button>
+                            style={state.windowSeconds === w ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}60`, color: colors.textSecondary }}>{windowLabel(w)}</button>
                     ))}
                 </div>
             </div>
@@ -137,7 +137,7 @@ export default function StoreFavoriteDrivers({ storeId, v3 = false }: { storeId:
                                         <p className="text-[11px] truncate" style={{ color: colors.textSecondary }}>{s.slug ? `@${s.slug} · ` : ''}{s.deliveries > 0 ? `${s.deliveries} entregas suas` : 'nunca entregou para você'}{s.ratingAvg != null && s.ratingCount > 0 ? ` · ★ ${s.ratingAvg.toFixed(1)}` : ''}</p>
                                     </div>
                                     <button disabled={busy === s.driverId} onClick={() => run(s.driverId, () => inviteDriver(storeId, s.driverId), 'Convite enviado!')}
-                                        className="h-8 px-3 rounded-full text-[11px] font-black text-white flex items-center gap-1 active:scale-95 disabled:opacity-50 flex-shrink-0" style={{ background: ORANGE }}><UserPlus size={12} /> Convidar</button>
+                                        className="h-8 px-3 rounded-full text-[11px] font-black text-white flex items-center gap-1 active:scale-95 disabled:opacity-50 flex-shrink-0" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><UserPlus size={12} /> Convidar</button>
                                 </div>
                             ))
                         )}

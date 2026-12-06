@@ -1697,7 +1697,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as ProfileTab)}
                             className={('flex-1 h-10 flex items-center justify-center gap-1.5 rounded-full text-[12px] font-black transition active:scale-95')}
-                            style={((isActive ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }))
+                            style={((isActive ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }))
                             }
                         >
                             <Icon size={14} />

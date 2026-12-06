@@ -1361,7 +1361,7 @@ export default function StoreOrders({
                             key={k}
                             onClick={() => { setOrdersTab(k); setIsOrdersExpanded(true) }}
                             className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-2 transition active:scale-95"
-                            style={ordersTab === k ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
+                            style={ordersTab === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
                         >
                             {label}
                             {n > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] flex items-center justify-center text-white" style={{ background: '#22c55e' }}>{n}</span>}

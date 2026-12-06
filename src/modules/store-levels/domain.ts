@@ -68,7 +68,7 @@ export interface FrameSpec {
 }
 
 /**
- * Como desenhar a moldura de um nível num logo de lado `size` (px). `null` = nível sem moldura.
+ * Como desenhar a moldura de um nível em um logo de lado `size` (px). `null` = nível sem moldura.
  * Os efeitos seguem o NÚMERO do nível (o admin edita nome, pontos e cores; o desenho de cada degrau é do app):
  * 1 fio · 2 degradê com sombra suave · 3 degradê + anel duplo + brilho · animado (4) chama girando + coroa (a coroa só em logo de 40 px ou mais).
  */

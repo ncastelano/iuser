@@ -1,5 +1,5 @@
 // /dev-login?as=owner|client&to=/caminho — só no ambiente LOCAL de desenvolvimento: entra sozinha com a conta de teste (senha local) e vai para `to`.
-// Cada tela da página /tres-telas roda num endereço diferente (owner.localhost, client.localhost...), então cada uma guarda a SUA sessão.
+// Cada tela da página /tres-telas roda em um endereço diferente (owner.localhost, client.localhost...), então cada uma guarda a SUA sessão.
 'use client'
 
 import { useEffect, useState } from 'react'

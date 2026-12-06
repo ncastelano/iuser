@@ -18,7 +18,7 @@ export type ChargeType =
 export const TYPE_INFO: Record<ChargeType, { label: string; plural: string; icon: any; how: string }> = {
     ride_fee: { label: 'Corrida finalizada', plural: 'corridas', icon: Car, how: 'Cada corrida que você finaliza como motorista.' },
     service_listing_fee: { label: 'Serviço publicado', plural: 'serviços publicados', icon: Briefcase, how: 'Não cobramos mais por isso. Cobranças antigas continuam no extrato até quitar.' },
-    service_fee: { label: 'Serviço aceito', plural: 'serviços', icon: Wrench, how: 'Cada pedido de serviço em que o cliente escolhe você. Se inscrever num pedido não cobra nada: só conta se o cliente aceitar.' },
+    service_fee: { label: 'Serviço aceito', plural: 'serviços', icon: Wrench, how: 'Cada pedido de serviço em que o cliente escolhe você. Se inscrever em um pedido não cobra nada: só conta se o cliente aceitar.' },
     order_fee: { label: 'Pedido de loja pago', plural: 'pedidos', icon: ShoppingBag, how: 'Cada pedido pago na sua loja.' },
     in_person_fee: { label: 'Venda presencial', plural: 'vendas presenciais', icon: ShoppingBag, how: 'Cada venda presencial registrada no balcão da loja.' },
     product_fee: { label: 'Produto cadastrado', plural: 'produtos', icon: Package, how: 'Não cobramos mais por isso. Cobranças antigas continuam no extrato até quitar.' },

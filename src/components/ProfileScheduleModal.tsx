@@ -336,7 +336,7 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
                                             style={{ borderColor: mineOpen === sl.time ? '#fdba74' : '#e5e7eb', color: '#9ca3af', background: mineOpen === sl.time ? '#fff1e0' : 'transparent' }}
                                         >
                                             {sl.time}
-                                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#f97316' }} />
+                                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }} />
                                         </button>
                                     ) : (
                                         <button

@@ -157,7 +157,7 @@ function Produtos() {
                                     <button
                                         onClick={() => setShown((n) => n + PAGE_SIZE)}
                                         className="px-6 py-3 rounded-full font-black text-sm text-white transition-transform hover:scale-105 active:scale-95"
-                                        style={{ background: '#f97316' }}
+                                        style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
                                     >
                                         Mostrar mais
                                     </button>

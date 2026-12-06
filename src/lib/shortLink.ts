@@ -3,7 +3,7 @@
 // Encurtador de links do próprio iuser: iuser.com.br/s/<code> redireciona
 // pra uma URL guardada em public.short_links. Recebe o client Supabase
 // como parâmetro (mesmo padrão de whatsappBotFlows.ts) em vez de importar
-// um fixo, pra dar pra usar tanto com o service role (bot) quanto num
+// um fixo, pra dar pra usar tanto com o service role (bot) quanto em um
 // script de teste.
 import type { SupabaseClient } from '@supabase/supabase-js'
 

@@ -210,7 +210,7 @@ export default function PlaceSearchExtras({ query, refPoint, priceFrom, vehicleK
                         <span className="normal-case tracking-normal flex items-center gap-1" role="radiogroup" aria-label="Veículo da estimativa">
                             {(['carro', 'moto', 'bicicleta'] as VehicleKindChoice[]).map((k) => (
                                 <button key={k} type="button" role="radio" aria-checked={vehicleKind === k} onClick={() => onVehicleKind(k)}
-                                    className="h-6 px-2 rounded-full text-[10.5px] font-black" style={vehicleKind === k ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textSecondary }}>
+                                    className="h-6 px-2 rounded-full text-[10.5px] font-black" style={vehicleKind === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textSecondary }}>
                                     {k === 'carro' ? 'Carro' : k === 'moto' ? 'Moto' : 'Bike'}
                                 </button>
                             ))}

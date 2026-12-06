@@ -25,7 +25,7 @@ export function LogoBtn({ nivel, cor, size = 48, onClick, img }: { nivel: number
     return (
         <button onClick={onClick} aria-label="Trocar o logo e ver a moldura" className="relative flex-shrink-0 active:scale-95 transition">
             {quadro}
-            <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-white shadow" style={{ background: '#f97316', border: '2px solid #fff' }}><Camera size={12} /></span>
+            <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-white shadow" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', border: '2px solid #fff' }}><Camera size={12} /></span>
         </button>
     )
 }

@@ -284,7 +284,7 @@ export async function proxy(request: NextRequest) {
         if (!cached) {
             // Roda as duas checagens em paralelo em vez de uma depois da outra.
             const [profileResult, storeResult] = await Promise.all([
-                supabaseAdmin.from('profiles').select('profileSlug').eq('profileSlug', firstSegment).maybeSingle(),
+                supabaseAdmin.from('profiles').select('profileSlug').eq('profileSlug', firstSegment).neq('is_active', false).maybeSingle(),
                 supabaseAdmin.from('stores').select('storeSlug').eq('storeSlug', firstSegment).maybeSingle(),
             ])
 
@@ -346,7 +346,7 @@ export async function proxy(request: NextRequest) {
             return NextResponse.rewrite(vehicleUrl)
         }
 
-        let cached = getFromCache(slug)
+        const cached = getFromCache(slug)
         if (cached) {
             console.log(`[Proxy] ${slug} é um ${cached.type} (cache) ✅`)
             return cached.type === 'vehicle' ? rewriteToVehicle() : NextResponse.next()
@@ -354,7 +354,7 @@ export async function proxy(request: NextRequest) {
 
         // Verifica perfil, loja e veículo em paralelo (slugs sao globalmente unicos).
         const [profileResult, storeResult, vehicleResult] = await Promise.all([
-            supabaseAdmin.from('profiles').select('profileSlug').eq('profileSlug', slug).maybeSingle(),
+            supabaseAdmin.from('profiles').select('profileSlug').eq('profileSlug', slug).neq('is_active', false).maybeSingle(),
             supabaseAdmin.from('stores').select('storeSlug').eq('storeSlug', slug).maybeSingle(),
             supabaseAdmin.from('driver_vehicles').select('vehicle_slug').ilike('vehicle_slug', slug).maybeSingle(),
         ])

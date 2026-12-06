@@ -772,14 +772,14 @@ function PainelMotoristaContent() {
 
     // Enquanto o motorista nunca mexeu na Tarifa Personalizada, os campos acompanham a tarifa da
     // plataforma do veículo escolhido (carro, moto e bicicleta têm tarifas diferentes) — em vez de
-    // ficarem num 5 / 7 / 2 fixo que parece salvo mas não tem nada a ver com o veículo.
+    // ficarem em um 5 / 7 / 2 fixo que parece salvo mas não tem nada a ver com o veículo.
     useEffect(() => {
         if (customTouched) return
         const t = PLATFORM_DEFAULT_PRICING_BY_VEHICLE[vehicleKind]
         setBaseDistanceKm(String(t.baseDistanceKm))
         setBaseFee(String(t.baseFee))
         setPricePerKmAfterBase(String(t.pricePerKmAfterBase))
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [customTouched, vehicleKind, tariffsVersion])
 
     // &secao=km|tempo: rola até essa parte da tarifa (uma vez)

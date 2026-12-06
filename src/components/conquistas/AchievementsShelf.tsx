@@ -66,7 +66,7 @@ export default function AchievementsShelf({ slug, colors, canEdit = false }: { s
                             return (
                                 <button key={t.code} disabled={busy} onClick={() => equip(on ? null : t.code)}
                                     className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-black disabled:opacity-50"
-                                    style={on ? { background: '#f97316', color: '#fff' } : { background: colors.background, color: colors.textPrimary, border: `1px solid ${colors.border}` }}>
+                                    style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: colors.background, color: colors.textPrimary, border: `1px solid ${colors.border}` }}>
                                     {on && <Check size={12} />}{t.name}
                                 </button>
                             )

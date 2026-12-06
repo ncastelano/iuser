@@ -174,7 +174,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                                     <span className="text-[11px]" style={{ color: colors.textSecondary }}>XP</span>
                                     {changed && (
                                         <button disabled={busy} onClick={() => run({ action: 'rank', track: r.track, code: r.code, minXp: Number(drafts[key]) }, `${r.name} em ${t.name}: XP atualizado.`).then(() => setDrafts((d) => { const n = { ...d }; delete n[key]; return n }))}
-                                            className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: '#f97316' }}>Salvar</button>
+                                            className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Salvar</button>
                                     )}
                                 </div>
                             )
@@ -219,7 +219,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                                 <input type="checkbox" checked={grantRevoke} onChange={(e) => setGrantRevoke(e.target.checked)} /> Tirar em vez de conceder
                             </label>
                             <button disabled={busy || !grantSlug.trim() || !grantCode} onClick={() => run({ action: grantRevoke ? 'revoke' : 'grant', code: grantCode, profileSlug: grantSlug }, grantRevoke ? 'Conquista tirada.' : 'Conquista concedida.').then(() => setGrantSlug(''))}
-                                className="rounded-full py-2 text-sm font-black text-white disabled:opacity-40" style={{ background: '#f97316' }}>{grantRevoke ? 'Tirar' : 'Conceder'}</button>
+                                className="rounded-full py-2 text-sm font-black text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{grantRevoke ? 'Tirar' : 'Conceder'}</button>
                         </div>
 
                         {ach.catalog.filter((a) => a.physical).length > 0 && (
@@ -267,7 +267,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                                 className="w-20 rounded-xl px-3 py-1.5 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
                             <button disabled={busy || lengthDraft === '' || Number(lengthDraft) === season.length_days}
                                 onClick={() => run({ action: 'season_length', days: Number(lengthDraft) }, 'Duração salva. Vale a partir da próxima temporada.').then(() => setLengthDraft(''))}
-                                className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: '#f97316' }}>Salvar</button>
+                                className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Salvar</button>
                         </div>
                         <button disabled={busy || !season.current} onClick={() => { if (window.confirm('Fechar a temporada agora? O ranking atual é guardado e uma nova começa. O XP continua o mesmo.')) run({ action: 'season_restart' }, 'Temporada fechada. Nova temporada começou.') }}
                             className="rounded-full py-2 text-sm font-black disabled:opacity-40" style={{ background: soft, color: '#ef4444' }}>Fechar a temporada agora</button>
@@ -305,7 +305,7 @@ export default function ConquistasSection({ cardStyle, colors }: { cardStyle: Re
                             </div>
                             <input value={budgetNote} onChange={(e) => setBudgetNote(e.target.value)} placeholder="Observação (opcional)" className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }} />
                             <button disabled={busy || !budgetAmount} onClick={() => run({ action: 'budget_add', period: budgetPeriod, amountCents: Math.round(Number(budgetAmount.replace(',', '.')) * 100), note: budgetNote }, 'Orçamento lançado.').then(() => { setBudgetAmount(''); setBudgetNote('') })}
-                                className="rounded-full py-2 text-sm font-black text-white disabled:opacity-40" style={{ background: '#f97316' }}>Lançar orçamento</button>
+                                className="rounded-full py-2 text-sm font-black text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Lançar orçamento</button>
                         </div>
                         {rw.rewards.map((r) => (
                             <div key={r.code} className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: soft, opacity: r.is_active ? 1 : 0.55 }}>

@@ -24,7 +24,7 @@ export function dayTimeline<A extends TimelineAppt>(cfg: OpeningConfig | null | 
     if (end <= start) end = start + 60
     const lunch = open && day?.lunchStart && day?.lunchEnd ? [toMinutes(day.lunchStart), toMinutes(day.lunchEnd)] as const : null
 
-    // junta agendamentos que se sobrepõem num bloco só
+    // junta agendamentos que se sobrepõem em um bloco só
     const blocks: { s: number; e: number; appts: A[] }[] = []
     for (const a of ord) {
         const s = toMinutes(a.time), e = s + (a.duration || 60)

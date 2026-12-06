@@ -37,7 +37,7 @@ function Money({ value, color, size = 44 }: { value: number; color: string; size
 }
 
 const ASKED_FOR: Record<VehicleType, string> = { carro: 'um carro', van: 'uma van', 'van-grande': 'uma van grande', moto: 'uma moto', bicicleta: 'uma bicicleta', qualquer: 'uma corrida' }
-// O TIPO do pedido, para saber num olhar o que se está escolhendo (23/11/2026, decisão do dono): cada um com cor e ícone próprios
+// O TIPO do pedido, para saber em um olhar o que se está escolhendo (23/11/2026, decisão do dono): cada um com cor e ícone próprios
 const KIND_STYLE = {
     store: { label: 'Entrega de loja', color: '#16a34a', icon: Store },
     pessoa: { label: 'Corrida · passageiro', color: '#f97316', icon: User },

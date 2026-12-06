@@ -202,7 +202,7 @@ export default function DigitalContentManager({ productId }: { productId: string
                 </div>
             ))}
 
-            {/* PRÉVIA DO LIVRO (Editora): o servidor recorta as primeiras páginas do PDF num arquivo à parte — quem não comprou só abre esse */}
+            {/* PRÉVIA DO LIVRO (Editora): o servidor recorta as primeiras páginas do PDF em um arquivo à parte — quem não comprou só abre esse */}
             {(() => {
                 const pdf = items.find((x) => x.kind === 'document' && !x.is_teaser && (x.mime_type === 'application/pdf' || /\.pdf$/i.test(x.file_name || x.storage_path || '')))
                 if (!pdf) return null

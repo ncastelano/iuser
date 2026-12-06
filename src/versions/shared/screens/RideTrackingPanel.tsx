@@ -223,7 +223,7 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
 
         // Ficha do carro (modelo, cor, foto, serviços) — pública, pro
         // passageiro comparar os candidatos além do preço.
-        let vehiclesById = new Map<string, { car_model: string | null; car_color: string | null; car_plate: string | null; car_photo_url: string | null; services: string[]; passenger_capacity?: number | null; has_baby_seat?: boolean | null }>()
+        const vehiclesById = new Map<string, { car_model: string | null; car_color: string | null; car_plate: string | null; car_photo_url: string | null; services: string[]; passenger_capacity?: number | null; has_baby_seat?: boolean | null }>()
         if (idsToFetch.length > 0) {
             const { data: vehicles } = await supabase
                 .from('driver_vehicles')
@@ -237,7 +237,7 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
         }
 
         // Avaliações recebidas — média, quantidade e o comentário mais recente.
-        let ratingsById = new Map<string, { avg: number; count: number; lastComment: string | null }>()
+        const ratingsById = new Map<string, { avg: number; count: number; lastComment: string | null }>()
         if (idsToFetch.length > 0) {
             const { data: reviewRows } = await supabase
                 .from('ride_reviews')
@@ -261,7 +261,7 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
 
         // "Loja embutida" — se o candidato tem uma loja, mostra a logo e os
         // 3 produtos mais recentes dela no card.
-        let storesByOwnerId = new Map<string, { id: string; name: string; logo_url: string | null; storeSlug: string | null }>()
+        const storesByOwnerId = new Map<string, { id: string; name: string; logo_url: string | null; storeSlug: string | null }>()
         if (idsToFetch.length > 0) {
             const { data: stores } = await supabase
                 .from('stores')
@@ -970,7 +970,7 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
                         onClick={() => setFollowCar((v) => !v)}
                         aria-pressed={followCar}
                         className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black active:scale-95 transition"
-                        style={followCar ? { background: '#22c55e22', color: '#16a34a', border: '1px solid #22c55e' } : { background: '#f97316', color: '#fff', border: '1px solid transparent' }}
+                        style={followCar ? { background: '#22c55e22', color: '#16a34a', border: '1px solid #22c55e' } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', border: '1px solid transparent' }}
                     >
                         {followCar ? 'Centralizado' : 'Recentralizar'}
                     </button>

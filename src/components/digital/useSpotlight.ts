@@ -1,5 +1,5 @@
 // src/components/digital/useSpotlight.ts — o "destaque" da vitrine de produtos digitais: UM cartão por vez ganha vida com a prévia em vídeo e, a cada 3 segundos, o destaque passa para o próximo
-// que esteja à vista. Quando a pessoa mexe num cartão (mouse em cima ou dedo segurado) o destaque automático pausa e é ela quem escolhe. Sem movimento se a pessoa pediu menos
+// que esteja à vista. Quando a pessoa mexe em um cartão (mouse em cima ou dedo segurado) o destaque automático pausa e é ela quem escolhe. Sem movimento se a pessoa pediu menos
 // movimento ou economia de dados, ou se a aba está escondida.
 'use client'
 
@@ -13,7 +13,7 @@ function environmentAllows(): boolean {
     return autoPreviewAllowed({ reducedMotion, saveData })
 }
 
-/** `ids`: os cartões que podem receber o destaque (têm prévia e estão à vista). Devolve o destaque atual, o próximo (para já ir baixando o vídeo) e `interact` (a pessoa está mexendo num cartão). */
+/** `ids`: os cartões que podem receber o destaque (têm prévia e estão à vista). Devolve o destaque atual, o próximo (para já ir baixando o vídeo) e `interact` (a pessoa está mexendo em um cartão). */
 export function useSpotlight(ids: string[]) {
     const [active, setActive] = useState<string | null>(null)
     const [busy, setBusy] = useState<string | null>(null)       // cartão que a própria pessoa está vendo

@@ -95,7 +95,7 @@ export default function ServiceRequestViewDialog({ item, isMine, applied, onAppl
     const title = getRequestTitle(item.description, item.service_type, item.custom_service)
     const fullText = (item.description || '').trim()
     const hasText = fullText.length > 0
-    // letra do texto: quanto menos texto, maior (como num status de texto)
+    // letra do texto: quanto menos texto, maior (como em um status de texto)
     const textSize = fullText.length <= 50 ? 'text-3xl' : fullText.length <= 120 ? 'text-2xl' : fullText.length <= 260 ? 'text-xl' : 'text-base'
     const photos = item.photo_urls || []
     const photo = photos[photoIdx] || null
@@ -173,7 +173,7 @@ export default function ServiceRequestViewDialog({ item, isMine, applied, onAppl
                 )}
 
                 <div className="p-4 pt-1 flex flex-col gap-3">
-                    {/* Quem pediu: avatar + @ + "pediu há…" e, à direita, as visitas num selo */}
+                    {/* Quem pediu: avatar + @ + "pediu há…" e, à direita, as visitas em um selo */}
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => { if (item.requester?.profileSlug) router.push(`/${item.requester.profileSlug}`) }}

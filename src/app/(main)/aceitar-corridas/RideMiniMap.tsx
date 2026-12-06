@@ -159,7 +159,7 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
             }
 
             // Com paradas, soma cada perna (partida→parada1→parada2→chegada)
-            // num trajeto só, igual ao que a pessoa viu ao pedir a corrida.
+            // em um trajeto só, igual ao que a pessoa viu ao pedir a corrida.
             const waypoints: [number, number][] = [[originLng, originLat], ...stops.map((s) => [s.lng, s.lat] as [number, number]), [destLng, destLat]]
             const legs = await Promise.all(waypoints.slice(0, -1).map((from, i) => fetchRoute(from, waypoints[i + 1])))
             const trip = {

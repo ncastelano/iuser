@@ -1,4 +1,4 @@
-// Redes sociais de um perfil/loja: transforma o que a pessoa digitou (@usuario, usuario ou o link inteiro) num link seguro.
+// Redes sociais de um perfil/loja: transforma o que a pessoa digitou (@usuario, usuario ou o link inteiro) em um link seguro.
 // Só aceita endereços https dos sites certos de cada rede (nunca `javascript:` nem outro domínio). No banco existem `instagram`, `youtube`, `facebook` e `x`
 // (migration 20261109); `github` já funciona aqui e entra quando houver coluna (nasce PRIVADA: ver "Exposição de dados" no CLAUDE.md).
 export type SocialKind = 'instagram' | 'youtube' | 'facebook' | 'x' | 'github'

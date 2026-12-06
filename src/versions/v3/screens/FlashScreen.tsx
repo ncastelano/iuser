@@ -6,7 +6,7 @@
 // com ele (Contratar, Ver loja, Chamar; a distância no Perto de mim) e o texto. FILTROS no alto (29/11/2026): cada parte do Social é um filtro
 // (get_flash_filtered, ?filtro=perto|servicos|lojas...), botão de postar e aviso de "novos flashes" ao vivo.
 // PILHA DE CARDS: o flash seguinte sobe de baixo para cima POR CIMA do atual, que recua, encolhe, escurece e deixa uma bordinha à mostra no topo (como a pilha de "Sugestões" do Mercado Pago).
-// Os cards vivem num palco fixo e são posicionados pela rolagem (StackedFeed); a rolagem que encaixa fica em espaçadores invisíveis. Regras e acesso ao banco: `modules/flash` (quem pode o quê é do banco).
+// Os cards vivem em um palco fixo e são posicionados pela rolagem (StackedFeed); a rolagem que encaixa fica em espaçadores invisíveis. Regras e acesso ao banco: `modules/flash` (quem pode o quê é do banco).
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'

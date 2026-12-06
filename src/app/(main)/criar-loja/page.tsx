@@ -728,7 +728,7 @@ export default function CriarLoja() {
                 return (
                   <button key={cat.slug} type="button" onClick={() => { setSelectedCategorySlug(cat.slug); if (!modelTouchedRef.current) setStoreModel(suggestModelForCategory(cat.slug)) }} aria-pressed={on}
                     className="h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-[13px] font-black transition active:scale-95"
-                    style={on ? { background: '#f97316', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
+                    style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
                     <Icon size={15} style={{ color: on ? '#fff' : cat.color }} />{cat.nome}
                   </button>
                 );
@@ -758,7 +758,7 @@ export default function CriarLoja() {
               </p>
             </div>
             <button type="button" onClick={() => setShowLocationPicker(true)}
-              className="mt-2 w-full h-11 rounded-full flex items-center justify-center gap-2 text-[13px] font-black text-white transition active:scale-95" style={{ background: '#f97316' }}>
+              className="mt-2 w-full h-11 rounded-full flex items-center justify-center gap-2 text-[13px] font-black text-white transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
               <Search size={15} /> {address ? 'Trocar o endereço' : 'Escrever o endereço'}
             </button>
             {showLocationPicker && typeof document !== 'undefined' && createPortal(
