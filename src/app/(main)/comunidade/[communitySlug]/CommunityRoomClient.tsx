@@ -234,7 +234,7 @@ export default function CommunityRoomClient() {
         }
         window.addEventListener('scroll', onWin, { passive: true })
         return () => window.removeEventListener('scroll', onWin)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [])
 
     // Fotos e cartões carregam depois das mensagens e esticam a conversa: quem está no fim continua no fim
@@ -278,7 +278,7 @@ export default function CommunityRoomClient() {
         go()
         const timers = [60, 250, 800, 1800].map((ms) => setTimeout(go, ms))
         return () => timers.forEach(clearTimeout)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [loading, messages.length, scrollToBottom])
 
     // ----- ao vivo: mensagens novas, edições/exclusões e "escrevendo..." -----

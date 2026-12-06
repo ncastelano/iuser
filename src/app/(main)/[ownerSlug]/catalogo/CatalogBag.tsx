@@ -89,7 +89,7 @@ export default function CatalogBag({
     )
 
     // Foto do item: a do produto em si, senão a da loja, senão a inicial da
-    // loja num círculo - nunca um ícone genérico, sempre algo identificável.
+    // loja em um círculo - nunca um ícone genérico, sempre algo identificável.
     // Se a URL guardada estiver quebrada (ex.: carrinho antigo com caminho de
     // storage não resolvido), o FallbackImage detecta o erro de carregamento
     // e passa pra próxima opção sozinho.

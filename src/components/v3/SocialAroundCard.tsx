@@ -1,7 +1,7 @@
 // src/components/v3/SocialAroundCard.tsx
 //
 // "Social" da home 3.0, no molde do "Ver ao redor": um de cada coisa da parte social do iUser — flash, publicação, perfil em destaque, gente nova,
-// quem oferece serviços e comunidade —, cada tile alternando entre os (até) 3 mais recentes a cada 5 s. Tocar num tile abre o item; tocar no título abre a página Social.
+// quem oferece serviços e comunidade —, cada tile alternando entre os (até) 3 mais recentes a cada 5 s. Tocar em um tile abre o item; tocar no título abre a página Social.
 // Cada fonte carrega sozinha (as mesmas da página /social, `modules/people`); a que falhar ou vier vazia só some do card.
 'use client'
 

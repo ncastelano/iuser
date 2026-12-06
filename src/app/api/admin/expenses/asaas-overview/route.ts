@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     // Linha "Asaas" de service_expenses (taxa por transação, notas etc) —
     // mesmo padrão do card do Supabase: custo e mapeamento de uso juntos,
-    // num card só, em vez de espalhado pela lista genérica de outros serviços.
+    // em um card só, em vez de espalhado pela lista genérica de outros serviços.
     const { data: expenseRow } = await supabaseAdmin
         .from('service_expenses')
         .select('*')

@@ -1,7 +1,7 @@
 // src/components/ProfileDashboard/MyServicesBoard.tsx
 //
-// "Meus serviços" — tudo o que a pessoa pode publicar para os outros verem, num lugar só (no painel do perfil e em /meus-servicos):
-//   • serviços das LOJAS dela (products.type='service', com store_id): o valor é OPCIONAL, como num produto;
+// "Meus serviços" — tudo o que a pessoa pode publicar para os outros verem, em um lugar só (no painel do perfil e em /meus-servicos):
+//   • serviços das LOJAS dela (products.type='service', com store_id): o valor é OPCIONAL, como em um produto;
 //   • serviços do PERFIL (ProfileServiceListing, listing_type='service_offer', sem loja): NÃO têm valor — o cliente combina com a pessoa.
 // No perfil não existe produto para vender; só serviço.
 'use client'

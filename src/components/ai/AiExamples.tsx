@@ -1,5 +1,5 @@
 // src/components/ai/AiExamples.tsx — ao tocar no "O que você procura?" vazio: exemplos de PEDIDOS à IA do iUser, conforme quem a pessoa é
-// (dona de loja, motorista, cliente). Tocar num exemplo manda o pedido à IA (que ainda pede Confirmar no que muda algo).
+// (dona de loja, motorista, cliente). Tocar em um exemplo manda o pedido à IA (que ainda pede Confirmar no que muda algo).
 'use client'
 
 import { useEffect, useState } from 'react'

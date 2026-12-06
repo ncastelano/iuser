@@ -407,7 +407,7 @@ export default function EditProductDialog({ productId, colors, onClose, onSaved,
                                     <button key={o.key} type="button" aria-pressed={on}
                                         onClick={() => setHandling((h) => (on ? h.filter((x) => x !== o.key) : [...h, o.key]))}
                                         className="h-9 px-3 rounded-full text-xs font-bold"
-                                        style={on ? { background: '#f97316', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                        style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                         {o.label}
                                     </button>
                                 )

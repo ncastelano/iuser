@@ -654,7 +654,7 @@ export default function ComunidadePage() {
                         setShowCreateModal(true)
                     }}
                     className={`${menuFor ? 'hidden' : ''} fixed bottom-24 right-6 z-40 flex items-center gap-2 px-5 py-3.5 rounded-full font-black text-xs uppercase tracking-wider shadow-2xl transition-transform hover:scale-105 active:scale-95`}
-                    style={{ background: '#f97316', color: '#fff' }}
+                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
                 >
                     <Plus size={16} /> {'Criar comunidade'}
                 </button>

@@ -1,6 +1,6 @@
 // app/api/admin/plans/set-promo/route.ts
 //
-// Define (ou limpa, mandando tudo null) uma promoção temporária num plano
+// Define (ou limpa, mandando tudo null) uma promoção temporária em um plano
 // já existente: preço alternativo válido só entre promoStartsAt/promoEndsAt.
 // Não mexe em `price` nem propaga pra assinantes existentes — vale só pra
 // quem comprar dentro da janela (checado de novo no servidor em

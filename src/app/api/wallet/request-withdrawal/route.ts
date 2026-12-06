@@ -39,7 +39,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: `Valor mínimo de saque: R$ ${MIN_WITHDRAWAL_AMOUNT.toFixed(2)}` }, { status: 400 })
         }
 
-        // Recalcula o saldo real no servidor — nunca confia num valor vindo
+        // Recalcula o saldo real no servidor — nunca confia em um valor vindo
         // do cliente.
         const { data: transactions, error: txError } = await supabaseAdmin
             .from('wallet_transactions')

@@ -121,7 +121,7 @@ export default function MissoesScreen() {
             <div className="flex gap-2">
                 {FILTERS.map((f) => (
                     <button key={f.key} onClick={() => setFilter(f.key)} className="flex-1 h-10 rounded-full text-xs font-black active:scale-95 transition"
-                        style={f.key === filter ? { background: ORANGE, color: '#fff' } : { ...card, color: colors.textPrimary }}>{f.label}</button>
+                        style={f.key === filter ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { ...card, color: colors.textPrimary }}>{f.label}</button>
                 ))}
             </div>
 

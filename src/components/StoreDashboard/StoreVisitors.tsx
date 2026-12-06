@@ -150,7 +150,7 @@ export default function StoreVisitors({ storeId }: StoreVisitorsProps) {
                 const userIds = visits
                     .map(v => v.viewer_id)
                     .filter(id => id !== null) as string[]
-                let profileMap = new Map()
+                const profileMap = new Map()
                 if (userIds.length > 0) {
                     const { data: profiles } = await supabase
                         .from('profiles')

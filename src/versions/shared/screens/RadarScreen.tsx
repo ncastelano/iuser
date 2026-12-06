@@ -420,8 +420,8 @@ export default function RadarScreen() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mode, isLoggedIn, driversRef])
 
-    // FLASH: os flashes que marcaram o local (posição aproximada, só rua e bairro), das últimas 72 h, num raio de 30 km. Vale para todos
-    // (também visitante); atualiza a cada minuto enquanto o modo está aberto. Tocar num flash abre o feed nele (/flash?de=<id>).
+    // FLASH: os flashes que marcaram o local (posição aproximada, só rua e bairro), das últimas 72 h, em um raio de 30 km. Vale para todos
+    // (também visitante); atualiza a cada minuto enquanto o modo está aberto. Tocar em um flash abre o feed nele (/flash?de=<id>).
     useEffect(() => {
         if (mode !== 'flash') return
         const center = referenceLocation || PORTO_VELHO
@@ -484,7 +484,7 @@ export default function RadarScreen() {
         load()
         const id = setInterval(load, 60000)
         return () => { cancelled = true; clearInterval(id) }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [mode])
 
     // INIT MAP - CORRIGIDO COM FALLBACK
@@ -940,14 +940,14 @@ export default function RadarScreen() {
                 if (index > 0) return
                 const { item, coords } = entry
 
-                let lng = coords[0]
-                let lat = coords[1]
+                const lng = coords[0]
+                const lat = coords[1]
 
                 const imageUrl = item.logo_url || item.image_url
 
                 const el = document.createElement('div')
                 el.style.zIndex = (100 - index).toString()
-                let badgeEl: HTMLElement | null = null
+                const badgeEl: HTMLElement | null = null
 
                 const inner = document.createElement('div')
 
@@ -1516,7 +1516,7 @@ export default function RadarScreen() {
                                         key={t.id}
                                         onClick={t.onClick}
                                         className="flex-shrink-0 h-9 pl-3 pr-3.5 rounded-full flex items-center gap-1.5 text-xs font-black whitespace-nowrap transition active:scale-95"
-                                        style={t.isActive ? { background: '#f97316', color: '#fff', boxShadow: '0 2px 8px rgba(249,115,22,0.35)' } : { background: '#fffdf9', color: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #f1e4d6' }}
+                                        style={t.isActive ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', boxShadow: '0 2px 8px rgba(249,115,22,0.35)' } : { background: '#fffdf9', color: '#111827', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #f1e4d6' }}
                                     >
                                         <Icon size={14} /> {t.label}
                                     </button>

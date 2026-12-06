@@ -79,7 +79,7 @@ export function useFunnelFlip(dep: unknown) {
                 el.querySelectorAll<HTMLElement>('[data-troca]').forEach((t) => t.animate([{ opacity: 0.15 }, { opacity: 0.15, offset: 0.5 }, { opacity: 1 }], opt))
             }
         })
-    }, [dep])   // eslint-disable-line react-hooks/exhaustive-deps
+    }, [dep])    
 
     return { marcar, cancelar, chegou }
 }

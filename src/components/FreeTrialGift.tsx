@@ -171,7 +171,7 @@ export default function FreeTrialGift({ onRequireLogin, onClaimed, hideWhenEnded
                                 {
                                     icon: Wrench,
                                     title: 'Taxa iUser 0% em serviços',
-                                    text: 'Publicar um serviço, no perfil ou na loja, custa R$ 0,50, e se inscrever num pedido também gera taxa. Durante o brinde você publica e se inscreve sem pagar nada.',
+                                    text: 'Publicar um serviço, no perfil ou na loja, custa R$ 0,50, e se inscrever em um pedido também gera taxa. Durante o brinde você publica e se inscreve sem pagar nada.',
                                 },
                             ].map(({ icon: Icon, title, text }) => (
                                 <div key={title} className="flex items-start gap-2.5 rounded-xl p-2.5" style={{ background: `${colors.border}20`, border: `1px solid ${colors.border}` }}>

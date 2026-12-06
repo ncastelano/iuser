@@ -388,7 +388,7 @@ export function RideOfferCard({ ride, requester, storeName, platformPrice = 0, c
                             </p>
                             {outro && !outroProblem && curBlocked && <p className="text-[11px] font-bold leading-snug" style={{ color: '#dc2626' }}>{curBlocked}</p>}
                             <button type="button" onClick={sendNow} disabled={applying || !packed || !!curBlocked}
-                                className="h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-45" style={{ background: '#f97316' }}>
+                                className="h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-45" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                 {applying ? <Spinner size={14} /> : !packed ? 'Enviar valor' : packed.alts.length ? `Enviar ${packed.alts.length + 1} valores` : `Enviar valor · ${brl(packed.price)}`}
                             </button>
                         </div>

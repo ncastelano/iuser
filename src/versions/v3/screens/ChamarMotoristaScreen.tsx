@@ -524,7 +524,7 @@ export default function ChamarMotoristaScreen({ driverSlug }: { driverSlug: stri
                                             if (!Number.isFinite(v) || v <= 0) { setSuggestErr('Digite um valor em reais.'); return }
                                             if (price != null && v + 1e-9 < price) { setSuggestErr(`Não pode ser menor que ${brl(price)}.`); return }
                                             setSuggested(Math.round(v * 100) / 100); setSuggestOpen(false)
-                                        }} className="h-11 px-4 rounded-xl text-[13px] font-black text-white" style={{ background: ORANGE }}>Usar</button>
+                                        }} className="h-11 px-4 rounded-xl text-[13px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Usar</button>
                                         <button onClick={() => setSuggestOpen(false)} className="h-11 px-3 text-[12px] font-bold" style={{ color: colors.textSecondary }}>Cancelar</button>
                                     </div>
                                     {suggestErr && <p className="text-[12px] font-bold mt-2" style={{ color: '#dc2626' }}>{suggestErr}</p>}

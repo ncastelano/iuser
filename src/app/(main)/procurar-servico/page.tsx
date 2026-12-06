@@ -87,7 +87,7 @@ function SerParceiroContent() {
 
         // A lista em si é pública no banco, mas a tela só mostra os cards pra
         // quem tem o plano Prestador (abaixo) — contar visita é feito só
-        // quando os cards realmente aparecem, num efeito separado.
+        // quando os cards realmente aparecem, em um efeito separado.
         const openJobs = await fetchOpenBoardItems()
         setJobs(openJobs)
 
@@ -531,7 +531,7 @@ function SerParceiroContent() {
                                                     style={
                                                         applied
                                                             ? { background: `${colors.border}30`, color: colors.textSecondary, border: 'none' }
-                                                            : { background: '#f97316', color: '#fff' }
+                                                            : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }
                                                     }
                                                 >
                                                     {autoApplyingId === job.id && !applied ? (

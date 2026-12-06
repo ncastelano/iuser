@@ -209,7 +209,7 @@ async function searchStoresByText(query: string, city: CityContext | null): Prom
     return ((data as StoreRow[]) || []).filter((st) => inCity(st, city)).slice(0, 4)
 }
 
-// Lojas do iuser num raio pequeno em volta dos endereços encontrados.
+// Lojas do iuser em um raio pequeno em volta dos endereços encontrados.
 async function fetchStoresAround(points: [number, number][]): Promise<StoreRow[]> {
     if (points.length === 0) return []
     const pad = 0.0015 // ~165 m, folga pra depois filtrar por distância real
@@ -828,7 +828,7 @@ export default function PedirMotoristaScreen() {
                 setActiveRideId(data.id)
                 // O fluxo normal (etapas type/where/details) já deixa origin/destination
                 // preenchidos: isso só é necessário quando a página é recarregada direto
-                // num pedido já em andamento — sem isso o mapa fica sem os marcadores
+                // em um pedido já em andamento — sem isso o mapa fica sem os marcadores
                 // de partida/chegada e sem o trajeto da corrida.
                 if (data.origin_lat != null && data.origin_lng != null) {
                     setOrigin({ address: data.origin_address, coords: [data.origin_lng, data.origin_lat] })
@@ -1099,7 +1099,7 @@ export default function PedirMotoristaScreen() {
     }, [mapReady, origin.coords, destination.coords, route, stops, fitMapBounds])
 
     // ===== BUSCA DA ROTA (uma só, sem alternativas — com paradas, soma cada
-    // perna: partida → parada 1 → parada 2 → chegada, num trajeto só) =====
+    // perna: partida → parada 1 → parada 2 → chegada, em um trajeto só) =====
     useEffect(() => {
         if (!origin.coords || !destination.coords) {
             setRoute(null)
@@ -1757,7 +1757,7 @@ export default function PedirMotoristaScreen() {
 
     // v3: motoristas ativos no mapa (carro/moto/bicicleta, posição aproximada; ver lib/activeDrivers.ts). Some quando há corrida em andamento.
     const [rideStatus, setRideStatus] = useState<string | null>(null)
-    // Tocar num motorista no mapa abre o card dele (os mesmos detalhes do /radar); "Chamar" o escolhe pro pedido (como ?motorista=<id>)
+    // Tocar em um motorista no mapa abre o card dele (os mesmos detalhes do /radar); "Chamar" o escolhe pro pedido (como ?motorista=<id>)
     const [pickedDriver, setPickedDriver] = useState<RadarDriverItem | null>(null)
     const driversEnabled = (((!activeRideId && !checkingActiveRide) || rideStatus === 'pending'))
     const { drivers: mapDrivers, counts: driverCounts, loaded: driversLoaded } = useActiveDriversLayer({
@@ -2071,7 +2071,7 @@ export default function PedirMotoristaScreen() {
                         </button>
                     </div>
 
-                    {/* ===== ETAPA 1: ONDE — COMPACTA, sem rolar (11/11/2026): o tipo em cima, partida e chegada num cartão só (com as paradas entre
+                    {/* ===== ETAPA 1: ONDE — COMPACTA, sem rolar (11/11/2026): o tipo em cima, partida e chegada em um cartão só (com as paradas entre
                         elas), complemento/parada numa linha de atalhos, os lugares recentes numa fileira e as corridas frequentes em linhas de um toque ===== */}
                     {step === 'where' && (
                         <>
@@ -2098,7 +2098,7 @@ export default function PedirMotoristaScreen() {
                                 })}
                             </div>
 
-                            {/* partida → (paradas) → chegada, num cartão só */}
+                            {/* partida → (paradas) → chegada, em um cartão só */}
                             <div className="rounded-2xl" style={{ border: `1px solid ${colors.border}` }}>
                                 <div className="flex items-center gap-2.5 px-3 h-11">
                                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#22c55e' }} />
@@ -2868,7 +2868,7 @@ export default function PedirMotoristaScreen() {
                                     <span className="min-w-0 flex-1 text-[13px] font-black" style={{ color: colors.textPrimary }}>
                                         Mais opções <span className="font-semibold" style={{ color: colors.textSecondary }}>· acessibilidade, condomínio</span>
                                     </span>
-                                    {moreOptsCount > 0 && <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: '#f97316', color: '#fff' }}>{moreOptsCount}</span>}
+                                    {moreOptsCount > 0 && <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>{moreOptsCount}</span>}
                                     <ChevronDown size={15} style={{ color: colors.textSecondary, transform: moreOptsOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms' }} />
                                 </button>
                             )}

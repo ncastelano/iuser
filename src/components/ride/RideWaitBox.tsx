@@ -174,7 +174,7 @@ export function RideWaitBox({ rideId, role, rideStarted, rideActive, passengerNa
                                     <div className="flex gap-2">
                                         <button onClick={() => setEditing(false)} className="h-9 px-4 rounded-full text-[12px] font-black" style={{ border: `1px solid ${colors.border}`, color: colors.textPrimary }}>Cancelar</button>
                                         <button disabled={!!problem || busy != null} onClick={() => run('disc', async () => { await setRideWaitDiscount(open.id, nb as number, nr as number); setEditing(false) }, 'Valor do tempo atualizado')}
-                                            className="flex-1 h-9 rounded-full text-[12px] font-black text-white disabled:opacity-50 flex items-center justify-center" style={{ background: ORANGE }}>
+                                            className="flex-1 h-9 rounded-full text-[12px] font-black text-white disabled:opacity-50 flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                             {busy === 'disc' ? <Spinner size={14} /> : 'Salvar valor do tempo'}
                                         </button>
                                     </div>
@@ -199,7 +199,7 @@ export function RideWaitBox({ rideId, role, rideStarted, rideActive, passengerNa
                     <p className="text-[11px]" style={{ color: colors.textSecondary }}>{ruleText(view.graceSeconds, view.rateCents, view.baseCents)} Ao aprovar, o relógio começa para os dois.</p>
                     <div className="flex gap-2">
                         <button onClick={() => run('yes', () => respondRideWait(open.id, true), 'Espera aprovada: o relógio começou')} disabled={busy != null}
-                            className="flex-1 h-11 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-[0.98] transition disabled:opacity-60" style={{ background: ORANGE }}>
+                            className="flex-1 h-11 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-[0.98] transition disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                             {busy === 'yes' ? <Spinner size={16} /> : <><Check size={15} /> Aprovar e contar</>}
                         </button>
                         <button onClick={() => run('no', () => respondRideWait(open.id, false))} disabled={busy != null}
@@ -229,7 +229,7 @@ export function RideWaitBox({ rideId, role, rideStarted, rideActive, passengerNa
                             <div className="flex gap-1.5">
                                 {allowedKinds.map((k) => (
                                     <button key={k} onClick={() => setKind(k)} className="flex-1 h-9 rounded-full text-[12px] font-black transition"
-                                        style={kind === k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                        style={kind === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                         {WAIT_KIND_LABEL[k]}
                                     </button>
                                 ))}
@@ -241,7 +241,7 @@ export function RideWaitBox({ rideId, role, rideStarted, rideActive, passengerNa
                         <p className="text-[11px]" style={{ color: colors.textSecondary }}>{ruleText(view.graceSeconds, view.rateCents, view.baseCents)} O motorista precisa aprovar.</p>
                         <div className="flex gap-2">
                             <button onClick={() => run('ask', async () => { await requestRideWait(rideId, kind, cleanNote(note)); setAsking(false); setNote('') }, 'Pedido enviado ao motorista')} disabled={busy != null}
-                                className="flex-1 h-11 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-[0.98] transition disabled:opacity-60" style={{ background: ORANGE }}>
+                                className="flex-1 h-11 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5 active:scale-[0.98] transition disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                 {busy === 'ask' ? <Spinner size={16} /> : 'Pedir ao motorista'}
                             </button>
                             <button onClick={() => setAsking(false)} className="h-11 px-4 rounded-full text-[13px] font-black" style={{ border: `1px solid ${colors.border}`, color: colors.textPrimary }}>Voltar</button>

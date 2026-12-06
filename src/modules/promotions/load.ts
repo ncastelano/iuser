@@ -16,7 +16,7 @@ export interface PromotionShowcaseItem {
     image_url: string | null; is_combo: boolean; combo_image_uploaded: boolean; items: { name: string; image_url: string | null; quantity: number }[]; store_id: string; store_slug: string; store_name: string; store_logo: string | null; created_at: string
 }
 
-/** Itens que a loja pode colocar num combo: produtos físicos ativos que não são combos. */
+/** Itens que a loja pode colocar em um combo: produtos físicos ativos que não são combos. */
 export async function listComboCandidates(storeId: string): Promise<CandidateItem[]> {
     const { data, error } = await supabase
         .from('products')

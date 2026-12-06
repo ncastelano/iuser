@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase/client'
 
 export type ShellLiveKind = 'ride' | 'order' | 'chat' | 'store'
 // `color` = a cor do aviso na ilha (as dos pedidos: novos verde, em preparo amarelo, prontos roxo; finalizados azul)
-export interface ShellLive { kind: ShellLiveKind; title: string; sub?: string; path: string; hot?: boolean; color: string; /** vários avisos lado a lado, cada um na sua cor (ex.: pedidos de produtos e de serviços) */ parts?: { key?: string; text: string; color: string; /** para onde esse aviso leva ao ser tocado (cada um tem o seu) */ path?: string; /** pulsa (ex.: procurando motorista) */ hot?: boolean }[] }
+export interface ShellLive { kind: ShellLiveKind; title: string; sub?: string; path: string; hot?: boolean; color: string; /** vários avisos lado a lado, cada um na sua cor (ex.: pedidos de produtos e de serviços) */ parts?: { key?: string; text: string; color: string; /** para onde esse aviso leva ao ser tocado (cada um tem o seu) */ path?: string; /** pulsa (ex.: procurando motorista) */ hot?: boolean; /** quando o número chegou (ordem da faixa da loja) */ t?: number }[] }
 /** Pedidos NOVOS da loja que a pessoa atende (produtos e serviços a aceitar): `prefer` = a ilha está no modo dessa loja, então eles vêm antes das mensagens */
 export interface StoreNewOrders { products: number; services: number; name: string; path: string; prefer: boolean }
 export const ORDER_COLORS = { novo: '#22c55e', preparo: '#eab308', pronto: '#a855f7', finalizado: '#3b82f6' } as const
@@ -137,6 +137,7 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
                 text: kinds.length === 1 ? `${k.n} ${k.n === 1 ? k.full1 : k.fullN}` : `${k.n} ${k.n === 1 ? k.one : k.many}`,
                 color: k.color,
                 path: k.key === 'store-s' ? `${storeNew!.path}/pedidos?aba=servicos` : storeNew!.path,
+                t: k.t,
             })),
         }
         : null

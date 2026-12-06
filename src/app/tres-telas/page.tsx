@@ -6,7 +6,7 @@
 //   5. HELENA (Helena Prado): usa o perfil dela e a Clínica Mente Viva para atender agendamentos e serviços.
 //   6. MOTORISTA DE CORRIDAS: aceita pedidos de motorista de qualquer tipo (passageiro, objeto, animal).
 // O simulador (simulate-pizzaria.py --theater) e o alimentador (simulate-teatro.py) fazem chegar o movimento; cada tela só atende. Embaixo, o log.
-// Cada tela abre num endereço próprio (<nome>.tela.localhost) para ter a SUA sessão (todos sob `tela.localhost`, o MESMO "site": em sites diferentes o navegador bloquearia o cookie de login
+// Cada tela abre em um endereço próprio (<nome>.tela.localhost) para ter a SUA sessão (todos sob `tela.localhost`, o MESMO "site": em sites diferentes o navegador bloquearia o cookie de login
 // dentro do quadro). A página se abre sozinha em painel.tela.localhost. Em qualquer outro ambiente esta página só mostra um aviso.
 // EXPANDIR: o botão ⛶ de cada tela a leva para TELA CHEIA (tamanho real) SEM recarregar o quadro (o Teatro o conduz por postMessage: se ele remontasse, a cena quebraria) — só muda o estilo do
 // mesmo elemento. Em cima fica uma barra: ← Voltar (ou Esc / voltar do navegador), as seis abas (teclas 1 a 6) e Celular × Tela cheia. O endereço guarda a tela aberta (?ver=owner|fixed|...).

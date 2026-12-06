@@ -213,7 +213,7 @@ function OfferBody({ mode, item, data, loading, expanded, setExpanded, go }: { m
                     />
                 )}
                 {canSchedule && (
-                    <InfoRow icon={<Calendar size={16} />} title="Agendar atendimento" sub="Ver horários disponíveis" onClick={() => go(`/${ownerSlug}?agendar=${item.id}`)} />
+                    <InfoRow icon={<Calendar size={16} />} title="Agendar serviço" sub="Ver horários disponíveis" onClick={() => go(`/${ownerSlug}?agendar=${item.id}`)} />
                 )}
                 {data?.whatsapp && (
                     <InfoRow icon={<MessageCircle size={16} />} color="#25D366" title="WhatsApp" sub={data.whatsapp} href={`https://wa.me/${String(data.whatsapp).replace(/\D/g, '')}`} />

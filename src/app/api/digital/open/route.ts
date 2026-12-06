@@ -1,6 +1,6 @@
 // GET /api/digital/open?item=<id>[&download=1] — entrega o link de UM item de produto digital.
 // Roda como a própria pessoa (cookies de sessão): get_digital_item_access só libera se a aula é grátis ou se ela comprou (pedido pago) ou é a dona do produto.
-// O arquivo mora num bucket PRIVADO; aqui o servidor assina um link que vale 1 hora. Link externo (https) volta como está.
+// O arquivo mora em um bucket PRIVADO; aqui o servidor assina um link que vale 1 hora. Link externo (https) volta como está.
 import { NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'

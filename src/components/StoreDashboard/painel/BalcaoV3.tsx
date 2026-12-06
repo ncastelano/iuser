@@ -133,7 +133,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                                         <button onClick={() => soma(p.id, 1)} className="text-left active:opacity-70">
                                             <span className="block h-16 relative" style={{ background: `${ORANGE}18` }}>
                                                 {p.image_url && <img src={p.image_url} alt="" className="w-full h-full object-cover" />}
-                                                {n > 0 && <span className="absolute top-1.5 right-1.5 min-w-6 h-6 px-1.5 rounded-full text-[12px] font-black text-white flex items-center justify-center" style={{ background: ORANGE }}>{n}</span>}
+                                                {n > 0 && <span className="absolute top-1.5 right-1.5 min-w-6 h-6 px-1.5 rounded-full text-[12px] font-black text-white flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{n}</span>}
                                             </span>
                                             <span className="block px-2.5 pt-1.5 text-[12.5px] font-black leading-tight line-clamp-2">{p.name}</span>
                                             <span className="block px-2.5 text-[12.5px] font-black" style={{ color: ORANGE }}>{brl(p.price)}</span>

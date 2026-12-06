@@ -1,7 +1,7 @@
 'use client'
 
 // "AGORA NA SUA LOJA" (painel da loja da 3.0; abre pelo "Online agora" de "Como está o dia"), no desenho do laboratório /painel-teste, com a
-// PRESENÇA de verdade (tempo real, modules/store-presence): quantas pessoas, em que etapa (vendo a loja, no catálogo, num item, com sacola,
+// PRESENÇA de verdade (tempo real, modules/store-presence): quantas pessoas, em que etapa (vendo a loja, no catálogo, em um item, com sacola,
 // pagando), o que mais estão vendo e um feed ao vivo — tudo ANÔNIMO ("Alguém está vendo …"). Para lojas de conteúdo, quem está ouvindo,
 // assistindo ou lendo agora. Nada de nome, @, foto ou cidade sai do aparelho de quem visita.
 import { useEffect, useState } from 'react'

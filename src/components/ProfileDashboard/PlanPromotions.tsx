@@ -1,7 +1,7 @@
 // src/components/ProfileDashboard/PlanPromotions.tsx
 //
 // "Meu plano": fica logo acima de "Conta" no ProfileDashboard. O brinde (Resgatar 90 dias de Plano Pré-pago) e os planos
-// ativos da pessoa, cada um num cartão: Pré-pago com os dias que faltam (barra), Pós-pago com quanto já acumulou do
+// ativos da pessoa, cada um em um cartão: Pré-pago com os dias que faltam (barra), Pós-pago com quanto já acumulou do
 // limite (barra) e um botão pra gerenciar. Sem plano, convida a conhecer os planos. É o lugar de novas promoções.
 // Desde 16/11/2026 também mostra O QUE O PLANO INCLUI (a lista de `plans.features`), que antes ficava no cartão de planos da home
 // (`CareerPlans`, removido): a home não mostra mais planos.

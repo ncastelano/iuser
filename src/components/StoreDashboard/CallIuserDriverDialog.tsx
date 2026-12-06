@@ -77,7 +77,7 @@ export default function CallIuserDriverDialog({ storeId, order, onClose, onDispa
                             {([['favorites', 'Favoritos primeiro'], ['all', 'Todos']] as const).map(([k, label]) => (
                                 <button key={k} type="button" onClick={() => setMode(k)} disabled={busy}
                                     className="h-9 rounded-full text-xs font-black flex items-center justify-center gap-1 transition active:scale-95"
-                                    style={mode === k ? { background: '#f97316', color: '#fff' } : { color: colors.textSecondary }}>
+                                    style={mode === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { color: colors.textSecondary }}>
                                     {k === 'favorites' && <Star size={12} />}{label}
                                 </button>
                             ))}

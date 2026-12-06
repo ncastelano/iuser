@@ -1,13 +1,15 @@
 // src/components/v3/StoreAgendaV3.tsx
 //
-// "Agenda" da página de uma loja de atendimento (3.0): os dias com vaga e os horários disponíveis, direto na página. Tocar num horário
+// "Agenda" da página de uma loja de atendimento (3.0): os dias com vaga e os horários disponíveis, direto na página. Tocar em um horário
 // livre abre o agendador já com o dia e a hora escolhidos. Quem quiser pode ligar "Mostrar ocupados" para ver também os horários já
 // tomados (sem dizer por quem). Só leitura: vagas = configuração da loja (stores.opening_hours) menos get_store_busy_slots.
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, Check } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Calendar, CalendarDays, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
+import { lockBodyScroll } from '@/lib/bodyScrollLock'
 import { DEFAULT_OPENING, daySlots, dateKey, freeCount, mineSentence, type BusySlot, type MineBusy, type OpeningConfig } from '@/lib/storeSlots'
 
 const ORANGE = '#f97316'
@@ -19,11 +21,25 @@ const longDay = (d: Date) => {
     return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
+/** Horários tomados (da loja ou da pessoa) e os meus compromissos, entre duas datas */
+async function fetchAgendaBusy(storeId: string | undefined, profileId: string | undefined, from: Date, to: Date): Promise<{ busy: BusySlot[]; mine: MineBusy[] }> {
+    const f = dateKey(from), t = dateKey(to)
+    const [b, m] = await Promise.all([
+        profileId
+            ? supabase.rpc('get_profile_busy_slots', { p_profile_id: profileId, p_from: f, p_to: t })
+            : supabase.rpc('get_store_busy_slots', { p_store_id: storeId, p_from: f, p_to: t }),
+        supabase.rpc('get_my_busy_slots', { p_from: f, p_to: t }),
+    ])
+    const busy = b.error || !b.data ? [] : (b.data as { slot_date: string; slot_time: string; duration_minutes: number }[]).map((r) => ({ date: r.slot_date, time: r.slot_time, duration: r.duration_minutes }))
+    const mine = m.data ? (m.data as { slot_date: string; slot_time: string; duration_minutes: number; title: string; place: string }[]).map((r) => ({ date: r.slot_date, time: r.slot_time, duration: r.duration_minutes, title: r.title, place: r.place })) : []
+    return { busy, mine }
+}
+
 export default function StoreAgendaV3({ storeId, profileId, colors, durationMin, onPick, onSchedule, scheduleLabel, title }: {
     /** a agenda de uma LOJA (stores.opening_hours) ou de uma PESSOA (profiles.working_hours, o mesmo formato) */
     storeId?: string
     profileId?: string
-    /** o texto do botão de baixo (padrão "Agendar um serviço") e o título (padrão "Horários livres") */
+    /** o texto do botão de baixo (padrão "Agendar serviço") e o título (padrão "Horários") */
     scheduleLabel?: string
     title?: string
     colors: any
@@ -38,14 +54,17 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
     const [busy, setBusy] = useState<BusySlot[] | null>(null)
     const [mine, setMine] = useState<MineBusy[]>([])   // meus compromissos (de qualquer lugar) nesses dias
     const [mineOpen, setMineOpen] = useState<string | null>(null)
-    const [showBusy, setShowBusy] = useState(false)
+    // "Ver ocupados" começa LIGADO: a faixa mostra todos os dias (lotados e com vaga). Desligado, só os dias com vaga
+    const [showBusy, setShowBusy] = useState(true)
     const [picked, setPicked] = useState<string | null>(null) // dateKey do dia aberto
+    // primeiro dia da faixa de 14 dias: hoje por padrão; ao escolher um dia no calendário ela passa a começar nele
+    const [start, setStart] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()) })
+    const [calOpen, setCalOpen] = useState(false)
+    const [calMonth, setCalMonth] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1) })
+    const [calData, setCalData] = useState<{ busy: BusySlot[]; mine: MineBusy[] } | null>(null)
 
     useEffect(() => {
         let cancelled = false
-        const from = new Date()
-        const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + DAYS)
-        const ymd = (d: Date) => dateKey(d)
         const cfgQ = profileId
             ? supabase.from('profiles').select('working_hours').eq('id', profileId).maybeSingle()
             : supabase.from('stores').select('opening_hours').eq('id', storeId!).maybeSingle()
@@ -53,29 +72,59 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
             const row = data as { opening_hours?: OpeningConfig | null; working_hours?: OpeningConfig | null } | null
             if (!cancelled) setCfg((profileId ? row?.working_hours : row?.opening_hours) || null)
         })
-        const busyQ = profileId
-            ? supabase.rpc('get_profile_busy_slots', { p_profile_id: profileId, p_from: ymd(from), p_to: ymd(to) })
-            : supabase.rpc('get_store_busy_slots', { p_store_id: storeId, p_from: ymd(from), p_to: ymd(to) })
-        busyQ.then(({ data, error }) => {
-            if (cancelled) return
-            setBusy(error || !data ? [] : (data as { slot_date: string; slot_time: string; duration_minutes: number }[]).map((r) => ({ date: r.slot_date, time: r.slot_time, duration: r.duration_minutes })))
-        })
-        supabase.rpc('get_my_busy_slots', { p_from: ymd(from), p_to: ymd(to) }).then(({ data }) => {
-            if (cancelled || !data) return
-            setMine((data as { slot_date: string; slot_time: string; duration_minutes: number; title: string; place: string }[]).map((r) => ({ date: r.slot_date, time: r.slot_time, duration: r.duration_minutes, title: r.title, place: r.place })))
-        })
         return () => { cancelled = true }
     }, [storeId, profileId])
+
+    useEffect(() => {
+        let cancelled = false
+        fetchAgendaBusy(storeId, profileId, start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + DAYS)).then((r) => {
+            if (cancelled) return
+            setBusy(r.busy)
+            setMine(r.mine)
+        })
+        return () => { cancelled = true }
+    }, [storeId, profileId, start])
+
+    // calendário: os horários do mês que está aberto (só quando a janela está aberta)
+    useEffect(() => {
+        if (!calOpen) return
+        let cancelled = false
+        setCalData(null)
+        fetchAgendaBusy(storeId, profileId, calMonth, new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0)).then((r) => {
+            if (!cancelled) setCalData(r)
+        })
+        return () => { cancelled = true }
+    }, [calOpen, calMonth, storeId, profileId])
+
+    useEffect(() => {
+        if (!calOpen) return
+        return lockBodyScroll()
+    }, [calOpen])
 
     const days = useMemo(() => {
         if (cfg === undefined || busy === null) return null
         const now = new Date()
         return Array.from({ length: DAYS }, (_, i) => {
-            const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+            const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
             const slots = daySlots(cfg || DEFAULT_OPENING, date, durationMin, busy, now, mine)
             return { date, key: dateKey(date), slots, free: freeCount(slots) }
         })
-    }, [cfg, busy, mine, durationMin])
+    }, [cfg, busy, mine, durationMin, start])
+
+    // dias do mês do calendário, com o mesmo estado dos cards (vaga, lotado, fechado) e o que já passou
+    const calDays = useMemo(() => {
+        if (!calData || cfg === undefined) return null
+        const now = new Date()
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        const n = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate()
+        return Array.from({ length: n }, (_, i) => {
+            const date = new Date(calMonth.getFullYear(), calMonth.getMonth(), i + 1)
+            const slots = daySlots(cfg || DEFAULT_OPENING, date, durationMin, calData.busy, now, calData.mine)
+            return { date, key: dateKey(date), slots, free: freeCount(slots), past: date < todayStart }
+        })
+    }, [calData, cfg, calMonth, durationMin])
+    const thisMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+    const canPrev = calMonth > thisMonth
 
     // 23/11/2026 (decisão do dono): os horários só aparecem DEPOIS de a pessoa escolher o dia (nada aberto de início); tocar de novo fecha
 
@@ -95,7 +144,9 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
     return (
         <section className="mt-6">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-black flex items-center gap-2" style={{ color: colors.textPrimary }}><Calendar size={17} style={{ color: ORANGE }} /> {title || 'Horários livres'}</h3>
+                <button onClick={() => setCalOpen(true)} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[12px] font-black transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                    <CalendarDays size={15} style={{ color: ORANGE }} /> Ver calendário completo
+                </button>
                 <button onClick={() => setShowBusy((v) => !v)} role="switch" aria-checked={showBusy} className="flex items-center gap-2 text-[11px] font-bold" style={{ color: colors.textSecondary }}>
                     Ver ocupados
                     <span className="relative w-9 h-5 rounded-full transition-colors" style={{ background: showBusy ? ORANGE : 'rgba(120,120,120,0.35)' }}>
@@ -108,27 +159,35 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
                 <p className="mt-3 text-sm rounded-2xl p-4" style={{ background: soft, color: colors.textSecondary }}>Sem horários livres nos próximos {DAYS} dias. {profileId ? 'Mande uma mensagem para combinar.' : 'Fale com a loja.'}</p>
             ) : (
                 <>
-                    <div className="mt-3 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
-                        {days.map((d) => {
+                    <div className="mt-4 -mb-2 pt-2 pb-2 flex gap-2 overflow-x-auto -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
+                        {days.filter((d) => showBusy || (d.slots.length > 0 && d.free > 0)).map((d) => {
                             const on = picked === d.key
-                            const closed = d.free === 0
+                            // três jeitos de ser: dia que a loja não atende (apagado), dia lotado (vermelho), dia com vaga (verde). O escolhido fica laranja e um pouco maior
+                            const off = d.slots.length === 0
+                            const full = !off && d.free === 0
+                            const tone = on
+                                ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }
+                                : off
+                                    ? { background: soft, color: colors.textSecondary, opacity: 0.5 }
+                                    : full
+                                        ? { background: '#dc2626', color: '#fff' }
+                                        : { background: '#0d9488', color: '#fff' }
                             return (
                                 <button
                                     key={d.key}
-                                    onClick={() => !closed && setPicked(picked === d.key ? null : d.key)}
-                                    disabled={closed}
-                                    className="flex-shrink-0 w-[58px] py-2.5 rounded-2xl flex flex-col items-center gap-0.5 transition active:scale-95 disabled:cursor-not-allowed"
-                                    style={on ? { background: ORANGE, color: '#fff' } : { background: soft, color: closed ? colors.textSecondary : colors.textPrimary, opacity: closed ? 0.5 : 1 }}
+                                    onClick={() => !(off || full) && setPicked(picked === d.key ? null : d.key)}
+                                    disabled={off || full}
+                                    className="flex-shrink-0 w-[58px] py-2.5 rounded-2xl flex flex-col items-center gap-0.5 transition-all active:scale-95 disabled:cursor-not-allowed"
+                                    style={{ ...tone, transform: on ? 'scale(1.1)' : undefined }}
                                 >
                                     <span className="text-[11px] font-bold capitalize">{weekdayShort(d.date)}</span>
                                     <span className="text-lg font-black leading-none">{d.date.getDate()}</span>
-                                    <span className="text-[10px] font-bold" style={{ color: on ? 'rgba(255,255,255,0.9)' : closed ? colors.textSecondary : '#16a34a' }}>{closed ? '—' : `${d.free} ${d.free === 1 ? 'vaga' : 'vagas'}`}</span>
+                                    <span className="text-[10px] font-bold" style={{ color: on ? 'rgba(255,255,255,0.9)' : tone.color }}>{off ? '—' : `${d.free} ${d.free === 1 ? 'vaga' : 'vagas'}`}</span>
                                 </button>
                             )
                         })}
                     </div>
 
-                    {!current && <p className="mt-2.5 text-[12px]" style={{ color: colors.textSecondary }}>Toque num dia para ver os horários.</p>}
                     {current && (
                         <>
                             <p className="mt-3.5 text-[11px] font-black" style={{ color: colors.textSecondary }}>{longDay(current.date)}</p>
@@ -147,7 +206,7 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
                                                 style={{ background: open ? '#fff1e0' : 'transparent', color: colors.textSecondary, border: `1px solid ${open ? '#fdba74' : colors.border}` }}
                                             >
                                                 {s.time}
-                                                <span className="w-1.5 h-1.5 rounded-full" style={{ background: ORANGE }} />
+                                                <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }} />
                                             </button>
                                         )
                                     }
@@ -188,10 +247,52 @@ export default function StoreAgendaV3({ storeId, profileId, colors, durationMin,
                     )}
                 </>
             )}
-            {onSchedule && (
-                <button onClick={onSchedule} className="mt-3 w-full h-11 rounded-full text-[14px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
-                    <Calendar size={16} /> {scheduleLabel || 'Agendar um serviço'}
-                </button>
+            {calOpen && typeof document !== 'undefined' && createPortal(
+                <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" onClick={() => setCalOpen(false)} style={{ background: 'rgba(0,0,0,0.45)' }}>
+                    <div role="dialog" aria-label="Calendário da agenda" onClick={(e) => e.stopPropagation()} className="w-full max-w-[360px] rounded-3xl p-4 shadow-2xl" style={{ background: colors.background, color: colors.textPrimary }}>
+                        <div className="flex items-center justify-between gap-2">
+                            <button onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))} disabled={!canPrev} aria-label="Mês anterior" className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30" style={{ background: soft }}><ChevronLeft size={18} /></button>
+                            <p className="text-[15px] font-black">{(() => { const t = calMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1) })()}</p>
+                            <button onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))} aria-label="Próximo mês" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: soft }}><ChevronRight size={18} /></button>
+                        </div>
+                        <div className="mt-3 grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold" style={{ color: colors.textSecondary }}>
+                            {['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map((w) => <span key={w}>{w}</span>)}
+                        </div>
+                        <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+                            {Array.from({ length: calMonth.getDay() }).map((_, i) => <span key={`b${i}`} />)}
+                            {calDays === null && <p className="col-span-7 py-8 text-center text-[12px]" style={{ color: colors.textSecondary }}>Carregando…</p>}
+                            {calDays?.map((d) => {
+                                const on = picked === d.key
+                                const off = d.past || d.slots.length === 0
+                                const full = !off && d.free === 0
+                                const tone = on
+                                    ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }
+                                    : off
+                                        ? { background: soft, color: colors.textSecondary, opacity: 0.5 }
+                                        : full
+                                            ? { background: '#dc2626', color: '#fff' }
+                                            : { background: '#0d9488', color: '#fff' }
+                                return (
+                                    <button
+                                        key={d.key}
+                                        disabled={off || full}
+                                        onClick={() => { setStart(d.date); setPicked(d.key); setCalOpen(false) }}
+                                        className="h-10 rounded-xl text-[13px] font-black flex items-center justify-center transition-all disabled:cursor-not-allowed"
+                                        style={{ ...tone, transform: on ? 'scale(1.08)' : undefined }}
+                                    >
+                                        {d.date.getDate()}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold" style={{ color: colors.textSecondary }}>
+                            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: '#0d9488' }} />Tem vaga</span>
+                            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: '#dc2626' }} />Lotado</span>
+                            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: soft }} />Fechado</span>
+                        </div>
+                    </div>
+                </div>,
+                document.body
             )}
         </section>
     )

@@ -89,7 +89,7 @@ interface RouteData {
 }
 
 // Quadro do funcionário: o que ele vai fazer, o que está fazendo agora, e o
-// que já entregou - sempre nessa ordem, pra loja ver o andamento num relance.
+// que já entregou - sempre nessa ordem, pra loja ver o andamento em um relance.
 const BOARD_BUCKETS = [
     { status: 'pending', title: 'A fazer', icon: Clock, color: '#94a3b8' },
     { status: 'in_transit', title: 'Fazendo agora', icon: Bike, color: '#f59e0b' },

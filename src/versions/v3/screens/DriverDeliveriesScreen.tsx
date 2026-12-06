@@ -278,7 +278,7 @@ export default function DriverDeliveriesScreen() {
             const { phase: ph, target, pos } = gpsRef.current
             if (!target || !pos || (ph !== 'to_store' && ph !== 'delivering')) return
             const key = `${ph}:${target.id}`
-            let r = gpsPath.current
+            const r = gpsPath.current
             if (!r || r.key !== key) {
                 if (gpsLoading.current) return
                 gpsLoading.current = true

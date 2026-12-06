@@ -109,7 +109,7 @@ export default function RideMapDialog({ originLat, originLng, destLat, destLng, 
             const bounds = new mapboxgl.LngLatBounds([originLng, originLat], [originLng, originLat])
             bounds.extend([destLng, destLat])
 
-            // Com paradas, soma cada perna (partida→parada1→parada2→chegada) num
+            // Com paradas, soma cada perna (partida→parada1→parada2→chegada) em um
             // trajeto só — mesmo trecho laranja, sem distinguir visualmente as pernas.
             const waypoints: [number, number][] = [[originLng, originLat], ...stops.map((s) => [s.lng, s.lat] as [number, number]), [destLng, destLat]]
             const legs = await Promise.all(waypoints.slice(0, -1).map((from, i) => fetchRoute(from, waypoints[i + 1])))

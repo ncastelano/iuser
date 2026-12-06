@@ -985,7 +985,7 @@ export default function CatalogoClientPage() {
     const promoProducts = useMemo(
         () => products.filter(p => kindOf(p.type) === 'physical' && isPromoProduct(p))
             .sort((a, b) => Number(!!b.is_combo) - Number(!!a.is_combo) || (promoInfoOf(b)?.pct ?? 0) - (promoInfoOf(a)?.pct ?? 0)),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
         [products]
     )
     const catalogProducts = useMemo(() => {
@@ -994,7 +994,7 @@ export default function CatalogoClientPage() {
     }, [products, promoProducts])
     const baseProducts = useMemo(
         () => (searching ? products : activeKind ? catalogProducts.filter(p => kindOf(p.type) === activeKind) : catalogProducts),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
         [products, catalogProducts, activeKind, searching]
     )
     // itens dos combos SEM foto enviada: o cartão mostra as fotos deles juntas

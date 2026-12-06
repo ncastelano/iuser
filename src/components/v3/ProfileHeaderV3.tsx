@@ -82,6 +82,12 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
     const DESC_LIMIT = 120
     const desc = p.description || ''
     const capsule = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold transition active:scale-95 max-w-full'
+    const shareButton = p.onShare ? (
+                    <button onClick={p.onShare} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                        <Share2 size={15} />
+                        Compartilhar
+                    </button>
+    ) : null
     
     return (
         <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
@@ -104,6 +110,14 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
                     <Camera size={14} />
                     Trocar capa
+                </button>
+            )}
+            {/* modo motorista: "Ver como cliente" no meio da linha de cima, entre o voltar e a capa */}
+            {p.isOwner && p.driverLayout && p.onViewAsClient && (
+                <button data-owner-only onClick={p.onViewAsClient} className="absolute left-1/2 -translate-x-1/2 top-3 z-10 h-9 px-3 rounded-full flex items-center gap-1.5 text-[12px] font-black whitespace-nowrap transition active:scale-95"
+                    style={p.cover ? { background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' } : { background: soft, color: colors.textPrimary }}>
+                    <Eye size={14} />
+                    Ver como cliente
                 </button>
             )}
             <div className={`px-4 pb-4 ${p.driverLayout ? (p.cover ? 'pt-2 relative' : 'pt-14 relative') : p.cover ? (p.coverKind && p.coverKind !== 'banner' ? '-mt-5 relative' : '-mt-14 relative') : 'pt-1'}`}>
@@ -185,18 +199,13 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                             Editar perfil
                         </button>
                     )}
-                    {p.isOwner && p.onViewAsClient && (
+                    {p.isOwner && !p.driverLayout && p.onViewAsClient && (
                         <button onClick={p.onViewAsClient} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
                             <Eye size={15} />
                             Ver como cliente
                         </button>
                     )}
-                    {p.onShare && (
-                        <button onClick={p.onShare} className="h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
-                            <Share2 size={15} />
-                            Compartilhar
-                        </button>
-                    )}
+                    {!p.driverLayout && shareButton}
                     {(p.canFollow || (p.isOwner && p.driverLayout)) && (
                         <button
                             onClick={p.canFollow ? p.onFollowToggle : undefined}
@@ -209,6 +218,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                             {p.isFollowing ? 'Seguindo' : 'Seguir'}
                         </button>
                     )}
+                    {p.driverLayout && shareButton}
                 </div>
 
                 {/* contatos: WhatsApp (nome escrito) e a conversa pelo iUser; depois as redes sociais que tiverem link */}

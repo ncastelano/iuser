@@ -31,7 +31,7 @@ export default function Editar({ itens, onAbrir, onCompartilhar, onClose, nivel,
     const faltam = itens.filter((i) => i.estado === 'warn').length
 
     return (
-        <PaginaCasca titulo="Editar loja" sub="Tudo que você configura, num lugar só" cor="#f97316" icone={<Store size={18} />} onClose={onClose}>
+        <PaginaCasca titulo="Editar loja" sub="Tudo que você configura, em um lugar só" cor="#f97316" icone={<Store size={18} />} onClose={onClose}>
             {node}
             <div className="rounded-3xl p-3.5" style={card}>
                 <div className="flex items-center gap-3">

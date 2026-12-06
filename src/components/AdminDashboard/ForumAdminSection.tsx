@@ -79,7 +79,7 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                 ))}
                 <div className="flex gap-2">
                     <button disabled={busy === 'rel'} onClick={async () => { if (await act('rel', { action: 'release', ...rel, id: rel.id || null }, rel.id ? 'Novidade atualizada' : 'Novidade publicada')) setRel(empty) }}
-                        className="flex-1 h-10 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: ORANGE }}>{busy === 'rel' ? 'Salvando…' : rel.id ? 'Salvar' : 'Publicar'}</button>
+                        className="flex-1 h-10 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy === 'rel' ? 'Salvando…' : rel.id ? 'Salvar' : 'Publicar'}</button>
                     {rel.id && <button onClick={() => setRel(empty)} className="h-10 px-4 rounded-full text-sm font-bold" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Cancelar</button>}
                 </div>
                 {data.releases.length > 0 && (

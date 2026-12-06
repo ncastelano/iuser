@@ -142,7 +142,7 @@ type Publication = {
     created_at: string
 }
 
-type TabType = 'products' | 'digital' | 'services' | 'reviews'   // 'reviews' só existe na 2.0; na 3.0 as avaliações abrem num diálogo (toque na nota do cabeçalho)
+type TabType = 'products' | 'digital' | 'services' | 'reviews'   // 'reviews' só existe na 2.0; na 3.0 as avaliações abrem em um diálogo (toque na nota do cabeçalho)
 
 export function Store({
     ownerSlug,
@@ -165,7 +165,7 @@ export function Store({
     const isOwner = isOwnerRaw && !verComoCliente
     // "Agora na sua loja": avisa (sem identidade) que alguém está vendo a loja; a dona olhando não conta
     useReportStorePresence(owner?.id, 'loja', null, isOwner)
-    // null enquanto carrega (evita mostrar "fechada" num flash antes da
+    // null enquanto carrega (evita mostrar "fechada" em um flash antes da
     // resposta chegar) — depois true/false conforme o dono tem assinatura
     // ativa do plano Loja/Combo. Diferente de isStoreOpen (que é sobre
     // horário de funcionamento): aqui é sobre mensalidade em dia.
@@ -1136,6 +1136,7 @@ export function Store({
                     isFollowing={isFollowing}
                     onFollowToggle={handleFollowToggle}
                     onOpenCatalog={() => router.push(`/${ownerSlug}/catalogo`)}
+                    onShare={handleShareStore}
                     onOpenReviews={() => setShowReviews(true)}
                     whatsappLink={whatsappLink}
                     links={owner.links ?? []}
@@ -1162,7 +1163,7 @@ export function Store({
                     chatSaving={chatSaving}
                     onToggleChat={() => handleToggleChat(!owner.chat_enabled)}
                     onOpenAgendaDialog={() => setShowAgendaDialog(true)}
-                    contactSlot={owner.chat_enabled && !isOwner ? <ChatContactButton storeId={owner.id} colors={colors} variant="v3quiet" label="Conversar" /> : undefined}
+                    contactSlot={owner.chat_enabled && !isOwner ? <ChatContactButton storeId={owner.id} colors={colors} variant="v3icon" label="Conversar" /> : undefined}
                     extraSlot={<StoreVipClubMember storeId={owner.id} userId={currentUserId} />}
                     ownerToolsSlot={isOwner && !isStoreOpen ? (
                         <StoreOperatingDays
@@ -1176,16 +1177,16 @@ export function Store({
             {/* ===== PUBLICAÇÕES (círculos estilo stories, acima das tabs) ===== */}
             {(publications.length > 0 || isOwner) && (
                 <div>
-                    <h3 className="text-xs font-black uppercase tracking-widest mb-2" style={{ color: colors.textPrimary }}>
+                    <h3 className="text-[15px] font-black mb-3" style={{ color: colors.textPrimary }}>
                         Publicações
                     </h3>
 
                     {pubLoading ? (
                         <div className="flex gap-3.5 overflow-hidden py-1" aria-hidden>
                             {[0, 1, 2, 3].map((i) => (
-                                <div key={i} className="flex flex-col items-center gap-1.5 flex-shrink-0">
-                                    <span className="block w-16 h-16 rounded-full animate-pulse" style={{ background: colors.border }} />
-                                    <span className="block w-12 h-2 rounded animate-pulse" style={{ background: colors.border }} />
+                                <div key={i} className="flex flex-col gap-1.5 flex-shrink-0 w-[92px]">
+                                    <span className="block w-[92px] h-[115px] rounded-2xl animate-pulse" style={{ background: colors.border }} />
+                                    <span className="block w-16 h-2 rounded animate-pulse" style={{ background: colors.border }} />
                                 </div>
                             ))}
                         </div>
@@ -1194,16 +1195,16 @@ export function Store({
                             {isOwner && (
                                 <button
                                     onClick={() => setIsCreatingPublication(true)}
-                                    className="flex flex-col items-center gap-1 flex-shrink-0 w-16"
+                                    className="flex flex-col gap-1.5 flex-shrink-0 w-[92px] text-left"
                                 >
                                     <div
-                                        className="w-16 h-16 rounded-full border-2 border-dashed flex items-center justify-center transition-all hover:scale-105"
+                                        className="w-[92px] h-[115px] rounded-2xl border-2 border-dashed flex items-center justify-center transition-all active:scale-95"
                                         style={{ borderColor: colors.border }}
                                     >
-                                        <Plus size={20} style={{ color: '#f97316' }} />
+                                        <Plus size={22} style={{ color: '#f97316' }} />
                                     </div>
-                                    <span className="text-[10px] font-bold truncate w-full text-center" style={{ color: colors.textSecondary }}>
-                                        Nova
+                                    <span className="text-[11px] font-semibold leading-tight" style={{ color: colors.textSecondary }}>
+                                        Nova publicação
                                     </span>
                                 </button>
                             )}
@@ -1211,17 +1212,17 @@ export function Store({
                             {publications.map((pub) => {
                                 const imgUrl = getImageUrl(pub.image_url)
                                 return (
-                                    <div key={pub.id} className="relative flex flex-col items-center gap-1 flex-shrink-0 w-16">
-                                        <button onClick={() => handleOpenPub(pub)} className="w-16 h-16 rounded-full p-[2px]" style={{ background: GRADIENT }}>
-                                            <div className="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center">
-                                                {imgUrl ? (
-                                                    <img src={imgUrl} className="w-full h-full object-cover" alt={pub.name} />
-                                                ) : (
-                                                    <Megaphone size={20} style={{ color: '#f97316' }} />
-                                                )}
-                                            </div>
+                                    <div key={pub.id} className="relative flex flex-col gap-1.5 flex-shrink-0 w-[92px]">
+                                        <button onClick={() => handleOpenPub(pub)} className="w-[92px] h-[115px] rounded-2xl overflow-hidden transition active:scale-95" style={{ background: colors.surface, boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}>
+                                            {imgUrl ? (
+                                                <img src={imgUrl} className="w-full h-full object-cover" alt={pub.name} />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center">
+                                                    <Megaphone size={22} style={{ color: '#f97316' }} />
+                                                </div>
+                                            )}
                                         </button>
-                                        <span className="text-[10px] font-medium truncate w-full text-center" style={{ color: colors.textSecondary }}>
+                                        <span className="text-[11px] font-semibold leading-tight line-clamp-2 text-left" style={{ color: colors.textPrimary }}>
                                             {pub.name}
                                         </span>
                                         {isOwner && (
@@ -1258,7 +1259,7 @@ export function Store({
             
 
             {/* ===== TABS ===== */}
-            <div className={('flex')} style={({ borderBottom: `1px solid ${colors.border}60` })}>
+            <div className="flex p-1 gap-1 rounded-2xl" style={{ background: `${colors.border}40` }}>
                 {(() => {
                     const productsTab = { id: 'products', label: 'Produtos', count: goods.length }
                     const servicesTab = { id: 'services', label: 'Serviços', count: services.length }
@@ -1278,13 +1279,12 @@ export function Store({
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id as TabType)}
-                            className={('flex-1 h-10 -mb-px flex items-center justify-center gap-1.5 text-[13px] font-black transition active:scale-95')}
-                            style={({ background: 'transparent', color: isActive ? colors.textPrimary : colors.textSecondary, borderBottom: `3px solid ${isActive ? '#f97316' : 'transparent'}` })
-                            }
+                            className="flex-1 h-10 rounded-xl flex items-center justify-center gap-1.5 text-[13px] font-black transition active:scale-95"
+                            style={{ background: isActive ? '#f97316' : 'transparent', color: isActive ? '#fff' : colors.textSecondary }}
                         >
                             <span>{tab.label}</span>
                             {tab.count > 0 && (
-                                <span className="text-[9px] font-bold opacity-70">({tab.count})</span>
+                                <span className="text-[10px] font-black px-1.5 py-px rounded-full" style={{ background: isActive ? 'rgba(255,255,255,0.25)' : `${colors.border}66` }}>{tab.count}</span>
                             )}
                         </button>
                     )
@@ -1421,8 +1421,8 @@ export function Store({
                                         aria-expanded={!isCollapsed}
                                         className="w-full flex items-center gap-2 text-left transition active:opacity-70"
                                     >
-                                        <ChevronDown size={14} className="flex-shrink-0 transition-transform" style={{ color: '#f97316', transform: isCollapsed ? 'rotate(-90deg)' : 'none' }} />
-                                        <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: '#f97316' }}>{category}</span>
+                                        <ChevronDown size={14} className="flex-shrink-0 transition-transform" style={{ color: colors.textSecondary, transform: isCollapsed ? 'rotate(-90deg)' : 'none' }} />
+                                        <span className="text-[13px] font-black" style={{ color: colors.textPrimary }}>{category}</span>
                                         <span className="text-[10px] font-black px-1.5 py-px rounded-full" style={{ background: `${colors.border}55`, color: colors.textSecondary }}>{products.length}</span>
                                     </button>
                                     {!isCollapsed && (
@@ -1535,30 +1535,27 @@ export function Store({
                                                                 Sem imagem
                                                             </div>
                                                         )}
-                                                        {product.type && (
+                                                        {product.type && product.type !== 'physical' && (
                                                             <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[8px] font-black uppercase backdrop-blur-md"
                                                                 style={{ background: 'rgba(0,0,0,0.3)', color: '#fff' }}>
-                                                                {product.type === 'physical' ? 'Produto' : product.type === 'service' ? 'Serviço' : 'Digital'}
+                                                                {product.type === 'service' ? 'Serviço' : 'Digital'}
                                                             </span>
                                                         )}
+                                                        {/* nome e valor DENTRO da imagem: o valor fica do lado direito do nome */}
+                                                        <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 pt-10 flex items-end gap-2" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0))' }}>
+                                                            <span className="flex-1 min-w-0 text-[14px] font-black leading-tight line-clamp-2" style={{ color: '#fff' }}>{product.name}</span>
+                                                            <span className="flex-shrink-0 text-[14px] font-black whitespace-nowrap" style={{ color: '#fff' }}>
+                                                                R$ {(product.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                                                {isHourly && <span className="text-[10px] ml-0.5 opacity-80">/h</span>}
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                     <div className={('pt-1.5 px-0.5')}>
-                                                        <h4 className={`${('text-[13px]')} font-bold line-clamp-1`} style={{ color: colors.textPrimary }}>
-                                                            {product.name}
-                                                        </h4>
-                                                        
-                                                        <div className={`${('mt-0.5')} flex items-center`}>
-                                                            <span className="text-sm font-extrabold" style={{ color: '#f97316' }}>
-                                                                R$ {(product.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                                            </span>
-                                                            {isHourly && <span className="text-[10px] ml-1 opacity-75">/h</span>}
-                                                            {(product.type === 'service') && product.duration_minutes ? <span className="text-[11px] ml-2 font-bold" style={{ color: colors.textSecondary }}>{product.duration_minutes} min</span> : null}
-                                                        </div>
                                                         {(product.type === 'service') && !!owner?.allow_scheduling && !isOwner && (
                                                             <button
                                                                 onClick={e => { e.stopPropagation(); setScheduleProductId(product.id); setShowScheduleModal(true) }}
                                                                 className="mt-1.5 w-full h-9 rounded-full text-[12px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
-                                                                style={{ background: '#f97316', color: '#fff' }}
+                                                                style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
                                                             >
                                                                 <Calendar size={13} /> Agendar
                                                             </button>

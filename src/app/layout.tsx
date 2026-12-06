@@ -12,7 +12,7 @@ const IS_STAGING = process.env.NEXT_PUBLIC_APP_ENV === 'staging'
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  // Trava o zoom em 1x — sem isso, tocar num <input> com fonte menor que
+  // Trava o zoom em 1x — sem isso, tocar em um <input> com fonte menor que
   // 16px (vários no app usam text-xs/text-sm) faz o Safari/Chrome mobile
   // dar zoom automático ao focar, e às vezes não volta sozinho ao sair do
   // campo (ex: /pedir-motorista), deixando a página com zoom até recarregar.

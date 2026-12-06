@@ -55,7 +55,7 @@ export default function ResgatarScreen() {
             <section className="mt-2 rounded-3xl p-5 text-white" style={{ background: `linear-gradient(140deg, ${ORANGE}, #dc2626)` }}>
                 <span className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.2)' }}><Gift size={22} /></span>
                 <h1 className="text-xl font-black mt-3 leading-tight">Você ganhou um desconto no iUser</h1>
-                <p className="text-[13.5px] mt-1" style={{ opacity: 0.92 }}>Vale em qualquer loja do iUser, num pedido feito pelo app. O desconto sai do iUser: a loja recebe o valor inteiro.</p>
+                <p className="text-[13.5px] mt-1" style={{ opacity: 0.92 }}>Vale em qualquer loja do iUser, em um pedido feito pelo app. O desconto sai do iUser: a loja recebe o valor inteiro.</p>
             </section>
 
             <div className="mt-4 rounded-3xl p-4" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>

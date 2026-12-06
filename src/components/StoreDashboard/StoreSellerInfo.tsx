@@ -67,7 +67,7 @@ export default function StoreSellerInfo({ storeId, onSaved }: { storeId: string;
             <div className="flex gap-2">
                 {(['cnpj', 'cpf'] as const).map((t) => (
                     <button key={t} onClick={() => { setDocType(t); setDoc(formatDoc(t, doc)) }} className="flex-1 h-10 rounded-full text-[13px] font-black"
-                        style={docType === t ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}30`, color: colors.textPrimary }}>
+                        style={docType === t ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}30`, color: colors.textPrimary }}>
                         {t === 'cnpj' ? 'Tenho CNPJ' : 'Vendo com CPF'}
                     </button>
                 ))}

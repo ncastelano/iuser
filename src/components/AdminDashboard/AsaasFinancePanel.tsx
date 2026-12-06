@@ -100,7 +100,7 @@ function formatDateTime(dateStr: string): string {
 }
 
 // Pill de resumo — mesmo padrão de "grantedFree.plans" em SubscriptionsSection
-// (AdminDashboard.tsx): rótulo + valor num badge arredondado.
+// (AdminDashboard.tsx): rótulo + valor em um badge arredondado.
 function StatPill({ label, value, color, colors }: { label: string; value: string; color?: string; colors: ThemeColors }) {
     return (
         <span

@@ -79,7 +79,7 @@ export default function ProPlayer({ itemId, title, nextTitle, onEnded, onNext, t
         return () => document.removeEventListener('fullscreenchange', onFs)
     }, [])
 
-    // atalhos (não atrapalham quando se escreve num campo)
+    // atalhos (não atrapalham quando se escreve em um campo)
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             const t = e.target as HTMLElement | null

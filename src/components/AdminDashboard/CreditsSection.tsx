@@ -92,7 +92,7 @@ export default function CreditsSection({ cardStyle, colors }: { cardStyle: React
                     Custo máximo se todos forem usados: <b>{brl((Number(form.value.replace(',', '.')) || 0) * (Number(form.codes) || 0))}</b>.
                 </p>
                 <button disabled={busy === 'create'} onClick={() => act('create', { action: 'create', ...form, endsAt: form.endsAt ? `${form.endsAt}T23:59:59-04:00` : null }, 'Campanha criada')}
-                    className="h-10 rounded-full text-sm font-black text-white flex items-center justify-center gap-1.5 disabled:opacity-60" style={{ background: ORANGE }}>
+                    className="h-10 rounded-full text-sm font-black text-white flex items-center justify-center gap-1.5 disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy === 'create' ? <Spinner size={16} color="#fff" /> : <><Plus size={16} /> Criar e gerar os códigos</>}
                 </button>
             </div>

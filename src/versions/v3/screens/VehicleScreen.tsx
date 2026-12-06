@@ -747,7 +747,7 @@ function EditSheet({ vehicle, onClose, onSaved }: { vehicle: Vehicle; onClose: (
                                                 type="button"
                                                 onClick={() => setServices((cur) => (on ? cur.filter((x) => x !== opt.id) : [...cur, opt.id]))}
                                                 className="h-9 pl-3 pr-3.5 rounded-full text-xs font-black flex items-center gap-1.5 transition active:scale-95"
-                                                style={on ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
+                                                style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
                                             >
                                                 <Icon size={14} /> {opt.label} {on && <Check size={13} strokeWidth={3} />}
                                             </button>

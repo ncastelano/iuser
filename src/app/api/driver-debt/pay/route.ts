@@ -16,7 +16,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
         }
 
-        // A dívida é sempre calculada no servidor — nunca confia num valor
+        // A dívida é sempre calculada no servidor — nunca confia em um valor
         // vindo do cliente.
         const { data: debtRows } = await supabaseAdmin
             .from('driver_postpaid_charges')

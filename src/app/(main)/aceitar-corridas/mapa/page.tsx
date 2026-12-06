@@ -91,7 +91,7 @@ function driverMarkerElement(kind: VehicleKind): HTMLDivElement {
 // ===== BEARING (rotação do mapa na direção do movimento) =====
 // GPS puro é barulhento: duas posições muito próximas dão um ângulo
 // quase aleatório. MIN_BEARING_MOVEMENT_METERS ignora atualizações onde
-// a pessoa andou de menos (parada num sinal, GPS "tremendo" no lugar), e
+// a pessoa andou de menos (parada em um sinal, GPS "tremendo" no lugar), e
 // BEARING_SMOOTHING_ALPHA suaviza o ângulo novo contra o anterior (média
 // circular via vetores — soma direto não funciona perto da virada 360°→0°).
 const MIN_BEARING_MOVEMENT_METERS = 8

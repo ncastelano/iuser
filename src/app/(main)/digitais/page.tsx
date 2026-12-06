@@ -1,5 +1,5 @@
 // app/(main)/digitais/page.tsx — todos os produtos digitais do iUser (cursos, aulas únicas, playlists, e-books e arquivos), com busca e filtro por tipo.
-// Mesma página nas duas versões da interface (na 3.0 abre dentro da casca). Tocar num produto abre a página dele; quem já comprou acha tudo em /carrinho?aba=digital.
+// Mesma página nas duas versões da interface (na 3.0 abre dentro da casca). Tocar em um produto abre a página dele; quem já comprou acha tudo em /carrinho?aba=digital.
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'

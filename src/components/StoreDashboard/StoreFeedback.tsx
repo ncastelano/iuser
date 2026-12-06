@@ -81,7 +81,7 @@ export default function StoreFeedback({ storeId }: { storeId: string }) {
             <div className="flex gap-1.5">
                 {([['all', `Tudo (${reviews.length})`], ['product', `Produtos (${count('product')})`], ['service', `Serviços (${count('service')})`]] as const).map(([k, label]) => (
                     <button key={k} onClick={() => setTab(k)} className="h-8 px-3 rounded-full text-[11px] font-black transition active:scale-95"
-                        style={tab === k ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{label}</button>
+                        style={tab === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{label}</button>
                 ))}
             </div>
 

@@ -493,7 +493,7 @@ function RegisterContent() {
                 <span className="absolute inset-[3px] rounded-full overflow-hidden flex items-center justify-center">
                   {avatarPreview ? <img src={avatarPreview} alt="Foto de perfil" className="w-full h-full object-cover" /> : <User size={28} style={{ color: ORANGE, opacity: 0.55 }} />}
                 </span>
-                <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full flex items-center justify-center" style={{ background: ORANGE, color: '#fff', border: `2px solid ${colors.surface}` }}>
+                <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', border: `2px solid ${colors.surface}` }}>
                   <Camera size={13} />
                 </span>
               </button>
@@ -588,7 +588,7 @@ function RegisterContent() {
           )}
           <button type="submit" disabled={loading}
             className="w-full h-12 rounded-full font-black text-[15px] flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
-            style={{ background: ORANGE, color: '#fff' }}>
+            style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
             {loading ? <Spinner size={20} /> : <>Criar minha conta <ArrowRight size={17} /></>}
           </button>
           <p className="text-[11.5px] text-center" style={{ color: textSecondary }}>
