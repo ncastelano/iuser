@@ -283,6 +283,8 @@ export default function StoreOrders({
     const setIsOrdersExpanded = (_v: boolean) => {}
     // Pedidos de PRODUTOS e pedidos de SERVIÇOS (agendamentos que a loja precisa aceitar; só os aceitos vão para a agenda)
     const [ordersTab, setOrdersTab] = useState<'products' | 'services'>('products')
+    // ?aba=servicos (o aviso "serviços para aceitar" da barra) abre direto na aba de serviços
+    useEffect(() => { if (new URLSearchParams(window.location.search).get('aba') === 'servicos') setOrdersTab('services') }, [])
     const svc = useStoreServiceAppointments(storeId)
     // Página "Pedidos da loja": situação aberta (null = a primeira que tem pedido), quantos aparecem e qual pedido está sendo mudado
     const [pageTab, setPageTab] = useState<'pending' | 'preparing' | 'ready' | 'paid' | null>(null)
@@ -1204,7 +1206,7 @@ export default function StoreOrders({
             <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-2 gap-2">
                     {([['products', 'Produtos', newOrders.length], ['services', 'Serviços', svc.pending.length]] as const).map(([k, label, n]) => (
-                        <button key={k} onClick={() => setOrdersTab(k)} className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-2 transition active:scale-95" style={ordersTab === k ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>
+                        <button key={k} onClick={() => setOrdersTab(k)} className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-2 transition active:scale-95" style={ordersTab === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>
                             {label}
                             {n > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] flex items-center justify-center text-white" style={{ background: '#22c55e' }}>{n}</span>}
                         </button>
@@ -1359,7 +1361,7 @@ export default function StoreOrders({
                             key={k}
                             onClick={() => { setOrdersTab(k); setIsOrdersExpanded(true) }}
                             className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-2 transition active:scale-95"
-                            style={ordersTab === k ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
+                            style={ordersTab === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
                         >
                             {label}
                             {n > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] flex items-center justify-center text-white" style={{ background: '#22c55e' }}>{n}</span>}

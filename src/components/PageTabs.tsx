@@ -53,7 +53,7 @@ export default function PageTabs({ tabs }: { tabs: Tab[] }) {
                         {tab.imageUrl ? (
                             <img src={tab.imageUrl} alt="" className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
                         ) : (
-                            <span className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: active ? (tab.statusColor || '#f97316') : `${colors.border}66`, color: active ? '#fff' : colors.textPrimary }}>
+                            <span className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: active ? (tab.statusColor || 'linear-gradient(135deg, #f97316, #dc2626)') : `${colors.border}66`, color: active ? '#fff' : colors.textPrimary }}>
                                 <Icon size={14} />
                             </span>
                         )}

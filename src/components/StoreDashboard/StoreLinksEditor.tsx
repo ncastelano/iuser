@@ -49,7 +49,7 @@ export default function StoreLinksEditor({ storeId }: { storeId: string }) {
             <LinkListInput rows={rows} onChange={setRows} colors={colors} />
             {(dirty || !parsed.ok) && (
                 <div className="flex items-center gap-3 pt-1">
-                    <button type="button" onClick={save} disabled={saving || !parsed.ok} className="h-10 px-6 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>
+                    <button type="button" onClick={save} disabled={saving || !parsed.ok} className="h-10 px-6 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                         {saving ? 'Salvando...' : 'Salvar links'}
                     </button>
                     {!parsed.ok && <span className="text-[11px] font-bold" style={{ color: '#ef4444' }}>{parsed.error}</span>}

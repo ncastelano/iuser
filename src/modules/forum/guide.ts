@@ -23,7 +23,7 @@ export const GUIDE: GuideGroup[] = [
         topics: [
             {
                 id: 'o-que-e', icon: 'sparkles', color: '#f97316', title: 'O que é o iUser',
-                summary: 'O iUser é um aplicativo que junta, num lugar só, o comércio, os serviços e a mobilidade do seu bairro: você compra em lojas, contrata profissionais, pede motorista ou entrega, vende o que faz e ainda conversa com quem está por perto. A diferença: quem vende não paga comissão sobre a venda e recebe o dinheiro direto do cliente, na hora.',
+                summary: 'O iUser é um aplicativo que junta, em um lugar só, o comércio, os serviços e a mobilidade do seu bairro: você compra em lojas, contrata profissionais, pede motorista ou entrega, vende o que faz e ainda conversa com quem está por perto. A diferença: quem vende não paga comissão sobre a venda e recebe o dinheiro direto do cliente, na hora.',
                 rules: [
                     'O iUser não fica com o dinheiro dos pedidos: o cliente paga direto a quem vende (Pix, dinheiro ou cartão).',
                     'Quem vende paga só o plano do iUser (mensal ou por uso), nunca uma porcentagem da venda.',
@@ -43,6 +43,8 @@ export const GUIDE: GuideGroup[] = [
                 rules: [
                     'Seus dados pessoais (CPF, telefone, endereço completo) não aparecem para os outros. No seu perfil público aparece só o bairro, se você deixar.',
                     'Você só aparece no Radar se escolher "Visível no Radar".',
+                    'Pausar a conta (no seu painel, seção Conta) faz tudo sumir para os outros: perfil, lojas, produtos, serviços, publicações, flashes, comentários, avaliações, seguidores e localização, inclusive por link. Você continua logado e pode despausar quando quiser. Pausada, a conta não envia arquivos.',
+                    'Se o iUser desativou a sua conta, você não consegue despausar sozinho: fale com o suporte.',
                 ],
                 link: { label: 'Abrir meu painel', path: '/painel-perfil' },
             },
@@ -52,7 +54,7 @@ export const GUIDE: GuideGroup[] = [
                 steps: [
                     'Explorar: procure lojas, serviços, pessoas e produtos, ou use os atalhos "Preciso de" e "Quero ganhar".',
                     'Itens: tem duas partes. Carrinho, com o que você vai comprar, e Itens, com tudo o que já é seu, nas abas Tudo, Histórico, Produtos, Serviços e Digitais. No Histórico dá para repetir um pedido inteiro e marcar pedidos favoritos (estrela), que ficam no alto para pedir com um toque.',
-                    'Conversas: fale com lojas, profissionais e motoristas sem passar seu telefone. No botão + ao lado da mensagem dá para escolher foto, vídeo (até 1 minuto) ou áudio gravado pelo microfone: a mídia fica num cartão acima da caixa, com a legenda que você quiser, e só é enviada quando você toca em enviar. sua localização ao vivo (15 minutos, 1 hora ou até desligar) e, com o botão "Ver uma vez" ligado, foto, vídeo ou áudio que só abre uma vez. Toque e segure uma mensagem para responder (a resposta cita a mensagem), reagir com 👍 ❤️ 😂 😮 😢 🙏, editar (até 15 minutos depois de enviar), apagar para você ou apagar para todos (até 48 horas). Você vê ✓ quando a mensagem foi enviada e ✓✓ azul quando a outra pessoa leu, e "digitando…" aparece no topo. O ícone de lupa busca dentro da conversa.',
+                    'Conversas: fale com lojas, profissionais e motoristas sem passar seu telefone. No botão + ao lado da mensagem dá para escolher foto, vídeo (até 1 minuto) ou áudio gravado pelo microfone: a mídia fica em um cartão acima da caixa, com a legenda que você quiser, e só é enviada quando você toca em enviar. sua localização ao vivo (15 minutos, 1 hora ou até desligar) e, com o botão "Ver uma vez" ligado, foto, vídeo ou áudio que só abre uma vez. Toque e segure uma mensagem para responder (a resposta cita a mensagem), reagir com 👍 ❤️ 😂 😮 😢 🙏, editar (até 15 minutos depois de enviar), apagar para você ou apagar para todos (até 48 horas). Você vê ✓ quando a mensagem foi enviada e ✓✓ azul quando a outra pessoa leu, e "digitando…" aparece no topo. O ícone de lupa busca dentro da conversa.',
                     'A faixa em cima da barra mostra avisos e o que está acontecendo agora (pedido, corrida, carrinho).',
                 ],
             },

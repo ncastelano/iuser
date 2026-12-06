@@ -6,7 +6,7 @@
 //   - a situação (dirigindo agora / fora do ar) e o mapa de onde ele está (posição APROXIMADA, ~330 m, só com o local visível) ou a foto do carro
 //   - o veículo e o que ele tem, os números (nota, corridas, desde quando)
 //   - o botão "Chamar" com o valor (o dono vê "Editar a minha tarifa") e em quanto tempo ele chega até quem vê
-//   - Quanto custa (recolhido) e as avaliações dos passageiros
+//   - Como cobro (recolhido) e as avaliações dos passageiros
 // Carregado SÓ quando a pessoa tem veículo (next/dynamic no Profile): o mapa e as contas de tarifa não pesam nos outros perfis.
 // Os dados vêm de funções públicas (get_driver_public_quote, get_driver_public_stats, get_driver_reviews); a conta do valor é de modules/driver-profile.
 'use client'
@@ -206,13 +206,30 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                 document.body,
             )}
 
-            {/* título do bloco e a situação */}
-            <div className="flex items-center gap-2 px-4 pt-3.5 pb-2.5">
-                <span className="w-8 h-8 rounded-full flex items-center justify-center text-white flex-shrink-0" style={{ background: GREEN }}><Icon size={16} /></span>
-                <h2 className="flex-1 min-w-0 text-[16px] font-black truncate" style={{ color: colors.textPrimary }}>Motorista</h2>
-                <span className="h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1.5" style={active ? { background: `${GREEN}1f`, color: GREEN } : { background: soft, color: colors.textSecondary }}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'animate-pulse' : ''}`} style={{ background: active ? GREEN : colors.textSecondary }} />{active ? 'Dirigindo agora' : 'Fora do ar'}
-                </span>
+            {/* o botão de chamar, no topo do cartão (era o cabeçalho) */}
+            <div className="px-4 pt-3.5 pb-4 flex flex-col gap-2">
+                {/* o botão: chamar (com o valor) ou, para o dono, a tarifa */}
+                {isOwner ? (
+                    <button onClick={() => router.push('/canal-do-motorista?aba=plano')} className="h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.99]" style={{ background: GREEN }}>
+                        <Pencil size={16} /> Editar a minha tarifa{fromPrice != null ? <span className="font-bold opacity-90"> · a partir de {brl(fromPrice)}</span> : null}
+                    </button>
+                ) : (
+                    <button onClick={call} className="min-h-[56px] rounded-[22px] px-4 py-2.5 flex items-center gap-3 text-left text-white transition active:scale-[0.99] shadow-md" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
+                        <Icon size={20} className="flex-shrink-0" />
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-black leading-tight">Chamar {firstName}</span>
+                            <span className="block text-[11.5px] font-bold leading-tight opacity-90 truncate">{[eta ? `chega em ~${eta.minutes} min` : null, quoteModeClientLabel(quote.mode)].filter(Boolean).join(' · ')}</span>
+                        </span>
+                        {fromPrice != null && (
+                            <span className="flex-shrink-0 flex flex-col items-end leading-none">
+                                <span className="text-[9px] font-black uppercase opacity-90">a partir de</span>
+                                <span className="mt-0.5 text-[17px] font-black">{brl(fromPrice)}</span>
+                            </span>
+                        )}
+                    </button>
+                )}
+                {!isOwner && (quote.live ? (eta ? <p className="text-[12px] font-bold flex items-center gap-1 -mt-1" style={{ color: GREEN }}><Navigation size={13} /> {etaText(eta)}</p> : null)
+                    : !loggedIn && active ? <p className="text-[11.5px] -mt-1" style={{ color: colors.textSecondary }}>Entre na sua conta para ver por onde o motorista está agora.</p> : null)}
             </div>
 
             {/* o mapa de onde ele está (com o local visível) ou a foto do carro */}
@@ -224,8 +241,14 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                                 style={{ objectPosition: `${vehicle.posX}% ${vehicle.posY}%`, transform: `scale(${vehicle.zoom})`, transformOrigin: `${vehicle.posX}% ${vehicle.posY}%` }} />
                         </button>
                     )}
+                                    <span className="absolute top-2.5 right-2.5 z-[2] h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1.5 shadow-sm" style={active ? { background: '#ffffff', color: GREEN } : { background: 'rgba(255,255,255,0.92)', color: colors.textSecondary }}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'animate-pulse' : ''}`} style={{ background: active ? GREEN : colors.textSecondary }} />{active ? 'Dirigindo agora' : 'Fora do ar'}
+                </span>
                 </div>
             )}
+            {!(quote.live || vehicle.photo) && <div className="px-4 pt-3 flex justify-end">                <span className="h-7 px-2.5 rounded-full text-[11px] font-black flex items-center gap-1.5 shadow-sm" style={active ? { background: '#ffffff', color: GREEN } : { background: 'rgba(255,255,255,0.92)', color: colors.textSecondary }}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${active ? 'animate-pulse' : ''}`} style={{ background: active ? GREEN : colors.textSecondary }} />{active ? 'Dirigindo agora' : 'Fora do ar'}
+                </span></div>}
 
             <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
                 <div>
@@ -247,34 +270,11 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                     ))}
                 </div>
 
-                {/* o botão: chamar (com o valor) ou, para o dono, a tarifa */}
-                {isOwner ? (
-                    <button onClick={() => router.push('/canal-do-motorista?aba=plano')} className="h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.99]" style={{ background: GREEN }}>
-                        <Pencil size={16} /> Editar a minha tarifa{fromPrice != null ? <span className="font-bold opacity-90"> · a partir de {brl(fromPrice)}</span> : null}
-                    </button>
-                ) : (
-                    <button onClick={call} className="min-h-[56px] rounded-[22px] pl-4 pr-2 py-2 flex items-center gap-3 text-left text-white transition active:scale-[0.99]" style={{ background: `linear-gradient(135deg, ${GREEN}, ${GREEN_DARK})` }}>
-                        <Icon size={20} className="flex-shrink-0" />
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-black leading-tight">Chamar {firstName}</span>
-                            <span className="block text-[11.5px] font-bold leading-tight opacity-90 truncate">{[eta ? `chega em ~${eta.minutes} min` : null, quoteModeClientLabel(quote.mode)].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        {fromPrice != null && (
-                            <span className="flex-shrink-0 rounded-2xl px-3 py-1.5 flex flex-col items-end leading-none bg-white">
-                                <span className="text-[9px] font-black uppercase" style={{ color: '#ea580c' }}>a partir de</span>
-                                <span className="mt-0.5 text-[17px] font-black" style={{ color: '#f97316' }}>{brl(fromPrice)}</span>
-                            </span>
-                        )}
-                    </button>
-                )}
-                {!isOwner && (quote.live ? (eta ? <p className="text-[12px] font-bold flex items-center gap-1 -mt-1" style={{ color: GREEN }}><Navigation size={13} /> {etaText(eta)}</p> : null)
-                    : !loggedIn && active ? <p className="text-[11.5px] -mt-1" style={{ color: colors.textSecondary }}>Entre na sua conta para ver por onde o motorista está agora.</p> : null)}
-
                 {/* QUANTO CUSTA: recolhido, abre ao tocar */}
                 {priceModes.length > 0 && (
                     <div className="rounded-2xl" style={{ background: soft }}>
                         <button onClick={() => setPricesOpen((v) => !v)} aria-expanded={pricesOpen} className="w-full h-11 px-3.5 flex items-center justify-between text-[13px] font-black" style={{ color: colors.textPrimary }}>
-                            Quanto custa <ChevronDown size={17} className="transition-transform" style={{ transform: pricesOpen ? 'rotate(180deg)' : undefined, color: colors.textSecondary }} />
+                            Como cobro <ChevronDown size={17} className="transition-transform" style={{ transform: pricesOpen ? 'rotate(180deg)' : undefined, color: colors.textSecondary }} />
                         </button>
                         {pricesOpen && (
                             <div className="px-3 pb-3 flex flex-col gap-2">
@@ -308,7 +308,7 @@ export default function DriverBlock({ driverId, slug, name, colors, isOwner, log
                             {list.map((r, i) => (
                                 <article key={i} className="snap-start flex-shrink-0 w-[78%] max-w-[300px] rounded-2xl p-3" style={{ background: soft }}>
                                     <div className="flex items-center gap-2">
-                                        <button onClick={() => r.slug && router.push(`/${r.slug}`)} disabled={!r.slug} className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white text-[12px] font-black" style={{ background: '#f97316' }}>
+                                        <button onClick={() => r.slug && router.push(`/${r.slug}`)} disabled={!r.slug} className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white text-[12px] font-black" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                             {r.avatar ? <img src={r.avatar} alt="" className="w-full h-full object-cover" /> : (r.name || '?').charAt(0).toUpperCase()}
                                         </button>
                                         <span className="min-w-0 flex-1">

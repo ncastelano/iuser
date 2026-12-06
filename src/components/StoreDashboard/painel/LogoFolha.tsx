@@ -108,7 +108,7 @@ export default function LogoFolha({ storeId, storeName, logoUrl, level, onClose,
                     </div>
                 </div>
                 <div className="px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]" style={{ borderTop: `1px solid ${c.border}` }}>
-                    <button disabled={!file || saving} onClick={salvar} className="w-full h-12 rounded-full text-[14px] font-black text-white disabled:opacity-40" style={{ background: ORANGE }}>{saving ? 'Enviando…' : file ? 'Salvar novo logo' : 'Escolha uma foto para trocar'}</button>
+                    <button disabled={!file || saving} onClick={salvar} className="w-full h-12 rounded-full text-[14px] font-black text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{saving ? 'Enviando…' : file ? 'Salvar novo logo' : 'Escolha uma foto para trocar'}</button>
                 </div>
             </div>
         </div>,

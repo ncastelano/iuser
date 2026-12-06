@@ -219,7 +219,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
                 <div className="mt-3 grid grid-cols-3 gap-2">
                     {[['Ver loja', <Eye key="a" size={14} />, () => router.push(`/${slug}`)], ['Compartilhar', <Share2 key="b" size={14} />, onShare], ['Editar', <Settings key="c" size={14} />, () => document.getElementById('gerenciar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })]].map(([t, ic, fn], i) => (
                         <button key={String(t)} onClick={fn as () => void} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 active:scale-95 transition"
-                            style={i === 2 ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}50`, color: colors.textPrimary }}>{ic as ReactNode}{t as string}</button>
+                            style={i === 2 ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}50`, color: colors.textPrimary }}>{ic as ReactNode}{t as string}</button>
                     ))}
                 </div>
             </div>
@@ -340,7 +340,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
                     <div className="rounded-3xl p-3" style={card}>
                         <div className="flex gap-1.5 mb-2.5">
                             {periodos.map((p) => (
-                                <button key={p.k} onClick={() => setPeriod(p.k)} className="h-8 px-3.5 rounded-full text-[12px] font-black active:scale-95" style={period === p.k ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{p.l}</button>
+                                <button key={p.k} onClick={() => setPeriod(p.k)} className="h-8 px-3.5 rounded-full text-[12px] font-black active:scale-95" style={period === p.k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{p.l}</button>
                             ))}
                         </div>
                         <div className="flex items-end justify-between gap-3">
@@ -393,7 +393,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
                                 </div>
                             )}
                         </>) : <p className="text-[12px] mt-2.5 leading-snug" style={{ color: colors.textSecondary }}>Mensalidade de R$ 100 · nenhuma taxa por venda, pedido ou agendamento.</p>}
-                        <button onClick={() => router.push(plan.postpaid ? '/planos/pos-pago' : '/planos')} className="w-full mt-4 h-10 rounded-full text-[12.5px] font-black text-white active:scale-95" style={{ background: ORANGE }}>
+                        <button onClick={() => router.push(plan.postpaid ? '/planos/pos-pago' : '/planos')} className="w-full mt-4 h-10 rounded-full text-[12.5px] font-black text-white active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                             {plan.postpaid ? 'Ver tudo e quitar agora' : 'Ver o plano'}
                         </button>
                     </div>
@@ -417,7 +417,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
             {/* ===== VENDA NO BALCÃO: botão FIXO acima da barra (o fluxo novo: itens → revisar → cobrar → recibo) ===== */}
             <div className="h-16" />
             <button onClick={() => pagina.abrir('balcao')} className="fixed right-4 z-30 h-12 px-5 rounded-full text-[14px] font-black text-white flex items-center gap-2 active:scale-95 transition"
-                style={{ bottom: 'calc(var(--shell-bottom, 0px) + 14px)', background: ORANGE, boxShadow: '0 8px 22px #f9731655' }}>
+                style={{ bottom: 'calc(var(--shell-bottom, 0px) + 14px)', background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 8px 22px #f9731655' }}>
                 <Store size={17} />Venda no balcão
             </button>
             {pagina.secao === 'agora' && <AgoraNaLoja storeName={store.name} presenca={presenca} onClose={pagina.fechar} />}

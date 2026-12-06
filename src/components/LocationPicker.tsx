@@ -259,7 +259,7 @@ export default function LocationPicker({ initialLocation, onSave, onClose, allow
                 setStep('address')
             },
             () => {
-                // Sem achar a posição, não abre o mapa num ponto qualquer: volta pras opções com o aviso
+                // Sem achar a posição, não abre o mapa em um ponto qualquer: volta pras opções com o aviso
                 setResolvingMapEntry(false)
                 setMethod('search')
                 setStep('address')

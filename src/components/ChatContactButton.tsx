@@ -22,7 +22,7 @@ interface Props {
     colors: any
     background?: string
     /** 'pill': botão redondo cheio (mesmo desenho do botão de WhatsApp da página do serviço) */
-    variant?: 'card' | 'pill' | 'v3' | 'v3quiet'
+    variant?: 'card' | 'pill' | 'v3' | 'v3quiet' | 'v3link' | 'v3icon'
     /** Serviço/postagem de onde a pessoa veio: já manda uma mensagem com ela no chat de quem oferece */
     productId?: string
     /** Candidatura de um pedido de serviço: manda no chat um cartão com o pedido (vale pros dois lados) */
@@ -59,9 +59,40 @@ export default function ChatContactButton({ profileId, storeId, colors, backgrou
                 onClick={open}
                 disabled={loading}
                 className="flex-1 min-w-0 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-70"
-                style={{ background: '#f97316', color: '#fff' }}
+                style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
             >
                 {loading ? <Spinner size={16} color="#fff" /> : <MessageCircle size={16} />}
+                {label}
+            </button>
+        )
+    }
+
+    // v3icon: só o ícone de chat, redondo, no mesmo desenho do botão de compartilhar
+    if (variant === 'v3icon') {
+        return (
+            <button
+                onClick={open}
+                disabled={loading}
+                aria-label={label || 'Conversar'}
+                className="flex-shrink-0 w-11 h-11 rounded-full inline-flex items-center justify-center transition active:scale-95 disabled:opacity-70"
+                style={{ background: `${colors.border}40`, color: colors.textPrimary }}
+            >
+                {loading ? <Spinner size={18} color="#f97316" /> : <MessageCircle size={24} style={{ color: '#f97316' }} />}
+            </button>
+        )
+    }
+
+    // v3link: ação discreta em texto (sem fundo), para a linha de ações secundárias da loja
+    if (variant === 'v3link') {
+        return (
+            <button
+                onClick={open}
+                disabled={loading}
+                aria-label={label || 'Conversar'}
+                className="inline-flex items-center gap-1.5 h-10 text-[13px] font-bold transition active:scale-95 disabled:opacity-70"
+                style={{ color: colors.textPrimary }}
+            >
+                {loading ? <Spinner size={14} color="#f97316" /> : <MessageCircle size={16} style={{ color: '#f97316' }} />}
                 {label}
             </button>
         )

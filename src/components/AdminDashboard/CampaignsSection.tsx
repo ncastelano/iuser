@@ -94,7 +94,7 @@ export default function CampaignsSection({ cardStyle, colors }: { cardStyle: Rea
                     {AUDIENCES.map((a) => (
                         <button key={a.id} onClick={() => { setAudience(a.id); setCount(null) }}
                             className="h-9 px-3.5 rounded-full text-[12.5px] font-black"
-                            style={audience === a.id ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{a.label}</button>
+                            style={audience === a.id ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{a.label}</button>
                     ))}
                 </div>
 
@@ -102,7 +102,7 @@ export default function CampaignsSection({ cardStyle, colors }: { cardStyle: Rea
                     <div className="flex flex-col gap-2">
                         <div className="flex gap-2">
                             <input value={slugs} onChange={(e) => setSlugs(e.target.value)} placeholder="@pessoa1, @pessoa2" className="flex-1 h-10 px-3 rounded-xl text-sm" style={input} />
-                            <button disabled={busy === 'resolve'} onClick={resolvePeople} className="h-10 px-4 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: ORANGE }}>Buscar</button>
+                            <button disabled={busy === 'resolve'} onClick={resolvePeople} className="h-10 px-4 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Buscar</button>
                         </div>
                         {people.length > 0 && <p className="text-xs" style={{ color: colors.textSecondary }}>Escolhidas: {people.map((p) => p.name || `@${p.profileSlug}`).join(', ')}</p>}
                     </div>
@@ -120,7 +120,7 @@ export default function CampaignsSection({ cardStyle, colors }: { cardStyle: Rea
                 </div>
 
                 <button disabled={!!busy || count === null || count === 0} onClick={send}
-                    className="h-12 rounded-full text-sm font-black text-white disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: ORANGE }}>
+                    className="h-12 rounded-full text-sm font-black text-white disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy === 'send' && progress ? `Enviando… ${progress.sent} · faltam ${progress.remaining}` : busy === 'send' ? 'Enviando…' : 'Tocar a buzina'}
                 </button>
                 {count === null && <p className="text-[11px]" style={{ color: colors.textSecondary }}>Veja quantas pessoas recebem antes de enviar.</p>}

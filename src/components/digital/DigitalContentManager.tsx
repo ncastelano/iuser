@@ -138,7 +138,7 @@ export default function DigitalContentManager({ productId }: { productId: string
                     </label>
                 )}
                 <div className="flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="flex-1 h-11 rounded-full text-sm font-black inline-flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: '#f97316', color: '#fff' }}>
+                    <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="flex-1 h-11 rounded-full text-sm font-black inline-flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                         <Upload size={16} /> {busy ? (progress != null ? `Enviando ${progress}%` : 'Enviando…') : 'Enviar arquivo'}
                     </button>
                     <input ref={fileRef} type="file" hidden onChange={(e) => onFile(e.target.files?.[0])} />
@@ -170,7 +170,7 @@ export default function DigitalContentManager({ productId }: { productId: string
                 <label className="flex items-center gap-2 text-[12px] font-bold cursor-pointer" style={{ color: colors.textPrimary }}>
                     <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={appDemo} onChange={(e) => setAppDemo(e.target.checked)} /> Versão de demonstração (qualquer pessoa baixa, sem pegar nem comprar)
                 </label>
-                <button type="button" disabled={busy || !appFile} onClick={sendApp} className="h-11 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>{busy ? (progress != null ? `Enviando ${progress}%` : 'Enviando…') : 'Publicar esta versão'}</button>
+                <button type="button" disabled={busy || !appFile} onClick={sendApp} className="h-11 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? (progress != null ? `Enviando ${progress}%` : 'Enviando…') : 'Publicar esta versão'}</button>
             </div>
 
             {items.length === 0 ? (
@@ -202,7 +202,7 @@ export default function DigitalContentManager({ productId }: { productId: string
                 </div>
             ))}
 
-            {/* PRÉVIA DO LIVRO (Editora): o servidor recorta as primeiras páginas do PDF num arquivo à parte — quem não comprou só abre esse */}
+            {/* PRÉVIA DO LIVRO (Editora): o servidor recorta as primeiras páginas do PDF em um arquivo à parte — quem não comprou só abre esse */}
             {(() => {
                 const pdf = items.find((x) => x.kind === 'document' && !x.is_teaser && (x.mime_type === 'application/pdf' || /\.pdf$/i.test(x.file_name || x.storage_path || '')))
                 if (!pdf) return null

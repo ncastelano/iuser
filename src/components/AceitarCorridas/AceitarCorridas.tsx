@@ -195,7 +195,7 @@ interface RideRow {
     applicant_count: number
 }
 
-// Junta stop1/stop2 num array pro RideMiniMap/RideMapDialog (0 a 2 paradas,
+// Junta stop1/stop2 em um array pro RideMiniMap/RideMapDialog (0 a 2 paradas,
 // só as que têm coordenada preenchida, na ordem).
 function rideStopsOf(ride: { stop1_lat: number | null; stop1_lng: number | null; stop2_lat: number | null; stop2_lng: number | null }): { lat: number; lng: number }[] {
     const stops: { lat: number; lng: number }[] = []
@@ -296,7 +296,7 @@ export interface AceitarCorridasProps {
 
 export default function AceitarCorridas({ embedded = false, tab, onTabChange, onSummaryChange, onRegisterVehicle, onlyRides = false }: AceitarCorridasProps = {}) {
     const router = useRouter()
-    // ?ride=<id> (clique num card do Canal do Motorista na home): rola até o card
+    // ?ride=<id> (clique em um card do Canal do Motorista na home): rola até o card
     // dessa corrida e destaca; ?tab=candidatos abre em "Me candidatei".
     const searchParams = useSearchParams()
     const focusRideId = searchParams.get('ride')
@@ -643,7 +643,7 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
         const myApplications = myApplicationRows || []
         const appliedIds = new Set(myApplications.map((a) => a.ride_request_id))
 
-        let openRidesQuery = supabase
+        const openRidesQuery = supabase
             .from('ride_offers')
             .select('id, requester_id, ride_type, origin_address, destination_address, origin_complement, destination_complement, notes, passenger_count, vehicle_type, object_description, object_is_sensitive, pet_description, has_child, children_count, child_age, child_needs_car_seat, has_shopping, bag_count, has_extra_object, extra_object_description, has_pet, pet_weight_range, pet_has_carrier, has_special_needs, special_needs_description, special_needs_wheelchair, special_needs_wheelchair_type, special_needs_visual_impairment, has_guide_dog, delivery_location, payment_method, cash_change_for, card_is_contactless, origin_needs_access, origin_access_notes, destination_needs_access, destination_access_notes, grocery_bag_size, wants_air_conditioning, distance_km, duration_min, scheduled_for, created_at, origin_lat, origin_lng, destination_lat, destination_lng, stop1_address, stop1_complement, stop1_lat, stop1_lng, stop2_address, stop2_complement, stop2_lat, stop2_lng, offered_price, passenger_offer, order_id, store_id, visible_radius_km, preferred_driver_id')
             .eq('status', 'pending')

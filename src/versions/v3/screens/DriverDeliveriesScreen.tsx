@@ -278,7 +278,7 @@ export default function DriverDeliveriesScreen() {
             const { phase: ph, target, pos } = gpsRef.current
             if (!target || !pos || (ph !== 'to_store' && ph !== 'delivering')) return
             const key = `${ph}:${target.id}`
-            let r = gpsPath.current
+            const r = gpsPath.current
             if (!r || r.key !== key) {
                 if (gpsLoading.current) return
                 gpsLoading.current = true
@@ -387,7 +387,7 @@ export default function DriverDeliveriesScreen() {
                     <div className="rounded-2xl p-2.5 flex flex-col gap-2" style={{ background: soft }}>
                         <p className="text-[11px] font-black text-center" style={{ color: colors.textPrimary }}>Sem o código? Registre uma foto de onde deixou o pedido.</p>
                         <div className="flex gap-1.5 justify-center flex-wrap">
-                            {PROOF_REASONS.map((r) => <button key={r.code} onClick={() => setPhotoReason(r.code)} className="h-7 px-2.5 rounded-full text-[11px] font-black active:scale-95" style={photoReason === r.code ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}60`, color: colors.textSecondary }}>{r.label}</button>)}
+                            {PROOF_REASONS.map((r) => <button key={r.code} onClick={() => setPhotoReason(r.code)} className="h-7 px-2.5 rounded-full text-[11px] font-black active:scale-95" style={photoReason === r.code ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}60`, color: colors.textSecondary }}>{r.label}</button>)}
                         </div>
                         <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) sendPhoto(current, f) }} />
                         <button onClick={() => photoInput.current?.click()} disabled={busy === `p-${current.id}`} className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50" style={{ background: colors.surface, color: colors.textPrimary, border: `1.5px solid ${colors.border}` }}><Camera size={15} /> Tirar foto da entrega</button>
@@ -562,7 +562,7 @@ export default function DriverDeliveriesScreen() {
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-2">
                                 <button onClick={() => answerInvite(f.storeId, false)} disabled={busy === `fav-${f.storeId}`} className="h-10 rounded-full text-[13px] font-black disabled:opacity-50 active:scale-95" style={{ background: `${colors.border}60`, color: colors.textPrimary }}>Recusar</button>
-                                <button onClick={() => answerInvite(f.storeId, true)} disabled={busy === `fav-${f.storeId}`} className="h-10 rounded-full text-[13px] font-black text-white disabled:opacity-50 active:scale-95" style={{ background: ORANGE }}>Aceitar</button>
+                                <button onClick={() => answerInvite(f.storeId, true)} disabled={busy === `fav-${f.storeId}`} className="h-10 rounded-full text-[13px] font-black text-white disabled:opacity-50 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Aceitar</button>
                             </div>
                         </div>
                     ))}
@@ -635,7 +635,7 @@ export default function DriverDeliveriesScreen() {
                                     </div>
                                     <div className="mt-3 flex items-center gap-2">
                                         <span className="flex-1" />
-                                        <button onClick={() => accept(o)} disabled={!canTakeMore || busy === `o-${o.id}` || !fitsUnits(usedUnits, o.units, state?.capacityUnits ?? null)} className="h-10 px-5 rounded-full text-[13px] font-black text-white flex items-center gap-1.5 transition active:scale-95 disabled:opacity-40" style={{ background: ORANGE }}><Check size={15} strokeWidth={3} /> Aceitar</button>
+                                        <button onClick={() => accept(o)} disabled={!canTakeMore || busy === `o-${o.id}` || !fitsUnits(usedUnits, o.units, state?.capacityUnits ?? null)} className="h-10 px-5 rounded-full text-[13px] font-black text-white flex items-center gap-1.5 transition active:scale-95 disabled:opacity-40" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Check size={15} strokeWidth={3} /> Aceitar</button>
                                     </div>
                                 </div>
                             )

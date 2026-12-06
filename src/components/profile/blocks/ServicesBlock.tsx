@@ -49,7 +49,7 @@ export default function ServicesBlock({ services, ownerSlug, colors, isOwner, ch
                                 {svc.image_url ? <img src={svc.image_url} alt={svc.name} className="absolute inset-0 w-full h-full object-cover" loading="lazy" /> : <SvcIcon size={40} color={TEAL} />}
                                 {/* o valor em destaque: o que cobra ou "A combinar" */}
                                 <span className="absolute right-2.5 bottom-2.5 h-7 px-3 rounded-full text-[12.5px] font-black flex items-center shadow"
-                                    style={priced ? { background: '#f97316', color: '#fff' } : { background: '#ffffffee', color: '#334155' }}>
+                                    style={priced ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: '#ffffffee', color: '#334155' }}>
                                     {servicePriceLabel(svc.price)}
                                 </span>
                             </button>

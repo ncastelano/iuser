@@ -728,7 +728,7 @@ export default function CriarLoja() {
                 return (
                   <button key={cat.slug} type="button" onClick={() => { setSelectedCategorySlug(cat.slug); if (!modelTouchedRef.current) setStoreModel(suggestModelForCategory(cat.slug)) }} aria-pressed={on}
                     className="h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-[13px] font-black transition active:scale-95"
-                    style={on ? { background: '#f97316', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
+                    style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
                     <Icon size={15} style={{ color: on ? '#fff' : cat.color }} />{cat.nome}
                   </button>
                 );
@@ -758,7 +758,7 @@ export default function CriarLoja() {
               </p>
             </div>
             <button type="button" onClick={() => setShowLocationPicker(true)}
-              className="mt-2 w-full h-11 rounded-full flex items-center justify-center gap-2 text-[13px] font-black text-white transition active:scale-95" style={{ background: '#f97316' }}>
+              className="mt-2 w-full h-11 rounded-full flex items-center justify-center gap-2 text-[13px] font-black text-white transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
               <Search size={15} /> {address ? 'Trocar o endereço' : 'Escrever o endereço'}
             </button>
             {showLocationPicker && typeof document !== 'undefined' && createPortal(
@@ -802,7 +802,7 @@ export default function CriarLoja() {
               <p className="text-sm px-3 py-2.5 rounded-2xl" style={{ background: soft, color: colors.textPrimary }}>{pendingAddress}</p>
               <div className="flex gap-2">
                 <button type="button" onClick={handleRejectLocation} className="flex-1 h-11 rounded-full text-[13px] font-black" style={{ background: soft, color: colors.textPrimary }}>Digitar de novo</button>
-                <button type="button" onClick={handleConfirmLocation} className="flex-1 h-11 rounded-full text-[13px] font-black text-white" style={{ background: '#f97316' }}>Sim, está correta</button>
+                <button type="button" onClick={handleConfirmLocation} className="flex-1 h-11 rounded-full text-[13px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Sim, está correta</button>
               </div>
             </div>
           </div>
@@ -815,7 +815,7 @@ export default function CriarLoja() {
               Falta: {checklist.filter((c) => !c.ok).map((c) => c.text).join(', ')}
             </p>
           )}
-          <button onClick={handleCreate} disabled={loading} className="w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-50" style={{ background: '#f97316' }}>
+          <button onClick={handleCreate} disabled={loading} className="w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
             {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Criar loja'}
           </button>
         </div>

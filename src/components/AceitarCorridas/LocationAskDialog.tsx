@@ -1,6 +1,6 @@
 // src/components/AceitarCorridas/LocationAskDialog.tsx
 //
-// Pergunta ao motorista, num diálogo, se podemos procurar a localização dele (para somar à Tarifa iUser o deslocamento até a partida).
+// Pergunta ao motorista, em um diálogo, se podemos procurar a localização dele (para somar à Tarifa iUser o deslocamento até a partida).
 // Ao aceitar o diálogo fecha sozinho e o valor das corridas se atualiza; "Agora não" fecha e vale só nesta visita.
 // "Digitar o local" (opcional, `onType`): antes de abrir o campo de endereço, AVISA o risco — o valor passa a ser medido desse ponto, não de
 // onde o motorista está: longe demais do pedido cobra deslocamento à toa (o passageiro acha caro e escolhe outro); perto demais do passageiro

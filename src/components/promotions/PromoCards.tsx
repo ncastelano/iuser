@@ -13,12 +13,12 @@ import { usesCollage, type PromotionShowcaseItem } from '@/modules/promotions'
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const brl = (n: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n)
 
-export default function PromoCards({ items, bleed = '-mx-4 px-4' }: { items: PromotionShowcaseItem[]; bleed?: string }) {
+export default function PromoCards({ items, bleed = '-mx-4 px-4', grid = false }: { items: PromotionShowcaseItem[]; bleed?: string; grid?: boolean }) {
     const router = useRouter()
     const startNavProgress = useNavProgressStore((s) => s.start)
     const open = (p: PromotionShowcaseItem) => { startNavProgress(); router.push(`/${p.store_slug}/${p.slug}`) }
     return (
-        <div className={`flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide ${bleed} pb-2 scroll-pl-4 scroll-pr-4`}>
+        <div className={grid ? 'grid grid-cols-2 gap-3' : `flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide ${bleed} pb-2 scroll-pl-4 scroll-pr-4`}>
             {items.map((p) => {
                 // combo sem foto enviada pela loja: as fotos dos itens juntas; com foto enviada, a foto de fundo
                 const collage = usesCollage(p, p.items.length)
@@ -31,7 +31,7 @@ export default function PromoCards({ items, bleed = '-mx-4 px-4' }: { items: Pro
                     onClick={() => open(p)}
                     onKeyDown={(e) => { if (e.key === 'Enter') open(p) }}
                     aria-label={`${p.name}, ${brl(p.price)}, ${p.discount_pct}% de desconto, ${p.store_name}`}
-                    className="relative flex-shrink-0 snap-start w-[156px] h-[250px] rounded-3xl overflow-hidden cursor-pointer text-left transition active:scale-[0.98]"
+                    className={grid ? "relative w-full h-[250px] rounded-3xl overflow-hidden cursor-pointer text-left transition active:scale-[0.98]" : "relative flex-shrink-0 snap-start w-[156px] h-[250px] rounded-3xl overflow-hidden cursor-pointer text-left transition active:scale-[0.98]"}
                     style={{ background: GRADIENT, boxShadow: '0 8px 22px rgba(220,38,38,0.22)' }}
                 >
                     {collage ? (

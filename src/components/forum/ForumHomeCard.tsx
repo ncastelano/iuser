@@ -64,7 +64,7 @@ export default function ForumHomeCard() {
 
             <div className="mt-3 grid grid-cols-3 gap-2">
                 <button onClick={() => router.push('/forum')} className="h-10 rounded-full text-[13px] font-black" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Novidades</button>
-                <button onClick={() => router.push('/forum?nova=1')} className="h-10 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5" style={{ background: ORANGE }}><Lightbulb size={14} /> Ideia</button>
+                <button onClick={() => router.push('/forum?nova=1')} className="h-10 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1.5" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Lightbulb size={14} /> Ideia</button>
                 <button onClick={() => router.push('/forum?aba=guia')} className="h-10 rounded-full text-[13px] font-black" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Tutorial</button>
             </div>
         </section>

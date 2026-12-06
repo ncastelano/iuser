@@ -67,7 +67,7 @@ export default function StoreSellerInfo({ storeId, onSaved }: { storeId: string;
             <div className="flex gap-2">
                 {(['cnpj', 'cpf'] as const).map((t) => (
                     <button key={t} onClick={() => { setDocType(t); setDoc(formatDoc(t, doc)) }} className="flex-1 h-10 rounded-full text-[13px] font-black"
-                        style={docType === t ? { background: '#f97316', color: '#fff' } : { background: `${colors.border}30`, color: colors.textPrimary }}>
+                        style={docType === t ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}30`, color: colors.textPrimary }}>
                         {t === 'cnpj' ? 'Tenho CNPJ' : 'Vendo com CPF'}
                     </button>
                 ))}
@@ -87,7 +87,7 @@ export default function StoreSellerInfo({ storeId, onSaved }: { storeId: string;
                 <input value={address} onChange={(e) => setAddress(e.target.value.slice(0, 200))} placeholder="Rua, número, bairro, cidade/UF" className={input} style={inputStyle} />
             </label>
             {shown && <p className="text-[12px] flex items-center gap-1.5" style={{ color: '#16a34a' }}><BadgeCheck size={14} /> Na página da loja: {name} · {shown}</p>}
-            <button onClick={save} disabled={!canSave} className="h-11 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>{busy ? 'Salvando…' : 'Salvar'}</button>
+            <button onClick={save} disabled={!canSave} className="h-11 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Salvando…' : 'Salvar'}</button>
 
             <div className="rounded-2xl p-3.5 mt-1" style={{ background: `${colors.border}20`, border: `1px solid ${colors.border}` }}>
                 <p className="text-[13px] font-black flex items-center gap-1.5" style={{ color: colors.textPrimary }}><ShieldCheck size={16} style={{ color: '#f97316' }} /> Vende remédio, bebida alcoólica, gás ou tabaco?</p>

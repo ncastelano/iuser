@@ -65,7 +65,7 @@ export default function RewardsCard({ colors }: { colors: ThemeColors }) {
                         <span className="text-[11px] font-black" style={{ color: colors.textSecondary }}>já resgatado</span>
                     ) : (
                         <button disabled={busy !== null} onClick={() => redeem(r.code, r.name)}
-                            className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-50" style={{ background: '#f97316' }}>
+                            className="text-xs font-black px-3 py-1.5 rounded-full text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                             {busy === r.code ? '…' : 'Resgatar'}
                         </button>
                     )}

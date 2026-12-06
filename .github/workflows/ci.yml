@@ -19,6 +19,10 @@ jobs:
       - run: npm ci
       - name: Tipos (TypeScript)
         run: npx tsc --noEmit
+      # Lint NÃO bloqueia (linha de base: ~2253 erros). Vira bloqueante quando o número zerar.
+      - name: Lint (ESLint, não bloqueia)
+        run: npm run lint
+        continue-on-error: true
       - name: Testes sem banco
         run: |
           npm run test:active-drivers

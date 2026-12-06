@@ -1,8 +1,8 @@
 // src/versions/v3/screens/SolicitarServicoScreen.tsx
 //
 // /solicitar-servico na interface 3.0: "Contratar serviço" — o centro de quem CONTRATA. Os serviços que a pessoa está
-// buscando (com quem quer fazer), os que já contratou (contato e "serviço feito") e os concluídos (avaliação), num
-// lugar só, e o botão pra pedir um serviço novo (inclusive um que não está na lista). Tocar num pedido abre o diálogo
+// buscando (com quem quer fazer), os que já contratou (contato e "serviço feito") e os concluídos (avaliação), em um
+// lugar só, e o botão pra pedir um serviço novo (inclusive um que não está na lista). Tocar em um pedido abre o diálogo
 // de detalhes (candidatos, escolher, editar, contato, avaliar). Ver o que existe ao redor é o /radar.
 // A regra (etapas, envio, rascunho, geocodificação) mora em modules/service-requests.
 // A 2.0 segue com a página antiga (app/(main)/solicitar-servico).
@@ -205,7 +205,7 @@ export default function SolicitarServicoScreen() {
                                                     onClick={() => decide(c.applicationId, 'accepted')}
                                                     disabled={busy}
                                                     className="flex-1 h-11 rounded-full flex items-center justify-center gap-1.5 text-sm font-black text-white transition active:scale-95 disabled:opacity-60"
-                                                    style={{ background: '#f97316' }}
+                                                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
                                                 >
                                                     {busy ? <Spinner size={15} color="#fff" /> : <><Check size={16} strokeWidth={3} /> Escolher</>}
                                                 </button>

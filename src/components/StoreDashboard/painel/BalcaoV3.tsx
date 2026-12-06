@@ -102,7 +102,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
     const rodape = etapa === 'itens' ? botao(qtd ? `Revisar · ${qtd} ${qtd === 1 ? 'item' : 'itens'} · ${brl(subtotal)}` : 'Toque nos itens para somar', () => setEtapa('revisar'), !qtd)
         : etapa === 'revisar' ? botao(`Cobrar ${brl(total)}`, () => setEtapa('cobrar'), !qtd)
             : etapa === 'cobrar' ? botao(salvando ? 'Registrando…' : forma === 'pix' ? 'Cliente pagou' : forma === 'cartao' ? 'Pagamento aprovado' : `Recebi · troco ${brl(troco)}`, fechar, salvando || (forma === 'dinheiro' && rec < total), '#16a34a')
-                : <div className="flex gap-2"><button onClick={() => { if (navigator.share) navigator.share({ title: 'Recibo', text: reciboTexto }).catch(() => {}); else copyText(reciboTexto).then(() => toast.success('Recibo copiado')) }} className="flex-1 h-12 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5" style={{ border: `1px solid ${c.border}` }}><Share2 size={15} />Enviar recibo</button><button onClick={nova} className="flex-1 h-12 rounded-full text-[13px] font-black text-white" style={{ background: ORANGE }}>Nova venda</button></div>
+                : <div className="flex gap-2"><button onClick={() => { if (navigator.share) navigator.share({ title: 'Recibo', text: reciboTexto }).catch(() => {}); else copyText(reciboTexto).then(() => toast.success('Recibo copiado')) }} className="flex-1 h-12 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5" style={{ border: `1px solid ${c.border}` }}><Share2 size={15} />Enviar recibo</button><button onClick={nova} className="flex-1 h-12 rounded-full text-[13px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Nova venda</button></div>
 
     const passos: Etapa[] = ['itens', 'revisar', 'cobrar', 'recibo']
     return (
@@ -122,7 +122,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar item" className="flex-1 min-w-0 bg-transparent outline-none text-[13px]" style={{ color: c.textPrimary }} />
                     </label>
                     <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-2.5" style={{ scrollbarWidth: 'none' }}>
-                        {cats.map((t) => <button key={t} onClick={() => setCat(t)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black flex-shrink-0" style={cat === t ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${c.border}` }}>{t}</button>)}
+                        {cats.map((t) => <button key={t} onClick={() => setCat(t)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black flex-shrink-0" style={cat === t ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${c.border}` }}>{t}</button>)}
                     </div>
                     {prods === null ? <div className="rounded-3xl h-40 animate-pulse" style={{ background: `${c.border}30` }} /> : lista.length === 0 ? <p className="text-center text-[13px] py-8" style={{ color: c.textSecondary }}>Nenhum item encontrado.</p> : (
                         <div className="grid grid-cols-2 gap-2">
@@ -133,7 +133,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                                         <button onClick={() => soma(p.id, 1)} className="text-left active:opacity-70">
                                             <span className="block h-16 relative" style={{ background: `${ORANGE}18` }}>
                                                 {p.image_url && <img src={p.image_url} alt="" className="w-full h-full object-cover" />}
-                                                {n > 0 && <span className="absolute top-1.5 right-1.5 min-w-6 h-6 px-1.5 rounded-full text-[12px] font-black text-white flex items-center justify-center" style={{ background: ORANGE }}>{n}</span>}
+                                                {n > 0 && <span className="absolute top-1.5 right-1.5 min-w-6 h-6 px-1.5 rounded-full text-[12px] font-black text-white flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{n}</span>}
                                             </span>
                                             <span className="block px-2.5 pt-1.5 text-[12.5px] font-black leading-tight line-clamp-2">{p.name}</span>
                                             <span className="block px-2.5 text-[12.5px] font-black" style={{ color: ORANGE }}>{brl(p.price)}</span>
@@ -141,7 +141,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                                         <div className="flex items-center justify-between px-2 pb-2 pt-1">
                                             <button disabled={!n} onClick={() => soma(p.id, -1)} aria-label={`Tirar ${p.name}`} className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30" style={{ border: `1px solid ${c.border}` }}><Minus size={14} /></button>
                                             <span className="text-[13px] font-black">{n}</span>
-                                            <button onClick={() => soma(p.id, 1)} aria-label={`Somar ${p.name}`} className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE }}><Plus size={14} /></button>
+                                            <button onClick={() => soma(p.id, 1)} aria-label={`Somar ${p.name}`} className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={14} /></button>
                                         </div>
                                     </div>
                                 )
@@ -159,7 +159,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                                 <span className="min-w-0 flex-1"><span className="block text-[13px] font-black truncate">{p.name}</span><span className="block text-[11.5px]" style={{ color: c.textSecondary }}>{brl(p.price)} cada</span></span>
                                 <button onClick={() => soma(p.id, -1)} aria-label="Menos" className="w-8 h-8 rounded-full flex items-center justify-center" style={{ border: `1px solid ${c.border}` }}>{cart[p.id] === 1 ? <Trash2 size={13} /> : <Minus size={13} />}</button>
                                 <span className="w-6 text-center text-[13px] font-black">{cart[p.id]}</span>
-                                <button onClick={() => soma(p.id, 1)} aria-label="Mais" className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE }}><Plus size={13} /></button>
+                                <button onClick={() => soma(p.id, 1)} aria-label="Mais" className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={13} /></button>
                                 <span className="w-20 text-right text-[13px] font-black">{brl(p.price * cart[p.id])}</span>
                             </div>
                         ))}
@@ -168,7 +168,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                     <div className="flex flex-wrap gap-1.5">
                         {([['Sem', { tipo: 'nenhum', v: 0 }], ['5%', { tipo: 'pct', v: 5 }], ['10%', { tipo: 'pct', v: 10 }], ['R$ 5', { tipo: 'valor', v: 5 }]] as const).map(([t, d]) => {
                             const on = desc.tipo === d.tipo && desc.v === d.v && !outro
-                            return <button key={t} onClick={() => { setDesc({ ...d }); setOutro('') }} className="h-9 px-3.5 rounded-full text-[12.5px] font-black" style={on ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${c.border}` }}>{t}</button>
+                            return <button key={t} onClick={() => { setDesc({ ...d }); setOutro('') }} className="h-9 px-3.5 rounded-full text-[12.5px] font-black" style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${c.border}` }}>{t}</button>
                         })}
                         <input value={outro} onChange={(e) => { const v = e.target.value.replace(/[^0-9,]/g, ''); setOutro(v); setDesc({ tipo: 'valor', v: Number(v.replace(',', '.')) || 0 }) }} inputMode="decimal" placeholder="Outro R$" className="h-9 w-24 px-3 rounded-full text-[12.5px] outline-none" style={{ border: `1px solid ${outro ? ORANGE : c.border}`, background: c.surface, color: c.textPrimary }} />
                     </div>
@@ -191,7 +191,7 @@ export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClo
                     <p className="text-center text-[34px] font-black leading-tight">{brl(total)}</p>
                     <div className="grid grid-cols-3 gap-2 mt-3">
                         {([['pix', 'Pix', <QrCode key="p" size={16} />], ['cartao', 'Cartão', <CreditCard key="c" size={16} />], ['dinheiro', 'Dinheiro', <Banknote key="d" size={16} />]] as const).map(([k, t, ic]) => (
-                            <button key={k} onClick={() => setForma(k)} className="h-12 rounded-2xl text-[13px] font-black flex items-center justify-center gap-1.5" style={forma === k ? { background: ORANGE, color: '#fff' } : { border: `1.5px solid ${c.border}` }}>{ic}{t}</button>
+                            <button key={k} onClick={() => setForma(k)} className="h-12 rounded-2xl text-[13px] font-black flex items-center justify-center gap-1.5" style={forma === k ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1.5px solid ${c.border}` }}>{ic}{t}</button>
                         ))}
                     </div>
                     {forma === 'pix' && (

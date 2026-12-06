@@ -1,6 +1,6 @@
 // "AGORA NA SUA LOJA" (painel da loja da 3.0): quem está na loja AGORA, sem dizer QUEM é.
 // Cada aparelho que abre a página da loja, o catálogo, um produto, a sacola ou o pagamento — e quem está ouvindo/assistindo um conteúdo
-// digital da loja — avisa por PRESENÇA do tempo real (Supabase Realtime) num canal da loja: só a ETAPA, o nome do item e a hora.
+// digital da loja — avisa por PRESENÇA do tempo real (Supabase Realtime) em um canal da loja: só a ETAPA, o nome do item e a hora.
 // Nunca vai nome, @, foto, cidade nem endereço: o painel mostra "Alguém está vendo Pizza X". Puro e testado (npm run test:store-presence).
 
 export type Stage = 'loja' | 'catalogo' | 'produto' | 'sacola' | 'pagando' | 'ouvindo' | 'assistindo' | 'lendo'

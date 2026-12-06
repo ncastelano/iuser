@@ -30,7 +30,7 @@ const NOTAS: Record<string, { porque: string; era: string }> = {
     pedidos: { porque: 'Aceitar → preparar → entregar é o trabalho do dia. O funil vira 4 seções empilhadas na ordem do fluxo (Novos → Em preparo → Prontos → A caminho), todas à vista, até 2 pedidos em cada com a ação da etapa; no alto, 4 contadores que levam à seção. Ao aceitar, a linha desliza, o número cai e o da etapa nova dá um pulo.', era: '“Pedidos na loja” (funil de 4 seções empilhadas + aba Serviços escondendo os pedidos de serviço).' },
     hoje: { porque: 'Só o que responde “como está o dia?”: vendas e quem está na loja agora (toque em “Online agora” para ver o que as pessoas fazem). Ticket e detalhes ficam no extrato completo; pedidos já estão acima e a nota subiu para “Sua loja”. O gráfico ganha vida: Hoje = uma barra por hora, Semana = uma por dia, Mês = uma fininha por dia.', era: 'Blocos “Vendas” e “Visitantes”: cada um com seu cartão grande e gráfico sempre aberto.' },
     agenda: { porque: 'Só o que vem a seguir (2 compromissos), com a hora em destaque. Aparece só quando a loja agenda serviço.', era: '“Agenda da loja” com 3 contadores e a lista.' },
-    caixa: { porque: 'Dinheiro das entregas e vendas, num cartão só: o que está para conferir e quanto entrou. O que precisa de ação sobe para “Precisa de você”.', era: '“Caixa das entregas” + “Vendas” + “Apoios recebidos”, separados.' },
+    caixa: { porque: 'Dinheiro das entregas e vendas, em um cartão só: o que está para conferir e quanto entrou. O que precisa de ação sobe para “Precisa de você”.', era: '“Caixa das entregas” + “Vendas” + “Apoios recebidos”, separados.' },
     digital: { porque: 'Quatro números e a linha do Clube. Sem nada de digital, vira um convite pequeno em vez de um cartão vazio.', era: 'Cartão “Digital” grande (com Apoios dentro).' },
     reputacao: { porque: 'A nota e o último comentário. A distribuição por estrelas e os 120 comentários ficam um toque adiante.', era: '“Avaliações e comentários”: a lista inteira aberta no painel (era ~900 px).' },
     plano: { porque: 'A loja precisa saber em que plano está e, no Pós-pago, o que está sendo cobrado: quanto já acumulou, até onde pode ir (limite de R$ 100) e de onde veio cada R$ 0,50. No Pré-pago mostra só a mensalidade e até quando está ativo.', era: 'Não aparecia no painel da loja: só em Planos, dentro do perfil.' },
@@ -264,7 +264,7 @@ export default function PainelLab() {
             <div className="mt-3 grid grid-cols-3 gap-2">
                 {[['Ver loja', <Eye key="a" size={14} />], ['Compartilhar', <Share2 key="b" size={14} />], ['Editar', <Settings key="c" size={14} />]].map(([t, ic], i) => (
                     <button key={String(t)} onClick={() => (i === 1 ? ir('compartilhar') : i === 2 ? ir('editar') : undefined)} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 active:scale-95 transition"
-                        style={i === 2 ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}50`, color: colors.textPrimary }}>{ic as ReactNode}{t as string}</button>
+                        style={i === 2 ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}50`, color: colors.textPrimary }}>{ic as ReactNode}{t as string}</button>
                 ))}
             </div>
         </div>
@@ -788,7 +788,7 @@ export default function PainelLab() {
                 {versao === 'nova' && !nova && temProdutos && (
                     <div className="fixed inset-x-0 bottom-0 flex justify-center pointer-events-none" style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom))' }}>
                         <div className="w-full max-w-md px-4 flex justify-end">
-                            <button onClick={() => ir('balcao')} className="pointer-events-auto h-12 px-5 rounded-full text-[13.5px] font-black text-white flex items-center gap-2 shadow-xl active:scale-95 transition" style={{ background: ORANGE, boxShadow: '0 10px 26px rgba(249,115,22,.45)' }}>
+                            <button onClick={() => ir('balcao')} className="pointer-events-auto h-12 px-5 rounded-full text-[13.5px] font-black text-white flex items-center gap-2 shadow-xl active:scale-95 transition" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 10px 26px rgba(249,115,22,.45)' }}>
                                 <Plus size={18} /><ShoppingBag size={16} />Venda no balcão
                             </button>
                         </div>

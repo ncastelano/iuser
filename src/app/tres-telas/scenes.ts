@@ -357,7 +357,7 @@ const RIDE_REVIEWS = ['Passageiro educado e pontual.', 'Tudo tranquilo na corrid
 export async function rideScene(c: Ctx) {
     const st = c.st
     const who: Who = 'ride'
-    let name = 'Eva Administradora'
+    const name = 'Eva Administradora'
     await human(c, 3, 5)
     await st.goto(who, '/aceitar-corridas')
     await st.prep(who)

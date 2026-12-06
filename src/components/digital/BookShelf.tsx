@@ -72,7 +72,7 @@ export default function BookShelf({ items }: { items: ShowcaseItem[] }) {
                     footer={open.full ? undefined : (
                         <div className="flex items-center gap-3">
                             <p className="text-[12px] leading-snug flex-1" style={{ color: colors.textSecondary }}>Gostou? O livro completo está na loja.</p>
-                            <button onClick={() => router.push(`/${open.item.storeSlug}/${open.item.slug}`)} className="h-11 px-5 rounded-full text-[13px] font-black text-white" style={{ background: ORANGE }}>Comprar · {brl(open.item.price)}</button>
+                            <button onClick={() => router.push(`/${open.item.storeSlug}/${open.item.slug}`)} className="h-11 px-5 rounded-full text-[13px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Comprar · {brl(open.item.price)}</button>
                         </div>
                     )} />
             )}

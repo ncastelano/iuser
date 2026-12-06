@@ -4,7 +4,7 @@
 // cache com s-maxage.) Nomes de arquivo levam timestamp (não se sobrescreve o mesmo caminho), então cache longo é seguro.
 //
 // SEGURANÇA: este endereço fica NO DOMÍNIO DO SITE, então só passa imagem de verdade. Nunca HTML, SVG ou outro tipo que o navegador
-// execute (um arquivo malicioso num bucket público viraria XSS no domínio do iUser). Bucket só da lista; tipo só da lista.
+// execute (um arquivo malicioso em um bucket público viraria XSS no domínio do iUser). Bucket só da lista; tipo só da lista.
 export const runtime = 'edge'
 
 const BUCKETS = new Set([

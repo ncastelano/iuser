@@ -14,7 +14,7 @@ import { frameSpec, levelOf } from '@/modules/store-levels'
 interface Props {
     /** `stores.store_level` (0 = sem moldura) */
     level: number | null | undefined
-    /** lado do logo (px) — só serve para dimensionar a moldura; num cartão que ocupa a coluna passe `ring` e `innerRadius` */
+    /** lado do logo (px) — só serve para dimensionar a moldura; em um cartão que ocupa a coluna passe `ring` e `innerRadius` */
     size?: number
     /** raio do que está DENTRO (o logo); a moldura soma a espessura por cima */
     innerRadius?: number

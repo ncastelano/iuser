@@ -132,7 +132,7 @@ export function useVoiceNavigation({ enabled, active, driverCoords, targetCoords
             doneRef.current.add(keyFor(idx, 'passed'))
             nextIndexRef.current = idx + 1
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [enabled, active, driverCoords, targetCoords, legKey, introMessage])
 
     // Corta a voz se a pessoa sair da corrida com algo tocando.

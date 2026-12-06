@@ -108,7 +108,7 @@ export default function AiAssistantSheet({ text, loggedIn, near, onClose, go, se
             <div className="py-3">
                 <p className="text-[14px]" style={{ color: colors.textPrimary }}>{stage.message}</p>
                 {stage.code === 'login'
-                    ? <button onClick={() => { onClose(); go(`/login?redirect=${encodeURIComponent('/')}`) }} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2" style={{ background: ORANGE }}><LogIn size={17} /> Entrar</button>
+                    ? <button onClick={() => { onClose(); go(`/login?redirect=${encodeURIComponent('/')}`) }} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><LogIn size={17} /> Entrar</button>
                     : <button onClick={() => { onClose(); search(text) }} className="mt-4 w-full h-11 rounded-full text-[13.5px] font-black" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Só procurar "{text.slice(0, 40)}"</button>}
             </div>
         )
@@ -116,7 +116,7 @@ export default function AiAssistantSheet({ text, loggedIn, near, onClose, go, se
             <div>
                 <p className="text-[15px] font-black leading-snug" style={{ color: colors.textPrimary }}>{stage.plan.reply}</p>
                 <div className="mt-3 rounded-2xl px-3.5 py-2" style={{ background: `${colors.border}22`, border: `1px solid ${colors.border}` }}>{details(stage.plan)}</div>
-                <button onClick={() => confirm(stage.plan)} className="mt-4 w-full h-12 rounded-full text-[14.5px] font-black text-white flex items-center justify-center gap-2" style={{ background: ORANGE }}><Check size={18} /> Confirmar</button>
+                <button onClick={() => confirm(stage.plan)} className="mt-4 w-full h-12 rounded-full text-[14.5px] font-black text-white flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Check size={18} /> Confirmar</button>
                 <button onClick={onClose} className="mt-2 w-full h-10 rounded-full text-[13px] font-bold" style={{ color: colors.textSecondary }}>Cancelar</button>
             </div>
         )
@@ -127,7 +127,7 @@ export default function AiAssistantSheet({ text, loggedIn, near, onClose, go, se
                     <span className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: r.ok ? '#16a34a1f' : '#ef44441f', color: r.ok ? '#16a34a' : '#ef4444' }}>{r.ok ? <Check size={16} /> : <X size={16} />}</span>
                     <p className="text-[14.5px] font-bold leading-snug pt-0.5" style={{ color: colors.textPrimary }}>{r.message}</p>
                 </div>
-                {r.link && <button onClick={() => { onClose(); go(r.link!.path) }} className="mt-4 w-full h-11 rounded-full text-[13.5px] font-black text-white flex items-center justify-center gap-1.5" style={{ background: ORANGE }}>{r.link.label} <ArrowRight size={16} /></button>}
+                {r.link && <button onClick={() => { onClose(); go(r.link!.path) }} className="mt-4 w-full h-11 rounded-full text-[13.5px] font-black text-white flex items-center justify-center gap-1.5" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{r.link.label} <ArrowRight size={16} /></button>}
                 <button onClick={onClose} className="mt-2 w-full h-10 rounded-full text-[13px] font-bold" style={{ color: colors.textSecondary }}>Fechar</button>
             </div>
         )

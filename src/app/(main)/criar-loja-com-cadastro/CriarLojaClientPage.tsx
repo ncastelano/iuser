@@ -962,7 +962,7 @@ function CriarLojaComCadastroContent() {
                         type="button"
                         onClick={() => setStoreIntroDone(true)}
                         className="w-full py-3.5 px-5 rounded-full text-sm font-black text-white transition-transform active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-2"
-                        style={{ background: '#f97316' }}
+                        style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
                     >
                         Criar loja
                     </button>
@@ -1215,7 +1215,7 @@ function CriarLojaComCadastroContent() {
                                 type="submit"
                                 disabled={loading}
                                 className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.02] disabled:opacity-50"
-                                style={{ background: '#f97316', color: '#ffffff', boxShadow: `0 4px 14px #f9731640` }}
+                                style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#ffffff', boxShadow: `0 4px 14px #f9731640` }}
                             >
                                 {loading ? <Spinner size={20} /> : (
                                     <>
@@ -1514,7 +1514,7 @@ function CriarLojaComCadastroContent() {
                                     type="button"
                                     onClick={() => setShowLocationPicker(true)}
                                     className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-bold text-white shadow-md hover:scale-[1.01] transition-transform"
-                                    style={{ background: '#f97316' }}
+                                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
                                 >
                                     <Search size={15} />
                                     Escrever endereço...

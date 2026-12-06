@@ -1,6 +1,6 @@
 // app/api/media/r2/route.ts
 //
-// GET ?key=<chave> → abre um vídeo do R2 que está num flash VISÍVEL (o bucket é privado). Só entrega o link se existe um flash que a pessoa (ou o visitante) consegue ler com esta chave: a
+// GET ?key=<chave> → abre um vídeo do R2 que está em um flash VISÍVEL (o bucket é privado). Só entrega o link se existe um flash que a pessoa (ou o visitante) consegue ler com esta chave: a
 // leitura passa pela mesma regra de visibilidade do banco (flash oculto por denúncia não abre). Responde com um redirecionamento para um link assinado que vale 1 hora.
 // Com o domínio de mídia ligado (NEXT_PUBLIC_R2_PUBLIC_BASE) o app nem passa por aqui: abre direto do domínio, pela CDN da Cloudflare.
 import { NextResponse } from 'next/server'

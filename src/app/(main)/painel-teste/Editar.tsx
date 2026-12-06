@@ -31,7 +31,7 @@ export default function Editar({ itens, onAbrir, onCompartilhar, onClose, nivel,
     const faltam = itens.filter((i) => i.estado === 'warn').length
 
     return (
-        <PaginaCasca titulo="Editar loja" sub="Tudo que você configura, num lugar só" cor="#f97316" icone={<Store size={18} />} onClose={onClose}>
+        <PaginaCasca titulo="Editar loja" sub="Tudo que você configura, em um lugar só" cor="#f97316" icone={<Store size={18} />} onClose={onClose}>
             {node}
             <div className="rounded-3xl p-3.5" style={card}>
                 <div className="flex items-center gap-3">
@@ -41,7 +41,7 @@ export default function Editar({ itens, onAbrir, onCompartilhar, onClose, nivel,
                 </div>
                 <div className="grid grid-cols-2 gap-2 mt-3">
                     <button onClick={() => mostrar('Abrindo a loja como o cliente vê (exemplo)')} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5" style={{ border: `1px solid ${colors.border}` }}><Eye size={14} />Ver como cliente</button>
-                    <button onClick={onCompartilhar} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 text-white" style={{ background: '#f97316' }}><Share2 size={14} />Compartilhar</button>
+                    <button onClick={onCompartilhar} className="h-10 rounded-full text-[12.5px] font-black flex items-center justify-center gap-1.5 text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Share2 size={14} />Compartilhar</button>
                 </div>
             </div>
             {faltam > 0 && <div className="rounded-2xl p-3 mt-3 text-[12px] font-semibold leading-snug" style={{ background: '#ef444412', border: '1px solid #ef444455' }}><b style={{ color: '#ef4444' }}>{faltam} {faltam === 1 ? 'coisa precisa' : 'coisas precisam'} de atenção</b> — estão marcadas em vermelho abaixo.</div>}

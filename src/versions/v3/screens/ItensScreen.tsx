@@ -129,7 +129,7 @@ export default function ItensScreen({ abaParam }: { abaParam: string | null }) {
             <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5">
                 {ITEMS_VIEWS.map((v) => (
                     <button key={v.key} onClick={() => pick(v.key)} className="relative h-9 px-3.5 rounded-full text-[12.5px] font-black whitespace-nowrap flex-shrink-0"
-                        style={view === v.key ? { background: ORANGE, color: '#fff' } : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                        style={view === v.key ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                         {v.label}
                         {v.key === 'historico' && active > 0 && <span className="ml-1.5 inline-flex min-w-[16px] h-4 px-1 rounded-full text-[9.5px] text-white items-center justify-center" style={{ background: orders.ready > 0 ? '#a855f7' : '#16a34a' }}>{active}</span>}
                     </button>

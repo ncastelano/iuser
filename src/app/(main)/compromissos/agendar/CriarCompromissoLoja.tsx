@@ -212,7 +212,7 @@ export default function CriarCompromissoLoja({ onBack, context, storeId, activeF
         const lunchStart = dayConfig.lunchStart ? toMinutes(dayConfig.lunchStart) : null
         const lunchEnd = dayConfig.lunchEnd ? toMinutes(dayConfig.lunchEnd) : null
         const currentStoreId = (activeFlow === 'convite-loja' && storeId) ? storeId : target.id
-        let relevantAppointments = appointments.filter(a =>
+        const relevantAppointments = appointments.filter(a =>
             a.date === dateStr && a.status !== 'cancelled' && a.store_id === currentStoreId
         )
         const list: string[] = []
@@ -450,7 +450,7 @@ export default function CriarCompromissoLoja({ onBack, context, storeId, activeF
         const currentStoreId = (activeFlow === 'convite-loja' && storeId) ? storeId : (target ? target.id : null)
         if (!currentStoreId) return 'closed'
 
-        let relevantAppointments = appointments.filter(a =>
+        const relevantAppointments = appointments.filter(a =>
             a.date === dateStr && a.status !== 'cancelled' && a.store_id === currentStoreId
         )
 

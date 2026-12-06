@@ -27,7 +27,7 @@ export async function GET(req: Request) {
 
 // A partir de 1º de outubro de 2026 a Meta cobra por mensagem de serviço
 // (a que o bot manda) depois que a cota gratuita mensal do número acaba
-// — antes disso era sempre grátis. O aviso de cobrança vem separado, num
+// — antes disso era sempre grátis. O aviso de cobrança vem separado, em um
 // webhook de "status" (entrega/leitura), não junto da mensagem em si:
 // value.statuses[i].pricing.billable. Quando vier true, lança a cobrança
 // na dívida da loja — vale pra pré-pago também (a mensalidade não cobre custo

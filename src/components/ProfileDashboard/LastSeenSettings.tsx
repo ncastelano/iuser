@@ -93,7 +93,7 @@ export default function LastSeenSettings({ userId }: { userId: string }) {
                             style={{ border: `2px solid ${active ? '#f97316' : colors.border}`, background: active ? '#f9731612' : 'transparent' }}
                         >
                             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ border: `2px solid ${active ? '#f97316' : colors.border}` }}>
-                                {active && <span className="w-2.5 h-2.5 rounded-full" style={{ background: '#f97316' }} />}
+                                {active && <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }} />}
                             </span>
                             <span className="min-w-0">
                                 <span className="block text-sm font-black" style={{ color: colors.textPrimary }}>{o.title}</span>

@@ -1,5 +1,5 @@
 // Cartão pequeno de perfil ou loja pra listas curtas (busca e "últimos acessados" da home): só a foto (com a borda da
-// pessoa, quando tem), o nome e o @ do perfil/loja. Passar o mouse num perfil conta como visita (quem usa liga o onHover).
+// pessoa, quando tem), o nome e o @ do perfil/loja. Passar o mouse em um perfil conta como visita (quem usa liga o onHover).
 'use client'
 
 import { Store as StoreIcon } from 'lucide-react'

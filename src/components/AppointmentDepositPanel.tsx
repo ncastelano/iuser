@@ -119,7 +119,7 @@ export default function AppointmentDepositPanel({ appointmentId, role, palette, 
                     {st === 'awaiting' ? (
                         <>
                             <p className="mt-3 text-[11px]" style={{ color: c.textSecondary }}>Pague o valor acima por Pix e toque em “Já paguei”. Sem a entrada no prazo, o agendamento é cancelado e o horário volta a ficar livre.</p>
-                            <button onClick={() => act('report_appointment_deposit', 'Avisamos a loja. Ela confirma o recebimento.')} disabled={busy} className="mt-3 w-full h-12 rounded-full text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: ORANGE }}>{busy ? 'Enviando...' : 'Já paguei'}</button>
+                            <button onClick={() => act('report_appointment_deposit', 'Avisamos a loja. Ela confirma o recebimento.')} disabled={busy} className="mt-3 w-full h-12 rounded-full text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Enviando...' : 'Já paguei'}</button>
                         </>
                     ) : (
                         <p className="mt-3 text-xs font-bold" style={{ color: c.textSecondary }}>A loja foi avisada e vai confirmar o recebimento. Você recebe o aviso quando o agendamento for confirmado.</p>
@@ -130,7 +130,7 @@ export default function AppointmentDepositPanel({ appointmentId, role, palette, 
             {role === 'owner' && open && (
                 <>
                     <p className="mt-2 text-xs" style={{ color: c.textSecondary }}>{st === 'reported' ? 'O cliente informou que pagou por Pix. Confira na sua conta antes de confirmar.' : 'O cliente ainda não informou o pagamento. Se já recebeu o Pix, confirme.'}</p>
-                    <button onClick={() => act('confirm_appointment_deposit', 'Entrada confirmada e agendamento confirmado.')} disabled={busy} className="mt-3 w-full h-12 rounded-full text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: ORANGE }}>{busy ? 'Confirmando...' : 'Recebi a entrada · confirmar agendamento'}</button>
+                    <button onClick={() => act('confirm_appointment_deposit', 'Entrada confirmada e agendamento confirmado.')} disabled={busy} className="mt-3 w-full h-12 rounded-full text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Confirmando...' : 'Recebi a entrada · confirmar agendamento'}</button>
                 </>
             )}
 

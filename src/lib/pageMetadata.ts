@@ -6,7 +6,7 @@ const THUMB_SIZE = 200 // menos de 300px = miniatura do lado esquerdo no WhatsAp
 
 // Metadados de prévia (WhatsApp, Telegram, iMessage...) de páginas fixas:
 // logo do iUser (200x200) + título e descrição próprios de cada página. Páginas client ('use client')
-// não exportam metadata, então cada rota usa isso num layout.tsx ao lado.
+// não exportam metadata, então cada rota usa isso em um layout.tsx ao lado.
 export function pageMetadata(params: { title: string; description: string; path: string }): Metadata {
     const image = `${BASE_URL}/logo-preview-thumb.png`
     const url = `${BASE_URL}${params.path}`

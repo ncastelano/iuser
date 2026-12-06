@@ -35,7 +35,6 @@ import PlanAvatarRing, { usePlanRing } from '@/components/PlanAvatarRing'
 import ListingRowCard from '@/components/ListingRowCard'
 import NearbyAroundCard from '@/components/v3/NearbyAroundCard'
 import HomeLocationChip from '@/components/location/HomeLocationChip'
-import Outdoor from '@/components/outdoor/Outdoor'
 import SocialAroundCard from '@/components/v3/SocialAroundCard'
 import FlashHomeCard from '@/components/v3/FlashHomeCard'
 import { HOME_ICON_BG } from '@/components/v3/homeIcon'
@@ -638,9 +637,6 @@ export default function ModeloInicialPage() {
 
                 <SellDialog open={sellOpen} onClose={() => { setSellOpen(false); setSellMode('all') }} userId={userId} colors={colors} go={go} mode={sellMode} />
 
-                {/* OUTDOOR iUSER: os perfis com mais pontos, em cima da busca */}
-                <Outdoor kind="pessoas" className="mt-2" />
-
                 {/* Busca sempre à mão, em cima de Comprar / Contratar serviço (a lupa da barra leva o foco pra cá) */}
                 <div data-hero="busca" className="mt-3 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
                     <Search size={18} className="flex-shrink-0" style={{ color: colors.accent }} />
@@ -708,7 +704,7 @@ export default function ModeloInicialPage() {
                                                 )}
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{a.title}</span>
-                                                    <span className={`block text-xs mt-0.5 leading-snug ${a.wide ? 'font-black' : ''}`} style={{ color: a.wide ? a.color : colors.textSecondary }}>{a.desc}</span>
+                                                    <span className={`block text-xs mt-0.5 leading-snug ${a.wide ? 'font-black' : ''}`} style={{ color: colors.textSecondary }}>{a.desc}</span>
                                                     {w.sub && <span className="block text-[11px] mt-0.5 truncate" style={{ color: colors.textSecondary }}>{w.sub}</span>}
                                                 </span>
                                                 {w.cta
@@ -801,7 +797,7 @@ export default function ModeloInicialPage() {
                                                     onClick={(e) => { e.stopPropagation(); if (!applied.has(r.id)) applyTo(r.id) }}
                                                     disabled={applied.has(r.id) || applying === r.id}
                                                     className="flex-1 min-w-0 h-8 rounded-full text-[12px] font-black transition active:scale-95 disabled:opacity-70"
-                                                    style={applied.has(r.id) ? { background: `${colors.border}40`, color: colors.textSecondary } : { background: '#f97316', color: '#fff' }}
+                                                    style={applied.has(r.id) ? { background: `${colors.border}40`, color: colors.textSecondary } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
                                                 >
                                                     {applying === r.id ? '...' : applied.has(r.id) ? 'Inscrição enviada' : 'Quero me inscrever'}
                                                 </button>

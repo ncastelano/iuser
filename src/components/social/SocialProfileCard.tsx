@@ -147,7 +147,7 @@ export default function SocialProfileCard({ profile, store, rank, isMe, userId, 
                                 onClick={toggleFollow}
                                 disabled={followBusy}
                                 className="h-9 px-4 rounded-full text-[13px] font-black transition active:scale-95 disabled:opacity-70"
-                                style={following ? { background: `${colors.border}40`, color: colors.textPrimary } : { background: '#f97316', color: '#fff' }}
+                                style={following ? { background: `${colors.border}40`, color: colors.textPrimary } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
                             >
                                 {followBusy ? <Spinner size={14} color={following ? '#f97316' : '#fff'} /> : following ? 'Seguindo' : 'Seguir'}
                             </button>

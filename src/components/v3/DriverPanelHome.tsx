@@ -6,7 +6,7 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { Bike, Car, Package, CheckCircle2, ChevronRight, Hand, Navigation2, Power, Radar, Star, Volume2, VolumeX, History, Wallet } from 'lucide-react'
+import { Bike, BellRing, Car, Package, CheckCircle2, ChevronRight, Hand, Navigation2, Power, Radar, Star, Volume2, VolumeX, History, Wallet } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 
 const ORANGE = '#f97316'
@@ -25,7 +25,7 @@ export default function DriverPanelHome({
     colors, driverStatus, driverModeActive, togglingMode, onToggleMode, missingCount, onContinueSignup,
     rides, deliveries = 0, candidacies, hasAccepted, acceptedIsDelivery = false, incoming = [], goTab,
     vehicleLabel, vehicles, pricingLabel, tariffLines, reviewsAvg, reviewsCount, ridesDone,
-    alertSound, onToggleAlert, voiceNav, onToggleVoice, deliveryRadius, onDeliveryRadius,
+    alertSound, onToggleAlert, alertWindow = true, onToggleAlertWindow, voiceNav, onToggleVoice, deliveryRadius, onDeliveryRadius,
     debt, invite, outdoor, onDeliveries, onEarnings,
 }: {
     colors: any
@@ -57,6 +57,9 @@ export default function DriverPanelHome({
     ridesDone: number
     alertSound: boolean
     onToggleAlert: () => void
+    /** aviso "Pedidos agora" na tela (padrão ligado) */
+    alertWindow?: boolean
+    onToggleAlertWindow?: () => void
     voiceNav: boolean
     onToggleVoice: () => void
     deliveryRadius: number | null
@@ -132,7 +135,7 @@ export default function DriverPanelHome({
                 </div>
                 <p className="mt-3 text-xs leading-snug" style={{ color: colors.textSecondary }}>{stateText}</p>
                 {driverStatus === 'incomplete' && (
-                    <button onClick={onContinueSignup} className="mt-3 w-full h-11 rounded-full text-sm font-black text-white transition active:scale-[0.98]" style={{ background: ORANGE }}>Continuar cadastro</button>
+                    <button onClick={onContinueSignup} className="mt-3 w-full h-11 rounded-full text-sm font-black text-white transition active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Continuar cadastro</button>
                 )}
             </section>
 
@@ -225,7 +228,7 @@ export default function DriverPanelHome({
                                 <span className="block text-[11px] font-black uppercase tracking-wide" style={{ color: colors.textSecondary }}>Quanto você cobra</span>
                                 <span className="block text-sm font-black" style={{ color: colors.textPrimary }}>{pricingLabel}</span>
                             </span>
-                            <button onClick={() => goTab('plano')} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0 text-white" style={{ background: ORANGE }}>Mudar valores <ChevronRight size={13} /></button>
+                            <button onClick={() => goTab('plano')} className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0 text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Mudar valores <ChevronRight size={13} /></button>
                         </div>
                         {tariffLines.map((l, i) => <span key={i} className="block text-xs leading-snug mt-1" style={{ color: colors.textSecondary }}>{l}</span>)}
                         <span className="block text-[11.5px] leading-snug mt-2 rounded-xl px-2.5 py-2" style={{ background: `${ORANGE}10`, color: colors.textPrimary }}>
@@ -251,6 +254,7 @@ export default function DriverPanelHome({
             {section('Preferências', (
                 <div className="flex flex-col gap-2.5">
                     {pref(alertSound ? <Volume2 size={20} /> : <VolumeX size={20} />, 'Som do alerta', alertSound ? 'Toca quando chega uma corrida nova' : 'Silenciado', alertSound, onToggleAlert)}
+                    {onToggleAlertWindow && pref(<BellRing size={20} />, 'Receber aviso de corridas na tela', alertWindow ? 'Os pedidos aparecem por cima do app, em "Pedidos agora"' : 'Desligado: os pedidos ficam só em Corridas e entregas', alertWindow, onToggleAlertWindow)}
                     {pref(<Navigation2 size={20} />, 'Orientação por voz', voiceNav ? 'Fala as manobras até a partida e a chegada' : 'Desligada', voiceNav, onToggleVoice)}
                     <div className="rounded-2xl p-3.5" style={{ background: soft }}>
                         <span className="block text-sm font-black" style={{ color: colors.textPrimary }}>Raio das entregas de loja</span>
@@ -259,7 +263,7 @@ export default function DriverPanelHome({
                             {([null, 3, 5, 10, 20] as (number | null)[]).map((km) => {
                                 const on = deliveryRadius === km
                                 return (
-                                    <button key={km ?? 'none'} onClick={() => onDeliveryRadius(km)} className="h-9 px-4 rounded-full text-xs font-black transition active:scale-95" style={on ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}55`, color: colors.textPrimary }}>
+                                    <button key={km ?? 'none'} onClick={() => onDeliveryRadius(km)} className="h-9 px-4 rounded-full text-xs font-black transition active:scale-95" style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}55`, color: colors.textPrimary }}>
                                         {km == null ? 'Sem limite' : `${km} km`}
                                     </button>
                                 )

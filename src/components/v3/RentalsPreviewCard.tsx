@@ -1,7 +1,7 @@
 // src/components/v3/RentalsPreviewCard.tsx
 //
 // "Buscar imóvel" da home 3.0: no mesmo estilo do "Ver ao redor", o cartão já mostra alguns imóveis para alugar (foto, preço, bairro e ficha)
-// numa grade de 2 colunas, sem rolar para o lado. Tocar no título abre a busca (/imoveis); tocar num imóvel abre ele. Sem imóveis, chama
+// numa grade de 2 colunas, sem rolar para o lado. Tocar no título abre a busca (/imoveis); tocar em um imóvel abre ele. Sem imóveis, chama
 // quem tem um para anunciar: o "Ver todos" some (não há o que ver) e no lugar do aviso vem um botão que leva a /anunciar-imovel. Quem ANUNCIA usa o cartão "Anunciar imóvel" (em "Quero ganhar"): são papéis diferentes.
 'use client'
 

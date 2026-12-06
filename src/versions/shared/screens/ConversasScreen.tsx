@@ -265,7 +265,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
 
     // Envio de foto, vídeo ou áudio: o limite de tamanho e de duração é conferido aqui (cedo) e no banco (de verdade)
     const sendingRef = useRef(false)
-    // Mídia escolhida NÃO vai na hora: fica num cartão acima da caixa (com legenda opcional) até a pessoa tocar em enviar
+    // Mídia escolhida NÃO vai na hora: fica em um cartão acima da caixa (com legenda opcional) até a pessoa tocar em enviar
     const [staged, setStaged] = useState<StagedMedia | null>(null)
     useEffect(() => () => { if (staged) URL.revokeObjectURL(staged.url) }, [staged])
     const stageMedia = (kind: ChatMediaKind, file: Blob, seconds: number | null) => {
@@ -659,7 +659,7 @@ function Thread({ conversation, userId, onBack, onRead, colors, modern = false, 
                 }} />
             {onceMode && !attachOpen && !rec.recording && (
                 <div className="px-3 pt-2 flex-shrink-0">
-                    <button onClick={() => setOnceMode(false)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black" style={{ background: '#f97316', color: '#fff' }}>
+                    <button onClick={() => setOnceMode(false)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                         <Eye size={13} /> Ver uma vez ligado · toque para desligar
                     </button>
                 </div>
@@ -951,7 +951,7 @@ function ConversasInner({ embedded = false, basePath = '/conversas', defaultRoom
 
             <main className={('relative pb-8')}>
                 {((
-                    // as CAIXAS (a da pessoa e a de cada loja) seguem o modo; só aparecem quando há mais de uma e num desenho próprio, para não parecerem as subabas de cima
+                    // as CAIXAS (a da pessoa e a de cada loja) seguem o modo; só aparecem quando há mais de uma e em um desenho próprio, para não parecerem as subabas de cima
                     tabs.length > 1 ? <RoomSwitch tabs={tabs} colors={colors} /> : (!embedded ? <PageTabs tabs={tabs} /> : null)
                 ))}
 
@@ -992,7 +992,7 @@ function ConversasInner({ embedded = false, basePath = '/conversas', defaultRoom
                                         <button
                                             onClick={() => setShowNew(true)}
                                             className="flex items-center gap-1.5 pl-3 pr-3.5 h-9 rounded-full text-xs font-black text-white flex-shrink-0 transition active:scale-95"
-                                            style={{ background: '#f97316' }}
+                                            style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
                                         >
                                             <Plus size={15} strokeWidth={3} /> Nova conversa
                                         </button>

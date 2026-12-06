@@ -106,7 +106,7 @@ export default function StoreDigital({ storeId, storeSlug, hasPix, v3 = false }:
                     </div>
 
                     {sum.toRelease > 0 && (
-                        <button onClick={() => router.push(`/painel-loja/${encodeURIComponent(storeSlug)}/pedidos`)} className="w-full flex items-center gap-2.5 px-3.5 h-11 rounded-full text-[12.5px] font-black text-white text-left active:scale-[0.98]" style={{ background: '#f97316' }}>
+                        <button onClick={() => router.push(`/painel-loja/${encodeURIComponent(storeSlug)}/pedidos`)} className="w-full flex items-center gap-2.5 px-3.5 h-11 rounded-full text-[12.5px] font-black text-white text-left active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                             <Package size={16} className="flex-shrink-0" />
                             <span className="flex-1 truncate">{sum.toRelease === 1 ? '1 pedido esperando você liberar o acesso' : `${sum.toRelease} pedidos esperando você liberar o acesso`}</span>
                             <ChevronRight size={16} className="flex-shrink-0" />
@@ -139,7 +139,7 @@ export default function StoreDigital({ storeId, storeSlug, hasPix, v3 = false }:
                         <p className="text-[13px] font-black leading-tight" style={{ color: colors.textPrimary }}>Venda cursos, músicas e programas</p>
                         <p className="text-[11px]" style={{ color: colors.textSecondary }}>Crie um produto do tipo Digital {v3 ? 'em Editar loja' : 'mais abaixo, em Produtos'}; o acesso abre depois que você confirma o pagamento.</p>
                     </div>
-                    {v3 && <button onClick={manage} className="h-9 px-3.5 rounded-full text-[12px] font-black text-white flex-shrink-0 active:scale-95" style={{ background: '#f97316' }}>Começar</button>}
+                    {v3 && <button onClick={manage} className="h-9 px-3.5 rounded-full text-[12px] font-black text-white flex-shrink-0 active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Começar</button>}
                 </section>
             ))}
             {/* Apoios recebidos: parte do digital (gorjeta de quem curte o trabalho) */}

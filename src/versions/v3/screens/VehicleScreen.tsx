@@ -34,6 +34,7 @@ import { parseQuote, quoteExamples, quoteModeClientLabel, quoteRule, type Driver
 import ProfileQuoteCard from '@/components/driver/ProfileQuoteCard'
 import { useDefaultMinHourly } from '@/hooks/useDefaultMinHourly'
 import { useRideMinimum } from '@/hooks/useRideMinimum'
+import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!
@@ -426,6 +427,7 @@ export default function VehicleScreen() {
             {reviewsNode}
 
             {/* Dono: painel */}
+            {ownerView && vehicle?.id && <div className="px-4 pt-3"><AnunciarEntrada kind="veiculo" subjectId={vehicle.id} colors={colors} /></div>}
             {ownerView && (
                 <section className="mt-4 flex flex-col gap-2.5">
                     <div className="rounded-2xl p-3.5 flex items-center gap-3" style={{ background: driverActive ? '#16a34a1a' : `${colors.border}30` }}>
@@ -745,7 +747,7 @@ function EditSheet({ vehicle, onClose, onSaved }: { vehicle: Vehicle; onClose: (
                                                 type="button"
                                                 onClick={() => setServices((cur) => (on ? cur.filter((x) => x !== opt.id) : [...cur, opt.id]))}
                                                 className="h-9 pl-3 pr-3.5 rounded-full text-xs font-black flex items-center gap-1.5 transition active:scale-95"
-                                                style={on ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
+                                                style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}
                                             >
                                                 <Icon size={14} /> {opt.label} {on && <Check size={13} strokeWidth={3} />}
                                             </button>

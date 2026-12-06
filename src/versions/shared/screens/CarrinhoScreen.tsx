@@ -1343,7 +1343,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
         Object.values(groups).forEach((group: any) => {
             group.total_amount = group.total_amount + group.deliveryFee
         })
-        let grouped = Object.values(groups)
+        const grouped = Object.values(groups)
         const statusOrder: Record<string, number> = {
             ready: 1,
             preparing: 2,

@@ -21,7 +21,7 @@ import PlanAvatarRing, { usePlanRing } from '@/components/PlanAvatarRing'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
-import { ORDER_COLORS, useShellLive } from '@/hooks/useShellLive'
+import { ORDER_COLORS, SERVICE_COLOR, useCalledPrivate, useShellLive } from '@/hooks/useShellLive'
 import { useMyActiveOrders } from '@/hooks/useMyActiveOrders'
 import { orderStripItems } from '@/modules/orders'
 import { registerIslandConsumer, toast, useIslandMessage } from '@/lib/toast'
@@ -194,9 +194,12 @@ function HubHeader({ title, sub, onClose }: { title: string; sub?: string; onClo
     )
 }
 
-function MenuDrawerContent({ data, active, storeOrders, slug, avatarUrl, counts, onSelect, onGo }: {
+function MenuDrawerContent({ data, active, storeOrders, calledN = 0, calledPath = '/aceitar-corridas?tab=privado', slug, avatarUrl, counts, onSelect, onGo }: {
     /** Pedidos de cada loja (novos, em preparo, prontos) */
-    storeOrders: Record<string, { pending: number; preparing: number; ready: number; services: number }>
+    storeOrders: Record<string, { pending: number; preparing: number; ready: number; services: number; way: number }>
+    /** pedidos PRIVADOS de motorista (chamados só para o perfil) — aparecem no cartão do modo motorista */
+    calledN?: number
+    calledPath?: string
     data: DrawerData
     /** Modo selecionado: 'perfil' | 'prestador' | 'loja:<slug>' | 'motorista:<vehicle_slug>' */
     active: string
@@ -223,7 +226,7 @@ function MenuDrawerContent({ data, active, storeOrders, slug, avatarUrl, counts,
     ]
     // LOJA: pedidos, serviços e a caixa de conversas dela
     const storeChips = (st: DrawerData['stores'][number]): ModeChip[] => {
-        const o = storeOrders[st.id] || { pending: 0, preparing: 0, ready: 0, services: 0 }
+        const o = storeOrders[st.id] || { pending: 0, preparing: 0, ready: 0, services: 0, way: 0 }
         const going = o.preparing + o.ready
         const orders = `/painel-loja/${encodeURIComponent(st.slug)}/pedidos`
         const unread = counts.rooms[st.id] || 0
@@ -254,7 +257,7 @@ function MenuDrawerContent({ data, active, storeOrders, slug, avatarUrl, counts,
             }) : <ModeCta kind="store" title="Criar minha loja" desc="Cadastre sua loja grátis" onClick={() => onGo('/criar-loja')} />}
             {/* Motorista: um card por veículo */}
             {data.vehicles.length > 0 ? data.vehicles.map((v) => (
-                <ModeCard key={v.slug} selected={active === `motorista:${v.slug}`} kind="car" image={v.photo} title={`${VEHICLE_LABEL[v.kind] || 'Veículo'}${v.model ? ` · ${v.model}` : ''}`} desc={`Modo motorista · ${data.driverActive ? 'ativado' : 'desligado'}`} dot={data.driverActive ? '#4ade80' : '#fca5a5'} onClick={() => onSelect(`motorista:${v.slug}`)} actions={vehicleActions(v)} />
+                <ModeCard key={v.slug} selected={active === `motorista:${v.slug}`} kind="car" image={v.photo} title={`${VEHICLE_LABEL[v.kind] || 'Veículo'}${v.model ? ` · ${v.model}` : ''}`} desc={`Modo motorista · ${data.driverActive ? 'ativado' : 'desligado'}`} dot={data.driverActive ? '#4ade80' : '#fca5a5'} onClick={() => onSelect(`motorista:${v.slug}`)} chips={calledN > 0 ? [{ key: 'called', icon: ic(Car), count: calledN, label: calledN === 1 ? 'pedido privado' : 'pedidos privados', color: '#f97316', onClick: () => onGo(calledPath) }] : undefined} actions={vehicleActions(v)} />
             )) : <ModeCta kind="car" title="Ser motorista" desc="Cadastre seu veículo e receba corridas" onClick={() => onGo('/canal-do-motorista?aba=painel')} />}
         </div>
     )
@@ -348,7 +351,7 @@ export default function ModeShell({ children }: {
     const [drawerData, setDrawerData] = useState<DrawerData>({ stores: [], vehicles: [], driverActive: false, providerOn: false })
     const [dataLoaded, setDataLoaded] = useState(false)
     // Pedidos de cada loja da pessoa (novos, em preparo, prontos): aparecem no cartão da loja do menu
-    const [storeOrders, setStoreOrders] = useState<Record<string, { pending: number; preparing: number; ready: number; services: number }>>({})
+    const [storeOrders, setStoreOrders] = useState<Record<string, { pending: number; preparing: number; ready: number; services: number; way: number }>>({})
     // Modo selecionado (guardado no aparelho, por conta): 'perfil' | 'prestador' | 'loja:<slug>' | 'motorista:<vehicle_slug>'
     const [activeMode, setActiveMode] = useState('perfil')
     // Com uma loja escolhida no menu, as conversas já abrem na sala dessa loja (?sala=<slug>)
@@ -413,14 +416,26 @@ export default function ModeShell({ children }: {
             if (document.hidden && !drawerOpen) return
             const ids = storeIdsKey.split(',')
             const [{ data }, { data: svc }] = await Promise.all([
-                supabase.from('orders').select('store_id, status').in('store_id', ids).in('status', ['pending', 'preparing', 'ready']),
+                supabase.from('orders').select('id, store_id, status').in('store_id', ids).in('status', ['pending', 'preparing', 'ready']),
                 // pedidos de SERVIÇO (agendamentos que a loja ainda precisa aceitar)
                 supabase.from('appointments').select('store_id').in('store_id', ids).eq('status', 'pending'),
             ])
             if (cancelled || !data) return
-            const next: Record<string, { pending: number; preparing: number; ready: number; services: number }> = {}
-            const slot = (id: string) => next[id] || (next[id] = { pending: 0, preparing: 0, ready: 0, services: 0 })
-            for (const r of data as { store_id: string; status: 'pending' | 'preparing' | 'ready' }[]) slot(r.store_id)[r.status] += 1
+            const rows = data as { id: string; store_id: string; status: 'pending' | 'preparing' | 'ready' }[]
+            // "a caminho do cliente": pronto cuja entrega já está com o motorista (stage in_transit)
+            const readyIds = rows.filter((r) => r.status === 'ready').map((r) => r.id)
+            const onWay = new Set<string>()
+            if (readyIds.length > 0) {
+                const { data: disp } = await supabase.from('order_delivery_dispatches').select('order_id').in('order_id', readyIds.slice(0, 200)).eq('stage', 'in_transit')
+                for (const d of (disp || []) as { order_id: string }[]) onWay.add(d.order_id)
+            }
+            if (cancelled) return
+            const next: Record<string, { pending: number; preparing: number; ready: number; services: number; way: number }> = {}
+            const slot = (id: string) => next[id] || (next[id] = { pending: 0, preparing: 0, ready: 0, services: 0, way: 0 })
+            for (const r of rows) {
+                if (r.status === 'ready' && onWay.has(r.id)) slot(r.store_id).way += 1
+                else slot(r.store_id)[r.status] += 1
+            }
             for (const r of (svc || []) as { store_id: string }[]) slot(r.store_id).services += 1
             setStoreOrders(next)
         }
@@ -576,7 +591,16 @@ export default function ModeShell({ children }: {
     // A faixa da barra: o que está vivo além do carrinho e dos status (a corrida e os pedidos novos da loja)
     // + os PEDIDOS que EU fiz, em andamento (enviado → preparando → pronto/a caminho): ficam na faixa, na cor da etapa, até o pedido ser finalizado
     const orderExtras: BarExtra[] = orderStripItems(myOrders).map((o) => ({ key: o.key, label: o.label, text: o.text, color: o.color, path: o.path, icon: o.icon, step: o.step, steps: 4, counts: o.counts }))
-    const barExtras: BarExtra[] = [...orderExtras, ...(live?.parts || []).filter((x) => x.key === 'ride' || x.key === 'called' || x.key === 'store-p' || x.key === 'store-s').map((x) => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot }))]
+    // o pedido PRIVADO de motorista só aparece na barra no modo motorista (nos outros modos ele fica no cartão do motorista, no menu Eu)
+    const calledRides = useCalledPrivate(userId)
+    const calledPrivate = { n: calledRides.n, path: calledRides.id ? `/aceitar-corridas?tab=privado&ride=${calledRides.id}` : '/aceitar-corridas?tab=privado' }
+    // a faixa da loja: o que chegou por ÚLTIMO fica à ESQUERDA (pedidos e serviços pela hora em que o número subiu); depois os pedidos próprios
+    const stampOf = (x: object): number => (x as { t?: number }).t ?? 0
+    const storeParts = (live?.parts || []).filter((x) => x.key === 'store-p' || x.key === 'store-s').sort((a, b) => stampOf(b) - stampOf(a))
+    // o pedido privado vale para a pessoa em qualquer modo que não seja o da loja (ele é da conta, não da loja)
+    const otherParts = (live?.parts || []).filter((x) => x.key === 'ride' || (x.key === 'called' && barKind !== 'loja'))
+    const toExtra = (x: { key?: string; text: string; color: string; path?: string; hot?: boolean }): BarExtra => ({ key: x.key as string, text: x.text, color: x.color, path: x.path || live!.path, hot: x.hot })
+    const barExtras: BarExtra[] = [...storeParts.map(toExtra), ...orderExtras, ...otherParts.map(toExtra)]
     // A faixa de cima da barra (carrinho nas páginas de compra + status dos pedidos) ocupa espaço extra embaixo da página
     const stripShown = barShown && stripVisible({ onCartPage, cartExpanded: cartStrip, cartCount: topCart, extras: barExtras.length })
     // altura reservada embaixo da página: 1 ou 2 linhas da faixa, conforme o que aparece
@@ -631,6 +655,8 @@ export default function ModeShell({ children }: {
                     data={drawerData}
                     active={activeMode}
                     storeOrders={storeOrders}
+                    calledN={calledPrivate.n}
+                    calledPath={calledPrivate.path}
                     slug={profileSlug}
                     avatarUrl={avatarUrl}
                     counts={{ rooms: hubCounts.rooms, cart: topCart, orders: orderCounts, notifs: hubCounts.notifs }}
@@ -688,11 +714,22 @@ export default function ModeShell({ children }: {
         for (const def of barTabsFor(barKind)) { const p = barPathOf(def.key, barStore); if (p) try { router.prefetch(p) } catch { /* ok */ } }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [barKind, barStore])
+    // modo loja: a aba Pedidos mostra, como a Atividade, um selo por status (prontos, em preparo, novos e serviços)
+    const barStoreCounts = barStoreId ? (storeOrders[barStoreId] || { pending: 0, preparing: 0, ready: 0, services: 0, way: 0 }) : null
+    // mesmas cores e ordem do funil do painel: novos → em preparo → prontos → a caminho do cliente; serviços por último
+    const storeOrderBadges = barStoreCounts ? [
+        { count: barStoreCounts.pending, color: ORDER_COLORS.novo },
+        { count: barStoreCounts.preparing, color: '#ca8a04' },
+        { count: barStoreCounts.ready, color: ORDER_COLORS.pronto },
+        { count: barStoreCounts.way, color: '#3b82f6' },
+        { count: barStoreCounts.services, color: SERVICE_COLOR },
+    ] : undefined
     const barTabs: BarTab[] = barTabsFor(barKind).map((def) => {
         const badge = def.key === 'orders' ? { count: barStoreNew, color: '#22c55e' }
             : def.key === 'chat' ? { count: topUnread, color: '#16a34a' }
             : null
-        return { key: def.key, label: def.label, icon: ICON[def.key], active: (pendingTab ?? barActive) === def.key, onClick: () => openTab(def.key), badge: badge?.count || 0, badgeColor: badge?.color, badges: def.key === 'activity' && userId ? activityBadges : undefined }
+        const multi = def.key === 'orders' && storeOrderBadges ? storeOrderBadges : def.key === 'activity' && userId ? activityBadges : undefined
+        return { key: def.key, label: def.label, icon: ICON[def.key], active: (pendingTab ?? barActive) === def.key, onClick: () => openTab(def.key), badge: multi ? 0 : (badge?.count || 0), badgeColor: badge?.color, badges: multi }
     })
 
     return (

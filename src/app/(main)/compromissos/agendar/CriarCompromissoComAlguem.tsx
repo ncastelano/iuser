@@ -158,7 +158,7 @@ export default function CriarCompromissoComAlguem({ onBack }: Props) {
         const endMinutes = toMinutes(dayConfig.end || "18:00")
         const lunchStart = dayConfig.lunchStart ? toMinutes(dayConfig.lunchStart) : null
         const lunchEnd = dayConfig.lunchEnd ? toMinutes(dayConfig.lunchEnd) : null
-        let relevantAppointments = appointments.filter(a =>
+        const relevantAppointments = appointments.filter(a =>
             a.date === dateStr && a.status !== 'cancelled' && !a.store_id &&
             (a.customer_id === userId || a.provider_profile_id === userId || (target && (a.customer_id === target.id || a.provider_profile_id === target.id)))
         )
@@ -334,7 +334,7 @@ export default function CriarCompromissoComAlguem({ onBack }: Props) {
         const lunchStart = dayConfig.lunchStart ? toMinutes(dayConfig.lunchStart) : null
         const lunchEnd = dayConfig.lunchEnd ? toMinutes(dayConfig.lunchEnd) : null
 
-        let relevantAppointments = appointments.filter(a =>
+        const relevantAppointments = appointments.filter(a =>
             a.date === dateStr && a.status !== 'cancelled' && !a.store_id &&
             (a.customer_id === userId || a.provider_profile_id === userId || (target && (a.customer_id === target.id || a.provider_profile_id === target.id)))
         )

@@ -212,7 +212,7 @@ export default function UploadsSection({ cardStyle, colors }: { cardStyle: React
                             </p>
                             <div className="grid grid-cols-2 gap-1.5">
                                 <button onClick={() => setConfirmSwitch(false)} className={pill} style={{ background: soft, color: colors.textPrimary }}>Cancelar</button>
-                                <button disabled={busy} onClick={() => run({ action: 'set_enforced', on: !overview.enforced }, overview.enforced ? 'Desligado.' : 'Ligado.', () => setConfirmSwitch(false))} className={`${pill} text-white`} style={{ background: ORANGE }}>{overview.enforced ? 'Desligar agora' : 'Ligar agora'}</button>
+                                <button disabled={busy} onClick={() => run({ action: 'set_enforced', on: !overview.enforced }, overview.enforced ? 'Desligado.' : 'Ligado.', () => setConfirmSwitch(false))} className={`${pill} text-white`} style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{overview.enforced ? 'Desligar agora' : 'Ligar agora'}</button>
                             </div>
                         </div>
                     ) : (
@@ -297,7 +297,7 @@ export default function UploadsSection({ cardStyle, colors }: { cardStyle: React
                                             {'max_bytes' in editing.review && <p className="text-[11px]" style={{ color: colors.textSecondary }}>O tamanho máximo também muda no armazenamento: arquivos maiores passam a ser recusados na hora.</p>}
                                             <div className="grid grid-cols-2 gap-1.5">
                                                 <button onClick={() => setEditing({ ...editing, review: null })} className={pill} style={{ background: soft, color: colors.textPrimary }}>Voltar</button>
-                                                <button disabled={busy} onClick={() => run({ action: 'update_kind', kind: k.kind, patch: editing.review }, 'Limites salvos.', () => setEditing(null))} className={`${pill} text-white`} style={{ background: ORANGE }}>Salvar</button>
+                                                <button disabled={busy} onClick={() => run({ action: 'update_kind', kind: k.kind, patch: editing.review }, 'Limites salvos.', () => setEditing(null))} className={`${pill} text-white`} style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Salvar</button>
                                             </div>
                                         </>
                                     ) : (
@@ -310,7 +310,7 @@ export default function UploadsSection({ cardStyle, colors }: { cardStyle: React
                                             {field('grant_minutes', 'Validade da autorização', 'grant_minutes', '15', 'minutos')}
                                             <div className="grid grid-cols-2 gap-1.5">
                                                 <button onClick={() => setEditing(null)} className={pill} style={{ background: soft, color: colors.textPrimary }}>Cancelar</button>
-                                                <button onClick={review} className={`${pill} text-white`} style={{ background: ORANGE }}>Revisar</button>
+                                                <button onClick={review} className={`${pill} text-white`} style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Revisar</button>
                                             </div>
                                         </>
                                     )}
@@ -413,7 +413,7 @@ export default function UploadsSection({ cardStyle, colors }: { cardStyle: React
                                 {cfield('min_age_days', '3', 'dias')}{cfield('quarantine_days', '7', 'dias')}{cfield('max_per_run', '200', 'arquivos')}
                                 <div className="grid grid-cols-2 gap-1.5">
                                     <button onClick={() => setCleanForm(null)} className={pill} style={{ background: soft, color: colors.textPrimary }}>Cancelar</button>
-                                    <button disabled={busy} onClick={saveForm} className={`${pill} text-white`} style={{ background: ORANGE }}>Salvar</button>
+                                    <button disabled={busy} onClick={saveForm} className={`${pill} text-white`} style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Salvar</button>
                                 </div>
                             </div>
                         ) : (
@@ -492,7 +492,7 @@ export default function UploadsSection({ cardStyle, colors }: { cardStyle: React
                         {liftId === b.id ? (
                             <div className="grid grid-cols-2 gap-1.5">
                                 <button onClick={() => setLiftId(null)} className={pill} style={{ background: colors.surface, color: colors.textPrimary }}>Manter</button>
-                                <button disabled={busy} onClick={() => run({ action: 'unblock', id: b.id }, 'Bloqueio levantado.', () => setLiftId(null))} className={`${pill} text-white`} style={{ background: ORANGE }}>Liberar agora</button>
+                                <button disabled={busy} onClick={() => run({ action: 'unblock', id: b.id }, 'Bloqueio levantado.', () => setLiftId(null))} className={`${pill} text-white`} style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Liberar agora</button>
                             </div>
                         ) : <button onClick={() => setLiftId(b.id)} className={pill} style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}>Liberar</button>}
                     </div>

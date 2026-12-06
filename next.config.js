@@ -87,8 +87,9 @@ const nextConfig = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), interest-cohort=()' },
-        // CSP em modo SÓ OBSERVAR: não bloqueia nada; o navegador manda a /api/csp-report o que BLOQUEARIA. Depois de alguns dias
-        // sem relatório inesperado nos logs da Vercel, troque a chave por 'Content-Security-Policy' (aí passa a bloquear).
+        // CSP em modo SÓ OBSERVAR: não bloqueia nada; o navegador manda a /api/csp-report o que BLOQUEARIA, e cada relatório
+        // vira um contador na tabela csp_reports (migration 20261130000219). Depois de alguns dias sem relatório inesperado
+        // (SELECT dir, blocked, page, sum(hits) FROM csp_reports GROUP BY 1,2,3), troque a chave por 'Content-Security-Policy'.
         { key: 'Content-Security-Policy-Report-Only', value: cspReportOnly },
       ],
     }]

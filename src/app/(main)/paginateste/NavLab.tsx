@@ -165,7 +165,7 @@ export default function NavLab() {
                     <div className="flex gap-2">
                         {(['nova', 'atual'] as Variant[]).map((v) => (
                             <button key={v} onClick={() => setVariant(v)} className="flex-1 h-9 rounded-full text-[12px] font-black active:scale-95 transition"
-                                style={variant === v ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                style={variant === v ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                 {v === 'nova' ? 'Proposta' : 'Atual (hoje)'}
                             </button>
                         ))}
@@ -200,7 +200,7 @@ export default function NavLab() {
                         <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar" style={{ scrollbarWidth: 'none' }}>
                             {sub.map((s, i) => (
                                 <button key={s} onClick={() => setSubTab((m) => ({ ...m, [current.key]: i }))} className="h-8 px-3 rounded-full text-[12px] font-black whitespace-nowrap flex-shrink-0 active:scale-95"
-                                    style={i === subIdx ? { background: ORANGE, color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                    style={i === subIdx ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                     {s}{current.key === 'atividade' && s === 'Conversas' && counts.chats > 0 ? ` ${counts.chats}` : ''}{current.key === 'atividade' && s === 'Pedidos' && counts.orders > 0 ? ` ${counts.orders}` : ''}{current.key === 'atividade' && s === 'Carrinho' ? ' 4' : ''}
                                 </button>
                             ))}
@@ -315,7 +315,7 @@ export default function NavLab() {
                                             )}
                                             <div className="flex items-center justify-center gap-5 mt-2">
                                                 <button onClick={() => setPlayer({ ...player, pos: Math.max(0, player.pos - 10 / Math.max(src.len, 1)) })} aria-label="Voltar" className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90"><SkipBack size={20} /></button>
-                                                <button onClick={toggle} aria-label={player.playing ? 'Pausar' : 'Tocar'} className="w-14 h-14 rounded-full flex items-center justify-center text-white active:scale-90" style={{ background: ORANGE }}>{player.playing ? <Pause size={24} fill="#fff" /> : <Play size={24} fill="#fff" />}</button>
+                                                <button onClick={toggle} aria-label={player.playing ? 'Pausar' : 'Tocar'} className="w-14 h-14 rounded-full flex items-center justify-center text-white active:scale-90" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{player.playing ? <Pause size={24} fill="#fff" /> : <Play size={24} fill="#fff" />}</button>
                                                 <button onClick={() => setPlayer({ ...player, pos: Math.min(0.999, player.pos + 10 / Math.max(src.len, 1)) })} aria-label="Avançar" className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90"><SkipForward size={20} /></button>
                                             </div>
                                             <button className="w-full h-10 rounded-full text-[12px] font-black mt-3" style={{ border: `1px solid ${colors.border}` }}>{src.kind === 'flash' ? 'Abrir o feed do Flash' : src.kind === 'aula' ? 'Abrir a sala de aula' : 'Abrir a página da música'}</button>

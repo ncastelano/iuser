@@ -314,7 +314,7 @@ function Vazia({ c, titulo, texto, botao, onClick }: { c: Colors; titulo: string
     return (
         <div className="rounded-3xl p-6 text-center" style={{ border: `1.5px dashed ${c.border}` }}>
             <p className="text-[15px] font-black">{titulo}</p><p className="text-[12.5px] mt-1 leading-snug" style={{ color: c.textSecondary }}>{texto}</p>
-            <button onClick={onClick} className="mt-4 h-11 px-5 rounded-full text-[13px] font-black text-white" style={{ background: ORANGE }}>{botao}</button>
+            <button onClick={onClick} className="mt-4 h-11 px-5 rounded-full text-[13px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{botao}</button>
         </div>
     )
 }

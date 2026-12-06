@@ -1,5 +1,5 @@
-// components/NavProgress.tsx — RESPOSTA NA HORA ao trocar de página (23/11/2026: "demora 1 s para perceber reação"). No toque num link do
-// app, num botão da barra ou em qualquer coisa que leve a outra página, uma barrinha laranja aparece no topo IMEDIATAMENTE e corre até a
+// components/NavProgress.tsx — RESPOSTA NA HORA ao trocar de página (23/11/2026: "demora 1 s para perceber reação"). No toque em um link do
+// app, em um botão da barra ou em qualquer coisa que leve a outra página, uma barrinha laranja aparece no topo IMEDIATAMENTE e corre até a
 // página nova chegar (a troca do endereço). Sem navegação de verdade (toque que não muda de página), some sozinha em 1,6 s.
 'use client'
 

@@ -103,7 +103,7 @@ export default function LegalHost() {
                     {d.items.map((t) => <li key={t} className="flex gap-2 text-[13.5px] leading-snug"><CheckCircle2 size={16} className="flex-shrink-0 mt-0.5" style={{ color: '#16a34a' }} />{t}</li>)}
                 </ul>
                 <p className="text-[12px] mt-3" style={{ color: '#737373' }}>Declaração falsa pode levar ao encerramento da conta. Veja os <a href="/termos" target="_blank" className="underline">Termos de Uso</a>.</p>
-                <button onClick={() => answer(true)} disabled={busy} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white disabled:opacity-60" style={{ background: '#f97316' }}>{busy ? 'Salvando…' : d.button}</button>
+                <button onClick={() => answer(true)} disabled={busy} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Salvando…' : d.button}</button>
                 <button onClick={() => answer(false)} disabled={busy} className="mt-2 w-full h-10 rounded-full text-[13px] font-bold" style={{ color: '#525252' }}>Agora não</button>
             </>,
             () => answer(false),
@@ -118,7 +118,7 @@ export default function LegalHost() {
                 Para continuar usando o iUser, leia e aceite os nossos <a href="/termos" className="underline font-bold">Termos de Uso</a> e a <a href="/privacidade" className="underline font-bold">Política de Privacidade</a>.
                 Eles explicam como o iUser funciona, quem é responsável por cada coisa e como cuidamos dos seus dados.
             </p>
-            <button onClick={acceptTerms} disabled={busy} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white disabled:opacity-60" style={{ background: '#f97316' }}>{busy ? 'Salvando…' : 'Li e aceito'}</button>
+            <button onClick={acceptTerms} disabled={busy} className="mt-4 w-full h-12 rounded-full text-[14px] font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? 'Salvando…' : 'Li e aceito'}</button>
             <button onClick={async () => { await supabase.auth.signOut(); window.location.href = '/' }} className="mt-2 w-full h-10 rounded-full text-[13px] font-bold" style={{ color: '#525252' }}>Não aceito · sair da conta</button>
         </>,
     ), document.body)

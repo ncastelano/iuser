@@ -1,6 +1,6 @@
 // src/versions/v3/atividade/domain.ts
 //
-// ATIVIDADE (a aba da barra da 3.0): "o que estou comprando?" — pedidos, carrinho e biblioteca num lugar só.
+// ATIVIDADE (a aba da barra da 3.0): "o que estou comprando?" — pedidos, carrinho e biblioteca em um lugar só.
 // Regra pura (sem React): UMA página só, /atividade?aba=pedidos|carrinho|biblioteca (o link antigo /carrinho continua valendo e leva para cá),
 // e a barra decide para qual subaba levar. As CONVERSAS saíram daqui (17/11/2026, decisão do dono): são uma aba própria da barra e uma
 // página própria (/conversas); o endereço antigo /atividade?aba=conversas leva para lá (conversasTarget). As NOTIFICAÇÕES DO PERFIL não são mais uma subaba: moram no painel do perfil

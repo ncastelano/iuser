@@ -22,7 +22,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
             <h1 style={{ fontSize: 22, fontWeight: 800 }}>Algo deu errado nesta página</h1>
             <p style={{ maxWidth: '48ch', opacity: 0.8 }}>Já registramos o problema. Tente de novo; se continuar, volte para o início.</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button onClick={() => reset()} style={{ padding: '10px 16px', borderRadius: 10, fontWeight: 700, background: '#f97316', color: '#fff', border: 0 }}>Tentar de novo</button>
+                <button onClick={() => reset()} style={{ padding: '10px 16px', borderRadius: 10, fontWeight: 700, background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', border: 0 }}>Tentar de novo</button>
                 <a href="/" style={{ padding: '10px 16px', borderRadius: 10, fontWeight: 700, border: '1px solid currentColor', color: 'inherit', textDecoration: 'none' }}>Ir para o início</a>
             </div>
         </main>

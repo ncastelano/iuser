@@ -106,7 +106,7 @@ export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors
                                         const bonus = bonusOf(p)
                                         return (
                                             <button key={p.code} onClick={() => setPkg(p)} disabled={!subject}
-                                                className="rounded-2xl py-2.5 px-2 text-center disabled:opacity-50" style={{ background: ORANGE, color: '#fff' }}>
+                                                className="rounded-2xl py-2.5 px-2 text-center disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>
                                                 <span className="block text-[11px] font-bold opacity-90">{p.label}</span>
                                                 <span className="block text-[16px] font-black">{p.points.toLocaleString('pt-BR')} pts</span>
                                                 <span className="block text-[11px] font-bold opacity-95">{brl(p.amount_cents)}{bonus > 0 ? ` · +${bonus}%` : ''}</span>
@@ -118,7 +118,7 @@ export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors
                             {pkg && !pix && (
                                 <div className="mt-3 flex flex-col gap-2">
                                     <p className="text-sm font-black" style={{ color: colors.textPrimary }}>{pkg.label} · {pkg.points.toLocaleString('pt-BR')} pontos · {brl(pkg.amount_cents)}</p>
-                                    <button onClick={() => buy('pix')} disabled={!!busy} className="h-11 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: ORANGE }}>
+                                    <button onClick={() => buy('pix')} disabled={!!busy} className="h-11 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                         {busy === 'pix' ? 'Gerando Pix…' : 'Pagar com Pix'}
                                     </button>
                                     <button onClick={() => buy('card')} disabled={!!busy} className="h-11 rounded-full text-sm font-black disabled:opacity-60" style={{ background: `${colors.border}50`, color: colors.textPrimary }}>
@@ -136,7 +136,7 @@ export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors
                                             <p className="text-xs font-bold text-center" style={{ color: colors.textSecondary }}>Pague {brl(Math.round(pix.amount * 100))} no Pix. Os pontos entram quando o pagamento cair.</p>
                                             {pix.qr && <img src={`data:image/png;base64,${pix.qr}`} alt="QR Code do Pix" className="w-48 h-48 rounded-xl bg-white p-2" />}
                                             <button onClick={() => { void navigator.clipboard?.writeText(pix.copy); toast.success('Código Pix copiado') }}
-                                                className="h-10 px-4 rounded-full text-xs font-black" style={{ background: ORANGE, color: '#fff' }}>Copiar código Pix</button>
+                                                className="h-10 px-4 rounded-full text-xs font-black" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}>Copiar código Pix</button>
                                             <p className="text-[11px]" style={{ color: colors.textSecondary }}>Esperando o pagamento… a tela se atualiza sozinha.</p>
                                         </>
                                     )}

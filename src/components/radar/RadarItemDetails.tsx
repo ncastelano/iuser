@@ -109,7 +109,7 @@ export default function RadarItemDetails({ mode, item, stores, userId, go }: {
             <div className="px-4 pb-4 pt-1 space-y-2">
                 <p className="text-sm font-black leading-snug">{item.name}</p>
                 {item.subtitle && <p className="text-xs opacity-70">{item.subtitle}</p>}
-                <button onClick={() => go(item.href)} className="w-full h-11 rounded-full text-sm font-black text-white" style={{ background: '#f97316' }}>
+                <button onClick={() => go(item.href)} className="w-full h-11 rounded-full text-sm font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {mode === 'alugueis' ? 'Ver imóvel' : 'Ver pedido'}
                 </button>
             </div>
@@ -213,7 +213,7 @@ function OfferBody({ mode, item, data, loading, expanded, setExpanded, go }: { m
                     />
                 )}
                 {canSchedule && (
-                    <InfoRow icon={<Calendar size={16} />} title="Agendar atendimento" sub="Ver horários disponíveis" onClick={() => go(`/${ownerSlug}?agendar=${item.id}`)} />
+                    <InfoRow icon={<Calendar size={16} />} title="Agendar serviço" sub="Ver horários disponíveis" onClick={() => go(`/${ownerSlug}?agendar=${item.id}`)} />
                 )}
                 {data?.whatsapp && (
                     <InfoRow icon={<MessageCircle size={16} />} color="#25D366" title="WhatsApp" sub={data.whatsapp} href={`https://wa.me/${String(data.whatsapp).replace(/\D/g, '')}`} />

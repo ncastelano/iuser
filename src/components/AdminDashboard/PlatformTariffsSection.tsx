@@ -1,6 +1,6 @@
 // src/components/AdminDashboard/PlatformTariffsSection.tsx
 //
-// Admin → Tarifas: a Tarifa da plataforma num lugar só. É o que todo motorista
+// Admin → Tarifas: a Tarifa da plataforma em um lugar só. É o que todo motorista
 // sem tarifa própria usa ("Tarifa iUser") e o valor de referência mostrado em
 // toda corrida. Por tipo de veículo: valor base, quilometragem, tempo e extras.
 'use client'
@@ -220,7 +220,7 @@ export default function PlatformTariffsSection({ cardStyle, colors }: { cardStyl
             <div style={cardStyle} className="space-y-1">
                 <p className="text-xs font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Tarifa da plataforma</p>
                 <p className="text-xs" style={{ color: colors.textSecondary }}>
-                    Tudo da Tarifa iUser num lugar só. O preço de uma corrida é: <strong style={{ color: colors.textPrimary }}>valor base + quilometragem acima da distância base + extras</strong>. A mudança vale na hora para todos os motoristas que usam a tarifa da plataforma.
+                    Tudo da Tarifa iUser em um lugar só. O preço de uma corrida é: <strong style={{ color: colors.textPrimary }}>valor base + quilometragem acima da distância base + extras</strong>. A mudança vale na hora para todos os motoristas que usam a tarifa da plataforma.
                 </p>
             </div>
 

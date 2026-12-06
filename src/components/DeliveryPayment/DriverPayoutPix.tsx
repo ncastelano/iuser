@@ -83,7 +83,7 @@ export default function DriverPayoutPix() {
                     return (
                         <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => { setType(x.id); setKey('') }}
                             className="rounded-full border px-3 py-1.5 text-xs font-black"
-                            style={on ? { background: ORANGE, borderColor: ORANGE, color: '#fff' } : { borderColor: 'currentColor', opacity: 0.6 }}>
+                            style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', borderColor: ORANGE, color: '#fff' } : { borderColor: 'currentColor', opacity: 0.6 }}>
                             {x.label}
                         </button>
                     )
@@ -103,7 +103,7 @@ export default function DriverPayoutPix() {
                 {editing && (
                     <button type="button" onClick={() => { setEditing(false); setKey('') }} className="h-12 rounded-full border px-4 text-sm font-black">Cancelar</button>
                 )}
-                <button type="button" disabled={busy || !key.trim()} onClick={save} className="h-12 flex-1 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: ORANGE }}>
+                <button type="button" disabled={busy || !key.trim()} onClick={save} className="h-12 flex-1 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy ? 'Salvando…' : 'Salvar meu Pix'}
                 </button>
             </div>

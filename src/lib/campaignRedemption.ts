@@ -8,7 +8,7 @@
 // cada fluxo (que já funciona e é arriscado tocar mais do que o necessário).
 import { supabase } from '@/lib/supabase/client'
 
-/** O cartão do iUser resgatado em /resgatar fica guardado neste aparelho até ser usado num pedido. */
+/** O cartão do iUser resgatado em /resgatar fica guardado neste aparelho até ser usado em um pedido. */
 export const CREDIT_CODE_KEY = 'iuser_credit_code'
 
 export interface CampaignDiscount {

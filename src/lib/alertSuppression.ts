@@ -6,8 +6,8 @@ export type SuppressibleAlert = 'new_ride'
 
 /** Prefixos de endereço onde o assunto já está na tela */
 export const ALERT_SEEN_ON: Record<SuppressibleAlert, readonly string[]> = {
-    // As duas páginas já mostram as corridas/entregas abertas (a lista de /aceitar-corridas aparece sozinha, em tempo real)
-    new_ride: ['/aceitar-corridas', '/entregas'],
+    // As páginas já mostram as corridas/entregas abertas (as abas de corridas moram no Canal do Motorista; /aceitar-corridas só leva para lá)
+    new_ride: ['/aceitar-corridas', '/entregas', '/canal-do-motorista'],
 }
 
 export function isAlertRedundant(kind: SuppressibleAlert, pathname: string | null | undefined): boolean {

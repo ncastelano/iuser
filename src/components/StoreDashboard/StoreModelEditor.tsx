@@ -42,7 +42,7 @@ export default function StoreModelEditor({ storeId }: { storeId: string }) {
             <p className="text-[11px]" style={{ color: colors.textSecondary }}>Muda o botão central e a ordem da página da loja.</p>
             <StoreModelPicker value={model} onChange={setModel} colors={colors} />
             {model !== saved && (
-                <button type="button" onClick={save} disabled={saving} className="h-10 px-6 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: '#f97316' }}>
+                <button type="button" onClick={save} disabled={saving} className="h-10 px-6 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {saving ? 'Salvando...' : 'Salvar modelo'}
                 </button>
             )}

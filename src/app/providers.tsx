@@ -63,7 +63,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <NavigationProgressBar />
         <FontLoader />
         <OrderNotification />
-        {/* 3.0: avaliação rápida (estrelas, comentário e foto num cartão só); a 2.0 segue com os dois avisos acima */}
+        {/* 3.0: avaliação rápida (estrelas, comentário e foto em um cartão só); a 2.0 segue com os dois avisos acima */}
         <QuickReviewHost />
         <RideAcceptedDialog />
         <DriverLiveLocationBroadcaster />

@@ -132,7 +132,7 @@ export default function ForumScreen() {
 function Chip({ on, onClick, label, colors }: { on: boolean; onClick: () => void; label: string; colors: any }) {
     return (
         <button onClick={onClick} className="h-9 px-3.5 rounded-full text-[12.5px] font-black whitespace-nowrap flex-shrink-0"
-            style={on ? { background: ORANGE, color: '#fff' } : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{label}</button>
+            style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>{label}</button>
     )
 }
 function Loading() { return <div className="py-10 flex justify-center"><Spinner size={24} color={ORANGE} /></div> }
@@ -152,7 +152,7 @@ function VoteColumn({ idea, onVote }: { idea: Idea; onVote: (i: Idea, v: -1 | 1)
     return (
         <div className="flex flex-col items-center flex-shrink-0 w-12">
             <button onClick={(e) => { e.stopPropagation(); onVote(idea, 1) }} aria-label="Quero isso" className="w-10 h-9 rounded-xl flex items-center justify-center"
-                style={idea.mine === 1 ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}35`, color: colors.textPrimary }}><ChevronUp size={20} strokeWidth={2.6} /></button>
+                style={idea.mine === 1 ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}35`, color: colors.textPrimary }}><ChevronUp size={20} strokeWidth={2.6} /></button>
             <span className="text-[15px] font-black my-0.5" style={{ color: s > 0 ? ORANGE : s < 0 ? '#ef4444' : colors.textPrimary }}>{s}</span>
             <button onClick={(e) => { e.stopPropagation(); onVote(idea, -1) }} aria-label="Não quero isso" className="w-10 h-7 rounded-xl flex items-center justify-center"
                 style={idea.mine === -1 ? { background: '#64748b', color: '#fff' } : { color: colors.textSecondary }}><ChevronDown size={18} /></button>
@@ -246,7 +246,7 @@ function Comments({ target, userId, onNeedLogin, onAdded }: { target: { idea?: s
                 <input value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} onKeyDown={(e) => { if (e.key === 'Enter') void send() }}
                     placeholder={userId ? 'Escreva um comentário' : 'Entre para comentar'} className="flex-1 min-w-0 h-10 px-3.5 rounded-full text-[13px] outline-none"
                     style={{ background: colors.background, border: `1px solid ${colors.border}`, color: colors.textPrimary }} />
-                <button onClick={send} disabled={busy} aria-label="Enviar" className="w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-50" style={{ background: ORANGE }}>
+                <button onClick={send} disabled={busy} aria-label="Enviar" className="w-10 h-10 rounded-full flex items-center justify-center text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                     {busy ? <Spinner size={16} color="#fff" /> : <Send size={16} />}
                 </button>
             </div>
@@ -323,11 +323,11 @@ function ComposeSheet({ onClose, onDone }: { onClose: () => void; onDone: (id: s
             <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {CATEGORIES.map((c) => (
                     <button key={c.id} onClick={() => setCat(c.id)} className="h-8 px-3 rounded-full text-[12px] font-black"
-                        style={cat === c.id ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}35`, color: colors.textPrimary }}>{c.label}</button>
+                        style={cat === c.id ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}35`, color: colors.textPrimary }}>{c.label}</button>
                 ))}
             </div>
             {err && <p className="mt-2 text-[12px]" style={{ color: '#ef4444' }}>{err}</p>}
-            <button onClick={send} disabled={busy || !!err || !title.trim()} className="mt-4 w-full h-12 rounded-full text-[14.5px] font-black text-white disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: ORANGE }}>
+            <button onClick={send} disabled={busy || !!err || !title.trim()} className="mt-4 w-full h-12 rounded-full text-[14.5px] font-black text-white disabled:opacity-50 flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                 {busy ? <Spinner size={18} color="#fff" /> : <><Lightbulb size={17} /> Publicar ideia</>}
             </button>
         </Sheet>

@@ -26,6 +26,7 @@ import { addMapboxCredits } from '@/lib/mapCredits'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { ArrowLeft, MessageCircle, LocateFixed, Navigation, MapPin, Flag, Ban, Route } from 'lucide-react'
 import { toast } from '@/lib/toast'
+import { setToastPlacement } from '@/components/IslandToastFallback'
 import { supabase } from '@/lib/supabase/client'
 import { getCurrentPosition as getNativeCurrentPosition, watchPosition as watchNativePosition } from '@/lib/nativeGeolocation'
 import { useProfile } from '@/app/contexts/ProfileContext'
@@ -90,7 +91,7 @@ function driverMarkerElement(kind: VehicleKind): HTMLDivElement {
 // ===== BEARING (rotação do mapa na direção do movimento) =====
 // GPS puro é barulhento: duas posições muito próximas dão um ângulo
 // quase aleatório. MIN_BEARING_MOVEMENT_METERS ignora atualizações onde
-// a pessoa andou de menos (parada num sinal, GPS "tremendo" no lugar), e
+// a pessoa andou de menos (parada em um sinal, GPS "tremendo" no lugar), e
 // BEARING_SMOOTHING_ALPHA suaviza o ângulo novo contra o anterior (média
 // circular via vetores — soma direto não funciona perto da virada 360°→0°).
 const MIN_BEARING_MOVEMENT_METERS = 8
@@ -212,6 +213,8 @@ export default function AceitarCorridasMapaPage() {
 }
 
 function AceitarCorridasMapaContent() {
+    // os avisos (ilha) desta navegação aparecem EM CIMA: a parte de baixo é do card da corrida
+    useEffect(() => { setToastPlacement('top'); return () => setToastPlacement('bottom') }, [])
     const router = useRouter()
     const searchParams = useSearchParams()
     const previewRideId = searchParams.get('ride')

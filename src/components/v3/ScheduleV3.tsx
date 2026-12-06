@@ -76,7 +76,7 @@ export default function ScheduleV3(p: {
                     {opts.price && <span className="font-black flex-shrink-0" style={{ color: ORANGE }}>{opts.price}</span>}
                 </div>
             )}
-            <button onClick={onClick} disabled={opts.disabled || opts.busy} className="w-full h-12 rounded-full text-sm font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-45" style={{ background: ORANGE }}>
+            <button onClick={onClick} disabled={opts.disabled || opts.busy} className="w-full h-12 rounded-full text-sm font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-45" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                 {opts.busy ? <Spinner size={18} color="#fff" /> : <>{label} <ArrowRight size={16} /></>}
             </button>
         </div>
@@ -179,7 +179,7 @@ export default function ScheduleV3(p: {
                                 <span className="flex items-center gap-1 flex-shrink-0">
                                     <button onClick={(e) => { e.stopPropagation(); p.onChangeQty(s.id, -1) }} aria-label="Menos um" className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: `${colors.border}70`, color: colors.textPrimary }}><Minus size={14} /></button>
                                     <span className="w-6 text-center text-sm font-black" style={{ color: colors.textPrimary }}>{qty}</span>
-                                    <button onClick={(e) => { e.stopPropagation(); p.onChangeQty(s.id, 1) }} aria-label="Mais um" className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: ORANGE }}><Plus size={14} /></button>
+                                    <button onClick={(e) => { e.stopPropagation(); p.onChangeQty(s.id, 1) }} aria-label="Mais um" className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}><Plus size={14} /></button>
                                 </span>
                             ) : (
                                 <span className="h-9 px-4 rounded-full flex items-center text-xs font-black flex-shrink-0" style={{ background: `${colors.border}60`, color: colors.textPrimary }}>Escolher</span>
@@ -202,7 +202,7 @@ export default function ScheduleV3(p: {
                                 {p.nextSlots.map((s) => {
                                     const on = sameDay(p.selectedDate, s.date) && p.selectedTime === s.time
                                     return (
-                                        <button key={s.dateStr + s.time} onClick={() => p.onPickSuggestion(s)} className="flex-shrink-0 h-10 px-4 rounded-full text-xs font-black whitespace-nowrap transition active:scale-95" style={on ? { background: ORANGE, color: '#fff' } : { background: soft, color: colors.textPrimary }}>
+                                        <button key={s.dateStr + s.time} onClick={() => p.onPickSuggestion(s)} className="flex-shrink-0 h-10 px-4 rounded-full text-xs font-black whitespace-nowrap transition active:scale-95" style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: soft, color: colors.textPrimary }}>
                                             {weekdayShort(s.date)} {s.date.getDate()} · {s.time}
                                         </button>
                                     )
@@ -222,7 +222,7 @@ export default function ScheduleV3(p: {
                                     onClick={() => !closed && p.onPickDate(d.date)}
                                     disabled={closed}
                                     className="flex-shrink-0 w-[58px] py-2.5 rounded-2xl flex flex-col items-center gap-0.5 transition active:scale-95 disabled:cursor-not-allowed"
-                                    style={on ? { background: ORANGE, color: '#fff' } : { background: soft, color: closed ? colors.textSecondary : colors.textPrimary, opacity: closed ? 0.5 : 1 }}
+                                    style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: soft, color: closed ? colors.textSecondary : colors.textPrimary, opacity: closed ? 0.5 : 1 }}
                                 >
                                     <span className="text-[11px] font-bold capitalize">{weekdayShort(d.date)}</span>
                                     <span className="text-lg font-black leading-none">{d.date.getDate()}</span>
@@ -254,7 +254,7 @@ export default function ScheduleV3(p: {
                                                     style={{ background: openMine ? '#fff1e0' : 'transparent', color: colors.textSecondary, border: `1px solid ${openMine ? '#fdba74' : colors.border}` }}
                                                 >
                                                     {s.time}
-                                                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: ORANGE }} />
+                                                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }} />
                                                 </button>
                                             )
                                         }
@@ -264,7 +264,7 @@ export default function ScheduleV3(p: {
                                                 onClick={() => free && p.onPickTime(s.time)}
                                                 disabled={!free}
                                                 className="h-11 rounded-full text-sm font-black transition active:scale-95 disabled:cursor-not-allowed flex items-center justify-center gap-1"
-                                                style={on ? { background: ORANGE, color: '#fff' } : free ? { background: soft, color: colors.textPrimary } : { background: 'transparent', color: colors.textSecondary, opacity: 0.45, textDecoration: 'line-through' }}
+                                                style={on ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : free ? { background: soft, color: colors.textPrimary } : { background: 'transparent', color: colors.textSecondary, opacity: 0.45, textDecoration: 'line-through' }}
                                             >
                                                 {on && <Check size={14} strokeWidth={3} />}{s.time}
                                             </button>

@@ -9,13 +9,23 @@
 'use client'
 
 import Link from 'next/link'
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
 import { getAvatarUrl } from '@/lib/avatar'
+import { useTheme } from '@/app/contexts/theme'
+import { fetchStoreCards } from '@/lib/storeCards'
+import { loadProductCards, type ProductCard } from '@/app/(main)/inicio/sections/ProductShowcase'
+import ListingRowCard from '@/components/ListingRowCard'
+import { fetchHomePromotions, type PromotionShowcaseItem } from '@/modules/promotions'
+import { loadDigitalShowcase, type ShowcaseItem } from '@/modules/digital'
+import { loadFlashes, loadStorePublications } from '@/modules/people'
+import type { FlashItem } from '@/modules/flash'
+import ForumHomeCard from '@/components/forum/ForumHomeCard'
+import { ShoppingBag, Radar, Users, Home as HomeIco, CircleDollarSign, Briefcase, UserPlus } from 'lucide-react'
 import { proxyImageUrl } from '@/lib/imageProxy'
 import { X, Zap, FileText, Wrench, Search as SearchIcon, Car as CarIcon, Home, Store as StoreIcon, MessageSquare as MsgIcon, Plus, Download, Heart, MessageSquare, Share2, Play, UserRound, Store, Car, Search, Package, LayoutDashboard, ClipboardList, Truck, Gauge } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -80,6 +90,40 @@ const PLUS_SHORTCUTS: { label: string; href: string; icon: LucideIcon; color: st
     { label: 'Comunidade', href: '/comunidade', icon: MsgIcon, color: C.yellow },
 ]
 
+// quadrado da grade: foto (ou cor), nome e um detalhe embaixo
+/** o último item de uma grade com número ÍMPAR ocupa as duas colunas (não sobra espaço vazio) */
+const isLastOdd = (i: number, arr: unknown[]) => arr.length % 2 === 1 && i === arr.length - 1
+
+function GridTile({ img, title, sub, color, href, wide = false }: { img: string | null | undefined; title: string; sub?: string; color: string; href: string; wide?: boolean }) {
+    const src = img ? (img.startsWith('http') ? proxyImageUrl(img) : img) : null
+    return (
+        <Link href={href} className={`relative block h-[104px] overflow-hidden text-white transition active:opacity-80 ${wide ? 'col-span-2' : ''}`} style={{ background: color }}>
+            {src && <img src={src} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+            <div className="absolute inset-x-0 bottom-0 p-2" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0))' }}>
+                <p className="text-[15px] font-black leading-tight line-clamp-2">{title}</p>
+                {sub && <p className="text-[11px] font-bold opacity-90 truncate">{sub}</p>}
+            </div>
+        </Link>
+    )
+}
+
+// "Preciso de" (os atalhos da v3, em quadrados do Windows Phone)
+const NEEDS: { title: string; desc: string; href: string; color: string; icon: LucideIcon }[] = [
+    { title: 'Comprar', desc: 'Lojas e produtos perto de você', href: '/comprar', color: '#2563eb', icon: ShoppingBag },
+    { title: 'Contratar serviço', desc: 'Descreva o que você precisa', href: '/solicitar-servico', color: '#7c3aed', icon: Wrench },
+    { title: 'Pedir motorista', desc: 'Corrida rápida, preço combinado', href: '/pedir-motorista', color: '#0d9488', icon: Car },
+    { title: 'Ver ao redor', desc: 'Mapa com lojas, serviços e pessoas', href: '/radar', color: '#0891b2', icon: Radar },
+    { title: 'Canal do Motorista', desc: 'Corridas abertas agora', href: '/canal-do-motorista', color: '#16a34a', icon: Car },
+    { title: 'Social', desc: 'Flash, publicações e gente do iUser', href: '/social', color: '#f97316', icon: Users },
+    { title: 'Flash', desc: 'Fotos, vídeos e textos rápidos', href: '/flash', color: '#ea580c', icon: Zap },
+    { title: 'Buscar imóvel', desc: 'Casa, apartamento, salas e kitnets', href: '/imoveis', color: '#16a34a', icon: HomeIco },
+    { title: 'Vender', desc: 'Mostre seu produto, serviço ou loja', href: '/meus-servicos', color: '#16a34a', icon: CircleDollarSign },
+    { title: 'Fazer serviços', desc: 'Veja os pedidos e se inscreva', href: '/procurar-servico', color: '#ea580c', icon: Briefcase },
+    { title: 'Anunciar imóvel', desc: 'Alugue sua casa, apto ou sala', href: '/anunciar-imovel', color: '#16a34a', icon: HomeIco },
+    { title: 'Ser motorista', desc: 'Receba corridas na sua região', href: '/canal-do-motorista?aba=painel', color: '#ea580c', icon: Car },
+    { title: 'Indicar e ganhar', desc: 'Convide e receba comissão', href: '/convite', color: '#7c3aed', icon: UserPlus },
+]
+
 const MODE_TABS: Record<Mode, { label: string; icon: LucideIcon; color: string }[]> = {
     pessoa: [{ label: 'Explorar', icon: Search, color: C.black }, { label: 'Itens', icon: Package, color: C.blue }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
     loja: [{ label: 'Painel', icon: LayoutDashboard, color: C.black }, { label: 'Pedidos', icon: ClipboardList, color: C.orange }, { label: 'Conversas', icon: MessageSquare, color: C.teal }],
@@ -130,9 +174,28 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                         {signedIn ? (
                             <Link href={info.href} className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#222' }}>Abrir o painel de {info.label.toLowerCase()}</Link>
                         ) : (
+                            /* visitante: o mesmo menu da v3 (entrar, criar conta, criar loja, ser motorista) */
                             <>
-                                <Link href="/login" className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#222' }}>Entrar</Link>
-                                <Link href="/cadastrar" className="block h-11 px-3 flex items-center text-[13px] font-black text-white" style={{ background: '#111' }}>Criar conta</Link>
+                                <div className="px-3 pt-2 pb-3">
+                                    <p className="text-[15px] font-black text-white">Você está como visitante</p>
+                                    <p className="text-[12px] text-white opacity-80">Sem conta · crie a sua grátis, leva um minuto</p>
+                                </div>
+                                <Link href="/login" className="block px-3 py-3 text-white" style={{ background: '#222' }}>
+                                    <p className="text-[14px] font-black">Entrar</p>
+                                    <p className="text-[11px] opacity-80">Já tenho conta</p>
+                                </Link>
+                                <Link href="/cadastrar" className="block px-3 py-3 text-white" style={{ background: '#111' }}>
+                                    <p className="text-[14px] font-black">Criar conta</p>
+                                    <p className="text-[11px] opacity-80">Sem conta · crie a sua grátis, leva um minuto</p>
+                                </Link>
+                                <Link href="/criar-loja" className="block px-3 py-3 text-white" style={{ background: '#222' }}>
+                                    <p className="text-[14px] font-black">Criar minha loja</p>
+                                    <p className="text-[11px] opacity-80">Crie a conta e cadastre sua loja grátis</p>
+                                </Link>
+                                <Link href="/canal-do-motorista?aba=painel" className="block px-3 py-3 text-white" style={{ background: '#111' }}>
+                                    <p className="text-[14px] font-black">Ser motorista</p>
+                                    <p className="text-[11px] opacity-80">Crie a conta e cadastre seu veículo</p>
+                                </Link>
                             </>
                         )}
                     </div>
@@ -144,7 +207,7 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                     <div className="absolute left-0 right-0 bottom-full overflow-hidden transition-[max-height] duration-300 ease-out" style={{ maxHeight: plus ? 320 : 0, background: C.black }}>
                         <div className="grid grid-cols-4 gap-px" style={{ background: C.black }}>
                             {PLUS_SHORTCUTS.map((a) => (
-                                <Link key={a.label} href={a.href} onClick={() => setPlus(false)} className="h-[78px] p-2 flex flex-col justify-between text-white transition active:opacity-80" style={{ background: a.color }}>
+                                <Link key={a.label} href={a.href} onClick={() => setPlus(false)} className="h-[78px] p-2 flex flex-col justify-between text-white transition active:opacity-80" style={{ background: C.black }}>
                                     <a.icon size={20} />
                                     <span className="text-[11px] font-black leading-tight">{a.label}</span>
                                 </Link>
@@ -154,7 +217,7 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                 )}
                 {/* carrinho: aparece quando há itens (como a faixa da v3) */}
                 {cartCount > 0 && (
-                    <Link href="/carrinho" className="flex h-9 items-center justify-between px-3 text-white" style={{ background: C.orange }}>
+                    <Link href="/carrinho" className="flex h-9 items-center justify-between px-3 text-white" style={{ background: C.black }}>
                         <span className="text-[13px] font-black">{cartCount} itens · {cartTotal}</span>
                         <span className="text-[13px] font-black">Ver ›</span>
                     </Link>
@@ -164,11 +227,11 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                         <Fragment key={t.label}>
                             {/* o botão + de publicação: só no modo pessoa, entre Explorar/Itens e Conversas */}
                             {mode === 'pessoa' && i === 2 && (
-                                <button onClick={() => setPlus((v) => !v)} aria-label={plus ? 'Fechar atalhos' : 'Publicar e atalhos'} aria-expanded={plus} className="flex-1 flex items-center justify-center text-white transition active:opacity-80" style={{ background: plus ? C.black : C.orange }}>
+                                <button onClick={() => setPlus((v) => !v)} aria-label={plus ? 'Fechar atalhos' : 'Publicar e atalhos'} aria-expanded={plus} className="flex-1 flex items-center justify-center text-white transition active:opacity-80" style={{ background: C.black }}>
                                     {plus ? <X size={30} strokeWidth={3} /> : <Plus size={30} strokeWidth={3} />}
                                 </button>
                             )}
-                            <Link href={i === 0 ? '/' : '/atividade'} className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: i === 0 ? C.black : t.color }}>
+                            <Link href={i === 0 ? '/' : '/atividade'} className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: C.black }}>
                                 <t.icon size={18} />
                                 <span className="text-[11px] font-black leading-none">{t.label}</span>
                                 {/* selos reais, em cores por tipo (como na v3): um por status */}
@@ -181,7 +244,7 @@ function TesteNavBar({ mode, setMode, counts, modeInfo, signedIn }: { mode: Mode
                         </Fragment>
                     ))}
                     {/* o modo: o quadrado do modo atual; toque abre a troca de modos */}
-                    <button onClick={() => setHub((v) => !v)} aria-label="Trocar de modo" className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: info.color }}>
+                    <button onClick={() => setHub((v) => !v)} aria-label="Trocar de modo" className="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-white" style={{ background: C.black }}>
                         <info.icon size={18} />
                         <span className="text-[11px] font-black leading-none">Eu · {info.label}</span>
                     </button>
@@ -212,33 +275,40 @@ function Media({ post }: { post: Post }) {
     }
     const cols = post.media.length === 2 ? 2 : 2
     return (
-        <div className="grid h-40 gap-px" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, background: C.white }}>
+        <div className="grid h-40 gap-px" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, background: TL_TONE.bg }}>
             {post.media.slice(0, 4).map((c, i) => <div key={i} style={{ background: c }} />)}
         </div>
     )
 }
 
+// cores da linha do tempo: normal (fundo branco, letra preta) ou invertida (fundo preto, letra branca)
+const TL_NORMAL = { bg: '#ffffff', ink: '#0b0b0b', sub: '#6b6b6b', body: '#333333', line: '#e5e5e5', rule: '#0b0b0b' }
+const TL_INVERT = { bg: '#0b0b0b', ink: '#ffffff', sub: '#a3a3a3', body: '#dddddd', line: '#333333', rule: '#ffffff' }
+const TL_TONE = TL_INVERT
+const TimelineTheme = createContext(TL_NORMAL)
+
 function PostCard({ post }: { post: Post }) {
+    const T = useContext(TimelineTheme)
     const [liked, setLiked] = useState(false)
     const shared = !!post.origin && post.origin.slug !== post.author.slug
     return (
-        <article className="border-b-2" style={{ borderColor: C.black }}>
+        <article className="border-b-2" style={{ borderColor: T.rule }}>
             {/* cabeçalho: quem está compartilhando (esq.) e o DONO do conteúdo (dir., quando é compartilhado) */}
             <div className="flex items-stretch">
                 <Link href={`/${post.author.slug}`} className="flex items-center gap-2 p-2 flex-1 min-w-0">
                     <span className="w-12 h-12 flex-shrink-0 flex items-center justify-center text-white font-black" style={{ background: post.author.color }}>{post.author.initials}</span>
                     <div className="min-w-0">
                         <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: post.author.color }}>{post.category}</p>
-                        <p className="text-[15px] font-black leading-tight truncate" style={{ color: C.black }}>{post.author.name}</p>
-                        <p className="text-[11px] truncate" style={{ color: C.grey }}>@{post.author.slug}</p>
+                        <p className="text-[15px] font-black leading-tight truncate" style={{ color: T.ink }}>{post.author.name}</p>
+                        <p className="text-[11px] truncate" style={{ color: T.sub }}>@{post.author.slug}</p>
                     </div>
                 </Link>
                 {shared && post.origin && (
                     <Link href={`/${post.origin.slug}`} className="flex items-center gap-2 p-2 justify-end text-right min-w-0 max-w-[45%]">
                         <div className="min-w-0">
-                            <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: C.grey }}>Original de</p>
+                            <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: T.sub }}>Original de</p>
                             <p className="text-[13px] font-black leading-tight truncate" style={{ color: C.blue }}>{post.origin.name}</p>
-                            <p className="text-[11px] truncate" style={{ color: C.grey }}>@{post.origin.slug}</p>
+                            <p className="text-[11px] truncate" style={{ color: T.sub }}>@{post.origin.slug}</p>
                         </div>
                         <span className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-white font-black text-sm" style={{ background: post.origin.color }}>{post.origin.initials}</span>
                     </Link>
@@ -248,24 +318,24 @@ function PostCard({ post }: { post: Post }) {
             <Link href={post.href} className="block">
                 <Media post={post} />
                 <div className="p-3">
-                    <h3 className="text-[20px] font-black leading-tight" style={{ color: C.black }}>{post.title}</h3>
-                    {post.text && <p className="mt-1 text-[14px] leading-snug" style={{ color: '#333' }}>{post.text}</p>}
+                    <h3 className="text-[20px] font-black leading-tight" style={{ color: T.ink }}>{post.title}</h3>
+                    {post.text && <p className="mt-1 text-[14px] leading-snug" style={{ color: T.body }}>{post.text}</p>}
                     {post.action && (
-                        <span className="mt-3 inline-flex h-9 px-4 items-center text-[13px] font-black text-white" style={{ background: C.black }}>{post.action}</span>
+                        <span className="mt-3 inline-flex h-9 px-4 items-center text-[13px] font-black" style={{ background: T.ink, color: T.bg }}>{post.action}</span>
                     )}
                 </div>
             </Link>
 
             {/* ações: quadradas, sem contorno */}
-            <div className="flex items-stretch border-t" style={{ borderColor: '#e5e5e5' }}>
-                <button onClick={() => setLiked((v) => !v)} className="flex-1 h-11 flex items-center justify-center gap-1 text-[13px] font-bold" style={{ color: liked ? C.red : C.black }} aria-label="Curtir">
+            <div className="flex items-stretch border-t" style={{ borderColor: T.line }}>
+                <button onClick={() => setLiked((v) => !v)} className="flex-1 h-11 flex items-center justify-center gap-1 text-[13px] font-bold" style={{ color: liked ? C.red : T.ink }} aria-label="Curtir">
                     <Heart size={18} fill={liked ? C.red : 'none'} /> {post.likes + (liked ? 1 : 0)}
                 </button>
-                <Link href={post.href} className="flex-1 h-11 flex items-center justify-center gap-1 text-[13px] font-bold" style={{ color: C.black }} aria-label="Comentários">
+                <Link href={post.href} className="flex-1 h-11 flex items-center justify-center gap-1 text-[13px] font-bold" style={{ color: T.ink }} aria-label="Comentários">
                     <MessageSquare size={18} /> {post.comments}
                 </Link>
-                <button className="flex-1 h-11 flex items-center justify-center" style={{ color: C.black }} aria-label="Compartilhar"><Share2 size={18} /></button>
-                <button className="flex-1 h-11 flex items-center justify-center" style={{ color: C.black }} aria-label="Salvar / baixar"><Download size={18} /></button>
+                <button className="flex-1 h-11 flex items-center justify-center" style={{ color: T.ink }} aria-label="Compartilhar"><Share2 size={18} /></button>
+                <button className="flex-1 h-11 flex items-center justify-center" style={{ color: T.ink }} aria-label="Salvar / baixar"><Download size={18} /></button>
             </div>
         </article>
     )
@@ -408,6 +478,23 @@ export default function TesteHomepage() {
     const [store, setStore] = useState<{ name: string; slug: string } | null>(null)
     const [vehicle, setVehicle] = useState<{ model: string | null; kind: string | null } | null>(null)
     const [refreshing, setRefreshing] = useState(false)
+    const { colors } = useTheme()
+    const [stores, setStores] = useState<any[] | null>(null)
+    const [products, setProducts] = useState<ProductCard[] | null>(null)
+    const [promos, setPromos] = useState<PromotionShowcaseItem[] | null>(null)
+    const [digital, setDigital] = useState<ShowcaseItem[] | null>(null)
+    const [flashes, setFlashes] = useState<FlashItem[] | null>(null)
+    const [storePubs, setStorePubs] = useState<any[] | null>(null)
+    useEffect(() => {
+        let alive = true
+        fetchStoreCards({ limit: 10 }).then((rows) => { if (alive) setStores(rows as any[]) }, () => { if (alive) setStores([]) })
+        loadProductCards().then((rows) => { if (alive) setProducts(rows.slice(0, 8)) }, () => { if (alive) setProducts([]) })
+        fetchHomePromotions(12).then((r) => { if (alive) setPromos(r) }, () => { if (alive) setPromos([]) })
+        loadDigitalShowcase(12).then((r) => { if (alive) setDigital(r) }, () => { if (alive) setDigital([]) })
+        loadFlashes(12, 'all').then((r) => { if (alive) setFlashes(r) }, () => { if (alive) setFlashes([]) })
+        loadStorePublications(8).then((r) => { if (alive) setStorePubs(r) }, () => { if (alive) setStorePubs([]) })
+        return () => { alive = false }
+    }, [])
     // quem ficou online e já foi visto neste aparelho (o cartão pula essas)
     const [seenOnline, setSeenOnline] = useState<string[]>([])
     useEffect(() => {
@@ -491,7 +578,7 @@ export default function TesteHomepage() {
         // UMA COLUNA: outdoor amarelo no alto; embaixo dele, timeline (esquerda) e outdoor pessoas (direita); a navbar no fim da coluna
         <div className="flex flex-col h-[100dvh] overflow-hidden" style={{ background: C.white, paddingBottom: 'var(--staging-banner-h, 0px)' }}>
             {/* faixa de perfis */}
-            <div className="shrink-0 flex gap-1 overflow-x-auto p-1" style={{ scrollbarWidth: 'none', background: C.yellow }}>
+            <div className="shrink-0 flex gap-0 overflow-x-auto p-0" style={{ scrollbarWidth: 'none', background: C.yellow }}>
                 {rank === null ? (
                     <div className="h-[68px] w-full flex items-center px-2 text-[12px] font-black" style={{ color: C.black }}>Carregando o mais visto…</div>
                 ) : rank.rows.length === 0 ? (
@@ -500,7 +587,7 @@ export default function TesteHomepage() {
                     const img = rankImage(r)
                     const initials = (r.name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
                     return (
-                        <Link key={`${r.item_type}-${r.item_id}`} href={r.href} className="relative flex-shrink-0 w-[68px] h-[68px] overflow-hidden flex items-center justify-center text-white text-[18px] font-black" style={{ background: RANK_COLOR[r.item_type] ?? C.black }} aria-label={`${r.name}: ${r.visits} visitas`} title={r.name}>
+                        <Link key={`${r.item_type}-${r.item_id}`} href={r.href} className="relative w-[96px] h-[96px] flex-shrink-0 overflow-hidden flex items-center justify-center text-white text-[22px] font-black" style={{ background: RANK_COLOR[r.item_type] ?? C.black }} aria-label={`${r.name}: ${r.visits} visitas`} title={r.name}>
                             {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" /> : initials}
                         </Link>
                     )
@@ -509,7 +596,7 @@ export default function TesteHomepage() {
 
             {/* MEIO: timeline (rola sozinha) à esquerda e outdoor pessoas à direita */}
             <div className="flex flex-1 min-h-0">
-                <section className="flex-1 min-w-0 overflow-y-auto" style={{ scrollbarWidth: 'none' }} onTouchStart={onPullStart} onTouchMove={onPullMove} onTouchEnd={onPullEnd}>
+                <section className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'none' }} onTouchStart={onPullStart} onTouchMove={onPullMove} onTouchEnd={onPullEnd}>
                     {/* indicador de puxar para atualizar */}
                     {(pull > 0 || refreshing) && (
                         <div className="flex items-center justify-center text-[11px] font-black transition-all" style={{ height: refreshing ? 36 : Math.round(pull * 0.5), background: C.yellow, color: C.black, overflow: 'hidden' }}>
@@ -543,34 +630,124 @@ export default function TesteHomepage() {
                         </div>
                     </Tile>
 
+                    {/* PRECISO DE: os atalhos da v3, em quadrados coloridos */}
+                    <div className="px-3 pt-4 pb-2 flex items-center justify-between">
+                        <h2 className="text-[20px] font-black" style={{ color: C.black }}>Preciso de</h2>
+                    </div>
+                    <div className="grid grid-cols-2 gap-px" style={{ background: C.white }}>
+                        {NEEDS.map((n, i, arr) => {
+                            const Icon = n.icon
+                            const live = n.title === 'Comprar' && counts.cart > 0
+                            return (
+                                <Link key={n.title} href={n.href} className={`relative h-[104px] p-2.5 flex flex-col justify-between text-white transition active:opacity-80 ${isLastOdd(i, arr) ? 'col-span-2' : ''}`} style={{ background: n.color }}>
+                                    <Icon size={20} />
+                                    <div>
+                                        <p className="text-[15px] font-black leading-tight">{n.title}</p>
+                                        <p className="text-[10.5px] leading-snug opacity-90">{live ? `${counts.cart} itens no carrinho` : n.desc}</p>
+                                    </div>
+                                </Link>
+                            )
+                        })}
+                    </div>
+
+                    {/* PROMOÇÕES e DIGITAIS: as faixas da v3 */}
+                    <div className="px-3 pt-3 pb-1"><h2 className="text-[20px] font-black" style={{ color: C.black }}>Promoções das lojas</h2></div>
+                    <div className="pb-1">
+                        {promos === null ? <p className="text-[12px] font-black" style={{ color: C.grey }}>Carregando…</p>
+                            : promos.length === 0 ? null
+                            : <div className="grid grid-cols-2 gap-px">{promos.map((p, i, arr) => (
+                                <GridTile wide={isLastOdd(i, arr)} key={p.id} img={p.image_url} title={p.name} sub={`-${p.discount_pct}% · ${p.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`} color={C.orange} href={`/${(p as any).store_slug}/${p.slug}`} />
+                            ))}</div>}
+                    </div>
+
+                    <div className="px-3 pt-2 pb-1"><h2 className="text-[20px] font-black" style={{ color: C.black }}>Conteúdos digitais</h2></div>
+                    <div className="pb-1">
+                        {digital === null ? <p className="text-[12px] font-black" style={{ color: C.grey }}>Carregando…</p>
+                            : digital.length === 0 ? null
+                            : <div className="grid grid-cols-2 gap-px">{digital.map((d, i, arr) => (
+                                <GridTile wide={isLastOdd(i, arr)} key={d.id} img={d.imageUrl} title={d.name} sub={d.storeName} color={C.purple} href={`/${d.storeSlug}/${d.slug}`} />
+                            ))}</div>}
+                    </div>
+
+                    {/* LOJAS para conhecer */}
+                    <div className="px-3 pt-3 pb-1"><h2 className="text-[20px] font-black" style={{ color: C.black }}>Lojas para conhecer</h2></div>
+                    <div className="grid grid-cols-2 gap-px">
+                        {stores === null ? <p className="text-[12px] font-black col-span-2" style={{ color: C.grey }}>Carregando lojas…</p>
+                            : stores.length === 0 ? <p className="text-[12px] font-black col-span-2" style={{ color: C.grey }}>Nenhuma loja ainda.</p>
+                            : stores.map((st, i, arr) => (
+                                <GridTile wide={isLastOdd(i, arr)} key={st.id} img={st.logo_url} title={st.name} sub={st.category || ''} color={C.blue} href={`/${st.storeSlug}`} />
+                            ))}
+                    </div>
+
+                    {/* PRODUTOS em destaque */}
+                    <div className="px-3 pt-2 pb-1"><h2 className="text-[20px] font-black" style={{ color: C.black }}>Produtos em destaque</h2></div>
+                    <div className="grid grid-cols-2 gap-px">
+                        {products === null ? <p className="text-[12px] font-black col-span-2" style={{ color: C.grey }}>Carregando produtos…</p>
+                            : products.map((p, i, arr) => (
+                                <GridTile wide={isLastOdd(i, arr)} key={p.id} img={p.imageUrl || p.storeLogoUrl} title={p.name} sub={(p.price ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} color={C.orange}
+                                    href={p.storeSlug && p.slug ? `/${p.storeSlug}/${p.slug}` : `/${p.profileSlug || p.storeSlug}/${p.slug || p.id}`} />
+                            ))}
+                    </div>
+
+                    {/* FLASH, PUBLICAÇÕES e FÓRUM: as seções do Social e o cartão do fórum */}
+                    <div className="px-3 pt-2 pb-3 flex flex-col gap-3">
+                        <div className="pt-2 flex items-end justify-between">
+                            <div>
+                                <h2 className="text-[20px] font-black" style={{ color: C.black }}>Flash</h2>
+                                <p className="text-[12px] font-bold" style={{ color: C.grey }}>Fotos, vídeos e textos rápidos das pessoas</p>
+                            </div>
+                            <Link href="/flash" className="h-8 px-3 flex items-center text-[12px] font-black text-white" style={{ background: C.black }}>Abrir</Link>
+                        </div>
+                        <div className="grid grid-cols-5 gap-px">
+                            {[['Perto de você', 'perto'], ['Em alta', 'em-alta'], ['Novos', 'novos'], ['Serviços', 'servicos'], ['Lojas', 'lojas']].map(([label, slug]) => (
+                                <Link key={slug} href={`/flash?filtro=${slug}`} className="h-12 p-1 flex items-center justify-center text-center text-[10px] font-black leading-tight text-white" style={{ background: C.black }}>{label}</Link>
+                            ))}
+                        </div>
+                        <div className="grid grid-cols-2 gap-px">
+                            {flashes === null ? <p className="text-[12px] font-black col-span-2" style={{ color: C.grey }}>Carregando…</p>
+                                : flashes.filter((f) => f.kind !== 'publication').slice(0, 4).map((f, i, arr) => (
+                                    <Link key={f.id} href={`/flash?de=${f.id}`} className={`h-[104px] p-2 flex flex-col justify-between text-white ${isLastOdd(i, arr) ? 'col-span-2' : ''}`} style={{ background: C.black }}>
+                                        <div>
+                                            <p className="text-[13px] font-black leading-tight truncate">{f.authorName}</p>
+                                            <p className="text-[12px] leading-snug line-clamp-3 mt-1">{f.content}</p>
+                                        </div>
+                                        <p className="text-[10.5px] font-bold opacity-80">{f.likeCount} curtidas · {agoText(f.createdAt)}</p>
+                                    </Link>
+                                ))}
+                        </div>
+                        <div className="pt-2"><h2 className="text-[20px] font-black" style={{ color: C.black }}>Publicações das pessoas</h2></div>
+                        <div className="grid grid-cols-2 gap-3">
+                            {flashes === null ? null
+                                : flashes.filter((f) => f.kind === 'publication').slice(0, 6).map((f, i, arr) => (
+                                    <GridTile wide={isLastOdd(i, arr)} key={f.id} img={f.mediaUrl?.startsWith('http') ? f.mediaUrl : null} title={f.title || f.content || f.authorName} sub={f.authorName} color={C.teal} href={f.link ? `/${f.authorSlug}/${f.link}` : `/flash?de=${f.id}`} />
+                                ))}
+                        </div>
+                        <div className="pt-2"><h2 className="text-[20px] font-black" style={{ color: C.black }}>Publicações das lojas</h2></div>
+                        <div className="grid grid-cols-2 gap-3">
+                            {storePubs === null ? null
+                                : storePubs.slice(0, 6).map((pb: any, i, arr) => (
+                                    <GridTile wide={isLastOdd(i, arr)} key={pb.id} img={pb.image_url ?? null} title={pb.name} sub={pb.stores?.name ?? ''} color={C.green} href={`/publicacoes/${pb.slug}`} />
+                                ))}
+                        </div>
+                        <ForumHomeCard />
+                    </div>
+
+                    <TimelineTheme.Provider value={TL_INVERT}>
+                    <div style={{ background: TL_INVERT.bg }}>
                     <div className="flex items-center justify-between px-3 py-2">
-                        <h2 className="text-[20px] font-black" style={{ color: C.black }}>Linha do tempo</h2>
-                        <span className="text-[11px] font-bold" style={{ color: C.grey }}>o que está acontecendo</span>
+                        <h2 className="text-[20px] font-black" style={{ color: TL_INVERT.ink }}>Linha do tempo</h2>
+                        <span className="text-[11px] font-bold" style={{ color: TL_INVERT.sub }}>o que está acontecendo</span>
                     </div>
                     {timeline === null ? (
-                        <p className="px-3 py-6 text-[13px] font-black" style={{ color: C.grey }}>Carregando a linha do tempo…</p>
+                        <p className="px-3 py-6 text-[13px] font-black" style={{ color: TL_INVERT.sub }}>Carregando a linha do tempo…</p>
                     ) : timeline.length === 0 ? (
-                        <p className="px-3 py-6 text-[13px] font-black" style={{ color: C.grey }}>Ainda sem movimento por aqui.</p>
+                        <p className="px-3 py-6 text-[13px] font-black" style={{ color: TL_INVERT.sub }}>Ainda sem movimento por aqui.</p>
                     ) : groupOnline(timeline).map((item) => item.type === 'online'
                         ? <OnlineCard key={item.id} people={item.people} seen={seenOnline} onSeen={markSeen} />
                         : <PostCard key={item.post.id} post={item.post} />)}
+                    </div>
+                    </TimelineTheme.Provider>
                 </section>
-
-                <aside className="w-[76px] flex-shrink-0 flex flex-col gap-1 p-1 overflow-hidden items-center self-stretch" style={{ background: C.orange }}>
-                    {pessoas === null ? (
-                        <p className="text-[11px] font-black text-center" style={{ color: C.white }}>Carregando…</p>
-                    ) : pessoas.length === 0 ? (
-                        <p className="text-[11px] font-black text-center" style={{ color: C.white }}>Sem pontuação ainda.</p>
-                    ) : pessoas.map((p) => {
-                        const img = p.image ? getAvatarUrl(supabase, p.image) : undefined
-                        const initials = (p.name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
-                        return (
-                            <Link key={p.id} href={`/${p.slug}`} className="relative w-[68px] h-[68px] flex-shrink-0 overflow-hidden flex items-center justify-center text-white text-[18px] font-black" style={{ background: C.purple }} aria-label={`${p.name}: ${p.points} pontos`} title={`${p.name} · ${p.points} pontos`}>
-                                {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" /> : initials}
-                            </Link>
-                        )
-                    })}
-                </aside>
             </div>
 
             {/* NAVBAR: no fim da coluna, sem ficar por cima do conteúdo */}

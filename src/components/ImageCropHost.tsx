@@ -88,7 +88,7 @@ export default function ImageCropHost() {
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                     <button onClick={() => done(false)} className="h-11 rounded-full text-[13px] font-black bg-gray-100">Usar sem recortar</button>
-                    <button onClick={() => done(true)} className="h-11 rounded-full text-[13px] font-black text-white" style={{ background: '#f97316' }}>Usar esta foto</button>
+                    <button onClick={() => done(true)} className="h-11 rounded-full text-[13px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Usar esta foto</button>
                 </div>
             </div>
         </div>,

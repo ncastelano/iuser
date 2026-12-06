@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase/client'
 
 export type ShellLiveKind = 'ride' | 'order' | 'chat' | 'store'
 // `color` = a cor do aviso na ilha (as dos pedidos: novos verde, em preparo amarelo, prontos roxo; finalizados azul)
-export interface ShellLive { kind: ShellLiveKind; title: string; sub?: string; path: string; hot?: boolean; color: string; /** vários avisos lado a lado, cada um na sua cor (ex.: pedidos de produtos e de serviços) */ parts?: { key?: string; text: string; color: string; /** para onde esse aviso leva ao ser tocado (cada um tem o seu) */ path?: string; /** pulsa (ex.: procurando motorista) */ hot?: boolean }[] }
+export interface ShellLive { kind: ShellLiveKind; title: string; sub?: string; path: string; hot?: boolean; color: string; /** vários avisos lado a lado, cada um na sua cor (ex.: pedidos de produtos e de serviços) */ parts?: { key?: string; text: string; color: string; /** para onde esse aviso leva ao ser tocado (cada um tem o seu) */ path?: string; /** pulsa (ex.: procurando motorista) */ hot?: boolean; /** quando o número chegou (ordem da faixa da loja) */ t?: number }[] }
 /** Pedidos NOVOS da loja que a pessoa atende (produtos e serviços a aceitar): `prefer` = a ilha está no modo dessa loja, então eles vêm antes das mensagens */
 export interface StoreNewOrders { products: number; services: number; name: string; path: string; prefer: boolean }
 export const ORDER_COLORS = { novo: '#22c55e', preparo: '#eab308', pronto: '#a855f7', finalizado: '#3b82f6' } as const
@@ -18,6 +18,35 @@ export const ORDER_COLORS = { novo: '#22c55e', preparo: '#eab308', pronto: '#a85
 export const SERVICE_COLOR = '#14b8a6'
 
 interface ActiveRide { status: string; enRoute: boolean; arrived: boolean; started: boolean; candidates: number }
+
+/** Pedidos PRIVADOS de motorista (corridas chamadas só para este perfil), ainda abertos. Vale em QUALQUER modo:
+ * o menu Eu mostra no cartão do motorista mesmo quando a loja é o modo escolhido (o useShellLive, no modo da loja, não devolve esta parte). */
+export function useCalledPrivate(userId: string | null | undefined): { n: number; id: string | null; amount: number | null } {
+    const [called, setCalled] = useState<{ n: number; id: string | null; amount: number | null }>({ n: 0, id: null, amount: null })
+    useEffect(() => {
+        if (!userId) { setCalled({ n: 0, id: null, amount: null }); return }
+        let cancelled = false
+        const load = async () => {
+            if (document.hidden) return
+            const { data } = await supabase
+                .from('ride_offers')
+                .select('id, offered_price, passenger_offer')
+                .eq('preferred_driver_id', userId)
+                .eq('status', 'pending')
+                .order('created_at', { ascending: false })
+                .limit(20)
+            const first = (data as any[] | null)?.[0]
+            const amount = first ? Number(first.passenger_offer ?? first.offered_price ?? NaN) : NaN
+            if (!cancelled) setCalled({ n: data?.length || 0, id: first?.id ?? null, amount: Number.isFinite(amount) ? amount : null })
+        }
+        load()
+        const t = setInterval(load, 20_000)
+        const onVis = () => { if (!document.hidden) load() }
+        document.addEventListener('visibilitychange', onVis)
+        return () => { cancelled = true; clearInterval(t); document.removeEventListener('visibilitychange', onVis) }
+    }, [userId])
+    return called
+}
 
 export function useShellLive(userId: string | null | undefined, orders: { pending: number; preparing: number; ready: number }, unread: number, chatPath: string, storeNew?: StoreNewOrders | null, cart?: { count: number; total: number } | null): ShellLive | null {
     const [ride, setRide] = useState<ActiveRide | null>(null)
@@ -102,9 +131,14 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
             title: kinds.map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`).join(' · '),
             sub: storeNew.name, path: storeNew.path, hot: true,
             color: kinds[0].color,
-            parts: kinds.map((k) => kinds.length === 1
-                ? { key: k.key, text: `${k.n} ${k.n === 1 ? k.full1 : k.fullN}`, color: k.color }
-                : { key: k.key, text: `${k.n} ${k.n === 1 ? k.one : k.many}`, color: k.color }),
+            // cada aviso leva ao seu lugar: serviços para aceitar → pedidos (aba de serviços); pedidos novos → painel da loja
+            parts: kinds.map((k) => ({
+                key: k.key,
+                text: kinds.length === 1 ? `${k.n} ${k.n === 1 ? k.full1 : k.fullN}` : `${k.n} ${k.n === 1 ? k.one : k.many}`,
+                color: k.color,
+                path: k.key === 'store-s' ? `${storeNew!.path}/pedidos?aba=servicos` : storeNew!.path,
+                t: k.t,
+            })),
         }
         : null
     // No modo da loja os pedidos novos vêm ANTES das mensagens (e as mensagens entram junto, se houver)

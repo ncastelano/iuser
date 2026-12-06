@@ -4,7 +4,7 @@
 // do produto, depois foto da loja) e, se uma falhar ao carregar (não só se
 // estiver ausente - carrinhos antigos podem ter guardado um caminho de
 // storage não resolvido, que existe mas não abre como imagem), passa pra
-// próxima. Se nenhuma carregar, mostra a inicial do nome num círculo colorido
+// próxima. Se nenhuma carregar, mostra a inicial do nome em um círculo colorido
 // em vez de um ícone genérico - assim a foto de "algo" sempre aparece.
 'use client'
 

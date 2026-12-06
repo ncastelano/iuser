@@ -1,8 +1,8 @@
 // src/components/v3/FlashHomeCard.tsx
 //
 // Cartão FLASH da home 3.0 (29/11/2026), no molde do cartão Social: um cabeçalho que abre o Flash, atalhos para os FILTROS dele
-// (Perto de você, Em alta, Novos, Serviços, Lojas) e um mosaico 2x2 de flashes reais que troca a cada 5 s. Tocar num flash abre
-// ele no feed; tocar num atalho abre o Flash já filtrado. Carrega sozinho (`loadFlashes`); sem flash nenhum, o cartão some.
+// (Perto de você, Em alta, Novos, Serviços, Lojas) e um mosaico 2x2 de flashes reais que troca a cada 5 s. Tocar em um flash abre
+// ele no feed; tocar em um atalho abre o Flash já filtrado. Carrega sozinho (`loadFlashes`); sem flash nenhum, o cartão some.
 'use client'
 
 import { useEffect, useState } from 'react'

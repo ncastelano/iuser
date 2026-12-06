@@ -73,7 +73,7 @@ export default function StoreCampaigns({ storeId, colors, card }: { storeId: str
                 {AUDIENCES.map((a) => (
                     <button key={a.id} onClick={() => { setAudience(a.id); setCount(null) }} title={a.hint}
                         className="h-9 px-3.5 rounded-full text-[12.5px] font-black"
-                        style={audience === a.id ? { background: ORANGE, color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{a.label}</button>
+                        style={audience === a.id ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }}>{a.label}</button>
                 ))}
             </div>
             <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} placeholder="Título (ex.: Oferta do dia)" className="h-11 px-3.5 rounded-xl text-sm" style={input} />
@@ -86,7 +86,7 @@ export default function StoreCampaigns({ storeId, colors, card }: { storeId: str
                 {count !== null && <span className="text-sm font-black" style={{ color: colors.textPrimary }}>{count} {count === 1 ? 'pessoa vai receber' : 'pessoas vão receber'}</span>}
             </div>
             <button disabled={!!busy || count === null || count === 0} onClick={send}
-                className="h-12 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: ORANGE }}>
+                className="h-12 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                 {busy === 'send' && progress ? `Enviando… ${progress.sent} · faltam ${progress.remaining}` : busy === 'send' ? 'Enviando…' : 'Tocar a buzina'}
             </button>
         </section>

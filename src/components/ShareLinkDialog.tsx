@@ -34,7 +34,7 @@ interface ShareLinkDialogProps {
     imageUrl?: string | null
     /** Avisa que a pessoa compartilhou de verdade (copiou, mandou para uma rede, comunidade ou perfil) */
     onShared?: () => void
-    /** já abre num painel ("chat" = a lista de conversas, para mandar a alguém em um toque) */
+    /** já abre em um painel ("chat" = a lista de conversas, para mandar a alguém em um toque) */
     startPanel?: 'chat' | null
     /** Desliga "No iUser" (ex.: convite, que não faz sentido numa comunidade) */
     internal?: boolean
@@ -274,7 +274,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                         <span style={{ display: 'block', fontSize: 15, fontWeight: 900, lineHeight: 1.25 }}>{title}</span>
                         {/* o endereço inteiro, para copiar e colar sem cortar */}
                         <span style={{ display: 'block', fontSize: 11.5, color: colors.textSecondary, marginTop: 6, wordBreak: 'break-all', lineHeight: 1.35, userSelect: 'all' }}>{url}</span>
-                        <button type="button" onClick={() => copyText(url)} style={{ marginTop: 8, height: 30, padding: '0 14px', borderRadius: 999, border: 'none', background: '#f97316', color: '#fff', fontSize: 12, fontWeight: 900, cursor: 'pointer' }}>Copiar</button>
+                        <button type="button" onClick={() => copyText(url)} style={{ marginTop: 8, height: 30, padding: '0 14px', borderRadius: 999, border: 'none', background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff', fontSize: 12, fontWeight: 900, cursor: 'pointer' }}>Copiar</button>
                     </span>
                 </div>
 

@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     ])
 
     // Linha "Supabase" inteira da lista de gastos (custo, ciclo, vencimento
-    // etc) — o painel mostra e edita isso aqui direto, num card só, em vez
+    // etc) — o painel mostra e edita isso aqui direto, em um card só, em vez
     // de repetir "Supabase" também na lista genérica de outros serviços.
     const { data: expenseRow } = await supabaseAdmin
         .from('service_expenses')

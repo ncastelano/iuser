@@ -79,7 +79,7 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                 ))}
                 <div className="flex gap-2">
                     <button disabled={busy === 'rel'} onClick={async () => { if (await act('rel', { action: 'release', ...rel, id: rel.id || null }, rel.id ? 'Novidade atualizada' : 'Novidade publicada')) setRel(empty) }}
-                        className="flex-1 h-10 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: ORANGE }}>{busy === 'rel' ? 'Salvando…' : rel.id ? 'Salvar' : 'Publicar'}</button>
+                        className="flex-1 h-10 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy === 'rel' ? 'Salvando…' : rel.id ? 'Salvar' : 'Publicar'}</button>
                     {rel.id && <button onClick={() => setRel(empty)} className="h-10 px-4 rounded-full text-sm font-bold" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Cancelar</button>}
                 </div>
                 {data.releases.length > 0 && (
@@ -91,7 +91,7 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                                 <b>v{r.version}</b> · {r.title} <span style={{ color: colors.textSecondary }}>· {new Date(r.released_at).toLocaleDateString('pt-BR')} · editar</span>
                             </button>
                             <div className="flex items-center gap-2 px-1">
-                                <button disabled={!!announce} onClick={() => announceAll(r)} className="text-[11px] font-black px-3 h-8 rounded-full text-white disabled:opacity-60" style={{ background: ORANGE }}>
+                                <button disabled={!!announce} onClick={() => announceAll(r)} className="text-[11px] font-black px-3 h-8 rounded-full text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
                                     {announce?.id === r.id ? `Enviando… ${announce.sent} · faltam ${announce.remaining}` : r.announced_at ? 'Avisar de novo' : 'Avisar todo mundo (barra do aparelho)'}
                                 </button>
                                 {r.announced_at && <span className="text-[11px]" style={{ color: colors.textSecondary }}>avisado em {new Date(r.announced_at).toLocaleDateString('pt-BR')}</span>}
@@ -138,7 +138,7 @@ function IdeaAdmin({ i, releases, colors, busy, act, input }: { i: AdminIdea; re
             </div>
             <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} placeholder="Resposta do iUser que aparece na ideia (opcional)" className="h-9 px-3 rounded-lg text-xs" style={input} />
             <div className="flex flex-wrap gap-2">
-                <button disabled={busy === 'idea-' + i.id} onClick={() => save()} className="h-8 px-3 rounded-full text-[11.5px] font-black text-white" style={{ background: ORANGE }}>Salvar</button>
+                <button disabled={busy === 'idea-' + i.id} onClick={() => save()} className="h-8 px-3 rounded-full text-[11.5px] font-black text-white" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Salvar</button>
                 <button onClick={() => save(!i.hidden)} className="h-8 px-3 rounded-full text-[11.5px] font-black flex items-center gap-1" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>
                     {i.hidden ? <><Eye size={13} /> Mostrar</> : <><EyeOff size={13} /> Esconder</>}
                 </button>
