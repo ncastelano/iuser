@@ -159,10 +159,11 @@ export function RideOfferCard({ ride, requester, storeName, platformPrice = 0, c
     platformPrice = raise(platformPrice)
     // Minha tarifa = a corrida pela tarifa dele + o deslocamento até a partida pelo valor por km dele (igual à Tarifa iUser, que também soma o deslocamento)
     const customPrice = customTripPrice != null ? round2(customTripPrice + (customPickup > 0 ? customPickup : 0)) : null
-    const myFare = customPrice != null ? raise(suggestedFare(customPrice, floor)) : null
+    // A Minha tarifa nunca fica abaixo da Tarifa iUser desta corrida (platformPrice, já com o deslocamento)
+    const myFare = customPrice != null ? raise(Math.max(suggestedFare(customPrice, floor), platformPrice)) : null
     // O piso do ganho mínimo SUBIU a tarifa só quando ele é maior que a tarifa por distância (comparando já arredondado, senão uma diferença de centavos acusa "no seu mínimo" sem o piso ter feito nada)
     const floorRaised = customPrice != null && ((floor != null && floor > round2(customPrice)) || (platFloor > 0 && platFloor > round2(customPrice)))
-    const myFareDriver = customPrice != null ? fareDriver(customPrice, floor, platFloor) : null
+    const myFareDriver = customPrice != null ? fareDriver(customPrice, floor, platFloor, platformPrice) : null
     const myFareWhy = customPrice != null && myFareDriver && myFareDriver !== 'km' ? fareDriverText(myFareDriver, customPrice, minHourly, minPerMinute) : ''
     // O 3º valor: por tempo (minutos de trabalho × valor por minuto dele + extras), com os mesmos pisos (ganho mínimo por hora e mínimo da plataforma)
     // Sem valor por minuto próprio, vale o ganho mínimo por hora PADRÃO do iUser (R$ 40/h = R$ 0,67 por minuto): o "Por tempo" sempre tem número
@@ -172,7 +173,7 @@ export function RideOfferCard({ ride, requester, storeName, platformPrice = 0, c
     const rateUsed = effectiveTimeRate(ownTimeRate, defaultHourly)
     const timeIsDefault = ownTimeRate == null && rateUsed != null   // sem valor próprio: é o padrão do iUser
     const timeBase = ride.order_id || ride.offered_price != null ? null : timeFare(minutesTotal, rateUsed, timeExtras)
-    const myTime = timeBase != null ? raise(suggestedFare(timeBase, floor)) : null
+    const myTime = timeBase != null ? raise(Math.max(suggestedFare(timeBase, floor), platformPrice)) : null
     const timeFloorRaised = timeBase != null && myTime != null && myTime > round2(timeBase)
     const iuserSuggestion = customPrice == null && floor != null && floor > platformPrice ? raise(floor) : null   // sugestão calculada, nunca salva como preferência
     const below = (price: number) => belowMinimum(perHour(price), minHourly)
@@ -193,7 +194,7 @@ export function RideOfferCard({ ride, requester, storeName, platformPrice = 0, c
         const raw: Opt[] = []
         if (ride.passenger_offer != null) raw.push({ key: 'offer', label: 'Oferta do passageiro', value: round2(Number(ride.passenger_offer)) })
         raw.push({ key: 'iuser', label: pickup && pickup.state !== 'ready' ? 'Tarifa iUser · a partir de' : 'Tarifa iUser', value: round2(platformPrice) })
-        if (myFare != null) raw.push({ key: 'km', label: 'Minha tarifa por km', value: round2(myFare), tag: myFareDriver === 'platform' ? 'mínimo da plataforma' : myFareDriver === 'hourly' ? 'seu mínimo por hora' : undefined })
+        if (myFare != null) raw.push({ key: 'km', label: 'Minha tarifa por km', value: round2(myFare), tag: myFareDriver === 'iuser' ? 'não abaixo da Tarifa iUser' : myFareDriver === 'platform' ? 'mínimo da plataforma' : myFareDriver === 'hourly' ? 'seu mínimo por hora' : undefined })
         else if (iuserSuggestion != null) raw.push({ key: 'sug', label: 'Sugestão do iUser', value: round2(iuserSuggestion), tag: 'seu mínimo por hora' })
         if (myTime != null) raw.push({ key: 'tempo', label: timeIsDefault ? 'Por tempo · padrão iUser' : 'Minha tarifa por tempo', value: round2(myTime), tag: timeFloorRaised ? 'mínimo' : undefined })
         // valores IGUAIS viram uma linha só (ex.: "Tarifa iUser = Minha tarifa por km")
