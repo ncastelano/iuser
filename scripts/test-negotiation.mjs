@@ -146,6 +146,10 @@ test('o que decidiu a Minha tarifa: km, ganho mínimo por hora ou mínimo da pla
     assert.equal(fareDriver(30, 25, 20), 'km')
     assert.equal(fareDriver(7, 5, 9), 'platform')
     assert.equal(fareDriver(7, 12, 6.37), 'hourly')
+    // a Minha tarifa nunca fica abaixo da Tarifa iUser da mesma corrida
+    assert.equal(fareDriver(9, null, 0, 12), 'iuser')
+    assert.equal(fareDriver(15, null, 0, 12), 'km')
+    assert.match(fareDriverText('iuser', 9, null, 0.67), /Tarifa iUser/)
     assert.equal(fareDriver(7, 5, 6.37), 'km')            // o piso não subiu nada
     assert.equal(fareDriver(7, 12, 12), 'platform')      // empate com o da plataforma: é regra da plataforma
     assert.equal(fareDriver(7, 7, 7), 'km')                // nada subiu a tarifa

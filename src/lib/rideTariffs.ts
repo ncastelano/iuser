@@ -57,7 +57,8 @@ export function computeRideTariffs(ride: RideTariffSource, pricing: DriverPricin
 
     const customShape = getCustomPricing(pricing, rideKind)
     const platformPrice = priceWith(PLATFORM_DEFAULT_PRICING_BY_VEHICLE[rideKind])
-    const customPrice = customShape ? priceWith(customShape) : null
+    // A tarifa própria nunca fica abaixo da Tarifa iUser da mesma corrida
+    const customPrice = customShape ? Math.max(priceWith(customShape), platformPrice) : null
     return {
         platformPrice,
         customPrice,
