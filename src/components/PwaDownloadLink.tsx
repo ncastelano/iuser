@@ -32,9 +32,9 @@ function isIosSafari() {
 }
 
 const IOS_STEPS = [
-    'Toque no botão Compartilhar na barra do Safari (quadrado com seta para cima).',
-    'Role a lista e toque em "Adicionar à Tela de Início".',
-    'Confirme em "Adicionar". O ícone do iUser aparece na sua tela.',
+    'Toque em Compartilhar na barra do Safari (quadrado com seta para cima).',
+    'Toque em "Ver mais" na lista que abrir.',
+    'Toque em "Adicionar à Tela de Início" e confirme em "Adicionar". O ícone do iUser aparece na sua tela.',
 ]
 
 export default function PwaDownloadLink() {
