@@ -24,14 +24,31 @@ function isIOS() {
     return /iphone|ipad|ipod/i.test(navigator.userAgent)
 }
 
+// No iPhone só o Safari consegue "Adicionar à Tela de Início"; Chrome, Firefox e Edge no iOS não
+function isIosSafari() {
+    if (typeof navigator === 'undefined') return false
+    const ua = navigator.userAgent
+    return isIOS() && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)
+}
+
+const IOS_STEPS = [
+    'Toque no botão Compartilhar na barra do Safari (quadrado com seta para cima).',
+    'Role a lista e toque em "Adicionar à Tela de Início".',
+    'Confirme em "Adicionar". O ícone do iUser aparece na sua tela.',
+]
+
 export default function PwaDownloadLink() {
     const [deferred, setDeferred] = useState<any>(null)
     const [ios, setIos] = useState(false)
     const [installed, setInstalled] = useState(false)
+    // iPhone: o passo a passo abre dentro do próprio cartão (o aviso da barra fica atrás do menu aberto)
+    const [steps, setSteps] = useState(false)
+    const [safari, setSafari] = useState(true)
 
     useEffect(() => {
         if (Capacitor.isNativePlatform() || isStandalone()) { setInstalled(true); return }
         setIos(isIOS())
+        setSafari(isIosSafari())
         const onBefore = (e: Event) => { e.preventDefault(); setDeferred(e) }
         const onInstalled = () => { setInstalled(true); setDeferred(null) }
         window.addEventListener('beforeinstallprompt', onBefore)
@@ -51,25 +68,39 @@ export default function PwaDownloadLink() {
             setDeferred(null)
             return
         }
-        toast.info('Toque em Compartilhar e depois em "Adicionar à Tela de Início"')
+        setSteps((v) => !v)
     }
 
     // cartão do menu de modos (como "Criar minha loja" / "Ser motorista"): ícone colorido, título, uma frase e o +
     return (
-        <button
-            type="button"
-            onClick={click}
-            className="w-full rounded-2xl p-3 flex items-center gap-3 text-left transition active:scale-[0.99]"
-            style={{ background: 'transparent', border: '1px dashed var(--hub-line, #d1d5db)', color: 'var(--hub-fg, #111827)' }}
-        >
-            <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#f97316', color: '#fff' }}>
-                <Download size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-black leading-tight">Baixar o app</span>
-                <span className="block text-[12px] opacity-70 leading-snug mt-0.5">Instale o iUser no seu aparelho</span>
-            </span>
-            <span className="text-[22px] font-light opacity-60 flex-shrink-0">+</span>
-        </button>
+        <div className="w-full rounded-2xl border border-dashed" style={{ borderColor: 'var(--hub-line, #d1d5db)' }}>
+            <button
+                type="button"
+                onClick={click}
+                aria-expanded={steps}
+                className="w-full p-3 flex items-center gap-3 text-left transition active:scale-[0.99] rounded-2xl"
+                style={{ background: 'transparent', color: 'var(--hub-fg, #111827)' }}
+            >
+                <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#f97316', color: '#fff' }}>
+                    <Download size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-black leading-tight">Baixar o app</span>
+                    <span className="block text-[12px] opacity-70 leading-snug mt-0.5">Instale o iUser no seu aparelho</span>
+                </span>
+                <span className="text-[22px] font-light opacity-60 flex-shrink-0">{steps ? '–' : '+'}</span>
+            </button>
+            {steps && !deferred && ios && (
+                <div className="px-4 pb-4 pt-1 text-[13px] leading-snug" style={{ color: 'var(--hub-fg, #111827)' }}>
+                    {safari ? (
+                        <ol className="list-decimal pl-5 space-y-2">
+                            {IOS_STEPS.map((t) => <li key={t}>{t}</li>)}
+                        </ol>
+                    ) : (
+                        <p>Para instalar no iPhone, abra o iUser pelo Safari e depois siga estes passos: Compartilhar, "Adicionar à Tela de Início".</p>
+                    )}
+                </div>
+            )}
+        </div>
     )
 }
