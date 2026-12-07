@@ -119,11 +119,14 @@ export function platformFloor(minutes: number | null | undefined, minPerMinute: 
 }
 
 /** O que decidiu o valor da "Minha tarifa": a conta por km dela mesma, o ganho mínimo por hora do motorista ou o mínimo da plataforma (o MAIOR dos três vale; empate fica com o km). */
-export type FareDriver = 'km' | 'hourly' | 'platform'
-export function fareDriver(distanceFare: number, hourlyFloorValue: number | null, platformFloorValue: number): FareDriver {
+export type FareDriver = 'km' | 'hourly' | 'platform' | 'iuser'
+/** A Minha tarifa NUNCA fica abaixo da Tarifa iUser da mesma corrida (iuserPrice, com o deslocamento). Vale o maior entre tudo. */
+export function fareDriver(distanceFare: number, hourlyFloorValue: number | null, platformFloorValue: number, iuserPrice: number = 0): FareDriver {
     const km = round2(distanceFare)
     const hourly = hourlyFloorValue != null ? round2(hourlyFloorValue) : 0
     const platform = round2(platformFloorValue)
+    const iuser = round2(iuserPrice)
+    if (iuser > km && iuser >= platform && iuser >= hourly) return 'iuser'
     if (platform > km && platform >= hourly) return 'platform'
     if (hourly > km) return 'hourly'
     return 'km'
@@ -132,6 +135,7 @@ export function fareDriver(distanceFare: number, hourlyFloorValue: number | null
 /** Frase curta do que segurou a Minha tarifa (vazia quando foi a conta por km, que é a tarifa dele mesmo). */
 export function fareDriverText(driver: FareDriver, distanceFare: number, minHourly: number | null, perMinute: number): string {
     const brl = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`
+    if (driver === 'iuser') return `Sua tarifa por km daria ${brl(round2(distanceFare))}, mas a Tarifa iUser desta corrida é maior e a sua não pode ficar abaixo dela.`
     if (driver === 'platform') return `Sua tarifa por km daria ${brl(round2(distanceFare))}, mas o mínimo da plataforma (${perHourText(perMinute)} de trabalho) é maior e vale para toda corrida de passageiro.`
     if (driver === 'hourly') return `Sua tarifa por km daria ${brl(round2(distanceFare))}, mas o seu ganho mínimo de ${brl(minHourly ?? 0)} por hora pede mais para esta corrida.`
     return ''
