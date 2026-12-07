@@ -39,6 +39,7 @@ import { BarKindProvider } from '@/versions/v3/bar/kind'
 import { activeBarKey, barKindOf, isOwnVehiclePage, barPathOf, barTabsFor, type BarKey } from '@/versions/v3/bar/domain'
 import { LAST_ABA_KEY } from '@/versions/v3/screens/AtividadeTabs'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
+import PwaDownloadLink from '@/components/PwaDownloadLink'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
@@ -180,13 +181,14 @@ function ModeActions({ items, color = '#f97316' }: { items: ModeAction[]; color?
 }
 
 /** O cabeçalho do menu: a pergunta, quem está usando e o fechar */
-function HubHeader({ title, sub, onClose }: { title: string; sub?: string; onClose: () => void }) {
+function HubHeader({ title, sub, onClose, right }: { title: string; sub?: string; onClose: () => void; right?: ReactNode }) {
     return (
         <div className="flex items-center gap-2 px-3.5 pt-3.5 pb-2.5 flex-shrink-0">
             <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-black leading-tight">{title}</span>
                 {sub && <span className="block text-[11px] opacity-80 truncate mt-0.5">{sub}</span>}
             </span>
+            {right}
             <button onClick={onClose} aria-label="Fechar menu" className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ border: '1px solid var(--hub-line)' }}>
                 <X size={15} />
             </button>
@@ -664,6 +666,9 @@ export default function ModeShell({ children }: {
                     onGo={goAndClose}
                 />
             )}
+            <div className="px-3.5 pb-3.5 pt-1">
+                <PwaDownloadLink />
+            </div>
         </div>
         </>
     )
