@@ -282,7 +282,7 @@ const VEHICLE_CONFIGS: Record<VehicleType, VehicleConfig> = {
         avgSpeed: 40,
         baseFee: 10,
         perKm: 2.5,
-        baseDistance: 5,
+        baseDistance: 3,
         description: 'Conforto e segurança para passageiros',
     },
     truck: {

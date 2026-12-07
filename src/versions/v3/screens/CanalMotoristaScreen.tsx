@@ -114,7 +114,7 @@ function PainelMotoristaContent() {
     // "Minha tarifa" só é gravada depois que o motorista mexeu nela — senão os
     // valores iniciais de tela virariam uma tarifa própria que ele nunca definiu.
     const [customTouched, setCustomTouched] = useState(false)
-    const [baseDistanceKm, setBaseDistanceKm] = useState('5')
+    const [baseDistanceKm, setBaseDistanceKm] = useState('3')
     const [baseFee, setBaseFee] = useState('7')
     const [pricePerKmAfterBase, setPricePerKmAfterBase] = useState('2')
     // "Minha tarifa por tempo": R$ por minuto de trabalho (ir buscar + corrida). Vazio = não definida.
