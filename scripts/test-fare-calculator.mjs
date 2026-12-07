@@ -22,18 +22,19 @@ import {
     validateGoalInput,
 } from '../src/lib/fareCalculator.ts'
 
-const IUSER = { baseDistanceKm: 5, baseFee: 7, pricePerKm: 2 }
+const IUSER = { baseDistanceKm: 3, baseFee: 7, pricePerKm: 2 }
 const CUSTOM = { baseDistanceKm: 5, baseFee: 10, pricePerKm: 2.5 }
 
 test('velocidade fixa em 40 km/h', () => assert.equal(VELOCIDADE_MEDIA_KMH, 40))
 
-test('valor da corrida — tarifa iUser (5 km = R$ 7, +R$ 2/km)', () => {
-    assert.equal(calculateFare(5, IUSER), 7)
-    assert.equal(calculateFare(3, IUSER), 7) // menor que a base: valor base
-    assert.equal(calculateFare(10, IUSER), 17)
-    assert.equal(calculateFare(15, IUSER), 27)
-    assert.equal(calculateFare(20, IUSER), 37)
-    assert.equal(calculateFare(40, IUSER), 77)
+test('valor da corrida — tarifa iUser (3 km = R$ 7, +R$ 2/km)', () => {
+    assert.equal(calculateFare(3, IUSER), 7)
+    assert.equal(calculateFare(2, IUSER), 7) // menor que a base: valor base
+    assert.equal(calculateFare(5, IUSER), 11)
+    assert.equal(calculateFare(10, IUSER), 21)
+    assert.equal(calculateFare(15, IUSER), 31)
+    assert.equal(calculateFare(20, IUSER), 41)
+    assert.equal(calculateFare(40, IUSER), 81)
 })
 
 test('valor da corrida — tarifa personalizada (5 km = R$ 10, +R$ 2,50/km)', () => {
@@ -75,18 +76,18 @@ test('modo por tempo: 30 min → 20 km → R$ 37 → R$ 74/h', () => {
     const km = calculateDistanceFromTime(30)
     const fare = calculateFare(km, IUSER)
     assert.equal(km, 20)
-    assert.equal(fare, 37)
-    assert.equal(calculateHourlyEarning(km, fare), 74)
+    assert.equal(fare, 41) // 7 + 2 × (20 − 3)
+    assert.equal(calculateHourlyEarning(km, fare), 82)
 })
 
 test('meta por hora: R$ 100/h → R$ 2,50/km', () => {
     assert.equal(calculateRequiredPricePerKm(100), 2.5)
     const cmp = calculateGoalComparison(IUSER, 100)
     assert.equal(cmp.requiredPricePerKm, 2.5)
-    assert.equal(cmp.fare40, 77)
-    assert.equal(cmp.currentPerHour, 77)
+    assert.equal(cmp.fare40, 81)
+    assert.equal(cmp.currentPerHour, 81)
     assert.equal(cmp.reached, false)
-    assert.equal(cmp.missingPerHour, 23)
+    assert.equal(cmp.missingPerHour, 19)
     assert.deepEqual(cmp.examples, [
         { distanceKm: 10, fare: 25 },
         { distanceKm: 20, fare: 50 },
@@ -101,13 +102,13 @@ test('meta por hora: R$ 100/h → R$ 2,50/km', () => {
 
 test('tabela de simulação gerada da tarifa', () => {
     const t = calculateSimulationTable(IUSER)
-    assert.deepEqual(t.map((r) => [r.distanceKm, r.minutes, r.fare, r.perHour]), [
-        [5, 7.5, 7, 56],
-        [10, 15, 17, 68],
-        [15, 22.5, 27, 72],
-        [20, 30, 37, 74],
-        [30, 45, 57, 76],
-        [40, 60, 77, 77],
+    assert.deepEqual(t.map((r) => [r.distanceKm, r.minutes, r.fare, Math.round(r.perHour * 100) / 100]), [
+        [5, 7.5, 11, 88],
+        [10, 15, 21, 84],
+        [15, 22.5, 31, 82.67],
+        [20, 30, 41, 82],
+        [30, 45, 61, 81.33],
+        [40, 60, 81, 81],
     ])
     // muda junto com a tarifa
     assert.equal(calculateSimulationTable(CUSTOM)[1].fare, 22.5)
@@ -115,7 +116,7 @@ test('tabela de simulação gerada da tarifa', () => {
 
 test('sem erro de ponto flutuante', () => {
     assert.equal(calculateFare(10.3, { baseDistanceKm: 0, baseFee: 0.1, pricePerKm: 0.2 }), 2.16) // 0,1 + 10,3 × 0,2
-    assert.equal(calculateFare(12.35, IUSER), 7 + 14.7)
+    assert.equal(calculateFare(12.35, IUSER), 7 + 2 * (12.35 - 3))
 })
 
 test('casos especiais: zero, negativo, NaN e divisão por zero', () => {
