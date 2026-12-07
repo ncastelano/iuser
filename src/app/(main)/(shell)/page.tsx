@@ -35,6 +35,7 @@ import PlanAvatarRing, { usePlanRing } from '@/components/PlanAvatarRing'
 import ListingRowCard from '@/components/ListingRowCard'
 import NearbyAroundCard from '@/components/v3/NearbyAroundCard'
 import HomeLocationChip from '@/components/location/HomeLocationChip'
+import Outdoor from '@/components/outdoor/Outdoor'
 import SocialAroundCard from '@/components/v3/SocialAroundCard'
 import FlashHomeCard from '@/components/v3/FlashHomeCard'
 import { HOME_ICON_BG } from '@/components/v3/homeIcon'
@@ -353,6 +354,17 @@ function CommunityTalkCard({ c, colors, onClick }: { c: CommunityItem; colors: a
     )
 }
 
+/** Esqueleto de um cartão de atalho (Comprar, Contratar, Pedir motorista...): aparece enquanto a home carrega, para acompanhar a transição do campo de busca */
+function HomeCardSkeleton({ colors }: { colors: any }) {
+    return (
+        <div className="rounded-3xl border p-4 min-h-[150px] flex flex-col gap-3 animate-pulse" style={{ background: colors.surface, borderColor: colors.border }}>
+            <span className="w-11 h-11 rounded-2xl block" style={{ background: `${colors.border}70` }} />
+            <span className="block h-4 w-3/5 rounded-full" style={{ background: `${colors.border}70` }} />
+            <span className="block h-3 w-4/5 rounded-full" style={{ background: `${colors.border}50` }} />
+        </div>
+    )
+}
+
 function Skeleton({ colors }: { colors: any }) {
     return (
         <Strip>
@@ -571,7 +583,7 @@ export default function ModeloInicialPage() {
     }
 
     // `icons`: quatro ícones (quadrado 2x2) no lugar do ícone único — dão uma ideia do que cabe naquele cartão
-    type Action = { /** Cartão próprio: o que tem por perto (um de cada tipo) */ nearby?: boolean; /** Cartão próprio: um de cada coisa do Social (flash, publicação, perfil em destaque...) */ social?: boolean; /** Cartão próprio: o Flash (mosaico de flashes e atalhos para os filtros) */ flash?: boolean; /** Cartão próprio: vitrine com alguns imóveis para alugar */ rentals?: boolean; /** Lugar do Canal do Motorista (as corridas abertas) no meio dos cartões */ driver?: boolean; /** Com algo em andamento o cartão vira um retângulo horizontal: fotos do que está em andamento + botão de voltar a isso */ wide?: { images: string[]; cta: string; hot?: boolean; sub?: string; /** O botão da ponta leva a outro lugar que o cartão (ex.: Comprar abre a loja, "Finalizar" abre o carrinho) */ onCta?: () => void }; title: string; desc: string; icon: LucideIcon; icons?: LucideIcon[]; color: string; onClick: () => void; /** Algo esperando a pessoa (ex.: candidatos a escolher) */ alert?: boolean; /** Destaca o texto (o cartão está mostrando o andamento, não só a chamada) */ live?: boolean }
+    type Action = { /** Cartão próprio: o que tem por perto (um de cada tipo) */ nearby?: boolean; /** Cartão próprio: lojas em destaque (logo e nome) */ stores?: boolean; /** Cartão próprio: um de cada coisa do Social (flash, publicação, perfil em destaque...) */ social?: boolean; /** Cartão próprio: o Flash (mosaico de flashes e atalhos para os filtros) */ flash?: boolean; /** Cartão próprio: vitrine com alguns imóveis para alugar */ rentals?: boolean; /** Lugar do Canal do Motorista (as corridas abertas) no meio dos cartões */ driver?: boolean; /** Com algo em andamento o cartão vira um retângulo horizontal: fotos do que está em andamento + botão de voltar a isso */ wide?: { images: string[]; cta: string; hot?: boolean; sub?: string; /** O botão da ponta leva a outro lugar que o cartão (ex.: Comprar abre a loja, "Finalizar" abre o carrinho) */ onCta?: () => void }; title: string; desc: string; icon: LucideIcon; icons?: LucideIcon[]; color: string; onClick: () => void; /** Algo esperando a pessoa (ex.: candidatos a escolher) */ alert?: boolean; /** Destaca o texto (o cartão está mostrando o andamento, não só a chamada) */ live?: boolean }
     // Quem PRECISA de algo (o visitante chega por aqui)
     // Os cartões se moldam ao que a pessoa tem em andamento: pedidos de serviço e carrinho
     const reqBuscando = myRequests.filter((r) => r.stage === 'buscando').length
@@ -591,7 +603,26 @@ export default function ModeloInicialPage() {
         : activeRide.status === 'pending'
             ? (activeRide.candidates > 0 ? `${activeRide.candidates} ${activeRide.candidates === 1 ? 'motorista quer' : 'motoristas querem'} te levar` : 'Buscando motorista...')
             : activeRide.started ? 'Em viagem' : activeRide.arrived ? 'O motorista chegou' : activeRide.enRoute ? 'Motorista a caminho' : 'Motorista escolhido'
-    const needs: Action[] = [
+    // "Lojas para conhecer": mora na grade de atalhos, logo abaixo de "Ver ao redor" (pedido do dono)
+    const storesVitrine = (
+        <section>
+            <SectionHeader type="loja" title="Lojas para conhecer" subtitle="Quem vende perto de você" onSeeAll={() => go('/lojas')} colors={colors} />
+            {stores === null ? <Skeleton colors={colors} /> : stores.length === 0 ? null : (
+                <Strip>
+                    {stores.map((s) => <StoreImageCard key={s.id} s={s} onClick={() => go(`/${s.slug}`)} />)}
+                </Strip>
+            )}
+        </section>
+    )
+    // Esqueleto automático: os cartões aparecem como esqueleto até as vitrines chegarem (ou 2 s), para a transição do campo de busca ficar completa
+    // Mesmo com os dados já em cache (volta de Comprar), o esqueleto dura 400 ms: é o tempo da transição do campo de busca
+    const [forceReady, setForceReady] = useState(false)
+    useEffect(() => { const t = setTimeout(() => setForceReady(true), 2000); return () => clearTimeout(t) }, [])
+    const [minSkeletonDone, setMinSkeletonDone] = useState(false)
+    useEffect(() => { const t = setTimeout(() => setMinSkeletonDone(true), 400); return () => clearTimeout(t) }, [])
+    const dataReady = stores !== null && products !== null && services !== null && communities !== null
+    const homeReady = forceReady || (dataReady && minSkeletonDone)
+    const needsAll: Action[] = [
         {
             title: 'Comprar', desc: 'Tudo o que você pode comprar: lojas, produtos e serviços.',
             wide: { images: cartImages, cta: 'Ver lojas', onCta: () => go('/comprar') },
@@ -611,13 +642,14 @@ export default function ModeloInicialPage() {
             wide: activeRide ? { images: [], cta: activeRide.status === 'pending' ? (activeRide.candidates > 0 ? 'Escolher' : 'Ver') : 'Acompanhar', hot: activeRide.candidates > 0 || activeRide.arrived, sub: activeRide.destination ? `Para ${shortAddress(activeRide.destination)}` : undefined } : undefined,
             icon: Car, icons: [Car, Bike, Motorbike, Package], color: '#ea580c', onClick: () => go('/pedir-motorista') },
         { title: 'Ver ao redor', desc: 'Mapa com lojas, serviços e pessoas', nearby: true, icon: Radar, icons: [Radar, MapPin, StoreIcon, Users], color: '#0891b2', onClick: () => go('/radar') },
+        { title: 'Lojas', desc: '', stores: true, icon: StoreIcon, color: '#f97316', onClick: () => go('/lojas') },
         // Canal do Motorista entre o Radar e o Social (pedido do dono, 10/11/2026): o CARTÃO compacto (corridas com valor, tempo e distância);
         // tudo o mais do canal mora na página /canal-do-motorista
         { title: 'Canal do Motorista', desc: '', driver: true, icon: Car, color: '#16a34a', onClick: () => go('/canal-do-motorista') },
         { title: 'Social', desc: 'Flash, publicações e gente do iUser', social: true, icon: Users, color: '#f97316', onClick: () => go('/social') },
-        { title: 'Flash', desc: 'Fotos, vídeos e textos rápidos das pessoas', flash: true, icon: Zap, color: '#ea580c', onClick: () => go('/flash') },
         { title: 'Buscar imóvel', desc: 'Casa, apartamento, salas comerciais, kitnets, etc.', rentals: true, icon: HomeIcon, color: '#16a34a', onClick: () => go('/imoveis') },
     ]
+    const needs: Action[] = homeReady ? needsAll : ([0, 1, 2, 3, 4, 5].map((i) => ({ title: `skeleton-${i}`, desc: '', skeleton: true })) as unknown as Action[])
     // Quem QUER GANHAR com o iUser
     const earns: Action[] = [
         { title: 'Vender', desc: 'Mostre seu produto, serviço ou loja', icon: CircleDollarSign, color: '#16a34a', onClick: () => setSellOpen(true) },
@@ -637,8 +669,11 @@ export default function ModeloInicialPage() {
 
                 <SellDialog open={sellOpen} onClose={() => { setSellOpen(false); setSellMode('all') }} userId={userId} colors={colors} go={go} mode={sellMode} />
 
+                {/* OUTDOOR iUSER: os perfis com mais pontos, em cima da busca */}
+                <Outdoor kind="pessoas" className="-mt-[18px]" bare />
+
                 {/* Busca sempre à mão, em cima de Comprar / Contratar serviço (a lupa da barra leva o foco pra cá) */}
-                <div data-hero="busca" className="mt-3 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
+                <div data-hero="busca" className="mt-1 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
                     <Search size={18} className="flex-shrink-0" style={{ color: colors.accent }} />
                     <input
                         ref={searchInputRef}
@@ -674,14 +709,16 @@ export default function ModeloInicialPage() {
                         <section className="mt-2">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 grid-flow-dense">
                                 {needs.map((a) => {
+                                    if ((a as unknown as { skeleton?: boolean }).skeleton) return <HomeCardSkeleton key={a.title} colors={colors} />
                                     const Icon = a.icon
                                     if (a.nearby) return <NearbyAroundCard key={a.title} userId={userId} />
+                                    if (a.stores) return <div key={a.title} className="col-span-2 md:col-span-4">{storesVitrine}</div>
                                     if (a.driver) return <DriverChannelCard key={a.title} />
                                     if (a.social) return <SocialAroundCard key={a.title} />
                                     if (a.flash) return <FlashHomeCard key={a.title} />
                                     if (a.rentals) return <RentalsPreviewCard key={a.title} title={a.title} desc={a.desc} />
                                     // Sobrou um quadrado sozinho na linha (os outros viraram retângulos): ele também vira retângulo, só sem botão
-                                    const squares = needs.filter((n) => !n.wide && !n.nearby && !n.rentals && !n.social && !n.flash && !n.driver)
+                                    const squares = needs.filter((n) => !n.wide && !n.nearby && !n.stores && !n.rentals && !n.social && !n.flash && !n.driver)
                                     const lonely = !a.wide && squares.length % 2 === 1 && squares[squares.length - 1] === a
                                     if (a.wide || lonely) {
                                         const Ic = a.icon
@@ -704,7 +741,7 @@ export default function ModeloInicialPage() {
                                                 )}
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{a.title}</span>
-                                                    <span className={`block text-xs mt-0.5 leading-snug ${a.wide ? 'font-black' : ''}`} style={{ color: colors.textSecondary }}>{a.desc}</span>
+                                                    <span className="block text-xs mt-0.5 leading-snug" style={{ color: colors.textSecondary }}>{a.desc}</span>
                                                     {w.sub && <span className="block text-[11px] mt-0.5 truncate" style={{ color: colors.textSecondary }}>{w.sub}</span>}
                                                 </span>
                                                 {w.cta
@@ -909,15 +946,6 @@ export default function ModeloInicialPage() {
                         })()}
 
                         {/* ===== 3. VITRINES — uma por tipo, cada uma com a sua cor ===== */}
-                        <section className="mt-9">
-                            <SectionHeader type="loja" title="Lojas para conhecer" subtitle="Quem vende perto de você" onSeeAll={() => go('/lojas')} colors={colors} />
-                            {stores === null ? <Skeleton colors={colors} /> : stores.length === 0 ? null : (
-                                <Strip>
-                                    {stores.map((s) => <StoreImageCard key={s.id} s={s} onClick={() => go(`/${s.slug}`)} />)}
-                                </Strip>
-                            )}
-                        </section>
-
                         <section className="mt-8">
                             <SectionHeader type="produto" title="Produtos que você pode gostar" subtitle="Itens para você" onSeeAll={() => go('/produtos')} colors={colors} />
                             {products === null ? <Skeleton colors={colors} /> : products.length === 0 ? null : (
