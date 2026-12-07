@@ -106,7 +106,7 @@ export function RulesSheet({ kind, onClose }: { kind: OutdoorKind; onClose: () =
 }
 
 /** Mostra os `limit` melhores (padrão 20, a regra de todos os Outdoors) e, se houver mais, o botão "Ver mais" que abre /outdoor/<tipo> com todos. */
-export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', title }: { kind: OutdoorKind; limit?: number; className?: string; title?: string }) {
+export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', title, bare = false }: { kind: OutdoorKind; limit?: number; className?: string; title?: string; /** só a fileira de logos: sem o título e sem "Como pontua" (o "Ver mais" mostra tudo) */ bare?: boolean }) {
     const router = useRouter()
     const { colors } = useTheme()
     const info = OUTDOOR_INFO[kind]
@@ -126,15 +126,17 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
     // Sem painel de fundo: só o título, os logos flutuando e os pontos, nas cores do tema da página
     return (
         <section aria-label={info.title} className={`relative ${className}`}>
-            <div className="flex items-center gap-2">
-                <Crown size={16} className="flex-shrink-0" style={{ color: '#eab308' }} fill="#facc15" />
-                <p className="flex-1 min-w-0 text-[13px] font-black tracking-wide uppercase truncate" style={{ color: colors.textPrimary }}>{title || info.title}</p>
-                <button onClick={() => setRulesOpen(true)} aria-label="Como pontua" className="flex items-center gap-1 h-7 pl-2 pr-2.5 rounded-full text-[11px] font-black transition active:scale-95" style={{ background: `${colors.border}40`, color: colors.textSecondary }}>
-                    <Info size={13} /> Como pontua
-                </button>
-            </div>
+            {!bare && (
+                <div className="flex items-center gap-2">
+                    <Crown size={16} className="flex-shrink-0" style={{ color: '#eab308' }} fill="#facc15" />
+                    <p className="flex-1 min-w-0 text-[13px] font-black tracking-wide uppercase truncate" style={{ color: colors.textPrimary }}>{title || info.title}</p>
+                    <button onClick={() => setRulesOpen(true)} aria-label="Como pontua" className="flex items-center gap-1 h-7 pl-2 pr-2.5 rounded-full text-[11px] font-black transition active:scale-95" style={{ background: `${colors.border}40`, color: colors.textSecondary }}>
+                        <Info size={13} /> Como pontua
+                    </button>
+                </div>
+            )}
 
-            <div className="flex gap-3.5 overflow-x-auto scrollbar-hide -mx-4 px-4 pt-7 pb-3 snap-x items-start" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <div className={`flex gap-3.5 overflow-x-auto scrollbar-hide -mx-4 px-4 ${bare ? 'pt-5' : 'pt-7'} pb-3 snap-x items-start`} style={{ WebkitOverflowScrolling: 'touch' }}>
                 {items === undefined
                     ? Array.from({ length: 5 }).map((_, i) => (
                         <div key={i} className="flex-shrink-0 w-[76px] flex flex-col items-center gap-2">

@@ -13,7 +13,6 @@ import { useCallback, useEffect, useState, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
-import { RatingStars } from '@/components/ratings/RatingStars'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import ChatContactButton from '@/components/ChatContactButton'
 import { useLastSeen } from '@/hooks/useLastSeen'
@@ -322,9 +321,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
 
     // ===== PROFILE COMMENT STATES =====
     const [profileComments, setProfileComments] = useState<Comment[]>([])
-    // Avaliações recebidas pela pessoa (corridas avaliadas; públicas pela regra do banco). Aparecem na aba Comentários.
-    type ProfileReview = { id: string; rating: number; comment: string | null; created_at: string; reviewer: { name: string | null; profileSlug: string | null; avatar_url: string | null } | null }
-    const [profileReviews, setProfileReviews] = useState<ProfileReview[]>([])
     const [loadingComments, setLoadingComments] = useState(false)
     const [commentContent, setCommentContent] = useState('')
     const [submittingComment, setSubmittingComment] = useState(false)
@@ -727,23 +723,6 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         loadProfileData()
     }, [loadProfileData])
 
-    // Avaliações recebidas: buscadas por id da pessoa (o banco só devolve as públicas)
-    const ownerIdForReviews = owner?.id
-    useEffect(() => {
-        if (!ownerIdForReviews) return
-        let cancelled = false
-        supabase.from('ride_reviews')
-            .select('id, rating, comment, created_at, reviewer:profiles!reviewer_id(name, profileSlug, avatar_url)')
-            .eq('reviewee_id', ownerIdForReviews)
-            .order('created_at', { ascending: false })
-            .limit(50)
-            .then(({ data, error }) => {
-                if (cancelled) return
-                if (error) { console.error('Erro ao carregar avaliações:', error); setProfileReviews([]); return }
-                setProfileReviews((data as any[]) || [])
-            })
-        return () => { cancelled = true }
-    }, [ownerIdForReviews])
 
     // ========== FOLLOW ==========
     // Liga/desliga a agenda do perfil. A cobrança de ativação (pós-pago) é feita
@@ -1648,7 +1627,9 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 <ProfileHeaderV3 announceId={owner?.id}
                     colors={colors}
                     name={owner.name}
-                    avatarSlot={renderAvatar('w-[84px] h-[84px]', 'text-3xl')}
+                    avatarSlot={renderAvatar(hasVehicle && blockOn('motorista') ? 'w-[84px] h-[84px]' : 'w-[54px] h-[54px]', hasVehicle && blockOn('motorista') ? 'text-3xl' : 'text-xl')}
+                    rating={owner.ratings_avg || 0}
+                    ratingsCount={owner.ratings_count || 0}
                     driverLayout={!!hasVehicle && blockOn('motorista')}
                     hideStores={!blockOn('loja')}
                     blockToggles={[
@@ -1733,7 +1714,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             <div id="abas-do-perfil" className={('flex gap-1.5')} style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
                 {[
                     { id: 'publications', label: 'Publicações', icon: Megaphone, count: publications.length },
-                    { id: 'profile_comments', label: 'Comentários', icon: MessageCircle, count: profileComments.length + profileReviews.length },
+                    { id: 'profile_comments', label: 'Comentários', icon: MessageCircle, count: profileComments.length },
                 ].map(tab => {
                     const Icon = tab.icon
                     const isActive = activeTab === tab.id
@@ -2002,7 +1983,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                                 Comentários do Perfil
                             </h3>
                             <span className="text-xs font-bold ml-auto px-3 py-1 rounded-full" style={{ background: '#f9731620', color: '#f97316' }}>
-                                {profileComments.length + profileReviews.length}
+                                {profileComments.length}
                             </span>
                         </div>
 
@@ -2067,45 +2048,16 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                                     </div>
                                 ))}
                             </div>
-                        ) : profileComments.length === 0 && profileReviews.length === 0 ? (
+                        ) : profileComments.length === 0 ? (
                             <div className={`${('py-5')} text-center ${(floatCls)}`} style={(floatCard)}>
                                 <MessageCircle className={('w-6 h-6 mx-auto mb-1.5')} style={{ color: colors.textSecondary }} />
                                 <p className="text-sm font-bold" style={{ color: colors.textPrimary }}>Nenhum comentário ainda</p>
                                 <p className="text-xs" style={{ color: colors.textSecondary }}>Seja o primeiro a comentar neste perfil!</p>
                             </div>
                         ) : (
-                            <>
-                                {profileReviews.length > 0 && (
-                                    <div className={(`${floatCls} p-4 space-y-3`)} style={(floatCard)}>
-                                        <div className="flex items-center justify-between">
-                                            <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Avaliações</p>
-                                            <p className="text-xs font-bold" style={{ color: colors.textSecondary }}>{profileReviews.length} {profileReviews.length === 1 ? 'avaliação' : 'avaliações'}</p>
-                                        </div>
-                                        {profileReviews.map((r) => (
-                                            <div key={r.id} className="flex gap-3">
-                                                <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-black" style={{ background: colors.border, color: colors.textPrimary }}>
-                                                    {r.reviewer?.avatar_url
-                                                        ? <img src={r.reviewer.avatar_url} alt="" className="w-full h-full object-cover" />
-                                                        : (r.reviewer?.name || '?').slice(0, 1).toUpperCase()}
-                                                </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        <span className="text-xs font-bold" style={{ color: colors.textPrimary }}>{r.reviewer?.name || 'Passageiro'}</span>
-                                                        <RatingStars value={r.rating} size={12} />
-                                                        <span className="text-[11px]" style={{ color: colors.textSecondary }}>{new Date(r.created_at).toLocaleDateString('pt-BR')}</span>
-                                                    </div>
-                                                    {r.comment && <p className="text-sm mt-1" style={{ color: colors.textPrimary }}>{r.comment}</p>}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                                {profileComments.length > 0 && (
-                                    <div className={(`${floatCls} p-4 space-y-3`)} style={(floatCard)}>
-                                        {renderCommentTree(profileComments, 'profile')}
-                                    </div>
-                                )}
-                            </>
+                            <div className={(`${floatCls} p-4 space-y-3`)} style={(floatCard)}>
+                                {renderCommentTree(profileComments, 'profile')}
+                            </div>
                         )}
                     </div>
                 )}

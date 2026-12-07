@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import SocialLinksV3 from './SocialLinksV3'
 import type { SocialLink } from '@/lib/socialLinks'
-import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, Share2, UserCheck, UserPlus, Volume2 } from 'lucide-react'
+import { ArrowLeft, Calendar, Camera, Eye, ImagePlus, MapPin, MessageCircle, Pencil, Share2, Star, UserCheck, UserPlus, Users, Volume2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 
 const ORANGE = '#f97316'
@@ -78,6 +78,9 @@ export interface ProfileHeaderV3Props {
     blockToggles?: { key: string; label: string; icon: ReactNode; on: boolean; saving: boolean; available: boolean; hint: string; onToggle: () => void }[]
     /** bloco de lojas desligado: some para quem não é o dono (o dono continua vendo, para religar) */
     hideStores?: boolean
+    /** nota média e quantidade de avaliações (desenho igual ao da loja) */
+    rating?: number
+    ratingsCount?: number
 }
 
 export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
@@ -85,6 +88,7 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
     const [expanded, setExpanded] = useState(false)
     const soft = `${colors.border}40`
     const DESC_LIMIT = 120
+    if (!p.driverLayout) return <ProfileHeaderCompact {...p} />
     const desc = p.description || ''
     const capsule = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold transition active:scale-95 max-w-full'
     const shareButton = p.onShare ? (
@@ -290,6 +294,234 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                 {p.reportSlot && <div className="mt-2 flex justify-end">{p.reportSlot}</div>}
             </div>
                     {p.isOwner && p.announceId && <div className="px-4 pb-4"><AnunciarEntrada kind="pessoa" subjectId={p.announceId} colors={colors} /></div>}
+        </section>
+    )
+}
+
+/** Endereço curto no cabeçalho (mesma regra da loja): rua, número e cidade */
+function shortAddress(full: string): string {
+    const parts = full.split(',').map((x) => x.trim()).filter(Boolean)
+    if (parts.length < 2) return full
+    const street = parts[0]
+    const cityPart = parts.find((x) => / - [A-Z]{2}$/.test(x))
+    const city = cityPart ? cityPart.replace(/\s*-\s*[A-Z]{2}$/, '') : ''
+    const head = /^\d/.test(parts[1]) ? `${street}, ${parts[1]}` : street
+    return city ? `${head}, ${city}` : head
+}
+
+/** Cabeçalho do perfil com o MESMO desenho do cabeçalho da loja: voltar + foto + nome + situação numa linha,
+    compartilhar redondo à direita, endereço e seguidores (com seguir) em cápsulas, Conversar e a ação principal. */
+function ProfileHeaderCompact(p: ProfileHeaderV3Props) {
+    const { colors } = p
+    const [expanded, setExpanded] = useState(false)
+    const soft = `${colors.border}40`
+    const DESC_LIMIT = 90
+    const desc = p.description || ''
+    const capsule = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold transition active:scale-95 max-w-full'
+    const online = !!p.seen?.online
+
+    return (
+        <section className="relative rounded-[28px] overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
+            {/* a capa (mesma de antes) */}
+            {p.cover && (
+                <div className={`relative w-full overflow-hidden ${p.coverKind === 'banner' || !p.coverKind ? 'h-[150px]' : 'aspect-[4/5] max-h-[560px]'}`} style={{ background: soft }}>
+                    {p.coverKind === 'video'
+                        ? <CoverVideo src={p.cover} />
+                        : <img src={p.cover} alt="" className="w-full h-full object-cover" />}
+                </div>
+            )}
+            {p.onBack && p.cover && (
+                <button onClick={p.onBack} aria-label="Voltar" className="absolute left-3 top-3 z-10 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90"
+                    style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' }}>
+                    <ArrowLeft size={20} />
+                </button>
+            )}
+            {p.isOwner && p.onOpenCover && p.cover && (
+                <button data-owner-only onClick={p.onOpenCover} className="absolute right-3 top-3 z-10 h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[12px] font-black transition active:scale-95"
+                    style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', backdropFilter: 'blur(8px)' }}>
+                    <Camera size={14} />
+                    Trocar capa
+                </button>
+            )}
+
+            <div className={`px-4 pb-4 ${p.cover ? '-mt-10 relative' : 'pt-3'}`}>
+                {/* voltar + foto + nome + situação + visitas, numa linha; compartilhar redondo à direita */}
+                <div className="flex items-center gap-2.5">
+                    {!p.cover && p.onBack && (
+                        <button onClick={p.onBack} aria-label="Voltar" className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95" style={{ width: 46, height: 46, background: soft, color: colors.textPrimary }}>
+                            <ArrowLeft size={20} />
+                        </button>
+                    )}
+                    <div className="flex-shrink-0">{p.avatarSlot}</div>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-[17px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{p.name}</h1>
+                        {p.seen && (
+                            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold min-w-0" style={{ color: online ? '#16a34a' : colors.textSecondary }}>
+                                <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${online ? 'animate-pulse' : ''}`} style={{ background: online ? '#22c55e' : colors.textSecondary, opacity: online ? 1 : 0.5 }} />
+                                <span className="truncate">{p.seen.text}</span>
+                            </p>
+                        )}
+                        <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold" style={{ color: colors.textSecondary }} aria-label={`${p.visits} visitas`}>
+                            <Eye size={12} className="flex-shrink-0" />
+                            <b style={{ color: colors.textPrimary }}>{p.visits}</b>
+                        </span>
+                    </div>
+                    {p.onShare && (
+                        <button onClick={p.onShare} aria-label="Compartilhar o perfil" className="flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                            <Share2 size={24} />
+                        </button>
+                    )}
+                </div>
+
+                {/* endereço + seguidores (com seguir) em cápsulas, numa linha */}
+                <div className="mt-3 flex items-center gap-2 min-w-0">
+                    {p.address && (
+                        <button onClick={p.onOpenMaps} className={`${capsule} min-w-0 flex-1`} style={{ background: soft, color: colors.textPrimary }}>
+                            <MapPin size={13} className="flex-shrink-0" style={{ color: ORANGE }} />
+                            <span className="truncate">{shortAddress(p.address)}</span>
+                        </button>
+                    )}
+                    <span className={`${capsule} flex-shrink-0 pr-1`} style={{ background: soft, color: colors.textSecondary }}>
+                        <button onClick={p.onOpenFollowers} className="inline-flex items-center gap-1.5">
+                            <Users size={13} className="flex-shrink-0" />
+                            <b style={{ color: colors.textPrimary }}>{p.followers}</b> seguidores
+                        </button>
+                        {p.canFollow && (
+                            <button
+                                role="switch"
+                                aria-checked={p.isFollowing}
+                                aria-label={p.isFollowing ? 'Deixar de seguir' : 'Seguir'}
+                                onClick={p.onFollowToggle}
+                                className="inline-flex items-center gap-1.5 h-6 pl-1.5 pr-0.5 rounded-full transition active:scale-95"
+                            >
+                                <span className="font-black" style={{ color: p.isFollowing ? ORANGE : colors.textPrimary }}>{p.isFollowing ? 'Seguindo' : 'Seguir'}</span>
+                                <span className="relative inline-block w-8 h-[18px] rounded-full transition-colors" style={{ background: p.isFollowing ? ORANGE : colors.border }}>
+                                    <span className="absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white transition-all" style={{ left: p.isFollowing ? 16 : 2 }} />
+                                </span>
+                            </button>
+                        )}
+                    </span>
+                </div>
+
+                {desc && (
+                    <p className="mt-3 text-[13px] leading-relaxed" style={{ color: colors.textSecondary }}>
+                        {expanded || desc.length <= DESC_LIMIT ? desc : `${desc.slice(0, DESC_LIMIT)}…`}
+                        {desc.length > DESC_LIMIT && (
+                            <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-black text-[11px]" style={{ color: ORANGE }}>{expanded ? 'ver menos' : 'ver mais'}</button>
+                        )}
+                    </p>
+                )}
+
+                {p.liveLocSlot && <div className="mt-3">{p.liveLocSlot}</div>}
+
+                {/* ação principal (laranja, como o Comprar da loja) + Conversar + nota */}
+                {(() => {
+                    const hero = 'w-full h-12 rounded-2xl text-[15px] font-black flex items-center justify-center gap-2 transition active:scale-95'
+                    const main = p.isOwner ? null : (p.actions || [])[0]
+                    return (
+                        <div className="mt-3">
+                            {p.isOwner ? (
+                                <div className="flex gap-2">
+                                    <button onClick={p.onEdit} className={hero} style={{ background: PRIMARY_BG, color: '#fff' }}>
+                                        <Pencil size={16} /> Editar perfil
+                                    </button>
+                                    {p.onViewAsClient && (
+                                        <button data-owner-only onClick={p.onViewAsClient} className="flex-shrink-0 h-12 px-3.5 rounded-2xl inline-flex items-center gap-1.5 text-[13px] font-bold transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                                            <Eye size={15} /> Como cliente
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (main || p.contactSlot || (p.ratingsCount || 0) > 0) && (
+                                <div className="flex gap-2">
+                                    {main && (
+                                        <button onClick={main.onClick} className={hero} style={{ background: main.color || PRIMARY_BG, color: '#fff' }}>
+                                            {main.icon}{main.label}
+                                        </button>
+                                    )}
+                                    {(p.ratingsCount || 0) > 0 && (
+                                        <span className="flex-shrink-0 h-12 px-3.5 rounded-2xl inline-flex items-center gap-1.5 text-[13px] font-bold" style={{ background: soft, color: colors.textPrimary }}>
+                                            <Star size={14} className="flex-shrink-0" style={{ color: ORANGE, fill: ORANGE }} />
+                                            {(p.rating || 0).toFixed(1).replace('.', ',')} ({p.ratingsCount})
+                                        </span>
+                                    )}
+                                    {p.contactSlot}
+                                </div>
+                            )}
+                            {/* as outras ações da pessoa (Agendar, Serviços...) continuam como botões menores */}
+                            {!p.isOwner && (p.actions || []).length > 1 && (
+                                <div className="mt-2 flex flex-wrap gap-1.5">
+                                    {(p.actions || []).slice(1).map((a) => (
+                                        <button key={a.key} onClick={a.onClick} className={capsule} style={{ background: soft, color: colors.textPrimary }}>
+                                            <span style={{ color: a.color }}>{a.icon}</span>{a.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )
+                })()}
+
+                {/* contatos: WhatsApp (nome escrito) e as redes sociais que tiverem link */}
+                {p.whatsappLink && (
+                    <div className="mt-2">
+                        <a href={p.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-10 text-[13px] font-bold" style={{ color: colors.textPrimary }}>
+                            <MessageCircle size={16} style={{ color: '#25D366' }} /> WhatsApp
+                        </a>
+                    </div>
+                )}
+                <SocialLinksV3 links={p.socialLinks} colors={colors} />
+
+                {p.isOwner && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                        {!p.cover && p.onOpenCover && (
+                            <button data-owner-only onClick={p.onOpenCover} className={capsule} style={{ background: `${ORANGE}1a`, color: ORANGE, border: `1px dashed ${ORANGE}` }}>
+                                <Camera size={13} />
+                                Pôr capa
+                            </button>
+                        )}
+                        <button onClick={p.onToggleChat} disabled={p.chatSaving} className={`${capsule} disabled:opacity-60`} style={p.chatEnabled ? { background: soft, color: colors.textPrimary } : { background: `${ORANGE}1a`, color: ORANGE, border: `1px dashed ${ORANGE}` }}>
+                            <MessageCircle size={13} />
+                            {p.chatEnabled ? 'Chat ativo' : 'Ativar chat'}
+                        </button>
+                        <button onClick={p.onOpenAgendaDialog} className={capsule} style={p.allowScheduling ? { background: soft, color: colors.textPrimary } : { background: `${ORANGE}1a`, color: ORANGE, border: `1px dashed ${ORANGE}` }}>
+                            <Calendar size={13} />
+                            {p.allowScheduling ? 'Agenda ativa' : 'Ativar agenda'}
+                        </button>
+                        {p.allowScheduling && (
+                            <button onClick={p.onOpenOwnerAgenda} className={capsule} style={{ background: soft, color: colors.textPrimary }}>Ver minha agenda</button>
+                        )}
+                        {p.chatEnabled && (
+                            <a href="/conversas" className={capsule} style={{ background: soft, color: colors.textPrimary }}>Ver conversas</a>
+                        )}
+                        {(p.blockToggles || []).map((b) => (
+                            <button key={b.key} disabled={b.saving} className={`${capsule} disabled:opacity-60`}
+                                onClick={() => (b.available ? b.onToggle() : toast.info(b.hint))}
+                                style={b.on && b.available ? { background: soft, color: colors.textPrimary } : { background: `${colors.border}40`, color: colors.textSecondary, border: `1px dashed ${colors.textSecondary}` }}>
+                                {b.icon}
+                                {!b.available ? `${b.label} · sem cadastro` : b.on ? `${b.label} no perfil` : `${b.label} oculto`}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {p.stores.length > 0 && (!p.hideStores || p.isOwner) && (
+                    <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+                        <span className="flex-shrink-0 text-[10px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Lojas</span>
+                        {p.stores.map((s) => (
+                            <button key={s.id} onClick={() => p.onOpenStore(s.slug)} className="flex-shrink-0 h-8 pl-1 pr-3 rounded-full flex items-center gap-1.5 text-[11px] font-black transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
+                                <span className="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center" style={{ background: `${ORANGE}26` }}>
+                                    {s.logoUrl ? <img src={s.logoUrl} alt={s.name} className="w-full h-full object-cover" /> : <span style={{ color: ORANGE }}>{s.name?.charAt(0).toUpperCase()}</span>}
+                                </span>
+                                {s.name}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {p.dialogsSlot}
+                {p.reportSlot && <div className="mt-2 flex justify-end">{p.reportSlot}</div>}
+            </div>
+            {p.isOwner && p.announceId && <div className="px-4 pb-4"><AnunciarEntrada kind="pessoa" subjectId={p.announceId} colors={colors} /></div>}
         </section>
     )
 }
