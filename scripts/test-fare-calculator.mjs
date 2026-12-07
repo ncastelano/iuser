@@ -22,18 +22,19 @@ import {
     validateGoalInput,
 } from '../src/lib/fareCalculator.ts'
 
-const IUSER = { baseDistanceKm: 5, baseFee: 7, pricePerKm: 2 }
+const IUSER = { baseDistanceKm: 3, baseFee: 7, pricePerKm: 2 }
 const CUSTOM = { baseDistanceKm: 5, baseFee: 10, pricePerKm: 2.5 }
 
 test('velocidade fixa em 40 km/h', () => assert.equal(VELOCIDADE_MEDIA_KMH, 40))
 
-test('valor da corrida — tarifa iUser (5 km = R$ 7, +R$ 2/km)', () => {
-    assert.equal(calculateFare(5, IUSER), 7)
-    assert.equal(calculateFare(3, IUSER), 7) // menor que a base: valor base
-    assert.equal(calculateFare(10, IUSER), 17)
-    assert.equal(calculateFare(15, IUSER), 27)
-    assert.equal(calculateFare(20, IUSER), 37)
-    assert.equal(calculateFare(40, IUSER), 77)
+test('valor da corrida — tarifa iUser (3 km = R$ 7, +R$ 2/km)', () => {
+    assert.equal(calculateFare(3, IUSER), 7)
+    assert.equal(calculateFare(2, IUSER), 7) // menor que a base: valor base
+    assert.equal(calculateFare(5, IUSER), 11)
+    assert.equal(calculateFare(10, IUSER), 21)
+    assert.equal(calculateFare(15, IUSER), 31)
+    assert.equal(calculateFare(20, IUSER), 41)
+    assert.equal(calculateFare(40, IUSER), 81)
 })
 
 test('valor da corrida — tarifa personalizada (5 km = R$ 10, +R$ 2,50/km)', () => {

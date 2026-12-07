@@ -193,17 +193,12 @@ export function RideOfferCard({ ride, requester, storeName, platformPrice = 0, c
         if (!embedded || ride.offered_price != null || footer || valueBox) return []
         const raw: Opt[] = []
         if (ride.passenger_offer != null) raw.push({ key: 'offer', label: 'Oferta do passageiro', value: round2(Number(ride.passenger_offer)) })
-        raw.push({ key: 'iuser', label: pickup && pickup.state !== 'ready' ? 'Tarifa iUser · a partir de' : 'Tarifa iUser', value: round2(platformPrice) })
+        raw.push({ key: 'iuser', label: pickup && pickup.state !== 'ready' ? 'Tarifa iUser (padrão) · a partir de' : 'Tarifa iUser (padrão)', value: round2(platformPrice) })
+        // Ordem (decisão do dono): Tarifa iUser (padrão) → Minha tarifa por tempo → Minha tarifa por km. Cada uma tem a sua linha, mesmo com o mesmo valor.
+        if (myTime != null) raw.push({ key: 'tempo', label: timeIsDefault ? 'Por tempo · padrão iUser' : 'Minha tarifa por tempo', value: round2(myTime), tag: timeFloorRaised ? 'mínimo' : undefined })
         if (myFare != null) raw.push({ key: 'km', label: 'Minha tarifa por km', value: round2(myFare), tag: myFareDriver === 'iuser' ? 'não abaixo da Tarifa iUser' : myFareDriver === 'platform' ? 'mínimo da plataforma' : myFareDriver === 'hourly' ? 'seu mínimo por hora' : undefined })
         else if (iuserSuggestion != null) raw.push({ key: 'sug', label: 'Sugestão do iUser', value: round2(iuserSuggestion), tag: 'seu mínimo por hora' })
-        if (myTime != null) raw.push({ key: 'tempo', label: timeIsDefault ? 'Por tempo · padrão iUser' : 'Minha tarifa por tempo', value: round2(myTime), tag: timeFloorRaised ? 'mínimo' : undefined })
-        // valores IGUAIS viram uma linha só (ex.: "Tarifa iUser = Minha tarifa por km")
-        const out: Opt[] = []
-        for (const o of raw) {
-            const same = out.find((x) => Math.abs(x.value - o.value) < 0.005)
-            if (same) { same.label = `${same.label} = ${o.label}`; same.tag = same.tag ?? o.tag } else out.push({ ...o })
-        }
-        return out
+        return raw
     })()
     const initialKey = options.find((o) => pick && Math.abs(o.value - pick.initial) < 0.005)?.key ?? options[0]?.key ?? null
     // ATÉ 3 VALORES: o motorista marca os que quiser mandar (o passageiro vê um cartão só, com as opções, e escolhe um)

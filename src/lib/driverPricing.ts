@@ -73,7 +73,7 @@ export const PLATFORM_DEFAULT_CONDITION_EXTRA_FEES: DriverConditionExtraFees = {
 // extras (pessoa/animal/objeto e condições) em todas.
 export const PLATFORM_DEFAULT_PRICING_BY_VEHICLE: Record<VehicleKind, DriverPricing> = {
     carro: {
-        baseDistanceKm: 5,
+        baseDistanceKm: 3,
         baseFee: 7,
         pricePerKmAfterBase: 2,
         extraFees: PLATFORM_DEFAULT_EXTRA_FEES,
