@@ -204,6 +204,16 @@ function ReleaseCard({ r, card, userId, onNeedLogin }: { r: Release; card: any; 
             </div>
             <h2 className="text-[16px] font-black leading-tight mt-2" style={{ color: colors.textPrimary }}>{r.title}</h2>
             {r.summary && <p className="text-[13px] mt-1" style={{ color: colors.textSecondary }}>{r.summary}</p>}
+            {r.images.length > 0 && (
+                <div className="mt-3 flex gap-2 overflow-x-auto snap-x snap-mandatory pb-1">
+                    {r.images.map((im, i) => (
+                        <figure key={`${im.url}-${i}`} className="snap-start flex-shrink-0 w-[82%] max-w-[360px] m-0">
+                            <img src={im.url} alt={im.caption || `Imagem ${i + 1} da novidade ${r.version}`} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-2xl" style={{ background: `${colors.border}40` }} />
+                            {im.caption && <figcaption className="text-[12px] mt-1.5 leading-snug" style={{ color: colors.textSecondary }}>{im.caption}</figcaption>}
+                        </figure>
+                    ))}
+                </div>
+            )}
             {list('O que entrou', r.added, '#16a34a', Plus)}
             {list('O que melhorou', r.improved, '#0ea5e9', Sparkles)}
             {list('O que saiu', r.removed, '#ef4444', Minus)}

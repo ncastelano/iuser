@@ -150,7 +150,7 @@ const WITHDRAWAL_STATUS_COLOR: Record<WithdrawalRequest['status'], string> = {
     failed: '#ef4444',
 }
 
-const MIN_WITHDRAWAL_AMOUNT = 20
+const MIN_WITHDRAWAL_AMOUNT = 100 // igual ao servidor (request-withdrawal) e ao saque do crédito no banco
 
 type Pane = 'pontuacao' | 'graduacao' | 'status' | 'grant' | 'history'
 

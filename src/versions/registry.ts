@@ -8,7 +8,7 @@
  * Mantêm a moldura própria (fora da casca): o link público do entregador (quem abre não é usuário do app) e os laboratórios.
  * Os mapas em tela cheia abrem na casca e começam abaixo dela (`--shell-top`, definido em ModeShell).
  */
-export const SHELL_EXCLUDED = ['/entregador', '/paginateste', '/painel-teste', '/testehomepage']
+export const SHELL_EXCLUDED = ['/entregador', '/paginateste', '/painel-teste']
 
 /** Prefixo dos endereços internos antigos da 3.0 (`/v3/carrinho`...): links guardados são devolvidos ao endereço de verdade. */
 export const LEGACY_INTERNAL_PREFIX = '/v3'

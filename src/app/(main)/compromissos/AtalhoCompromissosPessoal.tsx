@@ -396,6 +396,19 @@ export default function AtalhoCompromissosPessoal({
                 </button>
 
                 {/* RECOLHIDA: no mínimo os PEDIDOS DE AGENDAMENTO que esperam a sua resposta (22/11/2026, decisão do dono) */}
+                {/* Fechado: "Novo compromisso" fica à vista, em pílula pequena (como "Ver meu Perfil") */}
+                {!isExpanded && (
+                    <div>
+                        <Link
+                            href="/compromissos/agendar"
+                            className="inline-flex h-7 px-2.5 rounded-full items-center gap-1 text-[11px] font-black text-white"
+                            style={{ background: GRADIENT, textDecoration: 'none' }}
+                        >
+                            <Plus size={11} />
+                            Novo compromisso
+                        </Link>
+                    </div>
+                )}
                 {!isExpanded && (() => {
                     const asks = personalAppointments.filter((a: any) => a.status === 'pending')   // os que pedem resposta (recebidos) e os que você pediu
                     if (!asks.length) return null

@@ -63,7 +63,7 @@ export default function DashboardSection({ storageKey, title, subtitle, collapse
             )}
 
             {expanded && (
-                <div className="px-4 pb-4 pt-4 flex flex-col gap-4 border-t" style={{ borderColor: colors.border }}>
+                <div className="px-4 pb-4 pt-1 flex flex-col gap-4">
                     {children}
                 </div>
             )}

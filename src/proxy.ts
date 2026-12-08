@@ -40,7 +40,8 @@ const IGNORED_ROUTES = [
     '/procurar-servico',
     '/aceitar-corridas',
     '/painel-motorista', // só redireciona para /canal-do-motorista (o painel mora dentro do Canal desde 16/11/2026)
-    '/convidados', // Convidados iUser: convidar, graduação, rede, saldo e saque
+    '/comissoes', // Comissões (antes /convidados): missões de crédito, carteira, rede e saque
+    '/convidados', // endereço antigo: só redireciona para /comissoes
     '/missoes', // Missões do iUser: progresso e XP por trilha (versions/v3/screens/MissoesScreen)
     '/forum', // Fórum do iUser: novidades das versões e ideias com votos
     '/resgatar', // cartão de crédito do iUser (QR do cartão impresso): confere o código e guarda para o carrinho
@@ -71,7 +72,6 @@ const IGNORED_ROUTES = [
     '/atividade', // Atividade (aba da barra da 3.0): pedidos, carrinho e biblioteca; as conversas são a página /conversas
     '/tres-telas', // ferramenta de desenvolvimento (só local): observação em 3 telas
     '/paginateste', // laboratório da navbar (página de teste, sem link no app)
-    '/testehomepage', // protótipo da nova homepage (teste)
     '/painel-teste', // laboratório do novo painel da loja (3.0; página de teste, sem link no app)
     '/dev-login', // ferramenta de desenvolvimento (só local): entra com a conta de teste
 ]
@@ -160,7 +160,7 @@ function legacyViewTarget(view: string, params: URLSearchParams): string | null 
     switch (view) {
         case 'login': return '/login'
         case 'cadastro': case 'cadastrar': return '/cadastrar'
-        case 'perfil': return secao === 'rede' ? '/convidados' : '/painel-perfil' + (secao ? `?secao=${encodeURIComponent(secao)}` : '')
+        case 'perfil': return secao === 'rede' ? '/comissoes' : '/painel-perfil' + (secao ? `?secao=${encodeURIComponent(secao)}` : '')
         case 'loja': { const st = params.get('store'); return st ? `/painel-loja/${encodeURIComponent(st)}` : '/' }
         case 'criar-loja': return '/criar-loja'
         default: return '/'

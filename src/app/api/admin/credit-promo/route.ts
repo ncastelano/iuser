@@ -11,22 +11,33 @@ export const maxDuration = 60
 
 const PIX_TYPE: Record<string, AsaasPixKeyType> = { cpf: 'CPF', cnpj: 'CNPJ', email: 'EMAIL', phone: 'PHONE', random: 'EVP' }
 
+// Campo opcional: vazio = sem limite (null). Número inválido ou abaixo do mínimo = erro (não apaga um limite em silêncio).
+class BadLimit extends Error {}
+function intOrNull(v: unknown, min: number): number | null {
+    if (v === null || v === undefined || v === '') return null
+    const n = Math.round(Number(v))
+    if (!Number.isFinite(n) || n < min) throw new BadLimit('Os limites e os minutos precisam ser números válidos')
+    return n
+}
+
 async function load() {
-    const [settings, rules, pending, budget] = await Promise.all([
-        supabaseAdmin.from('credit_settings').select('enabled, cashout_min_cents, monthly_cap_cents, updated_at').eq('id', 1).single(),
-        supabaseAdmin.from('credit_earning_rules').select('code, label, amount_cents, once_per_profile, is_active, sort_order').order('sort_order'),
+    const [settings, rules, pending, budget, fund] = await Promise.all([
+        supabaseAdmin.from('credit_settings').select('enabled, cashout_min_cents, monthly_cap_cents, daily_cap_cents, referral_monthly_cap_cents, fund_percent_bp, updated_at').eq('id', 1).single(),
+        supabaseAdmin.from('credit_earning_rules').select('code, label, amount_cents, once_per_profile, is_active, sort_order, daily_limit, monthly_limit, minutes_estimate, recurring').order('sort_order'),
         supabaseAdmin.from('promo_cashouts')
             .select('id, amount_cents, pix_key, pix_key_type, requested_at, profiles!profile_id(name, profileSlug)')
             .eq('status', 'pending').order('requested_at'),
         supabaseAdmin.rpc('_budget_available'),
+        supabaseAdmin.rpc('admin_fund_overview'),
     ])
-    const firstError = settings.error || rules.error || pending.error || budget.error
+    const firstError = settings.error || rules.error || pending.error || budget.error || fund.error
     if (firstError) throw new Error(firstError.message)
     return {
         settings: settings.data,
         rules: rules.data,
         pending: pending.data,
         budgetAvailableCents: Number(budget.data ?? 0),
+        fund: fund.data,
     }
 }
 
@@ -50,13 +61,36 @@ export async function POST(req: Request) {
                 code: String(r.code), amount_cents: Math.round(Number(r.amount_cents)), is_active: r.is_active === true,
             })) : []
             const cap = Math.round(Number(body.monthlyCapCents))
-            if (!Number.isFinite(cap) || cap < 1000) return NextResponse.json({ error: 'O teto mensal é de pelo menos R$ 10' }, { status: 400 })
+            if (!Number.isFinite(cap) || cap < 100) return NextResponse.json({ error: 'O teto mensal é de pelo menos R$ 1' }, { status: 400 })
+            const fundBp = Math.round(Number(body.fundBp))
+            if (!Number.isFinite(fundBp) || fundBp < 0 || fundBp > 10000) return NextResponse.json({ error: 'O fundo precisa ficar entre 0% e 100%' }, { status: 400 })
             const { error } = await supabaseAdmin.rpc('admin_credit_save', {
                 p_admin: admin.id, p_enabled: enabled, p_cashout_min_cents: min, p_rules: rules,
             })
             if (error) return NextResponse.json({ error: error.message }, { status: 400 })
             const { error: capError } = await supabaseAdmin.rpc('admin_credit_save_cap', { p_admin: admin.id, p_monthly_cap_cents: cap })
             if (capError) return NextResponse.json({ error: capError.message }, { status: 400 })
+            const { error: fundError } = await supabaseAdmin.rpc('admin_credit_save_fund', { p_admin: admin.id, p_fund_bp: fundBp })
+            if (fundError) return NextResponse.json({ error: fundError.message }, { status: 400 })
+            const dailyCap = Math.round(Number(body.dailyCapCents))
+            if (!Number.isFinite(dailyCap) || dailyCap < 100) return NextResponse.json({ error: 'O teto diário é de pelo menos R$ 1' }, { status: 400 })
+            const referralCap = Math.round(Number(body.referralCapCents))
+            if (!Number.isFinite(referralCap) || referralCap < 100) return NextResponse.json({ error: 'O teto mensal de indicação é de pelo menos R$ 1' }, { status: 400 })
+            const { error: referralError } = await supabaseAdmin.rpc('admin_credit_save_referral_cap', { p_admin: admin.id, p_cents: referralCap })
+            if (referralError) return NextResponse.json({ error: referralError.message }, { status: 400 })
+            let limits
+            try {
+            limits = Array.isArray(body.rules) ? body.rules.map((r: { code: unknown; daily_limit: unknown; monthly_limit: unknown; minutes_estimate: unknown }) => ({
+                code: String(r.code),
+                daily_limit: intOrNull(r.daily_limit, 1),
+                monthly_limit: intOrNull(r.monthly_limit, 1),
+                minutes_estimate: intOrNull(r.minutes_estimate, 0),
+            })) : []
+            } catch (e) {
+                return NextResponse.json({ error: e instanceof BadLimit ? e.message : 'Limite inválido' }, { status: 400 })
+            }
+            const { error: limitsError } = await supabaseAdmin.rpc('admin_credit_save_limits', { p_admin: admin.id, p_daily_cap_cents: dailyCap, p_rules: limits })
+            if (limitsError) return NextResponse.json({ error: limitsError.message }, { status: 400 })
             return NextResponse.json({ ok: true, ...(await load()) })
         }
 
