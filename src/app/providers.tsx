@@ -27,6 +27,7 @@ import { ProfileProvider } from './contexts/ProfileContext'
 import { MaintenanceBanner } from '@/components/MaintenanceNotice'
 import ShareDialogHost from '@/components/ShareDialogHost'
 import LegalHost from '@/components/legal/LegalHost'
+import ReferralCapture from '@/components/credit/ReferralCapture'
 import ScreenDirector from '@/components/dev/ScreenDirector'
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -79,6 +80,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         {/* Avisos: a ilha da 3.0 os mostra (lib/toast); sem ilha (2.0) uma pílula no topo */}
         <IslandToastFallback />
         <SystemEventsListener />
+        <ReferralCapture />
         <CheckinPrompt />
         <Suspense fallback={null}><NavProgress /></Suspense>
         <ImageCropHost />
