@@ -13,7 +13,7 @@ const PIX_TYPE: Record<string, AsaasPixKeyType> = { cpf: 'CPF', cnpj: 'CNPJ', em
 
 async function load() {
     const [settings, rules, pending, budget] = await Promise.all([
-        supabaseAdmin.from('credit_settings').select('enabled, cashout_min_cents, updated_at').eq('id', 1).single(),
+        supabaseAdmin.from('credit_settings').select('enabled, cashout_min_cents, monthly_cap_cents, updated_at').eq('id', 1).single(),
         supabaseAdmin.from('credit_earning_rules').select('code, label, amount_cents, once_per_profile, is_active, sort_order').order('sort_order'),
         supabaseAdmin.from('promo_cashouts')
             .select('id, amount_cents, pix_key, pix_key_type, requested_at, profiles!profile_id(name, profileSlug)')
@@ -49,10 +49,14 @@ export async function POST(req: Request) {
             const rules = Array.isArray(body.rules) ? body.rules.map((r: { code: unknown; amount_cents: unknown; is_active: unknown }) => ({
                 code: String(r.code), amount_cents: Math.round(Number(r.amount_cents)), is_active: r.is_active === true,
             })) : []
+            const cap = Math.round(Number(body.monthlyCapCents))
+            if (!Number.isFinite(cap) || cap < 1000) return NextResponse.json({ error: 'O teto mensal é de pelo menos R$ 10' }, { status: 400 })
             const { error } = await supabaseAdmin.rpc('admin_credit_save', {
                 p_admin: admin.id, p_enabled: enabled, p_cashout_min_cents: min, p_rules: rules,
             })
             if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+            const { error: capError } = await supabaseAdmin.rpc('admin_credit_save_cap', { p_admin: admin.id, p_monthly_cap_cents: cap })
+            if (capError) return NextResponse.json({ error: capError.message }, { status: 400 })
             return NextResponse.json({ ok: true, ...(await load()) })
         }
 

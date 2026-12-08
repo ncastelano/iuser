@@ -10,7 +10,7 @@ import type { ThemeColors } from '@/app/contexts/theme'
 type Rule = { code: string; label: string; amount_cents: number; once_per_profile: boolean; is_active: boolean; sort_order: number }
 type Cashout = { id: string; amount_cents: number; pix_key: string; pix_key_type: string; requested_at: string; profiles: { name: string | null; profileSlug: string | null } | null }
 type Loaded = {
-    settings: { enabled: boolean; cashout_min_cents: number }
+    settings: { enabled: boolean; cashout_min_cents: number; monthly_cap_cents: number }
     rules: Rule[]
     pending: Cashout[]
     budgetAvailableCents: number
@@ -22,6 +22,7 @@ export default function CreditPromoSection({ cardStyle, colors }: { cardStyle: R
     const [data, setData] = useState<Loaded | null>(null)
     const [enabled, setEnabled] = useState(true)
     const [minReais, setMinReais] = useState('100')
+    const [capReais, setCapReais] = useState('300')
     const [rules, setRules] = useState<Rule[]>([])
     const [busy, setBusy] = useState<string | null>(null)
 
@@ -29,6 +30,7 @@ export default function CreditPromoSection({ cardStyle, colors }: { cardStyle: R
         setData(r)
         setEnabled(r.settings.enabled)
         setMinReais(String(r.settings.cashout_min_cents / 100))
+        setCapReais(String(r.settings.monthly_cap_cents / 100))
         setRules(r.rules)
     }, [])
 
@@ -43,10 +45,12 @@ export default function CreditPromoSection({ cardStyle, colors }: { cardStyle: R
     const save = async () => {
         const min = Math.round(Number(minReais.replace(',', '.')) * 100)
         if (!Number.isFinite(min) || min < 1000) { toast.error('O saque mínimo é de pelo menos R$ 10'); return }
+        const cap = Math.round(Number(capReais.replace(',', '.')) * 100)
+        if (!Number.isFinite(cap) || cap < 1000) { toast.error('O teto mensal é de pelo menos R$ 10'); return }
         setBusy('save')
         try {
             const r = await callAdminApi<Loaded & { ok: boolean }>('/api/admin/credit-promo', {
-                action: 'save', enabled, cashoutMinCents: min,
+                action: 'save', enabled, cashoutMinCents: min, monthlyCapCents: cap,
                 rules: rules.map((x) => ({ code: x.code, amount_cents: x.amount_cents, is_active: x.is_active })),
             })
             apply(r)
@@ -88,6 +92,10 @@ export default function CreditPromoSection({ cardStyle, colors }: { cardStyle: R
                 <label className="flex items-center gap-2 text-[13px] font-bold">
                     Saque mínimo (R$)
                     <input value={minReais} onChange={(e) => setMinReais(e.target.value)} className="w-24 rounded-lg border px-2 py-1 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }} />
+                </label>
+                <label className="flex items-center gap-2 text-[13px] font-bold">
+                    Teto mensal por pessoa (R$)
+                    <input value={capReais} onChange={(e) => setCapReais(e.target.value)} className="w-24 rounded-lg border px-2 py-1 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }} />
                 </label>
                 <div className="flex flex-col gap-2">
                     {rules.map((r) => (
