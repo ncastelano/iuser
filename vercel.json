@@ -1,12 +1,5 @@
 {
   "crons": [
-    {
-      "path": "/api/internal/uploads-cleanup",
-      "schedule": "20 6 * * *"
-    },
-    {
-      "path": "/api/internal/credit-gate",
-      "schedule": "*/30 * * * *"
-    }
+    { "path": "/api/internal/uploads-cleanup", "schedule": "20 6 * * *" }
   ]
 }
