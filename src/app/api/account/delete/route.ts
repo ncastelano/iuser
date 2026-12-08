@@ -1,7 +1,7 @@
 // app/api/account/delete/route.ts
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { getAuthedUser, SUPER_ADMIN_EMAIL } from '@/lib/adminAuth'
+import { getAuthedUser, isSuperAdminUser } from '@/lib/adminAuth'
 import { verifyUserPassword } from '@/lib/verifyPassword'
 import { cancelSubscription } from '@/lib/asaas'
 
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Parâmetros inválidos' }, { status: 400 })
     }
 
-    if (user.email === SUPER_ADMIN_EMAIL) {
+    if (await isSuperAdminUser(user)) {
         return NextResponse.json({ error: 'A conta de administrador geral não pode ser excluída por aqui.' }, { status: 403 })
     }
 

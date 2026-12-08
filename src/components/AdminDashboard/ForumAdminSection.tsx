@@ -9,16 +9,17 @@ import { toast } from '@/lib/toast'
 import { callAdminApi } from '@/lib/callAdminApi'
 import { Spinner } from '@/components/Spinner'
 import type { ThemeColors } from '@/app/contexts/theme'
-import { STATUS_INFO, score, type IdeaStatus } from '@/modules/forum/domain'
+import { STATUS_INFO, score, type IdeaStatus, RELEASE_MAX_IMAGES, RELEASE_IMAGE_CAPTION_MAX, validateReleaseImages } from '@/modules/forum/domain'
+import { supabase } from '@/lib/supabase/client'
 
 const ORANGE = '#f97316'
-type Rel = { id: string; version: string; title: string; summary: string | null; added: string[]; improved: string[]; removed: string[]; released_at: string; announced_at?: string | null }
+type Rel = { id: string; version: string; title: string; summary: string | null; added: string[]; improved: string[]; removed: string[]; released_at: string; announced_at?: string | null; forum_release_images?: { image_url: string; caption: string | null; position: number }[] }
 type AdminIdea = { id: string; title: string; body: string | null; status: IdeaStatus; status_note: string | null; release_id: string | null; up_count: number; down_count: number; comment_count: number; hidden: boolean; created_at: string; profiles: { name: string; profileSlug: string | null } | null }
 
 export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: React.CSSProperties; colors: ThemeColors }) {
     const [data, setData] = useState<{ releases: Rel[]; ideas: AdminIdea[] } | null>(null)
     const [busy, setBusy] = useState<string | null>(null)
-    const empty = { id: '', version: '', title: '', summary: '', added: '', improved: '', removed: '' }
+    const empty = { id: '', version: '', title: '', summary: '', added: '', improved: '', removed: '', images: [] as { url: string; caption: string }[] }
     const [rel, setRel] = useState(empty)
 
     const load = useCallback(async () => {
@@ -32,6 +33,51 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
         catch (e: any) { toast.error(e?.message || 'Não deu certo'); return false }
         finally { setBusy(null) }
     }
+
+    // Publica (ou salva) a novidade COM as imagens numa chamada. A regra de publicação (imagem obrigatória numa novidade
+    // nova com itens) é conferida no servidor; aqui só se mostra o aviso antes de ir.
+    const saveRelease = async () => {
+        const check = validateReleaseImages(rel.images.map((i) => ({ url: i.url, caption: i.caption })))
+        if (check) { toast.error(check); return }
+        setBusy('rel')
+        try {
+            await callAdminApi('/api/admin/forum', { action: 'release', version: rel.version, title: rel.title, summary: rel.summary, added: rel.added, improved: rel.improved, removed: rel.removed, id: rel.id || null, images: rel.images })
+            toast.success(rel.id ? 'Novidade atualizada' : 'Novidade publicada')
+            setRel(empty)
+        } catch (e: any) { toast.error(e?.message || 'Não deu certo') }
+        finally { setBusy(null); await load() }
+    }
+
+    // Envia as imagens para a pasta do próprio administrador (bucket posts, tipo post_image): o servidor só aceita essa pasta
+    const uploadImages = async (files: FileList | null) => {
+        if (!files || files.length === 0) return
+        const room = RELEASE_MAX_IMAGES - rel.images.length
+        if (room <= 0) { toast.error(`Uma novidade tem no máximo ${RELEASE_MAX_IMAGES} imagens.`); return }
+        const { data: u } = await supabase.auth.getUser()
+        const uid = u.user?.id
+        if (!uid) { toast.error('Entre de novo para enviar imagens.'); return }
+        setBusy('img')
+        try {
+            const add: { url: string; caption: string }[] = []
+            for (const f of Array.from(files).slice(0, room)) {
+                const ext = ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg'
+                const path = `${uid}/forum-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
+                const { error } = await supabase.storage.from('posts').upload(path, f, { contentType: f.type || undefined })
+                if (error) throw error
+                add.push({ url: supabase.storage.from('posts').getPublicUrl(path).data.publicUrl, caption: '' })
+            }
+            setRel((r) => ({ ...r, images: [...r.images, ...add] }))
+        } catch (e: any) { toast.error(e?.message || 'Não consegui enviar a imagem') }
+        finally { setBusy(null) }
+    }
+    const moveImage = (i: number, d: -1 | 1) => setRel((r) => {
+        const images = [...r.images]; const j = i + d
+        if (j < 0 || j >= images.length) return r
+        ;[images[i], images[j]] = [images[j], images[i]]
+        return { ...r, images }
+    })
+    const removeImage = (i: number) => setRel((r) => ({ ...r, images: r.images.filter((_, j) => j !== i) }))
+    const setCaption = (i: number, caption: string) => setRel((r) => ({ ...r, images: r.images.map((x, j) => (j === i ? { ...x, caption: caption.slice(0, RELEASE_IMAGE_CAPTION_MAX) } : x)) }))
 
     // Aviso na barra do aparelho: enfileira e manda em lotes até acabar (o servidor marca cada um antes de enviar)
     const [announce, setAnnounce] = useState<{ id: string; sent: number; remaining: number } | null>(null)
@@ -77,8 +123,31 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                         <textarea value={(rel as any)[k]} onChange={(e) => setRel({ ...rel, [k]: e.target.value })} rows={3} className="mt-0.5 w-full px-3 py-2 rounded-xl text-sm resize-none font-normal" style={input} />
                     </label>
                 ))}
+                <div className="flex flex-col gap-2">
+                    <p className="text-[11px] font-bold" style={{ color: colors.textPrimary }}>Imagens que mostram o que mudou ({rel.images.length}/{RELEASE_MAX_IMAGES})</p>
+                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>Uma novidade nova com itens em "O que entrou" ou "O que melhorou" precisa de pelo menos uma imagem. A primeira é a capa.</p>
+                    {rel.images.map((im, i) => (
+                        <div key={`${im.url}-${i}`} className="flex gap-2 items-start">
+                            <img src={im.url} alt="" className="w-20 h-16 object-cover rounded-lg flex-shrink-0" style={{ background: `${colors.border}40` }} />
+                            <div className="flex-1 min-w-0 flex flex-col gap-1">
+                                <input value={im.caption} onChange={(e) => setCaption(i, e.target.value)} placeholder="Legenda (opcional)" className="h-9 px-3 rounded-lg text-xs" style={input} />
+                                <div className="flex gap-3 text-[11px] font-bold">
+                                    <button type="button" disabled={i === 0} onClick={() => moveImage(i, -1)} className="disabled:opacity-40" style={{ color: colors.textPrimary }}>Subir</button>
+                                    <button type="button" disabled={i === rel.images.length - 1} onClick={() => moveImage(i, 1)} className="disabled:opacity-40" style={{ color: colors.textPrimary }}>Descer</button>
+                                    <button type="button" onClick={() => removeImage(i)} style={{ color: '#ef4444' }}>Tirar</button>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                    {rel.images.length < RELEASE_MAX_IMAGES && (
+                        <label className="h-10 px-3 rounded-xl text-xs font-black flex items-center justify-center cursor-pointer" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>
+                            {busy === 'img' ? 'Enviando…' : '+ Adicionar imagens'}
+                            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple className="hidden" disabled={busy === 'img'} onChange={(e) => { void uploadImages(e.target.files); e.target.value = '' }} />
+                        </label>
+                    )}
+                </div>
                 <div className="flex gap-2">
-                    <button disabled={busy === 'rel'} onClick={async () => { if (await act('rel', { action: 'release', ...rel, id: rel.id || null }, rel.id ? 'Novidade atualizada' : 'Novidade publicada')) setRel(empty) }}
+                    <button disabled={busy === 'rel'} onClick={() => void saveRelease()}
                         className="flex-1 h-10 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy === 'rel' ? 'Salvando…' : rel.id ? 'Salvar' : 'Publicar'}</button>
                     {rel.id && <button onClick={() => setRel(empty)} className="h-10 px-4 rounded-full text-sm font-bold" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Cancelar</button>}
                 </div>
@@ -86,7 +155,7 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                     <div className="mt-1 flex flex-col gap-1">
                         {data.releases.map((r) => (
                             <Fragment key={r.id}>
-                            <button onClick={() => setRel({ id: r.id, version: r.version, title: r.title, summary: r.summary || '', added: r.added.join('\n'), improved: r.improved.join('\n'), removed: r.removed.join('\n') })}
+                            <button onClick={() => setRel({ id: r.id, version: r.version, title: r.title, summary: r.summary || '', added: r.added.join('\n'), improved: r.improved.join('\n'), removed: r.removed.join('\n'), images: [...(r.forum_release_images || [])].sort((a, b) => a.position - b.position).map((i) => ({ url: i.image_url, caption: i.caption || '' })) })}
                                 className="text-left text-xs px-3 py-2 rounded-xl" style={{ background: `${colors.border}20`, color: colors.textPrimary }}>
                                 <b>v{r.version}</b> · {r.title} <span style={{ color: colors.textSecondary }}>· {new Date(r.released_at).toLocaleDateString('pt-BR')} · editar</span>
                             </button>

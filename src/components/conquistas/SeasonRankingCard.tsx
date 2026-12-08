@@ -35,7 +35,7 @@ export default function SeasonRankingCard({ tracks, colors }: { tracks: Track[];
         <div className="flex flex-col gap-3 rounded-2xl p-4" style={{ border: `1px solid ${colors.border}` }} aria-label="Ranking da temporada">
             <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Ranking da temporada</p>
-                <Link href="/convidados" className="text-[11px] font-bold" style={{ color: colors.textSecondary }}>zera a cada temporada</Link>
+                <Link href="/comissoes" className="text-[11px] font-bold" style={{ color: colors.textSecondary }}>zera a cada temporada</Link>
             </div>
             <div className="flex flex-wrap gap-1.5">
                 {tracks.map((t) => (

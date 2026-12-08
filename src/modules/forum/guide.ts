@@ -267,8 +267,9 @@ export const GUIDE: GuideGroup[] = [
                     'Os pontos do convite contam quando a pessoa convidada faz a 1ª compra paga, corrida ou serviço concluído com outra pessoa (não com você).',
                     'Convite de conta criada no mesmo aparelho que o seu não conta pontos.',
                     'Cada aparelho pode criar uma conta no iUser. Se já existe uma conta criada no aparelho, entre nela.',
+                    'Os ganhos por indicação têm limite por dia e por mês, por pessoa. Os valores aparecem no card "Ganhe indicando" em Comissões. O limite protege a plataforma contra golpes.',
                 ],
-                link: { label: 'Abrir Convidados', path: '/convidados' },
+                link: { label: 'Abrir Comissões', path: '/comissoes' },
             },
             {
                 id: 'missoes', icon: 'trophy', color: '#f97316', title: 'Missões e XP por trilha',

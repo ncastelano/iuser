@@ -9,7 +9,7 @@ import { sendFcmToTokens, isFirebasePushConfigured } from '@/lib/firebaseAdmin'
 const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-const vapidSubject = appUrl.startsWith('https://') ? appUrl : 'mailto:ncastelano@gmail.com'
+const vapidSubject = process.env.VAPID_SUBJECT || (appUrl.startsWith('https://') ? appUrl : 'https://www.iuser.com.br')
 
 if (vapidPublicKey && vapidPrivateKey) {
     webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)

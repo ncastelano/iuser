@@ -15,7 +15,7 @@ declare
   i int;
 begin
   -- Teto padrão R$ 300 (30000). Cada pedido de R$ 50 (5000): dá 6 concessões cheias e a 7ª sai parcial/vazia.
-  update public.credit_settings set monthly_cap_cents = 30000 where id = 1;
+  update public.credit_settings set monthly_cap_cents = 30000, daily_cap_cents = 100000 where id = 1;
   insert into public.credit_earning_rules (code, label, amount_cents, once_per_profile, sort_order)
     values ('teste_teto', 'teste', 5000, false, 999) on conflict (code) do update set amount_cents = 5000, is_active = true;
 

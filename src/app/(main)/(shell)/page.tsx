@@ -658,7 +658,7 @@ export default function ModeloInicialPage() {
         { title: 'Ser motorista', desc: 'Receba corridas na sua região', icon: Car, color: '#ea580c', onClick: () => go('/canal-do-motorista?aba=painel') },
         {
             title: 'Indicar e ganhar', desc: 'Convide e receba comissão', icon: UserPlus, color: '#7c3aed',
-            onClick: () => go('/convidados'),   // a página dos convidados: o link, como funciona, a rede e as comissões
+            onClick: () => go('/comissoes'),   // Comissões: as missões de crédito, a carteira e a rede
         },
     ]
 

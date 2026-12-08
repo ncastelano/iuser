@@ -48,9 +48,11 @@ interface ProfileInfoProps {
     onProfileUpdate: (updates: Partial<ProfileInfoData>) => void
     /** o que mora DENTRO do cartão, embaixo (19/11/2026: o tipo do perfil) */
     children?: React.ReactNode
+    /** botão do cabeçalho que fica à vista mesmo com o cartão fechado (ex.: "Ver meu Perfil") */
+    headerAction?: React.ReactNode
 }
 
-export function ProfileInfo({ profile, onProfileUpdate, children }: ProfileInfoProps) {
+export function ProfileInfo({ profile, onProfileUpdate, children, headerAction }: ProfileInfoProps) {
     const { colors } = useTheme()
     const router = useRouter()
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -69,7 +71,7 @@ export function ProfileInfo({ profile, onProfileUpdate, children }: ProfileInfoP
 
     // Nome da borda que estou usando (aparece ao lado da foto; atualiza quando o diálogo muda algo)
     const loadMyBorder = useCallback(async () => {
-        const { data } = await supabase.from('profiles').select('avatar_borders(name)').eq('id', profile.id).maybeSingle()
+        const { data } = await supabase.from('profiles').select('avatar_borders!profiles_avatar_border_id_fkey(name)').eq('id', profile.id).maybeSingle()
         const b: any = (data as any)?.avatar_borders
         setMyBorderName((Array.isArray(b) ? b[0]?.name : b?.name) || null)
     }, [profile.id])
@@ -191,7 +193,7 @@ export function ProfileInfo({ profile, onProfileUpdate, children }: ProfileInfoP
     return (
         <div className="flex flex-col gap-3">
             <div
-                className={`rounded-2xl relative flex flex-col ${isExpanded ? 'p-6 gap-5' : 'p-4'}`}
+                className="rounded-2xl relative flex flex-col"
                 style={{
                     background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.6)`,
                     backdropFilter: 'blur(12px)',
@@ -200,18 +202,16 @@ export function ProfileInfo({ profile, onProfileUpdate, children }: ProfileInfoP
                     boxShadow: colors.shadow,
                 }}
             >
-                {/* Cabeçalho com toggle - PILL (mesmo padrão de StoreDescription) */}
-                <button
-                    onClick={() => setIsExpanded(!isExpanded)}
-                    className="w-full flex items-center justify-between text-left"
-                    style={{ padding: isExpanded ? '0.5rem 0.75rem' : 0, borderRadius: '9999px', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                >
-                    <div className="flex items-center gap-3">
-                        <div>
-                            <h3 className={`${isExpanded ? 'text-lg' : 'text-sm'} font-black`} style={{ color: colors.textPrimary }}>
-                                Informações do Perfil
-                            </h3>
-                            <div className="flex items-start gap-2 text-xs mt-1" style={{ color: colors.textSecondary }}>
+                {/* Cabeçalho no mesmo desenho dos outros cards: título + chevron; a ação (Ver meu Perfil) fica embaixo do @ */}
+                <div className="p-4">
+                    <div className="flex items-center justify-between gap-3">
+                        <button
+                            onClick={() => setIsExpanded(!isExpanded)}
+                            className="min-w-0 flex-1 text-left"
+                            style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+                        >
+                            <h3 className="text-sm font-black" style={{ color: colors.textPrimary }}>Informações do Perfil</h3>
+                            <div className="flex items-center gap-2 mt-1.5" style={{ color: colors.textSecondary }}>
                                 <PlanAvatarRing userId={profile.id}>
                                     {preview ? (
                                         <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border border-orange-200">
@@ -223,24 +223,25 @@ export function ProfileInfo({ profile, onProfileUpdate, children }: ProfileInfoP
                                         </div>
                                     )}
                                 </PlanAvatarRing>
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="font-bold text-sm" style={{ color: colors.textPrimary }}>
+                                <div className="flex flex-col gap-0.5 min-w-0">
+                                    <span className="font-bold text-sm truncate" style={{ color: colors.textPrimary }}>
                                         {name || 'Sem nome'}
                                     </span>
-                                    <span className="text-[10px]">@{slug || 'sem-slug'}</span>
+                                    <span className="text-[11px]">@{slug || 'sem-slug'}</span>
                                 </div>
                             </div>
-                        </div>
+                        </button>
+                        <button onClick={() => setIsExpanded(!isExpanded)} aria-label={isExpanded ? 'Fechar' : 'Abrir'} className="flex-shrink-0" style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
+                            {isExpanded
+                                ? <ChevronUp size={18} style={{ color: colors.textSecondary }} />
+                                : <ChevronDown size={18} style={{ color: colors.textSecondary }} />}
+                        </button>
                     </div>
-                    {isExpanded ? (
-                        <ChevronUp size={isExpanded ? 22 : 18} style={{ color: colors.textSecondary }} />
-                    ) : (
-                        <ChevronDown size={isExpanded ? 22 : 18} style={{ color: colors.textSecondary }} />
-                    )}
-                </button>
+                    {headerAction && <div className="mt-2 pl-11">{headerAction}</div>}
+                </div>
 
                 {isExpanded && (
-                    <>
+                    <div className="px-4 pb-4">
                         <div className="space-y-4 w-full md:max-w-xl md:mx-auto">
                             {/* Foto */}
                             <div className="space-y-2">
@@ -395,7 +396,7 @@ export function ProfileInfo({ profile, onProfileUpdate, children }: ProfileInfoP
                                 {saving ? 'Salvando...' : 'Salvar'}
                             </button>
                         </div>
-                    </>
+                    </div>
                 )}
                 {children && isExpanded && <div className="mt-4 pt-4" style={{ borderTop: `1px solid ${colors.border}` }}>{children}</div>}
             </div>

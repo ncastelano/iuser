@@ -5,12 +5,20 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireSuperAdmin } from '@/lib/adminAuth'
 import { sendPushToUser } from '@/lib/serverPush'
+import { validateReleaseImages, releaseNeedsImage, RELEASE_MAX_IMAGES, RELEASE_IMAGE_CAPTION_MAX } from '@/modules/forum/domain'
 
 export const maxDuration = 60
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const fail = (m: string, s = 400) => NextResponse.json({ error: m }, { status: s, headers: NO_STORE })
+/** Lê as imagens da novidade: [] se não há; null se algo está fora da regra (validação única em modules/forum) */
+const parseImages = (v: unknown): { url: string; caption: string | null }[] | null => {
+    if (v === undefined || v === null) return []
+    if (!Array.isArray(v)) return null
+    const list = v.map((x: any) => ({ url: String(x?.url || '').trim(), caption: String(x?.caption || '').trim().slice(0, RELEASE_IMAGE_CAPTION_MAX) || null }))
+    return validateReleaseImages(list) === null ? list : null
+}
 const lines = (v: unknown) => (Array.isArray(v) ? v : String(v || '').split('\n')).map((x) => String(x).trim()).filter(Boolean).slice(0, 30).map((x) => x.slice(0, 200))
 const STATUS = ['open', 'review', 'planned', 'doing', 'done', 'declined']
 
@@ -22,7 +30,7 @@ export async function POST(req: Request) {
 
     if (action === 'load') {
         const [r, i] = await Promise.all([
-            supabaseAdmin.from('forum_releases').select('*').order('released_at', { ascending: false }).limit(50),
+            supabaseAdmin.from('forum_releases').select('*, forum_release_images(image_url, caption, position)').order('released_at', { ascending: false }).limit(50),
             supabaseAdmin.from('forum_ideas').select('id, title, body, category, status, status_note, release_id, up_count, down_count, comment_count, hidden, created_at, profiles!author_id(name, profileSlug)')
                 .order('created_at', { ascending: false }).limit(300),
         ])
@@ -34,12 +42,31 @@ export async function POST(req: Request) {
         if (!version || version.length > 30) return fail('Informe a versão (ex.: 3.1).')
         if (title.length < 2 || title.length > 120) return fail('Dê um título (2 a 120 letras).')
         if (b.id && !UUID.test(String(b.id))) return fail('Dados inválidos.')
+        const images = parseImages(b.images)
+        if (images === null) return fail(`Use até ${RELEASE_MAX_IMAGES} imagens, com endereço válido e legenda de até ${RELEASE_IMAGE_CAPTION_MAX} letras.`)
+        // REGRA DE PUBLICAÇÃO: novidade NOVA com itens de "entrou" ou "melhorou" precisa de pelo menos uma imagem
+        if (!b.id && releaseNeedsImage(lines(b.added), lines(b.improved), images.length)) {
+            return fail('Uma novidade nova precisa de pelo menos uma imagem mostrando o que mudou.')
+        }
         const { data, error } = await supabaseAdmin.rpc('admin_forum_release', {
             p_id: b.id || null, p_version: version, p_title: title, p_summary: String(b.summary || '').slice(0, 600),
             p_added: lines(b.added), p_improved: lines(b.improved), p_removed: lines(b.removed), p_admin: admin.id,
         })
-        return error ? fail(error.message) : NextResponse.json({ id: data }, { headers: NO_STORE })
+        if (error) return fail(error.message)
+        if (Array.isArray(b.images) || !b.id) {
+            const { error: imgError } = await supabaseAdmin.rpc('admin_forum_set_images', { p_release: data, p_images: images, p_admin: admin.id })
+            if (imgError) return fail(`A novidade foi salva, mas as imagens não: ${imgError.message}`)
+        }
+        return NextResponse.json({ id: data }, { headers: NO_STORE })
     }
+    if (action === 'images') {
+        if (!b.id || !UUID.test(String(b.id))) return fail('Dados inválidos.')
+        const images = parseImages(b.images)
+        if (images === null) return fail(`Use até ${RELEASE_MAX_IMAGES} imagens, com endereço válido e legenda de até ${RELEASE_IMAGE_CAPTION_MAX} letras.`)
+        const { error } = await supabaseAdmin.rpc('admin_forum_set_images', { p_release: b.id, p_images: images, p_admin: admin.id })
+        return error ? fail(error.message) : NextResponse.json({ ok: true }, { headers: NO_STORE })
+    }
+
     if (action === 'idea') {
         if (!UUID.test(String(b.idea || '')) || !STATUS.includes(String(b.status))) return fail('Dados inválidos.')
         if (b.release && !UUID.test(String(b.release))) return fail('Dados inválidos.')

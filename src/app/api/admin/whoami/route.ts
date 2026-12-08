@@ -1,6 +1,6 @@
 // app/api/admin/whoami/route.ts
 import { NextResponse } from 'next/server'
-import { getAuthedUser, SUPER_ADMIN_EMAIL } from '@/lib/adminAuth'
+import { getAuthedUser, isSuperAdminUser } from '@/lib/adminAuth'
 
 export async function POST(req: Request) {
     const user = await getAuthedUser(req)
@@ -8,5 +8,5 @@ export async function POST(req: Request) {
         return NextResponse.json({ isSuperAdmin: false })
     }
 
-    return NextResponse.json({ isSuperAdmin: user.email === SUPER_ADMIN_EMAIL })
+    return NextResponse.json({ isSuperAdmin: await isSuperAdminUser(user) })
 }
