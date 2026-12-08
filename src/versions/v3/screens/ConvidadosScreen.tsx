@@ -10,6 +10,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import Header from '@/components/Header'
 import Commission from '@/components/ProfileDashboard/Commission'
+import MyCreditCard from '@/components/credit/MyCreditCard'
 import { ForceExpandedContext } from '@/hooks/usePersistedExpanded'
 import { handleShareLink } from '@/lib/share'
 import { toast } from '@/lib/toast'
@@ -78,6 +79,9 @@ export default function ConvidadosScreen() {
                     )
                 })}
             </section>
+
+            {/* ===== Meu crédito promocional (ganhos por cadastro e por cliente novo; saque por Pix a partir do mínimo) ===== */}
+            {userId && <section className="mt-6"><MyCreditCard /></section>}
 
             {/* ===== Graduação, rede, saldo e saque (os mesmos blocos do antigo painel do perfil, já abertos) ===== */}
             {userId && (
