@@ -17,6 +17,7 @@ DO $$
 DECLARE
     v_pre uuid;
     v_loja uuid;
+    v_pos uuid;
     v_moved integer;
     v_left integer;
 BEGIN
@@ -37,6 +38,24 @@ BEGIN
         GET DIAGNOSTICS v_moved = ROW_COUNT;
         RAISE NOTICE 'assinaturas Loja migradas para Pré-pago: %', v_moved;
     END IF;
+
+    -- Os demais planos que saem (Recrutador, Combo, Motorista, Prestador, Beta...)
+    -- vão para o Pós-pago, que é o padrão de quem não tem outro plano. Não
+    -- concedem Pré-pago sem pagamento. Encontradas em produção em 09/12/2026: 2 assinaturas.
+    SELECT id INTO v_pos FROM public.plans WHERE code = 'pos_pago';
+    IF v_pos IS NULL THEN
+        RAISE EXCEPTION 'plano pos_pago não existe; abortando' USING ERRCODE = 'P0001';
+    END IF;
+    UPDATE public.subscriptions s
+       SET plan_id = v_pos,
+           granted_reason = COALESCE(s.granted_reason || ' · ', '')
+               || 'plano descontinuado (08/12/2026): voltou ao Pós-pago',
+           updated_at = now()
+      FROM public.plans p
+     WHERE p.id = s.plan_id
+       AND p.code NOT IN ('pre_pago', 'pos_pago');
+    GET DIAGNOSTICS v_moved = ROW_COUNT;
+    RAISE NOTICE 'outras assinaturas movidas para Pós-pago: %', v_moved;
 
     -- Só apaga o que não tem nenhuma linha dependente.
     SELECT count(*) INTO v_left
