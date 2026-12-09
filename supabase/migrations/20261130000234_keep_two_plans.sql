@@ -51,28 +51,35 @@ BEGIN
     GET DIAGNOSTICS v_moved = ROW_COUNT;
     RAISE NOTICE 'outras assinaturas movidas para Pré-pago: %', v_moved;
 
-    -- Só apaga o que não tem nenhuma linha dependente.
+        -- Nada pode ficar assinado num plano que sai.
     SELECT count(*) INTO v_left
       FROM public.subscriptions s
       JOIN public.plans p ON p.id = s.plan_id
      WHERE p.code NOT IN ('pre_pago', 'pos_pago');
     IF v_left > 0 THEN
-        RAISE EXCEPTION 'ainda há % assinatura(s) em planos que seriam apagados', v_left
+        RAISE EXCEPTION 'ainda há % assinatura(s) em planos que saem', v_left
             USING ERRCODE = 'P0001';
     END IF;
 END $$;
 
-DELETE FROM public.plans
+-- Código promocional ligado a um plano que sai: some junto (nada depende dele).
+DELETE FROM public.plan_codes
+ WHERE plan_id IN (SELECT id FROM public.plans WHERE code NOT IN ('pre_pago', 'pos_pago'));
+
+-- Os planos que saem NÃO são apagados: têm histórico (grant_audit_logs, commissions),
+-- que precisa continuar apontando para eles. Só saem do catálogo.
+UPDATE public.plans
+   SET is_active = false
  WHERE code NOT IN ('pre_pago', 'pos_pago');
 
--- Confere o resultado: exatamente os dois planos.
+-- Confere: exatamente dois planos ativos.
 DO $$
 DECLARE
     v_count integer;
 BEGIN
-    SELECT count(*) INTO v_count FROM public.plans;
+    SELECT count(*) INTO v_count FROM public.plans WHERE is_active;
     IF v_count <> 2 THEN
-        RAISE EXCEPTION 'esperado 2 planos, encontrados %', v_count USING ERRCODE = 'P0001';
+        RAISE EXCEPTION 'esperado 2 planos ativos, encontrados %', v_count USING ERRCODE = 'P0001';
     END IF;
 END $$;
 
