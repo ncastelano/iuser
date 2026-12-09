@@ -1,5 +1,6 @@
 {
   "crons": [
-    { "path": "/api/internal/uploads-cleanup", "schedule": "20 6 * * *" }
+    { "path": "/api/internal/uploads-cleanup", "schedule": "20 6 * * *" },
+    { "path": "/api/internal/forum-announce", "schedule": "40 9 * * *" }
   ]
 }

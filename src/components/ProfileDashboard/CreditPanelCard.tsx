@@ -3,7 +3,8 @@
 // Modelo LIGADO: NÍVEL (1 a 100, o jogo) → GRADUAÇÃO (faixa de níveis) → PERCENTUAL (da graduação).
 // Entrada por indicado: R$ 1 esperando no cadastro verificado; +R$ 1 na 1ª compra; liberado só com a compra concluída.
 // Loja indicada: comissão por tempo (12 meses), com contagem regressiva. Teto MENSAL de missões repetíveis = R$ 2 por pessoa (08/12/2026).
-// Tudo é EXEMPLO, exceto o saldo, que vem de get_my_credit_dashboard.
+// Todos os números vêm do banco: saldo, convidados e totais (get_my_credit_dashboard), nível e graduação (get_my_graduation).
+// As missões diárias são o sorteio do dia (regra do desenho); o que a pessoa já fez delas ainda não tem registro, por isso nenhuma aparece como feita.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { UserPlus, Store } from 'lucide-react'
@@ -23,85 +24,58 @@ const AMBER = '#ca8a04'
 const DIA_MS = 24 * 60 * 60 * 1000
 // Troca das missões à meia-noite de Porto Velho (UTC-4), a cada 24 horas a partir de 07/12/2026.
 const ANCORA_TROCA = Date.UTC(2026, 11, 7, 4)
-const TETO_MISSOES_DIA_CENTS = 3 // missões do dia pagam no máximo R$ 0,03 por dia (R$ 0,90 por mês, dentro do teto de R$ 2)
 const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-type Dashboard = { balance_cents: number; cashout_min_cents: number; can_cashout: boolean; pending_cashout: boolean }
+type Dashboard = {
+    balance_cents: number; cashout_min_cents: number; can_cashout: boolean; pending_cashout: boolean
+    monthly_cap_cents: number | null; invited_total: number; invitees: Invitee[]
+    steps: { code: string; done: boolean; amount_cents: number | null }[]
+}
 type Gate = { paid_plans: number; threshold: number; missions_open: boolean }
 const MIN_SAQUE_CARTEIRA_CENTS = 10000 // saque da carteira a partir de R$ 100 (decisão 08/12/2026: não é mais R$ 20)
 type Missao = { label: string; tipo: 'saldo' | 'bonus' | 'pontos'; nivel?: Nivel; cents?: number; pts?: number; feita: boolean; progresso?: string; href: string }
 type Nivel = 'Fácil' | 'Médio' | 'Difícil'
 
-// GRADUAÇÃO: faixas de NÍVEL (1 a 100) com o percentual de comissão. Uma só fonte para tudo.
-const GRADUACOES = [
-    { nome: 'Bronze', de: 1, ate: 25, percentual: 25 },
-    { nome: 'Prata', de: 26, ate: 50, percentual: 30 },
-    { nome: 'Ouro', de: 51, ate: 70, percentual: 35 },
-    { nome: 'Platina', de: 71, ate: 85, percentual: 40 },
-    { nome: 'Diamante', de: 86, ate: 100, percentual: 45 },
-]
-
-// EXEMPLOS (até o banco existir).
-const EXEMPLO_NIVEL = 34
-const TETO_MENSAL_MISSOES_CENTS = 200 // teto mensal de missões repetíveis por pessoa (credit_settings.monthly_cap_cents)
-const EXEMPLO_ESPERANDO_CENTS = 300 // R$ 1 (Rafa) + R$ 2 (Ana, compra concluindo)
-const EXEMPLO_TOTAL_CONVIDADOS = 3
+// GRADUAÇÃO, NÍVEL e percentual: vêm de get_my_graduation (network_levels). Nada fixo aqui.
+type GradInfo = {
+    level: { name: string; commission_prepaid_bp: number } | null
+    next_level: { name: string } | null
+    progress_percent: number
+    standard_prepaid_bp: number | null
+}
 
 type Estado = 'cadastrado' | 'esperando' | 'concluindo' | 'liberado'
 type Convidado = {
     nome: string; inicial: string; tipo: 'pessoa' | 'loja'
     situacao: string; estado: Estado; valorCents: number
-    validade?: { ate: string; faltaMeses: number }
 }
-const EXEMPLO_CONVIDADOS: Convidado[] = [
-    { nome: 'Ana Silva', inicial: 'A', tipo: 'pessoa', situacao: 'comprou · compra em conclusão', estado: 'concluindo', valorCents: 200 },
-    { nome: 'Rafa Lima', inicial: 'R', tipo: 'pessoa', situacao: 'cadastro verificado · falta a 1ª compra', estado: 'esperando', valorCents: 100 },
-    { nome: 'Lia Costa', inicial: 'L', tipo: 'pessoa', situacao: 'fez 1 corrida', estado: 'liberado', valorCents: 200 },
-    { nome: 'Loja da Ana', inicial: 'L', tipo: 'loja', situacao: 'loja indicada · vendas em andamento', estado: 'liberado', valorCents: 340, validade: { ate: '12/12/2027', faltaMeses: 11 } },
-]
+type Invitee = {
+    name: string; profile_slug: string | null; cadastro: boolean; compra: boolean; missoes: number
+    has_store: boolean; driver: boolean; service: boolean; earned_cents: number
+}
+// Convidado → estado e frase, só com o que o banco informa.
+function convidadoDe(i: Invitee): Convidado {
+    const nome = i.name || 'Usuário'
+    const tipo: 'pessoa' | 'loja' = i.has_store ? 'loja' : 'pessoa'
+    const inicial = nome.trim().charAt(0).toUpperCase() || '?'
+    if (i.earned_cents > 0) return { nome, inicial, tipo, situacao: 'já gerou crédito pra você', estado: 'liberado', valorCents: i.earned_cents }
+    if (i.compra) return { nome, inicial, tipo, situacao: 'comprou · aguardando liberação', estado: 'concluindo', valorCents: 0 }
+    if (i.cadastro) return { nome, inicial, tipo, situacao: 'cadastro verificado · falta a 1ª compra', estado: 'esperando', valorCents: 0 }
+    return { nome, inicial, tipo, situacao: 'ainda não completou o cadastro', estado: 'cadastrado', valorCents: 0 }
+}
 
-// Missões diárias (decisão 08/12/2026): 9 por dia. Só 3 pagam, 1 centavo cada (R$ 0,03 por dia = R$ 0,90 por mês),
-// e as demais dão só pontos/bônus. O sorteio do dia nunca passa de R$ 0,03 (teto por construção, conferido em código).
-type Pool = { label: string; tipo: Missao['tipo']; nivel?: Nivel; cents?: number; pts?: number; progresso?: string; href: string }
-const TETO_DIA_CHECADO = TETO_MISSOES_DIA_CENTS
-// SÓ entram aqui ações que QUALQUER pessoa consegue fazer todo dia (sem depender de produto, venda ou corrida).
-const POOL_FACIL: Pool[] = [
-    { label: 'Curtir 1 Flash', tipo: 'saldo', nivel: 'Fácil', cents: 1, href: '/flash' },
-    { label: 'Seguir 1 pessoa nova', tipo: 'saldo', nivel: 'Fácil', cents: 1, href: '/social' },
-    { label: 'Ver 3 perfis do iUser', tipo: 'saldo', nivel: 'Fácil', cents: 1, href: '/social' },
-    { label: 'Comentar em 1 Flash', tipo: 'saldo', nivel: 'Fácil', cents: 1, href: '/flash' },
-    { label: 'Seguir 3 pessoas', tipo: 'saldo', nivel: 'Fácil', cents: 1, progresso: '1 de 3', href: '/social' },
-    { label: 'Ver o Radar de hoje', tipo: 'saldo', nivel: 'Fácil', cents: 1, href: '/radar' },
+// AÇÕES QUE PAGAM: cada uma tem regra no banco (credit_earning_rules) e o valor vem de lá.
+// Só entram ações com evento real no banco. Ação sem regra não aparece (ex.: visitar perfil, responder pedido).
+type Acao = { regra: string; label: string; href?: string; nota?: string }
+const ACOES_DIARIAS: Acao[] = [
+    { regra: 'curtir_flash', label: 'Curtir 1 Flash', href: '/flash' },
+    { regra: 'comentar_flash', label: 'Comentar em 1 Flash', href: '/flash' },
+    { regra: 'seguir_pessoa', label: 'Seguir 1 pessoa ou loja', href: '/social' },
 ]
-// Médias: só pontos do Outdoor (sem R$), para não estourar o teto mensal de R$ 2.
-const POOL_MEDIO: Pool[] = [
-    { label: 'Publicar 1 Flash', tipo: 'pontos', nivel: 'Médio', pts: 3, href: '/flash?novo=1' },
-    { label: 'Compartilhar 1 loja, produto ou serviço', tipo: 'pontos', nivel: 'Médio', pts: 3, href: '/comprar' },
-    { label: 'Salvar 1 item nos favoritos', tipo: 'pontos', nivel: 'Médio', pts: 2, href: '/comprar' },
-    { label: 'Visitar 1 loja que você ainda não conhece', tipo: 'pontos', nivel: 'Médio', pts: 2, href: '/lojas' },
-]
-// Sem R$: contam para o dia certo do bônus e para os pontos do Outdoor.
-const POOL_SEM_VALOR: Pool[] = [
-    { label: 'Visitar o Social', tipo: 'bonus', pts: 2, href: '/social' },
-    { label: 'Abrir o Outdoor e ver seu placar', tipo: 'pontos', pts: 1, href: '/painel-perfil' },
-]
-// QUANDO ACONTECER: pagam quando a ação acontece (ex.: produto novo, corrida, venda). Ficam fora do sorteio diário.
-// Se acontecer, entram no teto mensal de missões que se repetem (R$ 2 por mês).
-const EVENTOS: { label: string; cents: number; nota: string; href?: string }[] = [
-    { label: 'Adicionar 1 produto', cents: 15, nota: 'paga a taxa de R$ 0,50 do Pós-pago', href: '/criar-loja' },
-    { label: 'Publicar 1 produto ou serviço', cents: 15, nota: 'paga a taxa de R$ 0,50 do Pós-pago', href: '/meus-servicos' },
-    { label: 'Fazer 1 corrida concluída', cents: 20, nota: 'quando acontecer', href: '/pedir-motorista' },
-    { label: 'Receber 1 avaliação de 5 estrelas', cents: 25, nota: 'quando acontecer' },
-    { label: 'Avaliar 1 compra ou corrida', cents: 5, nota: 'uma vez por compra', href: '/atividade?aba=pedidos' },
-    { label: 'Responder 5 pedidos ou mensagens', cents: 8, nota: 'quando acontecer', href: '/conversas' },
-    { label: 'Atender 1 cliente novo', cents: 8, nota: 'quando acontecer', href: '/conversas' },
-    { label: 'Convidar 1 pessoa que se cadastra', cents: 10, nota: 'pela indicação verificada', href: '/comissoes' },
-    { label: 'Completar a descrição do perfil', cents: 6, nota: 'uma vez', href: '/painel-perfil' },
-]
-// Conquistas únicas: pagam uma vez na vida, fora do sorteio.
-const CONQUISTAS_UNICAS: { label: string; cents: number; feita: boolean; href: string }[] = [
-    { label: 'Completar o cadastro do veículo (selfie, foto e Pix)', cents: 1000, feita: true, href: '/painel-motorista?aba=veiculo' },
-    { label: 'Completar o cadastro da loja', cents: 1000, feita: false, href: '/criar-loja' },
+const ACOES_EVENTO: Acao[] = [
+    { regra: 'avaliar_compra', label: 'Avaliar 1 compra ou corrida', nota: 'uma vez por compra', href: '/atividade?aba=pedidos' },
+    { regra: 'corrida_concluida', label: 'Fazer 1 corrida concluída', nota: 'quando acontecer', href: '/pedir-motorista' },
+    { regra: 'avaliacao_5_estrelas', label: 'Receber 1 avaliação de 5 estrelas', nota: 'quando acontecer' },
 ]
 
 // Botão "Fazer" da linha: mesmo visual do botão da Carteira, menor.
@@ -117,50 +91,11 @@ function indiceDoDia(agora: number): number {
     return Math.floor((agora - ANCORA_TROCA) / DIA_MS)
 }
 
-// Sorteio determinístico por dia (mesmo resultado para a mesma pessoa em qualquer aparelho).
-function gerador(semente: number): () => number {
-    let a = (semente * 2654435761) >>> 0
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0
-        let t = Math.imul(a ^ (a >>> 15), 1 | a)
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
-}
-
-function sortear<T>(lista: T[], n: number, r: () => number): T[] {
-    const copia = [...lista]
-    const escolhidos: T[] = []
-    while (escolhidos.length < n && copia.length > 0) {
-        const i = Math.floor(r() * copia.length)
-        escolhidos.push(copia.splice(i, 1)[0])
-    }
-    return escolhidos
-}
-
-// Dia: 3 fáceis (pagam 1 centavo cada) + 4 médias (só pontos) + 2 sem valor = 9 missões.
-// Se o sorteio passar de R$ 0,03 (não deve, por causa dos valores), refaz com outra semente.
-function missoesDoDia(idx: number): Missao[] {
-    for (let tentativa = 0; tentativa < 20; tentativa++) {
-        const r = gerador(idx * 31 + tentativa + 1)
-        const escolhidas = [
-            ...sortear(POOL_FACIL, 3, r),
-            ...sortear(POOL_MEDIO, 4, r),
-            ...sortear(POOL_SEM_VALOR, 2, r),
-        ]
-        const soma = escolhidas.reduce((acc, m) => acc + (m.cents ?? 0), 0)
-        if (soma <= TETO_DIA_CHECADO) {
-            return escolhidas.map((p) => ({ ...p, feita: r() < 0.35 }))
-        }
-    }
-    return []
-}
-
-function relogioAte(agora: number): string {
-    const proxima = ANCORA_TROCA + (indiceDoDia(agora) + 1) * DIA_MS
-    const s = Math.max(0, Math.floor((proxima - agora) / 1000))
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60
-    return [h, m, sec].map((n) => String(n).padStart(2, '0')).join(':')
+// Missões diárias: as ações diárias com regra no banco, com o valor do banco. Os tetos (diário e mensal) valem no banco.
+function missoesDoDia(valores: Record<string, number>): Missao[] {
+    return ACOES_DIARIAS.filter((a) => valores[a.regra] != null).map((a) => ({
+        label: a.label, tipo: 'saldo' as const, cents: valores[a.regra], feita: false, href: a.href ?? '/comissoes',
+    }))
 }
 
 export default function CreditPanelCard({ userId }: { userId: string }) {
@@ -175,6 +110,9 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
     const [regras, setRegras] = useState<{ code: string; label: string; amount_cents: number }[]>([])
     const [tetoDiarioCents, setTetoDiarioCents] = useState<number | null>(null)
     const [tetoMensalIndicacaoCents, setTetoMensalIndicacaoCents] = useState<number | null>(null)
+    const [grad, setGrad] = useState<GradInfo | null>(null)
+    // Valor de cada ação que paga (regras do banco). Sem a linha no banco, a ação não aparece.
+    const [valores, setValores] = useState<Record<string, number>>({})
     const dados = usePlanosIndicacao()
     const { profileSlug } = useProfile()
 
@@ -184,6 +122,15 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
             if (!alive) return
             if (error || !data) { setFailed(true); return }
             setD(data as Dashboard)
+        })
+        void supabase.from('credit_earning_rules').select('code, amount_cents').eq('is_active', true).then(({ data }) => {
+            if (!alive || !data) return
+            setValores(Object.fromEntries(data.map((r: { code: string; amount_cents: number }) => [r.code, r.amount_cents])))
+        })
+        void supabase.rpc('get_my_graduation').then(({ data }) => {
+            if (!alive || !data) return
+            const g = data as { level: GradInfo['level']; next_level: GradInfo['next_level']; progress_percent: number; standard_prepaid_bp: number | null }
+            setGrad({ level: g.level, next_level: g.next_level, progress_percent: Number(g.progress_percent ?? 0), standard_prepaid_bp: g.standard_prepaid_bp })
         })
         void supabase.rpc('get_credit_gate').then(({ data }) => {
             if (alive && data) setGate(data as Gate)
@@ -220,14 +167,28 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
     const faltam = Math.max(0, minimo - saldo)
     const pctSaldo = Math.min(100, Math.round((saldo / minimo) * 100))
 
-    // Nível → graduação → percentual (uma só fonte)
-    const graduacao = GRADUACOES.find((g) => EXEMPLO_NIVEL >= g.de && EXEMPLO_NIVEL <= g.ate) ?? GRADUACOES[0]
-    const idxGrad = GRADUACOES.indexOf(graduacao)
-    const proxGrad = GRADUACOES[idxGrad + 1]
-    const pctNivel = Math.round((EXEMPLO_NIVEL / 100) * 100)
+    // Nível (progresso 0 a 100), graduação e percentual: tudo do banco (get_my_graduation)
+    const progresso = Math.max(0, Math.min(100, Math.round(grad?.progress_percent ?? 0)))
+    const graduacaoNome = grad?.level?.name ?? '—'
+    const percentualGrad = grad?.standard_prepaid_bp != null ? grad.standard_prepaid_bp / 100 : null
+    const proxNome = grad?.next_level?.name ?? null
 
-    const missoes = missoesDoDia(indiceDoDia(agora ?? ANCORA_TROCA))
-    const feitasHoje = missoes.filter((m) => m.feita).length
+    const missoes = missoesDoDia(valores)
+    // Quando acontecer: só as ações com regra no banco, com o valor de lá
+    const eventos = ACOES_EVENTO.filter((a) => valores[a.regra] != null).map((a) => ({ label: a.label, cents: valores[a.regra], nota: a.nota ?? '', href: a.href }))
+    // Convidados: lista e totais vindos de get_my_credit_dashboard
+    const convidados = (d?.invitees ?? []).map(convidadoDe)
+    const totalConvidados = d?.invited_total ?? 0
+    // Esperando = o que ainda pode vir de cada convidado que não liberou (valor da regra de pessoa indicada)
+    const valorPessoa = regras.find((r) => r.code === 'pessoa_indicada')?.amount_cents ?? 0
+    const esperandoCents = convidados.filter((c) => c.estado !== 'liberado').length * valorPessoa
+    // Conquistas únicas: marcadas pelo que o banco diz que a pessoa já fez
+    const passo = (code: string) => d?.steps.find((s) => s.code === code)?.done ?? false
+    const valorPasso = (code: string) => d?.steps.find((s) => s.code === code)?.amount_cents ?? 0
+    const conquistas = [
+        { label: 'Completar o cadastro do veículo (selfie, foto e Pix)', cents: valorPasso('cadastro_motorista'), feita: passo('cadastro_motorista'), href: '/painel-motorista?aba=veiculo' },
+        { label: 'Completar o cadastro da loja', cents: valorPasso('cadastro_loja'), feita: passo('cadastro_loja'), href: '/criar-loja' },
+    ]
     // Missões diárias: os dois planos sempre + 3 sorteadas por dia; a ordem também troca por dia.
     const ordemDiaria = missoesDiarias(regras.map((r) => r.code), indiceDoDia(agora ?? ANCORA_TROCA))
     const convidar = () => {
@@ -276,7 +237,7 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[12px] opacity-95">
                     <span>{d?.pending_cashout ? 'Saque em análise' : d?.can_cashout ? 'Pode sacar por Pix' : `Faltam ${brl(faltam)} para sacar por Pix`}</span>
-                    <span>Esperando: <b>{brl(EXEMPLO_ESPERANDO_CENTS)}</b></span>
+                    <span>Esperando: <b>{brl(esperandoCents)}</b></span>
                 </div>
             </div>
             )}
@@ -317,15 +278,15 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                     <div className="flex flex-col gap-2">
                         <div className="flex items-baseline justify-between gap-2">
                             <span className="font-black uppercase text-[10px]" style={muted}>Seu nível</span>
-                            <span className="text-[13px] font-black" style={{ color: PURPLE }}>Nível {EXEMPLO_NIVEL} de 100</span>
+                            <span className="text-[13px] font-black" style={{ color: PURPLE }}>Nível {progresso} de 100</span>
                         </div>
                         <div className="relative h-2 rounded-full overflow-hidden" style={{ background: colors.border }}>
-                            <div className="h-full rounded-full" style={{ width: `${pctNivel}%`, background: PURPLE }} />
+                            <div className="h-full rounded-full" style={{ width: `${progresso}%`, background: PURPLE }} />
                         </div>
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-black" style={{ color: colors.textPrimary }}>{graduacao.nome} · {graduacao.percentual}% de comissão</span>
+                            <span className="font-black" style={{ color: colors.textPrimary }}>{graduacaoNome}{percentualGrad !== null ? ` · ${percentualGrad}% de comissão` : ''}</span>
                             <span style={muted}>
-                                {proxGrad ? `faltam ${proxGrad.de - EXEMPLO_NIVEL} níveis para ${proxGrad.nome} (${proxGrad.percentual}%)` : 'graduação máxima'}
+                                {proxNome ? `${100 - progresso}% para ${proxNome}` : 'graduação máxima'}
                             </span>
                         </div>
                     </div>
@@ -338,19 +299,19 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                         </span>
                         <div className="flex flex-col gap-1.5 pt-1">
                             <div className="flex items-start justify-between gap-2 rounded-lg px-2.5 py-2" style={{ background: colors.background }}>
-                                <span style={{ color: colors.textPrimary }}><b>Pessoa indicada</b><br />R$ 1 quando o cadastro é verificado. + R$ 1 na 1ª compra concluída.</span>
+                                <span style={{ color: colors.textPrimary }}><b>Pessoa indicada</b><br />{valorPessoa > 0 ? `${brl(valorPessoa)} quando a pessoa completa o cadastro, faz a 1ª compra e cumpre 2 missões.` : 'Valor definido pelo iUser.'}</span>
                             </div>
                             <div className="flex items-start justify-between gap-2 rounded-lg px-2.5 py-2" style={{ background: colors.background }}>
                                 <span style={{ color: colors.textPrimary }}><b>Loja indicada</b><br />Comissão sobre a taxa do iUser nas vendas dela, por 12 meses.</span>
                             </div>
                         </div>
-                        <span style={muted}>O percentual da sua graduação ({graduacao.percentual}%) vale sobre a comissão de cada indicado.</span>
+                        {percentualGrad !== null && <span style={muted}>O percentual da sua graduação ({percentualGrad}%) vale sobre a comissão de cada indicado.</span>}
                     </div>
 
                     {/* MISSÕES: dito uma vez só */}
                     <div className="flex flex-col gap-1.5 pt-3" style={{ borderTop: `1px solid ${colors.border}` }}>
                         <span className="font-black text-[14px]" style={{ color: colors.textPrimary }}>Missões</span>
-                        <span style={muted}>As missões que se repetem somam até {brl(TETO_MENSAL_MISSOES_CENTS)} por mês.</span>
+                        {d?.monthly_cap_cents != null && <span style={muted}>As missões que se repetem somam até {brl(d.monthly_cap_cents)} por mês.</span>}
                     </div>
 
                     {/* SAQUE */}
@@ -369,20 +330,20 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                 <div className="flex items-baseline justify-between gap-2">
                     <span className="text-[13px] font-black" style={{ color: colors.textPrimary }}>Convidados iUser</span>
                     <Link href="/comissoes" className="text-[11px] font-black underline" style={{ color: PURPLE }}>
-                        {EXEMPLO_TOTAL_CONVIDADOS} pessoas · ver a rede
+                        {totalConvidados} {totalConvidados === 1 ? 'pessoa' : 'pessoas'} · ver a rede
                     </Link>
                 </div>
+                {convidados.length === 0 && (
+                    <span className="text-[12px]" style={muted}>Você ainda não convidou ninguém. Use os botões acima para convidar.</span>
+                )}
                 <div className="flex gap-2 overflow-x-auto pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {EXEMPLO_CONVIDADOS.map((c) => (
+                    {convidados.map((c) => (
                         <div key={c.nome} className="snap-start shrink-0 w-[168px] rounded-xl p-3 flex flex-col gap-1.5" style={box}>
                             <div className="flex items-center gap-2 min-w-0">
                                 <span className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-[11px] font-black" style={{ background: colors.border, color: colors.textPrimary }}>{c.inicial}</span>
                                 <span className="min-w-0 text-[12px] font-black truncate" style={{ color: colors.textPrimary }}>{c.nome}{c.tipo === 'loja' ? ' · loja' : ''}</span>
                             </div>
                             <span className="text-[11px] leading-tight" style={muted}>{c.situacao}</span>
-                            {c.validade && (
-                                <span className="text-[10px] leading-tight font-bold" style={{ color: PURPLE }}>vale até {c.validade.ate}</span>
-                            )}
                             <span className="mt-auto self-start"><EstadoTag estado={c.estado} valor={c.valorCents} /></span>
                         </div>
                     ))}
@@ -393,7 +354,7 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
             <div className="flex flex-col gap-2">
                 <span className="text-[13px] font-black" style={{ color: colors.textPrimary }}>Conquistas únicas</span>
                 <div className="grid grid-cols-2 gap-2">
-                    {CONQUISTAS_UNICAS.map((c) => (
+                    {conquistas.map((c) => (
                         <div key={c.label} className="rounded-xl p-3 flex flex-col gap-2" style={box}>
                             <div className="flex items-center justify-between gap-2">
                                 <span className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center text-[11px] font-black text-white" style={{ background: c.feita ? GREEN : colors.border }}>{c.feita ? '✓' : ''}</span>
@@ -442,10 +403,7 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
             {gate?.missions_open && (
             <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-black" style={{ color: colors.textPrimary }}>Missões de hoje · sorteio</span>
-                    <span className="text-[11px] font-black flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: `${PURPLE}1a`, color: PURPLE }} title="Tempo até as missões trocarem">
-                        ⏱ troca em {agora ? relogioAte(agora) : '--:--:--'}
-                    </span>
+                    <span className="text-[13px] font-black" style={{ color: colors.textPrimary }}>Missões diárias</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                     {missoes.map((m) => (
@@ -466,7 +424,7 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                     <span className="text-[12px] font-black" style={{ color: colors.textPrimary }}>Quando acontecer</span>
                     <span className="text-[11px]" style={muted}>Pagam quando você fizer a ação. Entram no teto mensal de missões que se repetem.</span>
                     <div className="grid grid-cols-2 gap-1.5">
-                        {EVENTOS.map((e) => (
+                        {eventos.map((e) => (
                             <div key={e.label} className="rounded-lg px-3 py-2 flex flex-col gap-1" style={box}>
                                 <span className="text-[11px] font-bold leading-tight" style={{ color: colors.textPrimary }}>{e.label}</span>
                                 <span className="text-[10px]" style={muted}>{e.nota}</span>
@@ -479,7 +437,7 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                     </div>
                 </div>
                 <p className="text-[11px]" style={muted}>
-                    {feitasHoje} de {missoes.length} feitas. Missões com R$ vão para o saldo resgatável. Missões só com pontos aparecem no Outdoor e não viram dinheiro.
+                    Missões com R$ vão para o saldo resgatável. Missões só com pontos aparecem no Outdoor e não viram dinheiro.
                 </p>
             </div>
             )}
