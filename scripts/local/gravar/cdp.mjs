@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export async function abrirChrome({ largura = 390, altura = 844, escala = 2, porta = 9333 } = {}) {
+export async function abrirChrome({ largura = 390, altura = 844, escala = 2, porta = 9333, mobile = true } = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'iuser-gravar-'))
     const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${porta}`, `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
         '--disable-gpu-vsync', '--mute-audio', `--window-size=${largura},${altura}`, 'about:blank'], { stdio: 'ignore' })
@@ -29,8 +29,8 @@ export async function abrirChrome({ largura = 390, altura = 844, escala = 2, por
     }
     const enviar = (method, params = {}) => new Promise((ok, err) => { const id = ++seq; espera.set(id, { ok, err }); ws.send(JSON.stringify({ id, method, params })) })
     await enviar('Page.enable'); await enviar('Runtime.enable'); await enviar('Network.enable')
-    await enviar('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: escala, mobile: true })
-    await enviar('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await enviar('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: escala, mobile })
+    if (mobile) await enviar('Emulation.setTouchEmulationEnabled', { enabled: true })
     await enviar('Emulation.setTimezoneOverride', { timezoneId: 'America/Porto_Velho' }).catch(() => { })
     await enviar('Emulation.setLocaleOverride', { locale: 'pt-BR' }).catch(() => { })
 

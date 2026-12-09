@@ -15,10 +15,16 @@ Registrar a resposta aqui com a data:
 
 | Projeto | Plano | Backup automático | Retenção | PITR | Conferido em |
 |---|---|---|---|---|---|
-| Produção | _a preencher_ | _a preencher_ | _a preencher_ | _a preencher_ | _a preencher_ |
-| Staging | _a preencher_ | _a preencher_ | _a preencher_ | _a preencher_ | _a preencher_ |
+| Produção | Free (sem backups de projeto) | **Não** (a página diz: "Free Plan does not include project backups") | Nenhuma | **Não** (exige Pro) | 08/12/2026 |
+| Staging | Free (sem backups de projeto) | **Não** | Nenhuma | **Não** (exige Pro) | 08/12/2026 |
+
+Staging é descartável (pode ser recriado a partir do baseline e do seed), por isso o risco no Free é menor. Ainda assim, nada de dado real de cliente deve ser carregado nele.
 
 Se **não houver** backup recuperável no plano atual, a decisão de subir de plano (ou de exportar backups por conta própria) é do dono. Enquanto isso, o risco está aceito por escrito aqui.
+
+**Pendência (08/12/2026, fim da sessão):** o dump de produção **ainda não foi feito** (`~/Desktop/backup-2026-12-08.sql` ficou com 0 bytes). A senha do banco foi redefinida no painel. Para retomar: fechar todas as abas de terminal, abrir um novo, e rodar uma única vez `docker exec -it supabase_db_iuser-local pg_dump ... -f /tmp/backup.sql` com a senha nova, depois `docker cp` para o Desktop. Conferir tamanho e `CREATE TABLE`. Só depois disso, rodar o teste de restauração.
+
+**Decisão (08/12/2026, dono do projeto): produção fica no plano Free, sem backup automático nem PITR.** Risco aceito por escrito. Compensação obrigatória: o `pg_dump` da seção 2 é feito **antes de cada migration de produção** e guardado fora do repositório. Revisar esta decisão se o volume de pedidos ou de usuários crescer, ou se houver incidente de dados.
 
 ## 2. Backup manual antes de cada migration de produção
 
