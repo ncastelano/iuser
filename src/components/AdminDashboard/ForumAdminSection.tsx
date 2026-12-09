@@ -19,7 +19,8 @@ type AdminIdea = { id: string; title: string; body: string | null; status: IdeaS
 export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: React.CSSProperties; colors: ThemeColors }) {
     const [data, setData] = useState<{ releases: Rel[]; ideas: AdminIdea[] } | null>(null)
     const [busy, setBusy] = useState<string | null>(null)
-    const empty = { id: '', version: '', title: '', summary: '', added: '', improved: '', removed: '', images: [] as { url: string; caption: string }[] }
+    // announce: aviso (push) para todo mundo ao publicar. Vem marcado: é a regra do dono (toda atualização avisa).
+    const empty = { id: '', version: '', title: '', summary: '', added: '', improved: '', removed: '', announce: true, images: [] as { url: string; caption: string }[] }
     const [rel, setRel] = useState(empty)
 
     const load = useCallback(async () => {
@@ -41,8 +42,12 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
         if (check) { toast.error(check); return }
         setBusy('rel')
         try {
-            await callAdminApi('/api/admin/forum', { action: 'release', version: rel.version, title: rel.title, summary: rel.summary, added: rel.added, improved: rel.improved, removed: rel.removed, id: rel.id || null, images: rel.images })
-            toast.success(rel.id ? 'Novidade atualizada' : 'Novidade publicada')
+            const res: any = await callAdminApi('/api/admin/forum', { action: 'release', version: rel.version, title: rel.title, summary: rel.summary, added: rel.added, improved: rel.improved, removed: rel.removed, id: rel.id || null, images: rel.images, announce: rel.announce })
+            const aviso = !rel.announce ? ' Sem aviso (desmarcado).'
+                : res?.announceError ? ` Mas o aviso falhou: ${res.announceError}. Use "Avisar todo mundo" depois.`
+                : res?.announce ? ` Aviso: ${res.announce.sent} aparelho(s)${res.announce.remaining ? `, faltam ${res.announce.remaining} (a rotina diária termina)` : ''}.`
+                : ''
+            toast.success((rel.id ? 'Novidade atualizada' : 'Novidade publicada') + aviso)
             setRel(empty)
         } catch (e: any) { toast.error(e?.message || 'Não deu certo') }
         finally { setBusy(null); await load() }
@@ -146,6 +151,10 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                         </label>
                     )}
                 </div>
+                <label className="flex items-center gap-2 text-[12px] font-bold" style={{ color: colors.textPrimary }}>
+                    <input type="checkbox" checked={rel.announce} onChange={(e) => setRel((r) => ({ ...r, announce: e.target.checked }))} />
+                    Avisar todo mundo (push na barra do aparelho). Toda atualização avisa; desmarque só para uma correção pequena.
+                </label>
                 <div className="flex gap-2">
                     <button disabled={busy === 'rel'} onClick={() => void saveRelease()}
                         className="flex-1 h-10 rounded-full text-sm font-black text-white disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy === 'rel' ? 'Salvando…' : rel.id ? 'Salvar' : 'Publicar'}</button>
@@ -155,7 +164,7 @@ export default function ForumAdminSection({ cardStyle, colors }: { cardStyle: Re
                     <div className="mt-1 flex flex-col gap-1">
                         {data.releases.map((r) => (
                             <Fragment key={r.id}>
-                            <button onClick={() => setRel({ id: r.id, version: r.version, title: r.title, summary: r.summary || '', added: r.added.join('\n'), improved: r.improved.join('\n'), removed: r.removed.join('\n'), images: [...(r.forum_release_images || [])].sort((a, b) => a.position - b.position).map((i) => ({ url: i.image_url, caption: i.caption || '' })) })}
+                            <button onClick={() => setRel({ id: r.id, announce: false, version: r.version, title: r.title, summary: r.summary || '', added: r.added.join('\n'), improved: r.improved.join('\n'), removed: r.removed.join('\n'), images: [...(r.forum_release_images || [])].sort((a, b) => a.position - b.position).map((i) => ({ url: i.image_url, caption: i.caption || '' })) })}
                                 className="text-left text-xs px-3 py-2 rounded-xl" style={{ background: `${colors.border}20`, color: colors.textPrimary }}>
                                 <b>v{r.version}</b> · {r.title} <span style={{ color: colors.textSecondary }}>· {new Date(r.released_at).toLocaleDateString('pt-BR')} · editar</span>
                             </button>

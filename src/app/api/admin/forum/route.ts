@@ -4,7 +4,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireSuperAdmin } from '@/lib/adminAuth'
-import { sendPushToUser } from '@/lib/serverPush'
+import { announceRelease } from '@/lib/forumAnnounce'
 import { validateReleaseImages, releaseNeedsImage, RELEASE_MAX_IMAGES, RELEASE_IMAGE_CAPTION_MAX } from '@/modules/forum/domain'
 
 export const maxDuration = 60
@@ -57,7 +57,15 @@ export async function POST(req: Request) {
             const { error: imgError } = await supabaseAdmin.rpc('admin_forum_set_images', { p_release: data, p_images: images, p_admin: admin.id })
             if (imgError) return fail(`A novidade foi salva, mas as imagens não: ${imgError.message}`)
         }
-        return NextResponse.json({ id: data }, { headers: NO_STORE })
+        // AVISO AUTOMÁTICO (regra do dono, 08/12/2026): publicar manda o push para todo mundo. A caixa "Avisar todo mundo"
+        // do Admin vem marcada; desmarcada (announce: false) a versão fica sem aviso. Falha no aviso NÃO desfaz a publicação.
+        let announce: { sent: number; remaining: number } | null = null
+        let announceError: string | null = null
+        if (b.announce !== false) {
+            try { announce = await announceRelease(data as string) }
+            catch (e: any) { announceError = e?.message || 'falhou' }
+        }
+        return NextResponse.json({ id: data, announce, announceError }, { headers: NO_STORE })
     }
     if (action === 'images') {
         if (!b.id || !UUID.test(String(b.id))) return fail('Dados inválidos.')
@@ -99,25 +107,12 @@ export async function POST(req: Request) {
             const { data: pending, error } = await supabaseAdmin.rpc('admin_forum_announce', { p_release: release })
             return error ? fail(error.message) : NextResponse.json({ pending: pending ?? 0, version: rel.version }, { headers: NO_STORE })
         }
-        const started = Date.now()
-        let sent = 0
-        // cabe no tempo do servidor: manda lotes até acabar a fila ou se aproximar do limite; o que sobrar vai no próximo toque
-        while (Date.now() - started < 40_000) {
-            const { data: ids, error } = await supabaseAdmin.rpc('admin_forum_announce_claim', { p_release: release, p_limit: 100 })
-            if (error) return fail(error.message, 500)
-            const batch = (ids || []) as string[]
-            if (batch.length === 0) break
-            const payload = {
-                title: `Novidade no iUser · ${rel.version}`,
-                body: `${rel.title}${rel.summary ? ` — ${rel.summary}` : ''}`.slice(0, 220),
-                url: '/forum',
-                tag: `app-update-${rel.version}`,
-            }
-            const results = await Promise.allSettled(batch.map((uid) => sendPushToUser(uid, payload)))
-            sent += results.reduce((n, r) => n + (r.status === 'fulfilled' ? r.value.sent : 0), 0)
+        try {
+            const r = await announceRelease(release, { enqueue: false })
+            return NextResponse.json({ sent: r.sent, remaining: r.remaining }, { headers: NO_STORE })
+        } catch (e: any) {
+            return fail(e?.message || 'Não consegui enviar o aviso', 500)
         }
-        const { data: remaining } = await supabaseAdmin.rpc('admin_forum_announce_remaining', { p_release: release })
-        return NextResponse.json({ sent, remaining: remaining ?? 0 }, { headers: NO_STORE })
     }
     return fail('Ação desconhecida.')
 }
