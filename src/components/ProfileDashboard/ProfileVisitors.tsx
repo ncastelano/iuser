@@ -425,6 +425,28 @@ export default function ProfileVisitors({ profileId, onLatestUpdate }: ProfileVi
                         )}
                     </div>
                 )}
+                {/* Fechado: os números abreviados (ícone + número; o nome vai no título ao passar o dedo/mouse) */}
+                {!isExpanded && !loading && (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        {[
+                            { icon: <Eye size={12} />, label: 'Online agora', value: onlineNow, color: '#f59e0b' },
+                            { icon: <Calendar size={12} />, label: 'Hoje', value: todayVisitors, color: '#10b981' },
+                            { icon: <TrendingUp size={12} />, label: 'Visitas', value: totalVisits, color: '#f97316' },
+                            { icon: <Users size={12} />, label: 'Únicos', value: totalUnique, color: '#8b5cf6' },
+                        ].map((m) => (
+                            <span
+                                key={m.label}
+                                title={m.label}
+                                aria-label={`${m.label}: ${m.value}`}
+                                className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-black"
+                                style={{ background: `${m.color}1f`, color: m.color }}
+                            >
+                                {m.icon}
+                                {m.value}
+                            </span>
+                        ))}
+                    </div>
+                )}
                 {!isExpanded && !loading && recentDistinct.length === 0 && (
                     <p className="text-xs" style={{ color: textSecondary }}>Ninguém visitou ainda. Quando alguém abrir o seu perfil, aparece aqui na hora.</p>
                 )}

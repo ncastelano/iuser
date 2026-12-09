@@ -2,7 +2,7 @@
 // (votos, limites e permissões no banco: supabase/tests/forum_scenarios.sql)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sortIdeas, nextVote, applyVote, validateIdea, trending, ago, STATUS_INFO } from '../src/modules/forum/domain.ts'
+import { sortIdeas, nextVote, applyVote, validateIdea, trending, ago, STATUS_INFO, validateReleaseImages, releaseNeedsImage, RELEASE_MAX_IMAGES } from '../src/modules/forum/domain.ts'
 
 const now = Date.parse('2026-11-19T12:00:00Z')
 const h = (n) => new Date(now - n * 3600_000).toISOString()
@@ -49,4 +49,20 @@ test('guia: todo tópico tem texto, id único e atalho para uma página que exis
             assert.ok(first === '/' || first === '/lojas' || proxy.includes(`'${first}'`) || proxy.includes(`'${first}/'`), 'rota fora do proxy: ' + l.path)
         }
     }
+})
+
+test('novidades com imagens: até 6, endereço https, legenda até 120', () => {
+    assert.equal(validateReleaseImages([]), null)
+    assert.equal(validateReleaseImages([{ url: 'https://x.test/posts/u/a.png', caption: 'Tela nova' }]), null)
+    assert.match(validateReleaseImages(Array.from({ length: RELEASE_MAX_IMAGES + 1 }, () => ({ url: 'https://x.test/a.png' }))), /até 6/)
+    assert.match(validateReleaseImages([{ url: 'javascript:alert(1)' }]), /válido/)
+    assert.equal(validateReleaseImages([{ url: 'http://x.test/a.png' }]), null)  // http e https são aceitos (o banco confere o mesmo)
+    assert.match(validateReleaseImages([{ url: 'https://x.test/a.png', caption: 'a'.repeat(121) }]), /120/)
+})
+test('regra de publicação: novidade nova com itens novos ou melhorados precisa de imagem', () => {
+    assert.equal(releaseNeedsImage(['Pedido rápido'], [], 0), true)
+    assert.equal(releaseNeedsImage([], ['Mapa mais leve'], 0), true)
+    assert.equal(releaseNeedsImage(['Pedido rápido'], [], 1), false)
+    assert.equal(releaseNeedsImage([], [], 0), false)          // só "saiu": não exige imagem
+    assert.equal(releaseNeedsImage(['  '], [], 0), false)      // linha em branco não conta
 })

@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
@@ -13,8 +14,6 @@ import ColloriUser from '@/components/ColloriUser'
 import { toast } from '@/lib/toast'
 import { hexToRgb } from '@/lib/color'
 import { Shimmer, SkeletonRegion } from '@/components/Skeleton'
-import { useMyGraduation } from './MyGraduation'
-import { commissionCardTheme } from './commissionCardTheme'
 import { pickImageFile, isNativePlatform } from '@/lib/nativeCamera'
 import {
     Settings,
@@ -44,12 +43,12 @@ import {
     Palette,
     ChevronUp,
     ChevronDown,
-    UserPlus,
 } from 'lucide-react'
 import AtalhoCompromissosPessoal from '@/app/(main)/compromissos/AtalhoCompromissosPessoal'
 import { ProfileInfo } from './ProfileInfo'
 import PlanPromotions from './PlanPromotions'
 import DashboardSection from './DashboardSection'
+import CreditPanelCard from './CreditPanelCard'
 import ProfileVisitors from './ProfileVisitors'
 import PublicationProfile from './ProfilePublication'
 import ProfileServiceListing from './ProfileServiceListing'
@@ -58,7 +57,6 @@ import ProfileNotification from './ProfileNotification'
 import MyComments from './MyComments'
 import ProfileLocationSettings from './ProfileLocationSettings'
 import ProfileRadarVisibility from './ProfileRadarVisibility'
-import ProfileLinkButtons from './ProfileLinkButtons'
 import MyTasks from './MyTasks'
 import StaffPickupCodes from './StaffPickupCodes'
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog'
@@ -68,7 +66,6 @@ import { callAdminApi } from '@/lib/callAdminApi'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { format, subDays, startOfDay, eachDayOfInterval, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns'
 import { ptBR as ptBRLocale } from 'date-fns/locale'
-import InvitedSummary from './InvitedSummary'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 
 // ===== GRADIENTE FIXO LARANJA-VERMELHO =====
@@ -112,7 +109,6 @@ export default function ProfileDashboard({
     const { bgMode, customBgUrl, setBgMode, setCustomBgUrl } = useProfile()
     const { fontSize, setFontSize } = useFontStore()
     const surfaceRgb = hexToRgb(colors.surface)
-    const graduation = useMyGraduation()   // a cor do cartão Convidados iUser = a do cartão de Comissões
     const [profile, setProfile] = useState<any>(null)
     const [loading, setLoading] = useState(true)
     usePageLoadBar(loading)
@@ -151,7 +147,6 @@ export default function ProfileDashboard({
     const [favoriteStoresNotOwned, setFavoriteStoresNotOwned] = useState<any[]>([])
     const [recentViews, setRecentViews] = useState<any[]>([])
     const [reviews, setReviews] = useState<any[]>([])
-    const [upcomingSchedules, setUpcomingSchedules] = useState<any[]>([])
 
     // ===== TIMESTAMPS DE ATIVIDADE POR SEÇÃO (pra ordenar do mais novo pro mais antigo) =====
     const [sectionTimestamps, setSectionTimestamps] = useState<Record<string, string>>({})
@@ -596,7 +591,7 @@ export default function ProfileDashboard({
                         )
                     )
                 `)
-                .eq('profile_id', profileId)
+                .eq('viewer_id', profileId)
                 .order('created_at', { ascending: false })
                 .limit(10)
 
@@ -662,67 +657,6 @@ export default function ProfileDashboard({
                 setReviews(formattedReviews)
             }
 
-            // Buscar agendamentos
-            const now = new Date().toISOString()
-            const { data: schedulesData } = await supabase
-                .from('schedules')
-                .select(`
-                    id,
-                    store_id,
-                    schedule_date,
-                    schedule_time,
-                    service_type,
-                    notes,
-                    status,
-                    stores:store_id (
-                        name,
-                        storeSlug,
-                        logo_url
-                    )
-                `)
-                .eq('profile_id', profileId)
-                .gte('schedule_date', now.split('T')[0])
-                .order('schedule_date', { ascending: true })
-                .limit(10)
-
-            if (schedulesData) {
-                const formattedSchedules = schedulesData.map((s: any) => {
-                    const storeData = Array.isArray(s.stores) ? s.stores[0] : s.stores
-
-                    let storeLogo = null
-                    if (storeData?.logo_url) {
-                        storeLogo = supabase.storage.from('store-logos').getPublicUrl(storeData.logo_url).data.publicUrl
-                    }
-
-                    return {
-                        id: s.id,
-                        store_name: storeData?.name || 'Loja',
-                        store_slug: storeData?.storeSlug || '',
-                        store_logo: storeLogo,
-                        date: s.schedule_date,
-                        time: s.schedule_time,
-                        service_type: s.service_type,
-                        notes: s.notes,
-                        status: s.status,
-                    }
-                })
-                setUpcomingSchedules(formattedSchedules)
-            }
-
-            // Carregar dados do gráfico
-            setIsLoadingChart(true)
-            const weekData = await fetchSpendingData('week', new Date(), false)
-            const monthData = await fetchSpendingData('month', new Date(), false)
-
-            if (spendingPeriod === 'week' && weekData) {
-                setDailySpendingData(weekData.data)
-                setTotalPeriodSpent(weekData.total)
-                setPeriodLabel(weekData.label)
-            } else if (spendingPeriod === 'month' && monthData) {
-                setDailySpendingData(monthData.data)
-                setTotalPeriodSpent(monthData.total)
-                setPeriodLabel(monthData.label)
-            }
             setIsLoadingChart(false)
 
             setInitialLoadDone(true)
@@ -1416,29 +1350,11 @@ export default function ProfileDashboard({
             <ProfileServiceListing profileId={profile.id} profileSlug={profileSlug || ''} />
         </>
     )
-    // Comissões, graduação e rede moram na página Convidados iUser (/convidados) desde 16/11/2026: aqui fica só o atalho
-    // as MESMAS cores do cartão de Comissões (a graduação da pessoa → laranja/vermelho do iUser)
-    const convidadosTheme = commissionCardTheme(graduation.data?.level)
-    const indicacoesNode = (
-        <>
-        <InvitedSummary userId={profile.id} />
-        <button onClick={() => router.push('/convidados')} className="mb-6 w-full rounded-2xl p-4 flex items-center gap-3 text-left transition active:scale-[0.99]"
-            style={{ background: convidadosTheme.background, boxShadow: `0 14px 34px ${convidadosTheme.shadow}` }}>
-            <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: 'rgba(255,255,255,0.18)' }}><UserPlus size={20} /></span>
-            <span className="min-w-0 flex-1 text-white">
-                <span className="block text-[15px] font-black leading-tight">Convidados iUser</span>
-                <span className="block text-[12px] leading-snug text-white/85">Seu link de convite, a sua rede, comissões e saque</span>
-            </span>
-            <ChevronRight size={20} className="text-white flex-shrink-0" />
-        </button>
-        </>
-    )
     const visitantesNode = <ProfileVisitors key={profile.id} profileId={profile.id} onLatestUpdate={onVisitantesUpdate} />
 
     const sortableSections = [
         // "Compras do perfil" (financeiroNode) SAIU em 19/11/2026: é o Histórico em Itens. A Agenda fica fixa entre Visitantes e Notificações.
         { key: 'publicacoes', node: publicacoesNode, ts: sectionTimestamps.publicacoes },
-        { key: 'indicacoes', node: indicacoesNode, ts: sectionTimestamps.indicacoes },
     ].sort((a, b) => (b.ts || '1970-01-01').localeCompare(a.ts || '1970-01-01'))
 
     return (
@@ -1446,6 +1362,16 @@ export default function ProfileDashboard({
             {/* ===== Informações do Perfil — no topo (mesmo design de "Informações da Loja") ===== */}
             <div className="mt-3 mb-6">
                 <ProfileInfo
+                    headerAction={
+                        <Link
+                            href={`/${profile.profileSlug || profileSlug || ''}`}
+                            className="inline-flex h-7 px-2.5 rounded-full items-center gap-1 text-[11px] font-black text-white self-start"
+                            style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
+                        >
+                            <User size={11} />
+                            Ver meu Perfil
+                        </Link>
+                    }
                     profile={{
                         id: profile.id,
                         name: profile.name,
@@ -1457,10 +1383,8 @@ export default function ProfileDashboard({
                 />
             </div>
 
-            {/* ===== ATALHOS DO PERFIL — logo abaixo das informações ===== */}
-            <div className="mb-6 flex flex-col gap-4">
-                <ProfileLinkButtons profileSlug={profile.profileSlug || profileSlug || ''} />
-            </div>
+            {/* ===== MEU CRÉDITO — prévia (saldo resgatável, bônus mensal e missões) ===== */}
+            <CreditPanelCard userId={profile.id} />
 
             {/* ===== Convite pra interface 3.0 — só na 2.0 (na 3.0 a troca fica no menu lateral) ===== */}
             {!hideVersionSwitch && (
@@ -1631,67 +1555,6 @@ export default function ProfileDashboard({
                 </div>
             )}
 
-            {/* ===== Agendamentos Futuros ===== */}
-            {upcomingSchedules.length > 0 && (
-                <div className="mb-6">
-                    <div
-                        className="rounded-2xl p-5"
-                        style={{
-                            background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.6)`,
-                            backdropFilter: 'blur(12px)',
-                            border: `1px solid ${colors.border}`,
-                            boxShadow: colors.shadow,
-                        }}
-                    >
-                        <div className="flex items-center gap-2 mb-3">
-                            <h3 className="text-sm font-black" style={{ color: colors.textPrimary }}>
-                                Próximos Agendamentos
-                            </h3>
-                        </div>
-
-                        <div className="space-y-2">
-                            {upcomingSchedules.slice(0, 5).map((schedule: any) => (
-                                <div
-                                    key={schedule.id}
-                                    className="flex items-center gap-2 p-2 rounded-xl cursor-pointer hover:bg-white/5 transition-colors"
-                                    style={{
-                                        background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.2)`,
-                                        border: `1px solid ${colors.border}`,
-                                    }}
-                                    onClick={() => router.push(`/${profileSlug}/${schedule.store_slug}`)}
-                                >
-                                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
-                                        {schedule.store_logo ? (
-                                            <img src={schedule.store_logo} className="w-full h-full object-cover" alt="" />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-xs font-bold">
-                                                {schedule.store_name?.charAt(0)}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-xs font-bold truncate" style={{ color: colors.textPrimary }}>
-                                            {schedule.store_name}
-                                        </p>
-                                        <p className="text-[9px]" style={{ color: colors.textSecondary }}>
-                                            {new Date(schedule.date).toLocaleDateString('pt-BR')} às {schedule.time}
-                                        </p>
-                                    </div>
-                                    <span
-                                        className="px-2 py-0.5 rounded-full text-[8px] font-bold"
-                                        style={{
-                                            background: schedule.status === 'confirmed' ? '#22c55e20' : '#f59e0b20',
-                                            color: schedule.status === 'confirmed' ? '#22c55e' : '#f59e0b',
-                                        }}
-                                    >
-                                        {schedule.status === 'confirmed' ? '✓' : '⏳'}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* ===== CONFIGURAÇÕES: cada função com a sua própria seção que abre e fecha (tema, plano de fundo, whatsapp, fonte, conta) ===== */}
             <div ref={cfgSectionRef} className="mb-6 mt-4 space-y-4">

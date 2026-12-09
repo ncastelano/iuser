@@ -3,9 +3,11 @@ import { supabase } from '@/lib/supabase/client'
 import { getAvatarUrl } from '@/lib/avatar'
 import type { Category, Idea, IdeaStatus } from './domain'
 
+export interface ReleaseImage { url: string; caption: string | null; position: number }
 export interface Release {
     id: string; version: string; title: string; summary: string | null
     added: string[]; improved: string[]; removed: string[]; releasedAt: string; comments: number
+    images: ReleaseImage[]
 }
 export interface ForumComment {
     id: string; body: string; createdAt: string; isTeam: boolean; isMine: boolean
@@ -15,11 +17,13 @@ export interface ForumComment {
 const author = (p: any) => ({ name: p?.name || 'Pessoa', slug: p?.profileSlug || null, avatar: p?.avatar_url ? getAvatarUrl(supabase, p.avatar_url) || null : null })
 
 export async function loadReleases(): Promise<Release[]> {
-    const { data, error } = await supabase.from('forum_releases').select('id, version, title, summary, added, improved, removed, released_at, comment_count')
+    const { data, error } = await supabase.from('forum_releases').select('id, version, title, summary, added, improved, removed, released_at, comment_count, forum_release_images(image_url, caption, position)')
         .order('released_at', { ascending: false }).limit(50)
     if (error) throw error
     return (data || []).map((r: any) => ({ id: r.id, version: r.version, title: r.title, summary: r.summary, added: r.added || [], improved: r.improved || [],
-        removed: r.removed || [], releasedAt: r.released_at, comments: r.comment_count || 0 }))
+        removed: r.removed || [], releasedAt: r.released_at, comments: r.comment_count || 0,
+        images: (r.forum_release_images || []).map((i: any) => ({ url: i.image_url, caption: i.caption || null, position: i.position ?? 0 }))
+            .sort((a: ReleaseImage, b: ReleaseImage) => a.position - b.position) }))
 }
 
 export async function loadIdeas(me: string | null): Promise<Idea[]> {

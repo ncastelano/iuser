@@ -62,7 +62,7 @@ const SECTIONS: { id: Section; label: string; icon: typeof Send }[] = [
 
 // Painel do administrador geral - mesma "casca" visual de ProfileDashboard /
 // StoreDashboard, aberto como aba do Header em OwnerClientPage. Só a conta
-// ncastelano@gmail.com chega a montar isso (o tab nem existe pra mais
+// o administrador geral chega a montar isso (o tab nem existe pra mais
 // ninguém), mas cada ação de verdade ainda re-verifica no servidor.
 export default function AdminDashboard() {
     const { colors } = useTheme()
@@ -717,24 +717,11 @@ function WithdrawalsSection({ cardStyle, colors }: SectionProps) {
     )
 }
 
+// Só existem dois planos: Pré-pago e Pós-pago (migration 20261130000234).
 const GRANT_PLAN_OPTIONS = [
-    { code: 'motorista', label: 'Motorista' },
-    { code: 'motorista_beta', label: 'Motorista Beta (até fim do ano)' },
-    { code: 'prestador', label: 'Prestador de serviço' },
-    { code: 'loja', label: 'Loja' },
-    { code: 'recrutador', label: 'Recrutador' },
-    { code: 'combo', label: 'Combo' },
+    { code: 'pre_pago', label: 'Pré-pago' },
+    { code: 'pos_pago', label: 'Pós-pago' },
 ]
-
-// 31/12 23:59:59 no horário de Brasília, expresso como dias a partir de
-// agora — usado como sugestão inicial pro campo "dias" quando o admin
-// concede o plano motorista_beta ("válido até o fim do ano").
-function daysUntilEndOfYear(): number {
-    const now = new Date()
-    const endOfYearBrasilia = new Date(Date.UTC(now.getUTCFullYear(), 11, 32, 2, 59, 59))
-    const diffMs = endOfYearBrasilia.getTime() - now.getTime()
-    return Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000)))
-}
 
 interface PlanRow {
     id: string
@@ -1365,7 +1352,7 @@ function ServicePricingSection({ cardStyle, colors }: SectionProps) {
 // tem bypass automático em get_active_plan_grants.
 function PlanGrantsSection({ cardStyle, colors }: SectionProps) {
     const [slug, setSlug] = useState('')
-    const [planCode, setPlanCode] = useState('combo')
+    const [planCode, setPlanCode] = useState('pre_pago')
     const [days, setDays] = useState('30')
     const [granting, setGranting] = useState(false)
     // Só os planos que esse usuário pode conceder (o banco decide, pela
@@ -1382,9 +1369,6 @@ function PlanGrantsSection({ cardStyle, colors }: SectionProps) {
 
     const handlePlanCodeChange = (code: string) => {
         setPlanCode(code)
-        // "Motorista Beta" é vendido como "válido até o fim do ano" — sugere
-        // os dias certos pra isso em vez de deixar o padrão genérico de 30.
-        if (code === 'motorista_beta') setDays(String(daysUntilEndOfYear()))
     }
 
     const grant = async () => {
@@ -1474,7 +1458,7 @@ interface PlanCodeRow {
 function PlanCodesSection({ cardStyle, colors }: SectionProps) {
     const [codes, setCodes] = useState<PlanCodeRow[]>([])
     const [loading, setLoading] = useState(true)
-    const [planCode, setPlanCode] = useState('combo')
+    const [planCode, setPlanCode] = useState('pre_pago')
     const [grantType, setGrantType] = useState<'days' | 'lifetime'>('days')
     const [days, setDays] = useState('30')
     const [maxUses, setMaxUses] = useState('1')

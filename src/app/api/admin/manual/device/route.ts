@@ -14,7 +14,7 @@ import { NextResponse } from 'next/server'
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server'
 import { isoBase64URL } from '@simplewebauthn/server/helpers'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { SUPER_ADMIN_EMAIL, getAuthedUser } from '@/lib/adminAuth'
+import { isSuperAdminUser, getAuthedUser } from '@/lib/adminAuth'
 import {
     SESSION_COOKIE, SESSION_MINUTES, VAULT_HEADERS, allowedOrigins, clientIp, cookieHeader, logAccess, newSessionCookie, readCookie, requireVaultSession, sweepChallenges, tooManyFails, vaultSecret, whereFrom,
     type Where,
@@ -69,7 +69,7 @@ async function checkAssertion(adminId: string, where: Where, kind: 'auth' | 'app
 export async function POST(req: Request) {
     const secret = vaultSecret()
     const admin = await getAuthedUser(req)
-    if (!admin || admin.email !== SUPER_ADMIN_EMAIL) return json({ error: 'Sem permissão' }, 403)
+    if (!admin || !(await isSuperAdminUser(admin))) return json({ error: 'Sem permissão' }, 403)
     const body = await req.json().catch(() => ({}))
     const action = String(body.action || '')
     const where = whereFrom(req)

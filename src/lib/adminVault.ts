@@ -9,7 +9,7 @@
 // (Supabase local + localhost:3100) existem padrões só para desenvolver. Never import this from a 'use client' file.
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isLocalDevOnly } from '@/lib/devOnly'
-import { SUPER_ADMIN_EMAIL, getAuthedUser } from '@/lib/adminAuth'
+import { isSuperAdminUser, getAuthedUser } from '@/lib/adminAuth'
 import { chapterKey, decryptText, encryptText, signToken, verifyToken } from '@/lib/manualCrypto.mjs'
 import type { User } from '@supabase/supabase-js'
 
@@ -63,7 +63,7 @@ export interface Session { admin: User; deviceId: string }
 export async function requireVaultSession(req: Request): Promise<Session | null> {
     const secret = vaultSecret()
     const admin = await getAuthedUser(req)
-    if (!secret || !admin || admin.email !== SUPER_ADMIN_EMAIL) return null
+    if (!secret || !admin || !(await isSuperAdminUser(admin))) return null
     const tok = verifyToken(secret, readCookie(req, SESSION_COOKIE))
     if (!tok || tok.uid !== admin.id || typeof tok.did !== 'string') return null
     const { data } = await supabaseAdmin.from('admin_trusted_devices').select('id').eq('id', tok.did).eq('profile_id', admin.id).is('revoked_at', null).maybeSingle()

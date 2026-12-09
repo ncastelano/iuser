@@ -76,3 +76,26 @@ export const ago = (iso: string, now = Date.now()): string => {
     if (d < 30) return `há ${d} ${d === 1 ? 'dia' : 'dias'}`
     return new Date(iso).toLocaleDateString('pt-BR')
 }
+
+// ── Novidades com IMAGENS (regra de publicação, 08/12/2026) ─────────────────────────────────────────
+// Cada novidade pode mostrar até RELEASE_MAX_IMAGES imagens com legenda. Uma novidade NOVA que traz
+// itens em "O que entrou" ou "O que melhorou" precisa de pelo menos uma imagem (o servidor confere).
+export const RELEASE_MAX_IMAGES = 6
+export const RELEASE_IMAGE_CAPTION_MAX = 120
+export interface ReleaseImageInput { url: string; caption?: string | null }
+
+/** null = válido; senão, a mensagem para a pessoa que publica */
+export function validateReleaseImages(images: ReleaseImageInput[]): string | null {
+    if (images.length > RELEASE_MAX_IMAGES) return `Use até ${RELEASE_MAX_IMAGES} imagens por novidade.`
+    for (const im of images) {
+        if (!/^https?:\/\/\S+$/.test(im.url || '') || im.url.length > 500) return 'Uma das imagens não tem um endereço válido. Envie a imagem de novo.'
+        if ((im.caption || '').length > RELEASE_IMAGE_CAPTION_MAX) return `A legenda passa de ${RELEASE_IMAGE_CAPTION_MAX} letras.`
+    }
+    return null
+}
+
+/** Regra de publicação: novidade nova com itens de "entrou" ou "melhorou" precisa de imagem */
+export function releaseNeedsImage(added: string[], improved: string[], images: number): boolean {
+    const itens = [...added, ...improved].filter((t) => t.trim()).length
+    return itens > 0 && images === 0
+}

@@ -6,7 +6,7 @@ import { createTransfer, type AsaasPixKeyType } from '@/lib/asaas'
 // Abaixo desse valor, a taxa fixa que a Asaas cobra por transferência PIX
 // comeria uma fatia grande demais do saque — trava aqui em vez de deixar a
 // pessoa sacar um valor que não compensa.
-const MIN_WITHDRAWAL_AMOUNT = 20
+const MIN_WITHDRAWAL_AMOUNT = 100 // saque da carteira a partir de R$ 100 (decisão 08/12/2026; igual ao crédito promocional no banco)
 
 const PIX_KEY_TYPE_MAP: Record<string, AsaasPixKeyType> = {
     cpf: 'CPF',

@@ -150,7 +150,7 @@ test('a rota agendada falha fechada e não usa nada da requisição além do cab
     assert.ok(!/req\.(json|text|formData)|searchParams|new URL\(/.test(route), 'nada do corpo nem da URL é usado')
     assert.match(route, /source: 'cron'/); assert.ok(!/dryRun/.test(route), 'quem decide apagar é a chave do painel, não a chamada')
     const vercel = JSON.parse(read('vercel.json'))
-    assert.deepEqual(vercel.crons.map((c) => c.path), ['/api/internal/uploads-cleanup'])
+    assert.deepEqual(vercel.crons.map((c) => c.path).sort(), ['/api/internal/uploads-cleanup'])
 })
 
 test('a rota do painel: ações novas só do admin geral, id do admin nunca vem do corpo', () => {
