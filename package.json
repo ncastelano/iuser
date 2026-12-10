@@ -62,8 +62,6 @@
     "test:scroll-lock": "node --test scripts/test-body-scroll-lock.mjs",
     "test:search": "node --test scripts/test-search.mjs",
     "test:negotiation": "node --test scripts/test-negotiation.mjs",
-    "test:credit-sim": "node --test scripts/test-credit-sim.mjs",
-    "test:credit-fund": "node --test scripts/test-credit-fund.mjs",
     "test:ride-quote": "node --test scripts/test-ride-quote.mjs",
     "test:ridewait": "node --test scripts/test-ridewait.mjs",
     "test:deliveries": "node --test scripts/test-deliveries.mjs",

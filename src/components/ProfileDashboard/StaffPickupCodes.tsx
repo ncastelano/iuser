@@ -22,7 +22,7 @@ export default function StaffPickupCodes() {
             if (alive && !error) setCodes((data as Code[]) || [])
         }
         load()
-        const t = setInterval(load, 15000)
+        const t = setInterval(load, 30000)
         return () => { alive = false; clearInterval(t) }
     }, [])
 
