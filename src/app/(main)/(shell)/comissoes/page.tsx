@@ -1,14 +1,6 @@
-// app/(main)/(shell)/comissoes/page.tsx — Comissões: a lista de missões de crédito, a carteira e a rede (versions/v3/screens/ConvidadosScreen)
-import type { Metadata } from 'next'
-import ConvidadosScreen from '@/versions/v3/screens/ConvidadosScreen'
-import { pageMetadata } from '@/lib/pageMetadata'
+// app/(main)/(shell)/comissoes/page.tsx — endereço antigo: a página agora é /saldo. Mantido para links e avisos antigos.
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = pageMetadata({
-    title: 'Comissões',
-    description: 'Veja como ganhar com o iUser: quem você indicar e pagar um plano, as missões da sua loja e o seu cadastro. Veja a sua rede, a carteira e o saque por Pix.',
-    path: '/comissoes',
-})
-
-export default function ComissoesPage() {
-    return <ConvidadosScreen />
+export default function ComissoesRedirect() {
+    redirect('/saldo')
 }

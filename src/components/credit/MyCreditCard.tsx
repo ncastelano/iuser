@@ -1,14 +1,12 @@
 'use client'
-// Meu crédito promocional: saldo, quanto falta para o saque e o pedido de saque por Pix.
-// Tudo passa por funções do banco que conferem a pessoa logada (get_my_promo_credit, request_promo_cashout).
-// variant="hero": o card de destaque no topo da página de convidados (fundo colorido, texto claro).
+// Saldo iUser (gamificação de níveis): total ganho, quanto dá para sacar e o pedido de saque por Pix.
+// Tudo vem de funções do banco que conferem a pessoa logada: gamification_status e gamification_cashout.
+// variant="hero": o card de destaque no topo da página /saldo (fundo colorido, texto claro).
 import { useCallback, useEffect, useState } from 'react'
-import { Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { toast } from '@/lib/toast'
-
-type Info = { balance_cents: number; cashout_min_cents: number; can_cashout: boolean; pending: boolean }
+import { gamificationTotals, type GamificationStatus } from '@/modules/gamification/status'
 
 const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const PIX_TYPES = [
@@ -18,30 +16,28 @@ const PIX_TYPES = [
 
 export default function MyCreditCard({ variant = 'default' }: { variant?: 'default' | 'hero' }) {
     const { colors } = useTheme()
-    const [info, setInfo] = useState<Info | null>(null)
+    const [st, setSt] = useState<GamificationStatus | null>(null)
     const [key, setKey] = useState('')
     const [keyType, setKeyType] = useState('cpf')
     const [busy, setBusy] = useState(false)
     const hero = variant === 'hero'
 
-    const load = useCallback(() => {
-        supabase.rpc('get_my_promo_credit').then(({ data, error }) => {
-            if (!error && data) setInfo(data as Info)
-        })
+    const load = useCallback(async () => {
+        const { data, error } = await supabase.rpc('gamification_status')
+        if (!error && data) setSt(data as GamificationStatus)
     }, [])
 
     useEffect(() => {
         let alive = true
-        supabase.rpc('get_my_promo_credit').then(({ data, error }) => {
-            if (alive && !error && data) setInfo(data as Info)
+        supabase.rpc('gamification_status').then(({ data, error }) => {
+            if (alive && !error && data) setSt(data as GamificationStatus)
         })
         return () => { alive = false }
     }, [])
 
-    if (!info) return null
-    const pct = Math.min(100, Math.round((info.balance_cents / info.cashout_min_cents) * 100))
+    if (!st) return null
+    const t = gamificationTotals(st)
 
-    // No destaque o texto é claro sobre o fundo colorido; no normal segue o tema
     const tp = hero ? '#fff' : colors.textPrimary
     const ts = hero ? 'rgba(255,255,255,0.88)' : colors.textSecondary
     const fundo = hero
@@ -51,7 +47,7 @@ export default function MyCreditCard({ variant = 'default' }: { variant?: 'defau
     const sacar = async () => {
         if (!key.trim()) { toast.error('Informe a chave Pix'); return }
         setBusy(true)
-        const { error } = await supabase.rpc('request_promo_cashout', { p_pix_key: key.trim(), p_pix_type: keyType })
+        const { error } = await supabase.rpc('gamification_cashout', { p_pix_key: key.trim(), p_pix_type: keyType })
         setBusy(false)
         if (error) { toast.error(error.message || 'Não consegui pedir o saque'); return }
         toast.success('Saque pedido. Ele vai para a sua chave Pix depois da conferência.')
@@ -60,30 +56,37 @@ export default function MyCreditCard({ variant = 'default' }: { variant?: 'defau
     }
 
     return (
-        <section className="rounded-3xl p-5 flex flex-col gap-3" style={fundo}>
-            <div className="flex items-center gap-2">
-                <Wallet size={18} style={{ color: hero ? '#fff' : '#f97316' }} />
-                <h3 className="font-black text-[15px]" style={{ color: tp }}>Saldo resgatável</h3>
+        <section className="relative rounded-3xl p-5 flex flex-col gap-3" style={fundo}>
+            <span className="absolute top-3 right-3 text-[11px] font-black text-white px-3 py-1 rounded-full shadow-md" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>Nível {t.current}</span>
+            <div className="text-[30px] font-black leading-none" style={{ color: tp }}>{brl(t.total)}</div>
+            <span className="text-[12px] font-bold" style={{ color: tp }}>Saque disponível: {brl(t.cashable)} · cada nível completo vale {brl(t.levelBudget)}</span>
+            <div className="flex gap-1">
+                {t.levels.map((l) => {
+                    const preenchido = Math.max(0, Math.min(1, l.money / l.budget))
+                    const feito = l.complete
+                    return (
+                        <div key={l.level} className="flex-1 min-w-0 flex flex-col items-center gap-1.5">
+                            <div className="relative w-full h-3 rounded-full overflow-hidden" style={{ background: hero ? 'rgba(255,255,255,0.22)' : colors.border }}>
+                                <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${preenchido * 100}%`, background: feito ? (hero ? '#fff' : '#16a34a') : (hero ? 'rgba(255,255,255,0.85)' : '#f97316') }} />
+                            </div>
+                            <span className="text-[9px] font-black leading-none" style={{ color: feito || l.level === t.current ? tp : ts }}>{l.level}</span>
+                        </div>
+                    )
+                })}
             </div>
-            <div className="text-[30px] font-black leading-none" style={{ color: tp }}>{brl(info.balance_cents)}</div>
-            <div className="h-2 rounded-full overflow-hidden" style={{ background: hero ? 'rgba(255,255,255,0.3)' : colors.border }}>
-                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: hero ? '#fff' : '#f97316' }} />
-            </div>
-            <p className="text-[12px]" style={{ color: ts }}>
-                {info.can_cashout || info.pending
-                    ? (info.pending ? 'Você já tem um saque aguardando pagamento.' : 'Você já pode sacar o saldo por Pix.')
-                    : `O saque libera a partir de ${brl(info.cashout_min_cents)}.`}
-            </p>
-            {info.can_cashout && (
+            {st.pending_cashout && (
+                <p className="text-[12px]" style={{ color: ts }}>Você já tem um saque aguardando pagamento.</p>
+            )}
+            {t.cashable > 0 && !st.pending_cashout && (
                 <div className="flex flex-col gap-2">
                     <div className="flex gap-2">
                         <select value={keyType} onChange={(e) => setKeyType(e.target.value)} className="rounded-xl border px-2 py-2 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }}>
-                            {PIX_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                            {PIX_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                         </select>
                         <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="Chave Pix" className="flex-1 min-w-0 rounded-xl border px-3 py-2 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }} />
                     </div>
                     <button onClick={sacar} disabled={busy} className="self-start px-4 py-2 rounded-xl text-[13px] font-black disabled:opacity-60" style={{ background: hero ? '#fff' : '#f97316', color: hero ? '#16a34a' : '#fff' }}>
-                        {busy ? 'Pedindo…' : `Sacar ${brl(info.balance_cents)} por Pix`}
+                        {busy ? 'Pedindo…' : `Sacar ${brl(t.cashable)} por Pix`}
                     </button>
                 </div>
             )}

@@ -48,7 +48,7 @@ import AtalhoCompromissosPessoal from '@/app/(main)/compromissos/AtalhoCompromis
 import { ProfileInfo } from './ProfileInfo'
 import PlanPromotions from './PlanPromotions'
 import DashboardSection from './DashboardSection'
-import CreditPanelCard from './CreditPanelCard'
+import SaldoPanelCard from './SaldoPanelCard'
 import ProfileVisitors from './ProfileVisitors'
 import PublicationProfile from './ProfilePublication'
 import ProfileServiceListing from './ProfileServiceListing'
@@ -1383,8 +1383,8 @@ export default function ProfileDashboard({
                 />
             </div>
 
-            {/* ===== MEU CRÉDITO — prévia (saldo resgatável, bônus mensal e missões) ===== */}
-            <CreditPanelCard userId={profile.id} />
+            {/* ===== SALDO iUSER — minimizado mostra o saldo; aberto leva para /saldo ===== */}
+            <SaldoPanelCard userId={profile.id} />
 
             {/* ===== Convite pra interface 3.0 — só na 2.0 (na 3.0 a troca fica no menu lateral) ===== */}
             {!hideVersionSwitch && (

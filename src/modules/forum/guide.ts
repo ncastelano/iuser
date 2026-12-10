@@ -269,7 +269,7 @@ export const GUIDE: GuideGroup[] = [
                     'Cada aparelho pode criar uma conta no iUser. Se já existe uma conta criada no aparelho, entre nela.',
                     'Os ganhos por indicação têm limite por dia e por mês, por pessoa. Os valores aparecem no card "Ganhe indicando" em Comissões. O limite protege a plataforma contra golpes.',
                 ],
-                link: { label: 'Abrir Comissões', path: '/comissoes' },
+                link: { label: 'Abrir Saldo iUser', path: '/saldo' },
             },
             {
                 id: 'missoes', icon: 'trophy', color: '#f97316', title: 'Missões e XP por trilha',
