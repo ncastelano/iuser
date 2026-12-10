@@ -673,7 +673,7 @@ export default function ModeloInicialPage() {
                 <Outdoor kind="pessoas" className="-mt-[18px]" bare />
 
                 {/* Busca sempre à mão, em cima de Comprar / Contratar serviço (a lupa da barra leva o foco pra cá) */}
-                <div data-hero="busca" className="mt-1 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `2px solid ${colors.accent}` }}>
+                <div data-hero="busca" className="mt-1 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `2px solid ${colors.accent}`, animation: searchFocused ? 'iuserSearchPulse 2.4s ease-in-out infinite' : undefined }}>
                     <Search size={22} strokeWidth={3} className="flex-shrink-0 -mt-0.5" style={{ color: colors.accent }} />
                     <input
                         ref={searchInputRef}
@@ -685,7 +685,7 @@ export default function ModeloInicialPage() {
                         onFocus={() => { if (blurTimer.current) clearTimeout(blurTimer.current); setSearchFocused(true) }}
                         onBlur={() => { blurTimer.current = setTimeout(() => setSearchFocused(false), 150) }}
                         onKeyDown={(e) => { if (e.key === 'Enter') { commitSearch(query); (e.target as HTMLInputElement).blur() } }}
-                        placeholder="O que você procura?"
+                        placeholder={searchFocused ? '' : 'O que você procura?'}
                         className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none appearance-none [&::-webkit-search-cancel-button]:hidden placeholder:font-black placeholder:text-[20px] placeholder:text-black"
                         style={{ color: colors.textPrimary }}
                     />
