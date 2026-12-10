@@ -7,10 +7,11 @@
 import { useEffect, useState } from 'react'
 import { HOME_ICON_BG } from './homeIcon'
 import { useRouter } from 'next/navigation'
-import { Car, ChevronRight, Flame, Package } from 'lucide-react'
+import { Car, Check, ChevronRight, Flame, Package } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useRideMinimum } from '@/hooks/useRideMinimum'
+import { supabase } from '@/lib/supabase/client'
 import { useMyVehicles } from '@/lib/vehicleHeaderTabs'
 import type { VehicleKind } from '@/lib/rideVehicle'
 import { brl, kmText, loadChannelTiles, type ChannelTile } from '@/modules/driver-channel'
@@ -30,6 +31,14 @@ export default function DriverChannelCard() {
     const minPerMinute = useRideMinimum()
     const { vehicles, loaded } = useMyVehicles(userId)
     const [data, setData] = useState<{ tiles: ChannelTile[]; total: number } | null | undefined>(undefined)
+    // Valor do bônus de cadastro do veículo: vem da regra de missões do banco (nível 1), nunca fixo no código
+    const [bonusCadastro, setBonusCadastro] = useState<number | null>(null)
+    useEffect(() => {
+        let alive = true
+        supabase.from('gamification_missions').select('value_cents').eq('code', 'cadastro_veiculo').eq('level', 1).eq('is_active', true).maybeSingle()
+            .then(({ data: row }) => { if (alive && row?.value_cents) setBonusCadastro(Number(row.value_cents)) })
+        return () => { alive = false }
+    }, [])
     const [tick, setTick] = useState(0)
     const kindsKey = vehicles.map((v) => v.kind).filter(Boolean).sort().join(',')
 
@@ -83,7 +92,22 @@ export default function DriverChannelCard() {
                 )
             ) : shown.length === 0 ? (
                 <div className="px-3.5 pb-3.5">
-                    <p className="rounded-2xl p-3 text-[12.5px]" style={{ background: soft, color: colors.textSecondary }}>Nenhuma corrida aberta agora. Quando chegar, aparece aqui com o valor.</p>
+                    <button onClick={() => router.push('/painel-motorista?aba=veiculo')} className="relative w-full h-[150px] rounded-2xl overflow-hidden flex text-left text-white transition active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 45%, #dc2626 100%)', boxShadow: '0 10px 24px -12px #dc2626' }}>
+                        <span className="flex-1 min-w-0 p-3.5 flex flex-col justify-center gap-1.5">
+                            <span className="text-[20px] font-black leading-tight">Quer ser motorista?</span>
+                            <span className="flex flex-col gap-0.5 text-[12px] font-bold leading-snug">
+                                <span className="flex items-center gap-1.5"><Check size={13} strokeWidth={3} className="flex-shrink-0" />Taxa 0% no pré-pago</span>
+                                <span className="flex items-center gap-1.5"><Check size={13} strokeWidth={3} className="flex-shrink-0" />Taxa de R$ 0,50 no pós-pago</span>
+                                <span className="flex items-center gap-1.5"><Check size={13} strokeWidth={3} className="flex-shrink-0" />Você determina o valor da corrida</span>
+                            </span>
+                            <span className="self-start mt-1 h-7 px-3 rounded-full flex items-center text-[11px] font-black" style={{ background: '#fff', color: '#dc2626' }}>{bonusCadastro ? `Cadastre e ganhe ${brl(bonusCadastro / 100)}` : 'Cadastre e ganhe'}</span>
+                        </span>
+                        <span className="flex w-[46%] flex-shrink-0 h-full">
+                            {[{ src: '/motoristas/carro.jpg', alt: 'Motorista no carro' }, { src: '/motoristas/moto.jpg', alt: 'Motoqueiro' }, { src: '/motoristas/bicicleta.jpg', alt: 'Ciclista' }].map((f) => (
+                                <img key={f.src} src={f.src} alt={f.alt} className="h-full flex-1 min-w-0 object-cover" />
+                            ))}
+                        </span>
+                    </button>
                 </div>
             ) : (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 md:grid-cols-4 gap-2.5">
