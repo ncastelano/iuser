@@ -16,7 +16,31 @@ import { clearMaintenance, getMaintenance, reportMaintenance } from '@/lib/maint
 // comportamento da chamada, só espia o tamanho via content-length (ou o
 // blob, se não vier esse header) depois que a resposta já foi devolvida
 // pra quem chamou, sem bloquear nada.
+// Leituras idênticas (mesmo endereço e mesmo token) que estão EM ANDAMENTO ao mesmo tempo viram UMA ida ao banco:
+// o painel do perfil pedia o mesmo perfil 4 a 6 vezes ao abrir. Só GET de /rest/v1/, sem sinal de cancelamento,
+// e só enquanto a primeira não terminou (nada fica guardado: a próxima leitura sempre vai ao banco de novo).
+const inFlightReads = new Map<string, Promise<Response>>()
+
 const trackedFetch: typeof fetch = (...args) => {
+  const [input, init] = args
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  const method = (init?.method || (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase()
+  const canShare = method === 'GET' && url.includes('/rest/v1/') && !init?.signal && !(typeof input === 'object' && 'signal' in input && input.signal)
+  if (canShare) {
+    const headers = new Headers(init?.headers || (typeof input === 'object' && 'headers' in input ? input.headers : undefined))
+    const key = url + '|' + (headers.get('authorization') || '')
+    const pending = inFlightReads.get(key)
+    if (pending) return pending.then((r) => r.clone())
+    const started = doTrackedFetch(...args)
+    inFlightReads.set(key, started)
+    const forget = () => { if (inFlightReads.get(key) === started) inFlightReads.delete(key) }
+    started.then(forget, forget)
+    return started.then((r) => r.clone())
+  }
+  return doTrackedFetch(...args)
+}
+
+const doTrackedFetch: typeof fetch = (...args) => {
     return fetch(...args).then((response) => {
         // 402 = projeto restringido pela cota do Supabase: liga o aviso de manutenção (ver lib/maintenance.ts); resposta boa desliga
         try {

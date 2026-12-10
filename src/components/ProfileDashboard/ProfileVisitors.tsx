@@ -108,19 +108,10 @@ export default function ProfileVisitors({ profileId, onLatestUpdate }: ProfileVi
             const todaySet = new Set(todayData?.map(v => v.viewer_id || v.anonymous_id))
             setTodayVisitors(todaySet.size)
 
-            // Totais gerais: o total vem por contagem no banco (sem baixar as linhas)
-            const { count: allCount } = await supabase
-                .from('profile_visits')
-                .select('id', { count: 'exact', head: true })
-                .eq('profile_id', profileId)
-            setTotalVisits(allCount || 0)
-            // Únicos: só os identificadores (leve); o total real sai da contagem acima
-            const { data: allData } = await supabase
-                .from('profile_visits')
-                .select('viewer_id, anonymous_id')
-                .eq('profile_id', profileId)
-            const uniqueSet = new Set(allData?.map(v => v.viewer_id || v.anonymous_id))
-            setTotalUnique(uniqueSet.size)
+            // Totais gerais (total e únicos) contados no banco, sem baixar as visitas
+            const { data: totals } = await supabase.rpc('profile_visit_totals', { p_profile: profileId })
+            setTotalVisits(Number(totals?.total ?? 0))
+            setTotalUnique(Number(totals?.unique ?? 0))
 
             // --- Dados para o gráfico ---
             const endDate = new Date()

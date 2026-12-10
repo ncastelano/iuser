@@ -214,7 +214,7 @@ function PainelMotoristaContent() {
             setRideSummaryLoaded(true)
         }
         refresh()
-        const poll = setInterval(refresh, 15000)
+        const poll = setInterval(() => { if (!document.hidden) refresh() }, 30000)
         return () => { cancelled = true; clearInterval(poll) }
     }, [userId])
 

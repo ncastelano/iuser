@@ -164,12 +164,13 @@ export function OrderNotification() {
             invitesChannel.subscribe()
             channelsRef.current.push(invitesChannel)
 
-            // Polling de segurança
+            // Rede de segurança: o tempo real já avisa cada mudança; esta checagem roda a cada 60 s, só com a aba visível
             pollRef.current = setInterval(() => {
+                if (document.visibilityState !== 'visible') return
                 reloadMerchant()
                 reloadCustomer(userId)
                 reloadInvites(userId)
-            }, 5000)
+            }, 60000)
         } catch (err) {
             console.error('[OrderNotification] setup error:', err)
         } finally {
