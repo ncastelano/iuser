@@ -1,0 +1,2 @@
+-- Rollback da 20261130000249: reaplica a versão da 20261130000230 (o passo volta a seguir só o lançamento do crédito).
+-- Execute: supabase/migrations/20261130000230_credit_dashboard.sql

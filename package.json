@@ -102,6 +102,7 @@
     "test:ai-assistant": "node --test scripts/test-ai-assistant.mjs",
     "test:private-links": "node --test scripts/test-private-links.mjs",
     "test:forum": "node --test scripts/test-forum.mjs",
+    "check:publicacao": "node scripts/checar-publicacao.mjs",
     "test:items": "node --test scripts/test-items.mjs",
     "test:json-ld": "node --test scripts/test-json-ld.mjs",
     "lint": "eslint src"
