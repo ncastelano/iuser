@@ -442,7 +442,7 @@ export default function ModeShell({ children }: {
             setStoreOrders(next)
         }
         load()
-        const t = setInterval(load, 15_000)
+        const t = setInterval(() => { if (!document.hidden) void load() }, 15_000)
         return () => { cancelled = true; clearInterval(t) }
     }, [drawerOpen, storeIdsKey])
 

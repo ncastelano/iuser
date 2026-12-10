@@ -26,12 +26,11 @@ import DeliveryDisputesSection from './DeliveryDisputesSection'
 import ModerationSection from './ModerationSection'
 import ConquistasSection from './ConquistasSection'
 import UploadsSection from './UploadsSection'
-import CreditPromoSection from './CreditPromoSection'
 import CreditsSection from './CreditsSection'
 import ForumAdminSection from './ForumAdminSection'
 import { callAdminApi } from '@/lib/callAdminApi'
 
-type Section = 'avisos' | 'pagamentos' | 'concedidos' | 'graduacao' | 'saques' | 'planos' | 'tarifas' | 'entregas' | 'brinde' | 'bordas' | 'pontuacao' | 'hierarquia' | 'whatsapp' | 'atividade' | 'financeiro' | 'status' | 'manual' | 'disputas' | 'denuncias' | 'conquistas' | 'uploads' | 'creditos' | 'creditopromo' | 'forum'
+type Section = 'avisos' | 'pagamentos' | 'concedidos' | 'graduacao' | 'saques' | 'planos' | 'tarifas' | 'entregas' | 'brinde' | 'bordas' | 'pontuacao' | 'hierarquia' | 'whatsapp' | 'atividade' | 'financeiro' | 'status' | 'manual' | 'disputas' | 'denuncias' | 'conquistas' | 'uploads' | 'creditos' | 'forum'
 
 const SECTIONS: { id: Section; label: string; icon: typeof Send }[] = [
     { id: 'atividade', label: 'Atividade', icon: Activity },
@@ -44,7 +43,6 @@ const SECTIONS: { id: Section; label: string; icon: typeof Send }[] = [
     { id: 'entregas', label: 'Entregas', icon: Truck },
     { id: 'brinde', label: 'Brinde', icon: Gift },
     { id: 'creditos', label: 'Créditos', icon: Gift },
-    { id: 'creditopromo', label: 'Crédito promocional', icon: Send },
     { id: 'forum', label: 'Fórum', icon: MessageCircle },
     { id: 'avisos', label: 'Buzina', icon: Send },
     { id: 'bordas', label: 'Bordas', icon: CircleDashed },
@@ -140,7 +138,6 @@ export default function AdminDashboard() {
             {section === 'denuncias' && <ModerationSection cardStyle={cardStyle} colors={colors} />}
             {section === 'conquistas' && <ConquistasSection cardStyle={cardStyle} colors={colors} />}
             {section === 'uploads' && <UploadsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'creditopromo' && <CreditPromoSection cardStyle={cardStyle} colors={colors} />}
             {section === 'creditos' && <CreditsSection cardStyle={cardStyle} colors={colors} />}
             {section === 'forum' && <ForumAdminSection cardStyle={cardStyle} colors={colors} />}
             {section === 'avisos' && <CampaignsSection cardStyle={cardStyle} colors={colors} />}

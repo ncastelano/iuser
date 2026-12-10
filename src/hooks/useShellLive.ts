@@ -40,7 +40,7 @@ export function useCalledPrivate(userId: string | null | undefined): { n: number
             if (!cancelled) setCalled({ n: data?.length || 0, id: first?.id ?? null, amount: Number.isFinite(amount) ? amount : null })
         }
         load()
-        const t = setInterval(load, 20_000)
+        const t = setInterval(() => { if (!document.hidden) load() }, 20_000)
         const onVis = () => { if (!document.hidden) load() }
         document.addEventListener('visibilitychange', onVis)
         return () => { cancelled = true; clearInterval(t); document.removeEventListener('visibilitychange', onVis) }
@@ -82,7 +82,7 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
             setRide({ status: data.status, enRoute: !!data.driver_en_route, arrived: !!data.driver_arrived_at, started: !!data.ride_started_at, candidates })
         }
         load()
-        const t = setInterval(load, 30_000)
+        const t = setInterval(() => { if (!document.hidden) load() }, 30_000)
         const onVis = () => { if (!document.hidden) load() }
         document.addEventListener('visibilitychange', onVis)
         return () => { cancelled = true; clearInterval(t); document.removeEventListener('visibilitychange', onVis) }
@@ -106,7 +106,7 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
             if (!cancelled) setCalled({ n: data?.length || 0, id: first?.id ?? null, amount: Number.isFinite(amount) ? amount : null })
         }
         loadCalled()
-        const t = setInterval(loadCalled, 20_000)
+        const t = setInterval(() => { if (!document.hidden) loadCalled() }, 20_000)
         const onVis = () => { if (!document.hidden) loadCalled() }
         document.addEventListener('visibilitychange', onVis)
         return () => { cancelled = true; clearInterval(t); document.removeEventListener('visibilitychange', onVis) }

@@ -46,6 +46,7 @@ import {
 } from 'lucide-react'
 import AtalhoCompromissosPessoal from '@/app/(main)/compromissos/AtalhoCompromissosPessoal'
 import { ProfileInfo } from './ProfileInfo'
+import { handleShareLink } from '@/lib/share'
 import PlanPromotions from './PlanPromotions'
 import DashboardSection from './DashboardSection'
 import SaldoPanelCard from './SaldoPanelCard'
@@ -132,6 +133,9 @@ export default function ProfileDashboard({
 
     // Cache para dados de gastos
     const [spendingCache, setSpendingCache] = useState<Map<string, { data: { date: string; amount: number }[]; total: number; label: string }>>(new Map())
+    // Espelho do cache para as funções de carregamento lerem sem mudar de identidade a cada atualização do cache
+    const spendingCacheRef = useRef(spendingCache)
+    spendingCacheRef.current = spendingCache
     const [dailySpendingData, setDailySpendingData] = useState<{ date: string; amount: number }[]>([])
     const [spendingPeriod, setSpendingPeriod] = useState<'week' | 'month'>('week')
     const [isFinanceiroExpanded, setIsFinanceiroExpanded] = usePersistedExpanded('financeiro', true)
@@ -335,8 +339,8 @@ export default function ProfileDashboard({
         const cacheKey = getCacheKey(period, date)
 
         // Verificar cache
-        if (!forceRefresh && spendingCache.has(cacheKey)) {
-            const cached = spendingCache.get(cacheKey)!
+        if (!forceRefresh && spendingCacheRef.current.has(cacheKey)) {
+            const cached = spendingCacheRef.current.get(cacheKey)!
             return cached
         }
 
@@ -393,7 +397,7 @@ export default function ProfileDashboard({
         setSpendingCache(prev => new Map(prev).set(cacheKey, result))
 
         return result
-    }, [profile?.id, spendingCache])
+    }, [profile?.id])
 
     // ===== FUNÇÃO PRINCIPAL DE CARREGAMENTO =====
     const loadDashboardData = useCallback(async (showLoading = true) => {
@@ -1359,6 +1363,41 @@ export default function ProfileDashboard({
 
     return (
         <div className="w-full px-4 md:px-6 pb-28">
+            {/* ===== Atalhos de cadastro, em cima das Informações do perfil: abrem o diálogo de compartilhar ===== */}
+            <div className="mt-3 flex gap-2">
+                <button
+                    type="button"
+                    onClick={() => {
+                        const origin = typeof window !== 'undefined' ? window.location.origin : ''
+                        const slug = profile.profileSlug || profileSlug || ''
+                        void handleShareLink({
+                            title: 'Cadastre-se no iUser',
+                            text: 'Cadastre-se no iUser e mostre o que você tem de melhor!',
+                            url: `${origin}/convite?ref=${slug}`,
+                        })
+                    }}
+                    className="flex-1 h-10 rounded-full flex items-center justify-center text-[13px] font-black text-white"
+                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
+                >
+                    Cadastrar pessoa
+                </button>
+                <button
+                    type="button"
+                    onClick={() => {
+                        const origin = typeof window !== 'undefined' ? window.location.origin : ''
+                        void handleShareLink({
+                            title: 'Cadastre sua loja no iUser',
+                            text: 'Cadastre sua loja grátis no iUser e venda para mais gente!',
+                            url: `${origin}/criar-loja`,
+                        })
+                    }}
+                    className="flex-1 h-10 rounded-full flex items-center justify-center text-[13px] font-black"
+                    style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}
+                >
+                    Cadastrar loja
+                </button>
+            </div>
+
             {/* ===== Informações do Perfil — no topo (mesmo design de "Informações da Loja") ===== */}
             <div className="mt-3 mb-6">
                 <ProfileInfo
