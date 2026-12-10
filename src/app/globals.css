@@ -406,3 +406,12 @@ html[data-iuser-theme="escuro-cinza"] [class*="text-orange-"]:not([data-keep-col
 }
 .unread-pulse { border: 2px solid #16a34a !important; animation: unreadPulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .unread-pulse { animation: none; } }
+
+/* Campo de busca da home: pulso suave enquanto está focado */
+@keyframes iuserSearchPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+    50% { box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.22); }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-hero="busca"] { animation: none !important; }
+}

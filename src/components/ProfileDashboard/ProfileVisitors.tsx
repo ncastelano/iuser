@@ -108,12 +108,17 @@ export default function ProfileVisitors({ profileId, onLatestUpdate }: ProfileVi
             const todaySet = new Set(todayData?.map(v => v.viewer_id || v.anonymous_id))
             setTodayVisitors(todaySet.size)
 
-            // Totais gerais
+            // Totais gerais: o total vem por contagem no banco (sem baixar as linhas)
+            const { count: allCount } = await supabase
+                .from('profile_visits')
+                .select('id', { count: 'exact', head: true })
+                .eq('profile_id', profileId)
+            setTotalVisits(allCount || 0)
+            // Únicos: só os identificadores (leve); o total real sai da contagem acima
             const { data: allData } = await supabase
                 .from('profile_visits')
                 .select('viewer_id, anonymous_id')
                 .eq('profile_id', profileId)
-            setTotalVisits(allData?.length || 0)
             const uniqueSet = new Set(allData?.map(v => v.viewer_id || v.anonymous_id))
             setTotalUnique(uniqueSet.size)
 
@@ -206,12 +211,12 @@ export default function ProfileVisitors({ profileId, onLatestUpdate }: ProfileVi
         }
         load()
 
-        // Atualizar a cada 5 segundos
+        // Atualização de segurança a cada 60 s, só com a aba visível (visitas novas chegam pelo tempo real)
         intervalRef.current = setInterval(() => {
-            if (!cancelled) {
+            if (!cancelled && !document.hidden) {
                 fetchVisitorData()
             }
-        }, 5000)
+        }, 60000)
 
         const channel = supabase
             .channel(`profile-visitors-${profileId}`)
