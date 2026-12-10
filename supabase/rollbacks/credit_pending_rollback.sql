@@ -1,0 +1,4 @@
+-- Rollback das 20261130000251 e 20261130000252: a pendência deixa de ser criada e o painel volta ao total anterior.
+-- 1) Reaplicar a 20261130000250 (get_my_credit_dashboard sem pending_items).
+-- 2) Reaplicar a grant_promo_earning da 20261130000233.
+-- 3) cron.unschedule('credit-pending-release'); DROP FUNCTION public._credit_release_pending(); DROP TABLE public.promo_credit_pending;

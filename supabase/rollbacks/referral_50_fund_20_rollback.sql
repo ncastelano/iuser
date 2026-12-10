@@ -1,0 +1,3 @@
+-- Rollback da 20261130000255: volta a escada de graduação (25% a 45%) e o fundo de 20% da receita líquida.
+UPDATE public.network_levels SET commission_prepaid_bp = CASE name WHEN 'Bronze' THEN 2500 WHEN 'Prata' THEN 3000 WHEN 'Ouro' THEN 3500 WHEN 'Platina' THEN 4000 WHEN 'Diamante' THEN 4500 ELSE commission_prepaid_bp END, commission_postpaid_bp = CASE name WHEN 'Bronze' THEN 2500 WHEN 'Prata' THEN 3000 WHEN 'Ouro' THEN 3500 WHEN 'Platina' THEN 4000 WHEN 'Diamante' THEN 4500 ELSE commission_postpaid_bp END;
+UPDATE public.credit_settings SET fund_percent_bp = 2000, updated_at = now() WHERE id = 1;

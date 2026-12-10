@@ -96,6 +96,12 @@ interface CommissionProps {
     onLatestUpdate?: (iso: string) => void
     /** 'graduacao' = cartão "Minha pontuação e graduação"; 'rede' = cartão "Minha rede" (a carteira) */
     view?: 'graduacao' | 'rede'
+    /** Só a parte de pontuação (sem abas de graduação e status); usado no Outdoor iUser */
+    soPontuacao?: boolean
+    // Só os detalhes da rede, em seções empilhadas (sem o cartão de saldo e sem as abas): usado na aba Carteira e extrato
+    redeOnly?: boolean
+    // Quais partes da rede aparecem nesse modo (padrão: todas)
+    redeSections?: ('indicados' | 'saques' | 'extrato')[]
 }
 
 interface CommissionSale {
@@ -206,7 +212,7 @@ const TwitterIcon = ({ size = 24, color = '#fff' }) => (
 // COMPONENTE PRINCIPAL
 // ============================================
 
-export default function Commission({ userId, profileSlug, onLatestUpdate, view = 'graduacao' }: CommissionProps) {
+export default function Commission({ userId, profileSlug, onLatestUpdate, view = 'graduacao', redeOnly = false, redeSections = ['indicados', 'saques', 'extrato'], soPontuacao = false }: CommissionProps) {
     const { colors } = useTheme()
     const surfaceRgb = hexToRgb(colors.surface)
     const router = useRouter()
@@ -648,12 +654,14 @@ export default function Commission({ userId, profileSlug, onLatestUpdate, view =
         : pane === 'pontuacao' && !points
             ? ((graduation.loading || graduation.data) ? 'graduacao' : 'status')
             : pane === 'graduacao' && !graduation.loading && !graduation.data ? 'status' : pane
-    const panes: { id: Pane; label: string; icon: typeof Gift }[] = [
-        ...(points ? [{ id: 'pontuacao' as const, label: 'Pontuação', icon: Trophy }] : []),
-        ...(graduation.data || graduation.loading ? [{ id: 'graduacao' as const, label: 'Graduação', icon: GraduationCap }] : []),
-        { id: 'status', label: 'Meu status', icon: ShieldCheck },
-        ...(canManage ? [{ id: 'grant' as const, label: 'Conceder', icon: Gift }, { id: 'history' as const, label: 'Concessões', icon: History }] : []),
-    ]
+    const panes: { id: Pane; label: string; icon: typeof Gift }[] = soPontuacao
+        ? (points ? [{ id: 'pontuacao' as const, label: 'Pontuação', icon: Trophy }] : [])
+        : [
+            ...(points ? [{ id: 'pontuacao' as const, label: 'Pontuação', icon: Trophy }] : []),
+            ...(graduation.data || graduation.loading ? [{ id: 'graduacao' as const, label: 'Graduação', icon: GraduationCap }] : []),
+            { id: 'status', label: 'Meu status', icon: ShieldCheck },
+            ...(canManage ? [{ id: 'grant' as const, label: 'Conceder', icon: Gift }, { id: 'history' as const, label: 'Concessões', icon: History }] : []),
+        ]
     const networkPaidValue = members.reduce((acc, m) => acc + m.planPrice, 0)
     const networkPromisedValue = members.reduce((acc, m) => acc + m.postpaidDebt, 0)
 
@@ -1284,6 +1292,23 @@ export default function Commission({ userId, profileSlug, onLatestUpdate, view =
     // fixos) e o degradê termina nas cores originais do cartão (laranja → vermelho do iUser).
     const cardTheme = commissionCardTheme(graduation.data?.level)
 
+    if (view === 'rede' && redeOnly) {
+        const secao = (titulo: string, corpo: React.ReactNode) => (
+            <section className="rounded-3xl p-5 flex flex-col gap-3" style={{ background: colors.surface, border: `1px solid ${borderColor}`, boxShadow: colors.shadow }}>
+                <h3 className="font-black text-[15px]" style={{ color: textPrimary }}>{titulo}</h3>
+                {corpo}
+            </section>
+        )
+        return (
+            <div className="mb-6 mt-2 flex flex-col gap-6">
+                {redeSections.includes('indicados') && secao('Indicados', <>{resumoNode}{membersNode}</>)}
+                {redeSections.includes('saques') && secao('Pedidos de saque', <>{requestsNode}{!showWithdrawForm && (walletLoading || withdrawalRequests.length === 0) && emptyHint(walletLoading ? 'Carregando…' : 'Nenhum pedido de saque ainda.')}</>)}
+                {redeSections.includes('extrato') && secao('Extrato', <>{txNode}{(walletLoading || walletTransactions.length === 0) && emptyHint(walletLoading ? 'Carregando…' : 'Nenhum lançamento ainda.')}</>)}
+                {shareModalNode}
+            </div>
+        )
+    }
+
     if (view === 'rede') {
         const faces = members.slice(0, 5)
         const canWithdraw = walletBalance >= MIN_WITHDRAWAL_AMOUNT
@@ -1499,7 +1524,7 @@ export default function Commission({ userId, profileSlug, onLatestUpdate, view =
                         <div className="flex items-center gap-3">
                             <div>
                                 <h3 className={`${isExpanded ? 'text-lg' : 'text-sm'} font-black`} style={{ color: textPrimary }}>
-                                    Minha pontuação e graduação
+                                    {soPontuacao ? 'Minha pontuação' : 'Minha pontuação e graduação'}
                                 </h3>
                                 <p className="text-xs mt-1 flex items-center gap-1.5" style={{ color: textSecondary }}>
                                     {myRank === undefined ? (
@@ -1533,7 +1558,7 @@ export default function Commission({ userId, profileSlug, onLatestUpdate, view =
                     {isExpanded && (
                         <div className="flex flex-col gap-5">
                             {/* Abas internas — o que antes era a aba "Minha Rede" do cabeçalho */}
-                            <div className="flex gap-2 overflow-x-auto pb-1">
+                            <div className={`flex gap-2 overflow-x-auto pb-1 ${soPontuacao ? 'hidden' : ''}`}>
                                 {panes.map((t) => {
                                     const Icon = t.icon
                                     const active = activePane === t.id

@@ -265,7 +265,7 @@ function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => vo
         try { await postFlash(me, text, file, { onProgress: setProgress, place }); toast.success('Flash no ar!'); onPosted(); onClose() } catch (e: any) { toast.error(e.message || 'Não foi possível postar.') } finally { setBusy(false); setProgress(null) }
     }
     return createPortal(
-        <div className="fixed inset-0 z-[80] flex items-end justify-center" style={{ background: 'rgba(0,0,0,0.5)' }} onClick={onClose}>
+        <div className="fixed left-0 right-0 bottom-0 z-[80] flex items-end justify-center" style={{ top: 'calc(var(--shell-top, 74px) + 60px)', background: 'rgba(0,0,0,0.5)' }} onClick={onClose}>
             <div className="w-full max-w-md rounded-t-3xl px-4 pt-4 flex flex-col gap-3" style={{ background: colors.background, border: `1px solid ${colors.border}`, paddingBottom: 'calc(12px + var(--staging-banner-h, 0px) + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between">
                     <p className="text-base font-black flex items-center gap-2" style={{ color: colors.textPrimary }}><Zap size={18} style={{ color: ORANGE }} /> Novo flash</p>
@@ -457,9 +457,10 @@ export default function FlashScreen() {
         const meta = FLASH_FILTERS.find((x) => x.id === f)
         if (meta?.needsLogin && !userId) return loginFirst()
         setTab(f)
+        setComposing(false)   // trocar de aba fecha a folha de postar (ela não cobre mais as abas)
         try { localStorage.setItem(FILTER_KEY, filterSlug(f)) } catch { /* só agora */ }
         const url = new URL(window.location.href)
-        url.searchParams.delete('aba'); url.searchParams.delete('de')
+        url.searchParams.delete('aba'); url.searchParams.delete('de'); url.searchParams.delete('novo')
         if (f === 'all') url.searchParams.delete('filtro'); else url.searchParams.set('filtro', filterSlug(f))
         window.history.replaceState(null, '', url.toString())
     }

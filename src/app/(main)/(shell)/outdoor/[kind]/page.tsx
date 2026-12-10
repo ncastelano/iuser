@@ -2,6 +2,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import OutdoorFull from '@/components/outdoor/OutdoorFull'
+import MinhaPontuacaoPessoas from '@/components/outdoor/MinhaPontuacaoPessoas'
 import { isOutdoorKind, OUTDOOR_INFO } from '@/modules/outdoor/domain'
 import { pageMetadata } from '@/lib/pageMetadata'
 
@@ -14,5 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
 export default async function OutdoorPage({ params }: { params: Promise<{ kind: string }> }) {
     const { kind } = await params
     if (!isOutdoorKind(kind)) notFound()
-    return <OutdoorFull kind={kind} />
+    return kind === 'pessoas'
+        ? <OutdoorFull kind={kind} hero between={<MinhaPontuacaoPessoas />} />
+        : <OutdoorFull kind={kind} />
 }

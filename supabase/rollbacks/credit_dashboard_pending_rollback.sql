@@ -1,0 +1,1 @@
+-- Rollback da 20261130000250: volta a função da 20261130000249 (sem pending_cents). Execute: supabase/migrations/20261130000249_credit_dashboard_steps_done.sql

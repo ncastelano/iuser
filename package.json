@@ -67,6 +67,7 @@
     "test:ride-quote": "node --test scripts/test-ride-quote.mjs",
     "test:ridewait": "node --test scripts/test-ridewait.mjs",
     "test:deliveries": "node --test scripts/test-deliveries.mjs",
+    "test:gamification-status": "node --test scripts/test-gamification-status.mjs",
     "test:favorites": "node --test scripts/test-favorites.mjs",
     "test:live-push": "node --test scripts/test-live-push.mjs",
     "test:dues": "node --test scripts/test-dues.mjs",

@@ -40,8 +40,9 @@ const IGNORED_ROUTES = [
     '/procurar-servico',
     '/aceitar-corridas',
     '/painel-motorista', // só redireciona para /canal-do-motorista (o painel mora dentro do Canal desde 16/11/2026)
-    '/comissoes', // Comissões (antes /convidados): missões de crédito, carteira, rede e saque
-    '/convidados', // endereço antigo: só redireciona para /comissoes
+    '/saldo', // Saldo iUser (antes Comissões em /comissoes): missões de crédito, carteira, rede e saque
+    '/comissoes', // endereço antigo: só redireciona para /saldo
+    '/convidados', // endereço antigo: só redireciona para /saldo
     '/missoes', // Missões do iUser: progresso e XP por trilha (versions/v3/screens/MissoesScreen)
     '/forum', // Fórum do iUser: novidades das versões e ideias com votos
     '/resgatar', // cartão de crédito do iUser (QR do cartão impresso): confere o código e guarda para o carrinho
@@ -160,7 +161,7 @@ function legacyViewTarget(view: string, params: URLSearchParams): string | null 
     switch (view) {
         case 'login': return '/login'
         case 'cadastro': case 'cadastrar': return '/cadastrar'
-        case 'perfil': return secao === 'rede' ? '/comissoes' : '/painel-perfil' + (secao ? `?secao=${encodeURIComponent(secao)}` : '')
+        case 'perfil': return secao === 'rede' ? '/saldo' : '/painel-perfil' + (secao ? `?secao=${encodeURIComponent(secao)}` : '')
         case 'loja': { const st = params.get('store'); return st ? `/painel-loja/${encodeURIComponent(st)}` : '/' }
         case 'criar-loja': return '/criar-loja'
         default: return '/'
