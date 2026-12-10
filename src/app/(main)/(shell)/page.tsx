@@ -624,7 +624,7 @@ export default function ModeloInicialPage() {
     const homeReady = forceReady || (dataReady && minSkeletonDone)
     const needsAll: Action[] = [
         {
-            title: 'Comprar', desc: 'Tudo o que você pode comprar: lojas, produtos e serviços.',
+            title: 'Comprar', desc: 'Lojas, produtos e serviços',
             wide: { images: cartImages, cta: 'Ver lojas', onCta: () => go('/comprar') },
             icon: ShoppingBag, icons: [ShoppingBag, UtensilsCrossed, Shirt, Smartphone], color: '#ea580c', onClick: () => {
                 // guarda onde está o campo da busca da home: a página Comprar sobe o campo desse lugar até o seu
@@ -673,8 +673,8 @@ export default function ModeloInicialPage() {
                 <Outdoor kind="pessoas" className="-mt-[18px]" bare />
 
                 {/* Busca sempre à mão, em cima de Comprar / Contratar serviço (a lupa da barra leva o foco pra cá) */}
-                <div data-hero="busca" className="mt-1 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `1.5px solid ${colors.border}` }}>
-                    <Search size={18} className="flex-shrink-0" style={{ color: colors.accent }} />
+                <div data-hero="busca" className="mt-1 mb-3 flex items-center gap-2 px-4 rounded-full" style={{ height: 48, background: colors.surface, border: `2px solid ${colors.accent}` }}>
+                    <Search size={22} strokeWidth={3} className="flex-shrink-0 -mt-0.5" style={{ color: colors.accent }} />
                     <input
                         ref={searchInputRef}
                         type="search"
@@ -686,7 +686,7 @@ export default function ModeloInicialPage() {
                         onBlur={() => { blurTimer.current = setTimeout(() => setSearchFocused(false), 150) }}
                         onKeyDown={(e) => { if (e.key === 'Enter') { commitSearch(query); (e.target as HTMLInputElement).blur() } }}
                         placeholder="O que você procura?"
-                        className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none appearance-none [&::-webkit-search-cancel-button]:hidden"
+                        className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none appearance-none [&::-webkit-search-cancel-button]:hidden placeholder:font-black placeholder:text-[20px] placeholder:text-black"
                         style={{ color: colors.textPrimary }}
                     />
                     {query && <button onClick={() => setQuery('')} aria-label="Limpar busca" style={{ color: colors.textSecondary }}><X size={17} /></button>}
@@ -808,6 +808,7 @@ export default function ModeloInicialPage() {
                             )}
                         </div>
 
+                        {(requests === null || requests.length > 0) && (
                         <section className="mt-8">
                             <SectionHeader type="pedido" title="Quem está procurando serviço" subtitle="Ganhe dinheiro fazendo serviços" onSeeAll={() => go('/procurar-servico')} colors={colors} />
                             {requests === null ? <Skeleton colors={colors} /> : requests.length === 0 ? null : (
@@ -844,6 +845,7 @@ export default function ModeloInicialPage() {
                                 </Strip>
                             )}
                         </section>
+                        )}
 
                             <h2 className="text-xl font-black mt-6 mb-3" style={{ color: colors.textPrimary }}>Quero ganhar com o iUser</h2>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
