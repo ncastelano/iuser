@@ -51,7 +51,10 @@ const DO_PROVEDOR = /^tabela (users|objects|buckets|sessions|identities)$/
 const faltando = [...chamadas.keys()].filter((k) => !definidos.has(k) && !DO_PROVEDOR.test(k))
 
 // 4) migrações novas nesta publicação (precisam estar aplicadas em staging e produção)
-const novas = git(['diff', '--name-only', '--diff-filter=A', BASE, '--', 'supabase/migrations']).split('\n').filter(Boolean)
+const novas = [...new Set([
+    ...git(['diff', '--name-only', '--diff-filter=A', BASE, '--', 'supabase/migrations']).split('\n'),
+    ...git(['ls-files', '--others', '--exclude-standard', 'supabase/migrations']).split('\n'),
+].filter(Boolean))]
 
 // 5) variáveis de ambiente novas no servidor (precisam existir na Vercel)
 const envs = new Set()
