@@ -135,6 +135,30 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
     const [mounted, setMounted] = useState(false)
     const [globalLoading, setGlobalLoading] = useState(true)
     const [searchQuery, setSearchQuery] = useState('')
+    // ?pulso=<loja>: vindo da missão "primeira compra", mostra e pulsa o cartão dessa loja (sutil, 3 vezes)
+    const [pulsoLoja, setPulsoLoja] = useState<string | null>(null)
+    useEffect(() => {
+        const alvo = new URLSearchParams(window.location.search).get('pulso')
+        if (alvo) setPulsoLoja(alvo)
+    }, [])
+    useEffect(() => {
+        if (!pulsoLoja) return
+        // o cartão da loja aparece depois que a sacola carrega: tenta de novo por alguns instantes
+        let tentativas = 0
+        const procurar = () => {
+            const el = document.querySelector<HTMLElement>(`[data-cart-store="${CSS.escape(pulsoLoja)}"]`)
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                el.animate([{ boxShadow: '0 0 0 0 rgba(249,115,22,0.45)' }, { boxShadow: '0 0 0 10px rgba(249,115,22,0)' }], { duration: 1200, iterations: 3 })
+                setPulsoLoja(null)
+                return
+            }
+            if (++tentativas < 20) timer = setTimeout(procurar, 300)
+            else setPulsoLoja(null)
+        }
+        let timer = setTimeout(procurar, 200)
+        return () => clearTimeout(timer)
+    }, [pulsoLoja])
     // 3.0: "Esvaziar" pede uma confirmação (toque duas vezes) e cada loja sugere o que completar o pedido
     const [confirmClear, setConfirmClear] = useState(false)
     const [suggestionsByStore, setSuggestionsByStore] = useState<Record<string, { id: string; name: string; slug: string; price: number; image: string | null }[]>>({})
@@ -2128,7 +2152,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
                                             const itemCount = items.reduce((n, i) => n + i.quantity, 0)
 
                                             return (
-                                                <div key={slug}>
+                                                <div key={slug} data-cart-store={slug}>
                                                     <div className="rounded-3xl mb-4 overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: '0 8px 24px rgba(0,0,0,0.07)', opacity: isStoreOpen ? 1 : 0.92 }}>
                                                         {/* Loja: logo, nome e como está */}
                                                         <div className="p-3.5 flex items-center gap-3">

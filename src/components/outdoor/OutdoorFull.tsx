@@ -11,7 +11,7 @@ import { loadOutdoorPage, OUTDOOR_PAGE, OUTDOOR_INFO, outdoorHref, medalOf, poin
 import { CROWN_COLOR } from '@/lib/outdoorCrowns'
 import { OutdoorLogo, RulesSheet } from './Outdoor'
 
-export default function OutdoorFull({ kind }: { kind: OutdoorKind }) {
+export default function OutdoorFull({ kind, hero = false, between }: { kind: OutdoorKind; hero?: boolean; between?: React.ReactNode }) {
     const router = useRouter()
     const { colors } = useTheme()
     const info = OUTDOOR_INFO[kind]
@@ -48,7 +48,26 @@ export default function OutdoorFull({ kind }: { kind: OutdoorKind }) {
 
     return (
         <div className="px-4 pb-8">
-            {/* a sombra sólida para cima cobre a faixa entre o topo da tela e o cabeçalho preso (senão a lista aparece por trás) */}
+            {hero ? (
+                // Cabeçalho grande (ex.: Outdoor iUser): título em destaque, sem a barra presa
+                <div className="pt-1 pb-3 flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                        <button onClick={() => (window.history.length > 1 ? router.back() : router.push('/'))} aria-label="Voltar"
+                            className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-90" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>
+                            <ArrowLeft size={18} />
+                        </button>
+                        <button onClick={() => setRulesOpen(true)} aria-label="Como pontua" className="ml-auto flex items-center gap-1 h-8 pl-2 pr-2.5 rounded-full text-[11px] font-black flex-shrink-0" style={{ background: `${colors.border}40`, color: colors.textSecondary }}>
+                            <Info size={13} /> Como pontua
+                        </button>
+                    </div>
+                    <div className="flex items-center gap-2.5 mt-1">
+                        <Crown size={28} className="flex-shrink-0" style={{ color: '#eab308' }} fill="#facc15" />
+                        <h1 className="text-[28px] font-black leading-tight" style={{ color: colors.textPrimary }}>{info.title}</h1>
+                    </div>
+                    <p className="text-[14px] font-bold" style={{ color: colors.textSecondary }}>{info.subtitle}</p>
+                </div>
+            ) : (
+            // a sombra sólida para cima cobre a faixa entre o topo da tela e o cabeçalho preso (senão a lista aparece por trás)
             <div className="sticky z-10 -mx-4 px-4 flex items-center gap-2 py-3"
                 style={{ top: 'var(--shell-top, 0px)', background: colors.background, boxShadow: `0 calc(-1 * var(--shell-top, 0px)) 0 0 ${colors.background}` }}>
                 <button onClick={() => (window.history.length > 1 ? router.back() : router.push('/'))} aria-label="Voltar"
@@ -64,6 +83,10 @@ export default function OutdoorFull({ kind }: { kind: OutdoorKind }) {
                     <Info size={13} /> Como pontua
                 </button>
             </div>
+
+            )}
+
+            {between}
 
             {items === undefined ? (
                 <div className="flex flex-col gap-2 mt-1">

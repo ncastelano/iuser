@@ -38,6 +38,8 @@ export interface StoreDetails {
 interface CartState {
     itemsByStore: Record<string, CartItem[]>
     storeDetails: Record<string, StoreDetails>
+    // Última loja em que alguém colocou um item (para a missão "primeira compra" pulsar o cartão certo)
+    ultimaLoja: string | null
 
     addItem: (storeSlug: string, store: StoreDetails, product: CartProduct, comment?: string, addons?: CartAddon[]) => void
     removeItem: (storeSlug: string, productId: string, comment?: string, addons?: CartAddon[]) => void
@@ -122,6 +124,7 @@ const useCartStore = create<CartState>()(
     persist(
         (set, get) => ({
             itemsByStore: {},
+            ultimaLoja: null,
             storeDetails: {},
 
             addItem: (storeSlug, store, product, comment, addons) => {
@@ -141,6 +144,7 @@ const useCartStore = create<CartState>()(
                         newItems = [...storeItems, { product, quantity: 1, comment: comment || undefined, addons: addons && addons.length > 0 ? addons : undefined }]
                     }
                     return {
+                        ultimaLoja: storeSlug,
                         itemsByStore: { ...state.itemsByStore, [storeSlug]: newItems },
                         storeDetails: { ...state.storeDetails, [storeSlug]: store },
                     }
