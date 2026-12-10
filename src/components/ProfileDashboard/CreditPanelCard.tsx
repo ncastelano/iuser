@@ -29,7 +29,7 @@ const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'c
 type Dashboard = {
     balance_cents: number; cashout_min_cents: number; can_cashout: boolean; pending_cashout: boolean
     monthly_cap_cents: number | null; invited_total: number; invitees: Invitee[]
-    steps: { code: string; done: boolean; amount_cents: number | null }[]
+    steps: { code: string; done: boolean; paid?: boolean; amount_cents: number | null }[]
 }
 type Gate = { paid_plans: number; threshold: number; missions_open: boolean }
 const MIN_SAQUE_CARTEIRA_CENTS = 10000 // saque da carteira a partir de R$ 100 (decisão 08/12/2026: não é mais R$ 20)
@@ -185,9 +185,11 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
     // Conquistas únicas: marcadas pelo que o banco diz que a pessoa já fez
     const passo = (code: string) => d?.steps.find((s) => s.code === code)?.done ?? false
     const valorPasso = (code: string) => d?.steps.find((s) => s.code === code)?.amount_cents ?? 0
+    // pago = o crédito já foi lançado; feito sem pago = requisito cumprido, valor entra quando o programa abrir
+    const pagoPasso = (code: string) => d?.steps.find((s) => s.code === code)?.paid ?? false
     const conquistas = [
-        { label: 'Completar o cadastro do veículo (selfie, foto e Pix)', cents: valorPasso('cadastro_motorista'), feita: passo('cadastro_motorista'), href: '/painel-motorista?aba=veiculo' },
-        { label: 'Completar o cadastro da loja', cents: valorPasso('cadastro_loja'), feita: passo('cadastro_loja'), href: '/criar-loja' },
+        { label: 'Completar o cadastro do veículo (selfie, foto e Pix)', cents: valorPasso('cadastro_motorista'), feita: passo('cadastro_motorista'), pago: pagoPasso('cadastro_motorista'), href: '/painel-motorista?aba=veiculo' },
+        { label: 'Completar o cadastro da loja', cents: valorPasso('cadastro_loja'), feita: passo('cadastro_loja'), pago: pagoPasso('cadastro_loja'), href: '/criar-loja' },
     ]
     // Missões diárias: os dois planos sempre + 3 sorteadas por dia; a ordem também troca por dia.
     const ordemDiaria = missoesDiarias(regras.map((r) => r.code), indiceDoDia(agora ?? ANCORA_TROCA))
@@ -358,9 +360,12 @@ export default function CreditPanelCard({ userId }: { userId: string }) {
                         <div key={c.label} className="rounded-xl p-3 flex flex-col gap-2" style={box}>
                             <div className="flex items-center justify-between gap-2">
                                 <span className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center text-[11px] font-black text-white" style={{ background: c.feita ? GREEN : colors.border }}>{c.feita ? '✓' : ''}</span>
-                                <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: `${GREEN}1f`, color: GREEN }}>+ {brl(c.cents)}</span>
+                                {c.feita && !c.pago
+                                    ? <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: `${PURPLE}1f`, color: PURPLE }}>Cumprido</span>
+                                    : <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: `${GREEN}1f`, color: GREEN }}>+ {brl(c.cents)}</span>}
                             </div>
-                            <span className="text-[12px] font-bold leading-tight" style={{ color: c.feita ? colors.textSecondary : colors.textPrimary, textDecoration: c.feita ? 'line-through' : 'none' }}>{c.label}</span>
+                            <span className="text-[12px] font-bold leading-tight" style={{ color: c.feita ? colors.textSecondary : colors.textPrimary, textDecoration: c.feita && c.pago ? 'line-through' : 'none' }}>{c.label}</span>
+                            {c.feita && !c.pago && <span className="text-[10px]" style={muted}>Cumprido. O valor entra quando o programa de crédito abrir.</span>}
                             {!c.feita && <span className="mt-auto self-start"><FazerBotao href={c.href} colors={colors} /></span>}
                         </div>
                     ))}

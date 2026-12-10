@@ -12,11 +12,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Checagem de publicação: a tela nova só entra se o banco já tem a função/tabela que ela chama (PR para main).
+      - name: Checagem de publicação (banco x telas)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin main
+          npm run check:publicacao -- --base origin/main
       - name: Tipos (TypeScript)
         run: npx tsc --noEmit
       # Lint NÃO bloqueia (linha de base: ~2253 erros). Vira bloqueante quando o número zerar.

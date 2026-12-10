@@ -18,6 +18,22 @@ import { supabase } from '@/lib/supabase/client'
 
 const PURPLE = '#7c3aed'
 
+type Aba = 'visao' | 'rede' | 'carteira'
+const ABAS: { id: Aba; label: string }[] = [
+    { id: 'visao', label: 'Visão geral' },
+    { id: 'rede', label: 'Rede' },
+    { id: 'carteira', label: 'Carteira e extrato' },
+]
+// Endereço: ?aba=visao|rede|carteira (e ?secao=rede, que o link antigo "Detalhes da rede" usa, abre a carteira)
+function abaDaUrl(): Aba {
+    if (typeof window === 'undefined') return 'visao'
+    const p = new URLSearchParams(window.location.search)
+    const a = p.get('aba')
+    if (a === 'rede' || a === 'carteira' || a === 'visao') return a
+    if (p.get('secao') === 'rede') return 'carteira'
+    return 'visao'
+}
+
 export default function ConvidadosScreen() {
     const router = useRouter()
     const { colors } = useTheme()
@@ -34,6 +50,24 @@ export default function ConvidadosScreen() {
         return () => { alive = false }
     }, [userId])
 
+    // Aba atual: começa pelo endereço (depois de montar, para não quebrar a hidratação) e acompanha a URL
+    const [aba, setAba] = useState<Aba>('visao')
+    useEffect(() => {
+        // lido só depois de montar: ler o endereço no estado inicial faria o servidor e o navegador divergirem
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setAba(abaDaUrl())
+        const ouvir = () => setAba(abaDaUrl())
+        window.addEventListener('popstate', ouvir)
+        return () => window.removeEventListener('popstate', ouvir)
+    }, [])
+    const trocarAba = (a: Aba) => {
+        setAba(a)
+        const url = new URL(window.location.href)
+        url.searchParams.set('aba', a)
+        url.searchParams.delete('secao')
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
+
     const link = typeof window !== 'undefined' && profileSlug ? `${window.location.origin}/convite?ref=${profileSlug}` : ''
     const goBack = () => { if (typeof window !== 'undefined' && window.history.length > 1) router.back(); else router.push('/') }
 
@@ -47,21 +81,42 @@ export default function ConvidadosScreen() {
         <div className="pb-12 flex flex-col gap-5">
             <Header title="Comissões" showBack onBack={goBack} />
 
-            {/* 1. SALDO: o destaque do topo */}
-            {userId && <MyCreditCard variant="hero" />}
+            {/* ABAS: cada parte da página fica numa aba. Todas as funções continuam as mesmas; só muda onde cada coisa aparece. */}
+            <div role="tablist" aria-label="Seções de comissões" className="flex gap-1.5 p-1 rounded-2xl overflow-x-auto" style={{ background: `${colors.border}40` }}>
+                {ABAS.map((a) => {
+                    const ativa = aba === a.id
+                    return (
+                        <button key={a.id} role="tab" aria-selected={ativa} onClick={() => trocarAba(a.id)}
+                            className="flex-1 min-w-[104px] h-10 rounded-xl text-[12px] font-black transition-colors"
+                            style={ativa ? { background: colors.surface ?? '#fff', color: colors.textPrimary, boxShadow: '0 1px 4px rgba(0,0,0,0.12)' } : { color: colors.textSecondary }}>
+                            {a.label}
+                        </button>
+                    )
+                })}
+            </div>
 
-            {/* 3. COMO VOCÊ GANHA: o valor de cada ação, vindo do banco */}
-            <CreditProgramBoard colors={colors} catalogHref={storeSlug ? `/${storeSlug}/catalogo` : undefined} onConvidar={convidar} />
+            {aba === 'visao' && (
+                <>
+                    {/* SALDO: o destaque do topo */}
+                    {userId && <MyCreditCard variant="hero" />}
+                    {/* COMO VOCÊ GANHA: o valor de cada ação, vindo do banco */}
+                    <CreditProgramBoard colors={colors} catalogHref={storeSlug ? `/${storeSlug}/catalogo` : undefined} onConvidar={convidar} />
+                </>
+            )}
 
-            {/* 4. A REDE: graduação, saldo e extrato (os blocos de sempre, abertos) */}
-            {userId && (
+            {aba === 'rede' && userId && (
                 <ForceExpandedContext.Provider value>
                     <section>
                         <h3 className="text-[13px] font-black uppercase tracking-wide mb-1 flex items-center gap-1.5" style={{ color: colors.textSecondary }}><Users size={14} /> A sua rede</h3>
                         <Commission userId={userId} profileSlug={profileSlug || undefined} view="graduacao" />
-                        <div id="detalhes-da-rede">
-                            <Commission userId={userId} profileSlug={profileSlug || undefined} view="rede" />
-                        </div>
+                    </section>
+                </ForceExpandedContext.Provider>
+            )}
+
+            {aba === 'carteira' && userId && (
+                <ForceExpandedContext.Provider value>
+                    <section id="detalhes-da-rede">
+                        <Commission userId={userId} profileSlug={profileSlug || undefined} view="rede" />
                     </section>
                 </ForceExpandedContext.Provider>
             )}
