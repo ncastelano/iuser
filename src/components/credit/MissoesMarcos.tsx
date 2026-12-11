@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { ListaMissoesRotativa } from '@/components/credit/ListaMissoesRotativa'
-import { gamificationTotals, missoesPendentes, type GamificationStatus } from '@/modules/gamification/status'
+import { gamificationTotals, missoesPendentes, missoesFeitas, progressoNivel, type GamificationStatus } from '@/modules/gamification/status'
 
 const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const PURPLE = '#7c3aed'
@@ -60,6 +60,8 @@ export default function MissoesMarcos({ colors }: { colors: { surface: string; b
     if (!st) return null
     const t = gamificationTotals(st)
     const pendentes = missoesPendentes(st)
+    const feitas = missoesFeitas(st)
+    const progresso = progressoNivel(st)
 
     return (
         <section className="flex flex-col gap-4">
@@ -80,7 +82,18 @@ export default function MissoesMarcos({ colors }: { colors: { surface: string; b
                         </div>
                         <p className="text-[12px] font-bold" style={{ color: colors.textSecondary }}>
                             {brl(nivel.money_cents)} de {brl(nivel.budget_cents)} · {nivel.multiplier}x
+                            {atual && progresso.total > 0 ? ` · ${progresso.feitas} de ${progresso.total} feitas` : ''}
                         </p>
+                        {atual && feitas.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                {feitas.map((m) => (
+                                    <div key={m.code} className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2" style={{ background: `${GREEN}14`, border: `1px solid ${GREEN}40` }}>
+                                        <span className="text-[13px] font-bold line-through" style={{ color: colors.textSecondary }}>{m.label}</span>
+                                        <span className="text-[12px] font-black" style={{ color: GREEN }}>✓ feita · {brl(m.amount_cents)}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                         {atual && pendentes.length > 0 && <ListaMissoesRotativa missoes={pendentes} destaque={destaque} />}
                         {atual && pendentes.length === 0 && (
                             <p className="text-[12px]" style={{ color: colors.textSecondary }}>Você fez todas as missões pagas deste nível.</p>
