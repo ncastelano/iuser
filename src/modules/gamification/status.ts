@@ -9,6 +9,7 @@ export type GamMission = {
     xp: number
     times: number
     done: boolean
+    daily_limit: number | null
 }
 
 export type GamLevel = {
@@ -51,16 +52,16 @@ export function gamificationTotals(st: GamificationStatus) {
 export function missoesPendentes(st: GamificationStatus, level = st.current_level) {
     const nivel = (st.levels ?? []).find((l) => l.level === level)
     return (nivel?.missions ?? [])
-        .filter((m) => m.kind !== 'plan' && m.value_cents > 0 && !m.done)
-        .map((m) => ({ code: m.code, label: m.label, amount_cents: m.value_cents, done: m.done }))
+        .filter((m) => m.kind !== 'plan' && m.value_cents > 0 && (!m.done || m.daily_limit != null))
+        .map((m) => ({ code: m.code, label: m.label, amount_cents: m.value_cents, done: m.done, times: m.times, daily_limit: m.daily_limit }))
 }
 
 // Missões de dinheiro do nível que JÁ foram feitas (aparecem riscadas na tela, com o valor que entrou).
 export function missoesFeitas(st: GamificationStatus, level = st.current_level) {
     const nivel = (st.levels ?? []).find((l) => l.level === level)
     return (nivel?.missions ?? [])
-        .filter((m) => m.kind !== 'plan' && m.value_cents > 0 && m.done)
-        .map((m) => ({ code: m.code, label: m.label, amount_cents: m.value_cents, done: true }))
+        .filter((m) => m.kind !== 'plan' && m.value_cents > 0 && m.done && m.daily_limit == null)
+        .map((m) => ({ code: m.code, label: m.label, amount_cents: m.value_cents, done: true, times: m.times }))
 }
 
 // Quantas missões (de dinheiro, sem contar plano) o nível tem e quantas já foram feitas.
