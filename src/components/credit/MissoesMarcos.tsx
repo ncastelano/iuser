@@ -94,7 +94,7 @@ export default function MissoesMarcos({ colors }: { colors: { surface: string; b
                                 ))}
                             </div>
                         )}
-                        {atual && pendentes.length > 0 && <ListaMissoesRotativa missoes={pendentes} destaque={destaque} />}
+                        {atual && pendentes.length > 0 && <ListaMissoesRotativa missoes={pendentes.map((m) => ({ code: m.code, amount_cents: m.amount_cents, done: false, label: m.daily_limit != null && m.times > 0 ? `${m.label} · feita ${m.times}× (limite ${m.daily_limit} por dia)` : m.label }))} destaque={destaque} />}
                         {atual && pendentes.length === 0 && (
                             <p className="text-[12px]" style={{ color: colors.textSecondary }}>Você fez todas as missões pagas deste nível.</p>
                         )}
