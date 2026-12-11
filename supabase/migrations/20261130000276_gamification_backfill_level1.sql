@@ -1,6 +1,11 @@
--- Correção retroativa: paga, pelas regras da Lista A, as missões de dinheiro já concluídas
+-- Correção retroativa: paga, pelas regras da especificação (nível 1), as missões de dinheiro já concluídas
 -- antes de o gatilho de cada ação existir. Uma vez por pessoa e por regra; a função de
 -- concessão já recusa missão repetida no mesmo nível (idempotente: rodar de novo não paga de novo).
+-- Alinha o catálogo do nível 1 à especificação: sem primeira compra e cadastro de loja a R$ 20,00
+-- (o total do nível 1 passa a fechar em R$ 100,00). Idempotente.
+UPDATE public.gamification_missions SET is_active = false WHERE level = 1 AND code = 'primeira_compra';
+UPDATE public.gamification_missions SET value_cents = 2000 WHERE level = 1 AND code = 'cadastro_loja';
+
 DO $$
 DECLARE
     r record;
@@ -8,10 +13,7 @@ DECLARE
     v_pagas int := 0;
 BEGIN
     FOR r IN
-        SELECT buyer_id AS p, 'primeira_compra'::text AS rule, 'ord:' || (array_agg(id ORDER BY created_at))[1]::text AS ref
-        FROM orders WHERE status = 'paid' AND buyer_id IS NOT NULL GROUP BY buyer_id
-        UNION ALL
-        SELECT owner_id, 'cadastro_loja', 'store:' || (array_agg(id ORDER BY created_at))[1]::text
+        SELECT owner_id AS p, 'cadastro_loja'::text AS rule, 'store:' || (array_agg(id ORDER BY created_at))[1]::text AS ref
         FROM stores WHERE owner_id IS NOT NULL GROUP BY owner_id
         UNION ALL
         SELECT driver_id, 'cadastro_motorista', 'veh:' || (array_agg(id ORDER BY id))[1]::text
