@@ -1,8 +1,10 @@
 'use client'
-// Banner "Quer alugar um imóvel?" da home (3.0): o mesmo desenho do banner "Quer ser motorista?", com as fotos à ESQUERDA
-// e o texto à direita. Leva a /anunciar-imovel. Fotos em public/imoveis (enviadas pelo dono).
+// Banner "Quer alugar um imóvel?" da home (3.0): as fotos à ESQUERDA e o texto à direita (igual ao banner de motorista).
+// Mesmo método do banner de motorista: a foto cresce de forma contínua, a altura para em 190 px e o recorte mostra a parte de cima.
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check } from 'lucide-react'
+import { photoPct } from './bannerPhoto'
 
 const FOTOS = [
     { src: '/imoveis/imovel-1.webp', alt: 'Sala e cozinha de um apartamento' },
@@ -12,16 +14,23 @@ const FOTOS = [
 
 export default function RentalBannerCard() {
     const router = useRouter()
+    const [vw, setVw] = useState<number | null>(null)
+    useEffect(() => {
+        const read = () => setVw(window.innerWidth)
+        read()
+        window.addEventListener('resize', read)
+        return () => window.removeEventListener('resize', read)
+    }, [])
     return (
         <div className="col-span-2 md:col-span-4">
             <button
                 onClick={() => router.push('/anunciar-imovel')}
-                className="relative w-full min-h-[150px] rounded-2xl overflow-hidden flex items-stretch text-left text-white transition active:scale-[0.98]"
+                className="relative w-full min-h-[150px] max-h-[190px] rounded-2xl overflow-hidden flex items-stretch text-left text-white transition active:scale-[0.98]"
                 style={{ background: 'linear-gradient(135deg, #16a34a, #15803d)', boxShadow: '0 8px 20px -8px rgba(22,163,74,0.55)' }}
             >
-                <span className="flex w-[36%] sm:w-[46%] flex-shrink-0">
+                <span className="flex flex-shrink-0" style={{ width: `${photoPct(vw)}%` }}>
                     {FOTOS.map((f) => (
-                        <img key={f.src} src={f.src} alt={f.alt} loading="lazy" className="h-full flex-1 min-w-0 object-cover" />
+                        <img key={f.src} src={f.src} alt={f.alt} loading="lazy" className="h-full flex-1 min-w-0 object-cover object-[50%_18%]" />
                     ))}
                 </span>
                 <span className="flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col justify-center gap-1 sm:gap-1.5">
