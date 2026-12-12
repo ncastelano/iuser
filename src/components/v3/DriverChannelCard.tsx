@@ -6,6 +6,7 @@
 // vê o convite para entrar. O valor de cada uma é a MESMA conta de /aceitar-corridas (lib/rideQuote, em modules/driver-channel/load.ts).
 import { useEffect, useState } from 'react'
 import { HOME_ICON_BG } from './homeIcon'
+import { photoPct } from './bannerPhoto'
 import { useRouter } from 'next/navigation'
 import { Car, Check, ChevronRight, Flame, Package } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
@@ -25,6 +26,14 @@ const KIND = {
 } as const
 
 export default function DriverChannelCard() {
+    // largura da tela (px), ao vivo: a foto cresce de forma contínua a partir de 456 px
+    const [vw, setVw] = useState<number | null>(null)
+    useEffect(() => {
+        const read = () => setVw(window.innerWidth)
+        read()
+        window.addEventListener('resize', read)
+        return () => window.removeEventListener('resize', read)
+    }, [])
     const router = useRouter()
     const { colors } = useTheme()
     const { userId, loading } = useProfile()
@@ -71,7 +80,7 @@ export default function DriverChannelCard() {
         <div className="col-span-2 md:col-span-4 flex flex-col gap-3">
             {/* Banner "Quer ser motorista?": sempre visível, só com as pontas arredondadas (sem cartão em volta) */}
             <div>
-                <button onClick={() => router.push('/painel-motorista?aba=veiculo')} className="relative w-full min-h-[150px] rounded-2xl overflow-hidden flex items-stretch text-left text-white transition active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 45%, #dc2626 100%)', boxShadow: '0 10px 24px -12px #dc2626' }}>
+                <button onClick={() => router.push('/painel-motorista?aba=veiculo')} className="relative w-full min-h-[150px] max-h-[190px] rounded-2xl overflow-hidden flex items-stretch text-left text-white transition active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%)', boxShadow: '0 10px 24px -12px #0e7490' }}>
                         <span className="flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col justify-center gap-1 sm:gap-1.5">
                             <span className="text-[17px] sm:text-[20px] font-black leading-tight">Quer ser motorista?</span>
                             <span className="flex flex-col gap-0.5 text-[11px] sm:text-[12px] font-bold leading-snug">
@@ -81,9 +90,9 @@ export default function DriverChannelCard() {
                             </span>
                             <span className="self-start mt-1 h-7 px-3 rounded-full flex items-center text-[11px] font-black" style={{ background: '#fff', color: '#dc2626' }}>{bonusCadastro ? `Cadastre e ganhe ${brl(bonusCadastro / 100)}` : 'Cadastre e ganhe'}</span>
                         </span>
-                        <span className="flex w-[36%] sm:w-[46%] flex-shrink-0">
+                        <span className="flex flex-shrink-0" style={{ width: `${photoPct(vw)}%` }}>
                             {[{ src: '/motoristas/carro.jpg', alt: 'Motorista no carro' }, { src: '/motoristas/moto.jpg', alt: 'Motoqueiro' }, { src: '/motoristas/bicicleta.jpg', alt: 'Ciclista' }].map((f) => (
-                                <img key={f.src} src={f.src} alt={f.alt} className="h-full flex-1 min-w-0 object-cover" />
+                                <img key={f.src} src={f.src} alt={f.alt} className="h-full flex-1 min-w-0 object-cover object-[50%_18%]" />
                             ))}
                         </span>
                     </button>
