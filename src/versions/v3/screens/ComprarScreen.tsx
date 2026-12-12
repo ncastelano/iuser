@@ -10,13 +10,14 @@ import { cartAddedFeedback } from '@/lib/cartFeedback'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from '@/lib/toast'
-import { ArrowLeft, CalendarCheck, Car, ChevronRight, Home as HomeIcon, Clock, Flame, LayoutGrid, Package, Plus, Radar, RotateCcw, Search, ShoppingCart, Sparkles, Store as StoreIcon, Truck, Users, Wrench, X } from 'lucide-react'
+import { ArrowLeft, Share2, CalendarCheck, Car, ChevronRight, Home as HomeIcon, Clock, Flame, LayoutGrid, Package, Plus, Radar, RotateCcw, Search, ShoppingCart, Sparkles, Store as StoreIcon, Truck, Users, Wrench, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme, type ThemeColors } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { categorias } from '@/lib/categorias'
 import { useCartStore, cartItemLineTotal } from '@/store/useCartStore'
 import StoreImageCard from '@/components/StoreImageCard'
+import { handleShareLink } from '@/lib/share'
 import { Spinner } from '@/components/Spinner'
 import { notifyChatMessage } from '@/lib/notifyRideStatus'
 import { usePagedRotation } from '@/hooks/usePagedRotation'
@@ -386,7 +387,8 @@ export default function ComprarScreen() {
     return (
         <div className="pb-28">
             {/* Voltar + busca: a mesma pílula da homepage (é ela que sobe da home até aqui) */}
-            <div ref={heroRowRef} className="flex items-center gap-2 mt-3 mb-3">
+            {/* Fixo no topo, sem fundo: ao rolar só ficam o voltar e a busca */}
+            <div ref={heroRowRef} className="sticky top-[var(--shell-top,0px)] z-20 flex items-center gap-2 pt-3 pb-3">
                 <button ref={heroBackRef} onClick={back} aria-label="Voltar" className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95" style={{ width: 40, height: 40, background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                     <ArrowLeft size={20} />
                 </button>
@@ -404,6 +406,15 @@ export default function ComprarScreen() {
                     />
                     {query && <button onClick={() => setQuery('')} aria-label="Limpar busca" style={{ color: colors.textSecondary }}><X size={17} /></button>}
                 </div>
+                {/* compartilhar: no lado direito da busca, na mesma linha do voltar */}
+                <button
+                    onClick={() => { void handleShareLink({ title: 'Compre no iUser', text: 'Veja o que tem para comprar e contratar no iUser', url: `${typeof window !== 'undefined' ? window.location.origin : ''}/comprar` }) }}
+                    aria-label="Compartilhar"
+                    className="flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-95"
+                    style={{ width: 40, height: 40, background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                >
+                    <Share2 size={18} />
+                </button>
             </div>
 
 

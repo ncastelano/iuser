@@ -12,6 +12,7 @@
 // Regras puras em modules/driver-call (npm run test:driver-call).
 'use client'
 
+import { notifyRideChanged } from '@/lib/rideEvents'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { recordViews } from '@/lib/recordView'
 import { createPortal } from 'react-dom'
@@ -372,6 +373,7 @@ export default function ChamarMotoristaScreen({ driverSlug }: { driverSlug: stri
                 catch { toast.info(`Pedido enviado, mas não deu para registrar o valor. ${fname} vai propor o valor.`) }
             }
             notifyNewRide((data as any).id)
+            notifyRideChanged()
             addRecentClick({ type: 'ride', id: (data as any).id, name: `${short(origin!.address)} → ${short(destination!.address)}`, imageUrl: null, url: '/pedir-motorista' })
             toast.success(`${fname} foi avisado`, { description: 'Acompanhe a corrida por aqui.' })
             router.replace('/pedir-motorista')

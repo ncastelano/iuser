@@ -83,14 +83,14 @@ export default function SocialAroundCard() {
 
             {tiles === null ? (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 gap-2.5">
-                    {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-[66px] rounded-2xl animate-pulse" style={{ background: soft }} />)}
+                    {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="iuser-home-shimmer h-[66px] rounded-2xl" style={{ background: soft }} />)}
                 </div>
             ) : tiles.length > 0 && (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 md:grid-cols-3 gap-2.5">
                     {tiles.map((t) => {
                         const Icon = t.icon
                         return (
-                            <button key={t.key} data-imp={t.userId ?? t.key.slice(t.key.indexOf('-') + 1)} onClick={() => router.push(t.href)} className="social-in min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
+                            <button key={t.key} data-imp={t.userId ?? t.key.slice(t.key.indexOf('-') + 1)} onClick={() => router.push(t.href)} className="social-in min-w-0 rounded-2xl pt-8 pb-2 px-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
                                 <PlanAvatarRing userId={t.userId || null} linkToProfile={false}>
                                 <span className={`w-12 h-12 overflow-hidden flex-shrink-0 flex items-center justify-center ${t.round ? 'rounded-full' : 'rounded-xl'}`} style={{ background: `${t.color}22`, color: t.color }}>
                                     {t.image ? <img src={t.image} alt="" loading="lazy" className="w-full h-full object-cover" /> : <Icon size={20} />}

@@ -8,6 +8,7 @@
 // Todos os cartões das vitrines têm o mesmo tamanho (nem miúdos, nem gigantes) pra a página ter ritmo.
 'use client'
 
+import { RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { cachedOnce } from '@/lib/cachedOnce'
 import { useRouter } from 'next/navigation'
@@ -41,6 +42,7 @@ import FlashHomeCard from '@/components/v3/FlashHomeCard'
 import { HOME_ICON_BG } from '@/components/v3/homeIcon'
 import { FlashSection, PublicationsSection, StorePublicationsSection } from '@/components/social/SocialFeedSections'
 import DriverChannelCard from '@/components/v3/DriverChannelCard'
+import RentalBannerCard from '@/components/v3/RentalBannerCard'
 import RentalsPreviewCard from '@/components/v3/RentalsPreviewCard'
 import DigitalStrip from '@/components/v3/DigitalStrip'
 import PromoStrip from '@/components/v3/PromoStrip'
@@ -61,6 +63,10 @@ const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 // "Vender": produto ou serviço. Produto sempre vive numa loja (sem loja, a gente leva a pessoa a criar uma). Serviço pode ser
 // publicado pelo perfil da pessoa ou por uma loja — então ela escolhe (ou cria uma loja só para isso).
 type SellView = 'root' | 'service' | 'pickStore'
+/** Verde de "algo acontecendo" (cartão ou aviso com corrida, pedido ou escolha pendente) */
+const LIVE_GREEN = '#16a34a'
+const LIVE_ICON_BG = 'linear-gradient(135deg, #22c55e, #16a34a)'
+
 function SellDialog({ open, onClose, userId, colors, go, mode = 'all' }: { open: boolean; onClose: () => void; userId: string | null; colors: any; go: (p: string) => void; mode?: 'all' | 'product' }) {
     const [myStores, setMyStores] = useState<{ id: string; name: string; storeSlug: string }[] | null>(null)
     const [view, setView] = useState<SellView>('root')
@@ -327,7 +333,7 @@ function CommunityTalkCard({ c, colors, onClick }: { c: CommunityItem; colors: a
                 </span>
                 {c.talk.length > 0 && (
                     <span className="flex-shrink-0 flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full" style={live ? { background: '#16a34a1f', color: '#16a34a' } : { background: `${colors.border}40`, color: colors.textSecondary }}>
-                        {live && <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse" />}
+                        {live && <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />}
                         {live ? 'ao vivo' : `há ${ago(lastAt)}`}
                     </span>
                 )}
@@ -357,7 +363,7 @@ function CommunityTalkCard({ c, colors, onClick }: { c: CommunityItem; colors: a
 /** Esqueleto de um cartão de atalho (Comprar, Contratar, Pedir motorista...): aparece enquanto a home carrega, para acompanhar a transição do campo de busca */
 function HomeCardSkeleton({ colors }: { colors: any }) {
     return (
-        <div className="rounded-3xl border p-4 min-h-[150px] flex flex-col gap-3 animate-pulse" style={{ background: colors.surface, borderColor: colors.border }}>
+        <div className="iuser-home-shimmer rounded-3xl border p-4 min-h-[150px] flex flex-col gap-3" style={{ background: colors.surface, borderColor: colors.border }}>
             <span className="w-11 h-11 rounded-2xl block" style={{ background: `${colors.border}70` }} />
             <span className="block h-4 w-3/5 rounded-full" style={{ background: `${colors.border}70` }} />
             <span className="block h-3 w-4/5 rounded-full" style={{ background: `${colors.border}50` }} />
@@ -365,13 +371,47 @@ function HomeCardSkeleton({ colors }: { colors: any }) {
     )
 }
 
-function Skeleton({ colors }: { colors: any }) {
+/** Esqueleto de uma faixa de cartões. `height`: a altura do cartão real dessa faixa. */
+function Skeleton({ colors, height = 'h-[210px]' }: { colors: any; height?: string }) {
     return (
         <Strip>
             {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex-shrink-0 w-[168px] sm:w-[188px] h-[210px] rounded-3xl animate-pulse" style={{ background: `${colors.border}40` }} />
+                <div key={i} className={`iuser-home-shimmer flex-shrink-0 w-[168px] sm:w-[188px] ${height} rounded-3xl`} style={{ background: `${colors.border}40` }} />
             ))}
         </Strip>
+    )
+}
+
+/** Esqueleto de um atalho da grade: a mesma forma do cartão real (largo = faixa com botão; quadrado = ícone, título e texto). */
+function ActionSkeleton({ colors, wide }: { colors: any; wide: boolean }) {
+    const bar = `${colors.border}70`
+    if (wide) {
+        return (
+            <div className="iuser-home-shimmer col-span-2 rounded-3xl border p-3.5 flex items-center gap-3.5" style={{ background: colors.surface, borderColor: colors.border }}>
+                <span className="w-14 h-14 rounded-2xl flex-shrink-0" style={{ background: bar }} />
+                <span className="min-w-0 flex-1 flex flex-col gap-2">
+                    <span className="block h-4 w-2/5 rounded-full" style={{ background: bar }} />
+                    <span className="block h-3 w-4/5 rounded-full" style={{ background: `${colors.border}50` }} />
+                </span>
+                <span className="flex-shrink-0 h-9 w-24 rounded-full" style={{ background: bar }} />
+            </div>
+        )
+    }
+    return (
+        <div className="iuser-home-shimmer rounded-3xl border p-4 min-h-[150px] flex flex-col gap-3" style={{ background: colors.surface, borderColor: colors.border }}>
+            <span className="w-11 h-11 rounded-2xl block" style={{ background: bar }} />
+            <span className="block h-4 w-3/5 rounded-full" style={{ background: bar }} />
+            <span className="block h-3 w-4/5 rounded-full" style={{ background: `${colors.border}50` }} />
+        </div>
+    )
+}
+
+/** Esqueleto de uma lista (cartões empilhados) no tamanho do cartão real. */
+function ListSkeleton({ colors }: { colors: any }) {
+    return (
+        <div className="iuser-home-shimmer rounded-3xl border p-3.5 grid grid-cols-2 md:grid-cols-4 gap-2.5" style={{ background: colors.surface, borderColor: colors.border }}>
+            {[0, 1, 2, 3].map((i) => <div key={i} className="h-[72px] rounded-2xl" style={{ background: `${colors.border}40` }} />)}
+        </div>
     )
 }
 
@@ -441,7 +481,9 @@ export default function ModeloInicialPage() {
         }
         load()
         const t = setInterval(load, 30_000)
-        return () => { cancelled = true; clearInterval(t) }
+        // corrida pedida/cancelada nesta mesma página: o cartão reage na hora (sem esperar a próxima leitura)
+        window.addEventListener(RIDE_CHANGED_EVENT, load)
+        return () => { cancelled = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load) }
     }, [userId])
     // Carrinho (só depois de hidratar, para o servidor e o navegador mostrarem o mesmo)
     const cartItems = useCartStore((st) => st.itemsByStore)
@@ -583,7 +625,7 @@ export default function ModeloInicialPage() {
     }
 
     // `icons`: quatro ícones (quadrado 2x2) no lugar do ícone único — dão uma ideia do que cabe naquele cartão
-    type Action = { /** Cartão próprio: o que tem por perto (um de cada tipo) */ nearby?: boolean; /** Cartão próprio: lojas em destaque (logo e nome) */ stores?: boolean; /** Cartão próprio: um de cada coisa do Social (flash, publicação, perfil em destaque...) */ social?: boolean; /** Cartão próprio: o Flash (mosaico de flashes e atalhos para os filtros) */ flash?: boolean; /** Cartão próprio: vitrine com alguns imóveis para alugar */ rentals?: boolean; /** Lugar do Canal do Motorista (as corridas abertas) no meio dos cartões */ driver?: boolean; /** Com algo em andamento o cartão vira um retângulo horizontal: fotos do que está em andamento + botão de voltar a isso */ wide?: { images: string[]; cta: string; hot?: boolean; sub?: string; /** O botão da ponta leva a outro lugar que o cartão (ex.: Comprar abre a loja, "Finalizar" abre o carrinho) */ onCta?: () => void }; title: string; desc: string; icon: LucideIcon; icons?: LucideIcon[]; color: string; onClick: () => void; /** Algo esperando a pessoa (ex.: candidatos a escolher) */ alert?: boolean; /** Destaca o texto (o cartão está mostrando o andamento, não só a chamada) */ live?: boolean }
+    type Action = { /** Esqueleto: mesma posição e forma do cartão real, sem dados ainda */ loading?: boolean; /** Cartão próprio: o que tem por perto (um de cada tipo) */ nearby?: boolean; /** Cartão próprio: lojas em destaque (logo e nome) */ stores?: boolean; /** Cartão próprio: um de cada coisa do Social (flash, publicação, perfil em destaque...) */ social?: boolean; /** Cartão próprio: o Flash (mosaico de flashes e atalhos para os filtros) */ flash?: boolean; /** Cartão próprio: vitrine com alguns imóveis para alugar */ rentals?: boolean; /** Lugar do Canal do Motorista (as corridas abertas) no meio dos cartões */ driver?: boolean; /** Com algo em andamento o cartão vira um retângulo horizontal: fotos do que está em andamento + botão de voltar a isso */ wide?: { images: string[]; cta: string; hot?: boolean; sub?: string; /** O botão da ponta leva a outro lugar que o cartão (ex.: Comprar abre a loja, "Finalizar" abre o carrinho) */ onCta?: () => void }; title: string; desc: string; icon: LucideIcon; icons?: LucideIcon[]; color: string; onClick: () => void; /** Algo esperando a pessoa (ex.: candidatos a escolher) */ alert?: boolean; /** Destaca o texto (o cartão está mostrando o andamento, não só a chamada) */ live?: boolean }
     // Quem PRECISA de algo (o visitante chega por aqui)
     // Os cartões se moldam ao que a pessoa tem em andamento: pedidos de serviço e carrinho
     const reqBuscando = myRequests.filter((r) => r.stage === 'buscando').length
@@ -649,7 +691,11 @@ export default function ModeloInicialPage() {
         { title: 'Social', desc: 'Flash, publicações e gente do iUser', social: true, icon: Users, color: '#f97316', onClick: () => go('/social') },
         { title: 'Buscar imóvel', desc: 'Casa, apartamento, salas comerciais, kitnets, etc.', rentals: true, icon: HomeIcon, color: '#16a34a', onClick: () => go('/imoveis') },
     ]
-    const needs: Action[] = homeReady ? needsAll : ([0, 1, 2, 3, 4, 5].map((i) => ({ title: `skeleton-${i}`, desc: '', skeleton: true })) as unknown as Action[])
+    // Enquanto carrega, a grade tem EXATAMENTE as mesmas posições e tamanhos do conteúdo real (cada cartão vira o seu esqueleto)
+    // Cartão com ação urgente (escolher motorista, avaliar, escolher pedido...) sobe para o TOPO da grade, acima de "Comprar".
+    // Entre os urgentes e os demais, a ordem original é mantida.
+    const urgentFirst = [...needsAll.filter((a) => !!a.wide?.hot), ...needsAll.filter((a) => !a.wide?.hot)]
+    const needs: Action[] = homeReady ? urgentFirst : urgentFirst.map((a) => ({ ...a, loading: true }))
     // Quem QUER GANHAR com o iUser
     const earns: Action[] = [
         { title: 'Vender', desc: 'Mostre seu produto, serviço ou loja', icon: CircleDollarSign, color: '#16a34a', onClick: () => setSellOpen(true) },
@@ -711,24 +757,36 @@ export default function ModeloInicialPage() {
                                 {needs.map((a) => {
                                     if ((a as unknown as { skeleton?: boolean }).skeleton) return <HomeCardSkeleton key={a.title} colors={colors} />
                                     const Icon = a.icon
+                                    // Carregando: o cartão real de cada posição, sem dados (ou o esqueleto da mesma forma)
+                                    if (a.loading) {
+                                        if (a.stores) return <div key={a.title} className="col-span-2 md:col-span-4"><Skeleton colors={colors} height="h-[244px]" /></div>
+                                        if (a.nearby) return <NearbyAroundCard key={a.title} userId={userId} />
+                                        if (a.driver) return <DriverChannelCard key={a.title} />
+                                        if (a.social) return <SocialAroundCard key={a.title} />
+                                        if (a.rentals) return <div key={a.title} className="col-span-2 md:col-span-4 flex flex-col gap-3"><RentalBannerCard /><ListSkeleton colors={colors} /></div>
+                                        if (a.flash) return <FlashHomeCard key={a.title} />
+                                        return <ActionSkeleton key={a.title} colors={colors} wide={!!a.wide} />
+                                    }
                                     if (a.nearby) return <NearbyAroundCard key={a.title} userId={userId} />
                                     if (a.stores) return <div key={a.title} className="col-span-2 md:col-span-4">{storesVitrine}</div>
                                     if (a.driver) return <DriverChannelCard key={a.title} />
                                     if (a.social) return <SocialAroundCard key={a.title} />
                                     if (a.flash) return <FlashHomeCard key={a.title} />
-                                    if (a.rentals) return <RentalsPreviewCard key={a.title} title={a.title} desc={a.desc} />
+                                    if (a.rentals) return <div key={a.title} className="col-span-2 md:col-span-4 flex flex-col gap-3"><RentalBannerCard /><RentalsPreviewCard title={a.title} desc={a.desc} /></div>
                                     // Sobrou um quadrado sozinho na linha (os outros viraram retângulos): ele também vira retângulo, só sem botão
                                     const squares = needs.filter((n) => !n.wide && !n.nearby && !n.stores && !n.rentals && !n.social && !n.flash && !n.driver)
                                     const lonely = !a.wide && squares.length % 2 === 1 && squares[squares.length - 1] === a
                                     if (a.wide || lonely) {
                                         const Ic = a.icon
                                         const w = a.wide || { images: [] as string[], cta: '' }
+                                        // algo acontecendo neste cartão (corrida, pedido, escolha pendente): tudo fica VERDE, com um brilho verde fraco
+                                        const liveOn = !!a.live || !!w.hot
                                         return (
                                             <button
                                                 key={a.title}
                                                 onClick={a.onClick}
-                                                className="relative col-span-2 text-left rounded-3xl p-3.5 border flex items-center gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98]"
-                                                style={{ background: colors.surface, borderColor: a.wide ? `${a.color}66` : colors.border, boxShadow: colors.shadow }}
+                                                className={`relative col-span-2 text-left rounded-3xl p-3.5 border flex items-center gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98] ${liveOn ? 'iuser-live-shimmer' : ''}`}
+                                                style={{ background: colors.surface, borderColor: liveOn ? `${LIVE_GREEN}66` : a.wide ? `${a.color}66` : colors.border, boxShadow: colors.shadow }}
                                             >
                                                 {w.images.length > 0 ? (
                                                     <span className="flex flex-shrink-0 -space-x-4">
@@ -737,7 +795,7 @@ export default function ModeloInicialPage() {
                                                         ))}
                                                     </span>
                                                 ) : (
-                                                    <span className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: HOME_ICON_BG }}><Ic size={26} /></span>
+                                                    <span className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: liveOn ? LIVE_ICON_BG : HOME_ICON_BG }}><Ic size={26} /></span>
                                                 )}
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{a.title}</span>
@@ -749,7 +807,7 @@ export default function ModeloInicialPage() {
                                                         role={w.onCta ? 'button' : undefined}
                                                         onClick={w.onCta ? (e) => { e.stopPropagation(); w.onCta!() } : undefined}
                                                         className="flex-shrink-0 h-9 px-4 rounded-full flex items-center text-[13px] font-black text-white"
-                                                        style={{ background: w.hot ? '#ef4444' : '#f97316' }}
+                                                        style={{ background: liveOn ? LIVE_GREEN : '#f97316' }}
                                                     >{w.cta}</span>
                                                     : <ChevronRight size={16} className="flex-shrink-0" style={{ color: colors.textSecondary }} />}
                                             </button>
@@ -759,21 +817,21 @@ export default function ModeloInicialPage() {
                                         <button
                                             key={a.title}
                                             onClick={a.onClick}
-                                            className="relative text-left rounded-3xl p-4 border flex flex-col gap-3 transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98]"
-                                            style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}
+                                            className={`relative text-left rounded-3xl p-4 border flex flex-col gap-3 transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98] ${a.live ? 'iuser-live-shimmer' : ''}`}
+                                            style={{ background: colors.surface, borderColor: a.live ? `${LIVE_GREEN}66` : colors.border, boxShadow: colors.shadow }}
                                         >
                                             {a.icons && a.icons.length === 4 ? (
-                                                <span className="w-14 h-14 rounded-2xl grid grid-cols-2 grid-rows-2 gap-1 p-1.5 place-items-center text-white" style={{ background: HOME_ICON_BG }}>
+                                                <span className="w-14 h-14 rounded-2xl grid grid-cols-2 grid-rows-2 gap-1 p-1.5 place-items-center text-white" style={{ background: a.live ? LIVE_ICON_BG : HOME_ICON_BG }}>
                                                     {a.icons.map((Ic, i) => <Ic key={i} size={18} />)}
                                                 </span>
                                             ) : (
-                                                <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white" style={{ background: HOME_ICON_BG }}>
+                                                <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white" style={{ background: a.live ? LIVE_ICON_BG : HOME_ICON_BG }}>
                                                     <Icon size={24} />
                                                 </span>
                                             )}
                                             <span>
                                                 <span className="block text-[15px] font-black leading-tight" style={{ color: colors.textPrimary }}>{a.title}</span>
-                                                <span className={`block text-xs mt-0.5 leading-snug ${a.live ? 'font-black' : ''}`} style={{ color: a.live ? a.color : colors.textSecondary }}>{a.desc}</span>
+                                                <span className={`block text-xs mt-0.5 leading-snug ${a.live ? 'font-black' : ''}`} style={{ color: a.live ? LIVE_GREEN : colors.textSecondary }}>{a.desc}</span>
                                             </span>
                                         </button>
                                     )
@@ -891,7 +949,7 @@ export default function ModeloInicialPage() {
 
                                     {catCounts === null ? (
                                         <div className="grid grid-cols-2 gap-3 mt-3">
-                                            {[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] rounded-2xl animate-pulse" style={{ background: `${colors.border}40` }} />)}
+                                            {[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] rounded-2xl" style={{ background: `${colors.border}40` }} />)}
                                         </div>
                                     ) : (
                                         <>

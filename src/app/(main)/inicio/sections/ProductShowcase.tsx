@@ -303,7 +303,7 @@ const formatPrice = (price: number | null) => {
 
 // ========== SKELETON CARD ==========
 function ProductSkeleton({ colors }: { colors: any }) {
-    return <div className="h-[130px] rounded-3xl animate-pulse" style={{ background: `${colors.border}40` }} />
+    return <div className="iuser-home-shimmer h-[130px] rounded-3xl" style={{ background: `${colors.border}40` }} />
 }
 
 // ---------- Componente ----------
@@ -354,7 +354,7 @@ export default function ProductShowcase({ dragHandle }: ProductShowcaseProps) {
             <div className="w-full">
                 <div className="flex items-center gap-2 mb-4">
                     {dragHandle}
-                    <div className="h-6 rounded w-48 animate-pulse" style={{ background: `${colors.border}60` }} />
+                    <div className="h-6 rounded w-48" style={{ background: `${colors.border}60` }} />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 overflow-hidden">
                     {Array.from({ length: 3 }).map((_, i) => (

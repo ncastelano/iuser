@@ -279,11 +279,10 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
                         <span className="flex-shrink-0 text-[10px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Lojas</span>
                         {p.stores.map((s) => (
-                            <button key={s.id} onClick={() => p.onOpenStore(s.slug)} className="flex-shrink-0 h-8 pl-1 pr-3 rounded-full flex items-center gap-1.5 text-[11px] font-black transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
-                                <span className="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center" style={{ background: `${ORANGE}26` }}>
-                                    {s.logoUrl ? <img src={s.logoUrl} alt={s.name} className="w-full h-full object-cover" /> : <span style={{ color: ORANGE }}>{s.name?.charAt(0).toUpperCase()}</span>}
-                                </span>
-                                {s.name}
+                            <button key={s.id} onClick={() => p.onOpenStore(s.slug)} aria-label={s.name} className="flex-shrink-0 relative w-[104px] h-[104px] rounded-2xl overflow-hidden text-left transition active:scale-95" style={{ background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE}99)`, border: `1px solid ${colors.border}` }}>
+                                {s.logoUrl ? <img src={s.logoUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-white text-2xl font-black">{s.name?.charAt(0).toUpperCase()}</span>}
+                                <span className="absolute inset-x-0 bottom-0 h-[60%] pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0))' }} />
+                                <span className="absolute right-2 bottom-2 left-2 text-right text-[12px] font-black leading-tight text-white line-clamp-2">{s.name}</span>
                             </button>
                         ))}
                     </div>
@@ -508,11 +507,10 @@ function ProfileHeaderCompact(p: ProfileHeaderV3Props) {
                     <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
                         <span className="flex-shrink-0 text-[10px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>Lojas</span>
                         {p.stores.map((s) => (
-                            <button key={s.id} onClick={() => p.onOpenStore(s.slug)} className="flex-shrink-0 h-8 pl-1 pr-3 rounded-full flex items-center gap-1.5 text-[11px] font-black transition active:scale-95" style={{ background: soft, color: colors.textPrimary }}>
-                                <span className="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center" style={{ background: `${ORANGE}26` }}>
-                                    {s.logoUrl ? <img src={s.logoUrl} alt={s.name} className="w-full h-full object-cover" /> : <span style={{ color: ORANGE }}>{s.name?.charAt(0).toUpperCase()}</span>}
-                                </span>
-                                {s.name}
+                            <button key={s.id} onClick={() => p.onOpenStore(s.slug)} aria-label={s.name} className="flex-shrink-0 relative w-[104px] h-[104px] rounded-2xl overflow-hidden text-left transition active:scale-95" style={{ background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE}99)`, border: `1px solid ${colors.border}` }}>
+                                {s.logoUrl ? <img src={s.logoUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-white text-2xl font-black">{s.name?.charAt(0).toUpperCase()}</span>}
+                                <span className="absolute inset-x-0 bottom-0 h-[60%] pointer-events-none" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0))' }} />
+                                <span className="absolute right-2 bottom-2 left-2 text-right text-[12px] font-black leading-tight text-white line-clamp-2">{s.name}</span>
                             </button>
                         ))}
                     </div>

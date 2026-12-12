@@ -80,7 +80,7 @@ export default function FlashHomeCard() {
             {/* mosaico 2x2 no MESMO desenho do cartão Social: uma linha compacta por flash (miniatura, quem postou e o texto) */}
             {tiles === null ? (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 gap-2.5">
-                    {[0, 1, 2, 3].map((i) => <div key={i} className="h-[66px] rounded-2xl animate-pulse" style={{ background: soft }} />)}
+                    {[0, 1, 2, 3].map((i) => <div key={i} className="iuser-home-shimmer h-[66px] rounded-2xl" style={{ background: soft }} />)}
                 </div>
             ) : (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 gap-2.5">
