@@ -8,14 +8,33 @@
 //  • modo motorista desligado = a lista é esvaziada.
 // Sem React aqui: quem desenha é `components/DriverRidesWindow`, quem alimenta é `components/DriverRideAlertListener`.
 import type { AlertOption } from '@/components/NewRideAlertCard'
+import type { OfferRide, OfferRequester } from '@/components/AceitarCorridas/RideOfferCard'
 
 export const DRIVER_RIDES_TOAST_ID = 'driver-rides-window'
 /** o motorista ligou/desligou o aviso na tela (Canal do Motorista → Painel): quem escuta relê a preferência */
 export const RIDE_WINDOW_PREF_EVENT = 'iuser-ride-window-pref'
 
+/** o que o card minimizado de Corridas e entregas precisa (mesmos números e mesmo desenho) */
+export interface DriverRideCard {
+    ride: OfferRide
+    requester: OfferRequester
+    price: number
+    reference: number
+    fromPassenger: boolean
+    approx: boolean
+    totalMin: number | null
+    toPickup: { km: number | null; min: number | null; hasGps: boolean }
+    trip: { km: number | null; min: number | null }
+    originLat: number | null
+    originLng: number | null
+    destLat: number | null
+    destLng: number | null
+}
+
 export interface DriverRideItem {
     id: string
     isCalled: boolean
+    card: DriverRideCard
     originAddress?: string
     destinationAddress?: string
     options: AlertOption[]

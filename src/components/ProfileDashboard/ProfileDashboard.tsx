@@ -43,6 +43,7 @@ import {
     Palette,
     ChevronUp,
     ChevronDown,
+    UserPlus,
 } from 'lucide-react'
 import AtalhoCompromissosPessoal from '@/app/(main)/compromissos/AtalhoCompromissosPessoal'
 import { ProfileInfo } from './ProfileInfo'
@@ -1364,7 +1365,7 @@ export default function ProfileDashboard({
     return (
         <div className="w-full px-4 md:px-6 pb-28">
             {/* ===== Atalhos de cadastro, em cima das Informações do perfil: abrem o diálogo de compartilhar ===== */}
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-3">
                 <button
                     type="button"
                     onClick={() => {
@@ -1376,25 +1377,39 @@ export default function ProfileDashboard({
                             url: `${origin}/convite?ref=${slug}`,
                         })
                     }}
-                    className="flex-1 h-10 rounded-full flex items-center justify-center text-[13px] font-black text-white"
-                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}
+                    className="h-14 rounded-2xl px-4 flex items-center gap-3 text-left text-white transition active:scale-[0.98]"
+                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 8px 20px -8px rgba(220,38,38,0.55)' }}
                 >
-                    Cadastrar pessoa
+                    <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.22)' }}>
+                        <UserPlus size={18} color="#fff" />
+                    </span>
+                    <span className="min-w-0">
+                        <span className="block text-[14px] font-black leading-tight">Convidar pessoa</span>
+                        <span className="block text-[11px] font-bold opacity-90 leading-tight">Convide alguém</span>
+                    </span>
                 </button>
                 <button
                     type="button"
                     onClick={() => {
+                        // convite que cria a CONTA e a LOJA juntas (quem vem pelo link já vai para o cadastro da loja, com quem convidou)
                         const origin = typeof window !== 'undefined' ? window.location.origin : ''
+                        const slug = profile.profileSlug || profileSlug || ''
                         void handleShareLink({
-                            title: 'Cadastre sua loja no iUser',
-                            text: 'Cadastre sua loja grátis no iUser e venda para mais gente!',
-                            url: `${origin}/criar-loja`,
+                            title: 'Cadastre-se e crie sua loja no iUser',
+                            text: 'Crie sua conta e sua loja grátis no iUser e venda para mais gente!',
+                            url: `${origin}/criar-loja-com-cadastro?ref=${slug}`,
                         })
                     }}
-                    className="flex-1 h-10 rounded-full flex items-center justify-center text-[13px] font-black"
-                    style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}
+                    className="h-14 rounded-2xl px-4 flex items-center gap-3 text-left text-white transition active:scale-[0.98]"
+                    style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 8px 20px -8px rgba(220,38,38,0.55)' }}
                 >
-                    Cadastrar loja
+                    <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.22)' }}>
+                        <Store size={18} color="#fff" />
+                    </span>
+                    <span className="min-w-0">
+                        <span className="block text-[14px] font-black leading-tight">Convidar loja</span>
+                        <span className="block text-[11px] font-bold opacity-90 leading-tight">Venda seus produtos</span>
+                    </span>
                 </button>
             </div>
 

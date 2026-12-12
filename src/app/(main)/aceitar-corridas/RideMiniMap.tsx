@@ -70,6 +70,10 @@ interface RideMiniMapProps {
     onInfo?: (info: { toPickupKm: number | null; toPickupMin: number | null; tripKm: number; tripMin: number }) => void
     /** Esconde a legenda em texto (o card já mostra os números). */
     compact?: boolean
+    /** legenda em texto embaixo do mapa (Você / Partida / Chegada e os km). Desligada no mapa dos detalhes do pedido. */
+    legend?: boolean
+    /** enquadramento apertado (com pinos): a rota ocupa mais o quadro, para o mapa pequeno do card */
+    tight?: boolean
     /** Anima o mini mapa até a tela cheia antes de chamar onExpand (padrão: sim). */
     transition?: boolean
     /** Miniatura: preenche o espaço do pai (que dá o tamanho), sem legenda nem botão, com a imagem na proporção de um quadradinho. */
@@ -80,7 +84,7 @@ interface RideMiniMapProps {
 // /aceitar-corridas/mapa a usa de fundo até o mapa de verdade carregar.
 export const MAP_TRANSITION_KEY = 'iuser-map-transition'
 
-export default function RideMiniMap({ originLng, originLat, destLng, destLat, stops = [], driverLng, driverLat, onExpand, onInfo, compact = false, transition = true, thumb = false }: RideMiniMapProps) {
+export default function RideMiniMap({ originLng, originLat, destLng, destLat, stops = [], driverLng, driverLat, onExpand, onInfo, compact = false, legend = true, tight = false, transition = true, thumb = false }: RideMiniMapProps) {
     const { colors } = useTheme()
     const [overlayStr, setOverlayStr] = useState<string | null>(null)
     const [driverShown, setDriverShown] = useState(false)
@@ -117,11 +121,12 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
         const h = Math.min(640, Math.max(40, box.h))
         // folga em cima maior (o pino é alto) e laterais proporcionais ao quadro: o trajeto inteiro cabe sempre.
         // Na miniatura não há pinos: a folga é igual dos quatro lados e pequena, para a rota ocupar o quadro.
-        const top = thumb ? Math.round(Math.min(14, h * 0.14)) : Math.round(Math.min(46, h * 0.3))
-        const bottom = thumb ? Math.round(Math.min(14, h * 0.14)) : Math.round(Math.min(26, h * 0.16))
-        const side = thumb ? Math.round(Math.min(16, w * 0.1)) : Math.round(Math.min(40, w * 0.1))
+        // tight: mapa pequeno do card (com pinos) — folga menor, para a rota ocupar mais o quadro
+        const top = thumb ? Math.round(Math.min(14, h * 0.14)) : tight ? Math.round(Math.min(18, h * 0.2)) : Math.round(Math.min(46, h * 0.3))
+        const bottom = thumb ? Math.round(Math.min(14, h * 0.14)) : tight ? Math.round(Math.min(14, h * 0.15)) : Math.round(Math.min(26, h * 0.16))
+        const side = thumb ? Math.round(Math.min(16, w * 0.1)) : tight ? Math.round(Math.min(22, w * 0.08)) : Math.round(Math.min(40, w * 0.1))
         return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${overlayStr}/auto/${w}x${h}@2x?padding=${top},${side},${bottom},${side}&access_token=${MAPBOX_TOKEN}`
-    }, [overlayStr, box, thumb])
+    }, [overlayStr, box, thumb, tight])
 
     // "Ver no mapa": o mini mapa cresce até a tela cheia e só então navega — na
     // página do mapa o card sobe de baixo, parecendo que o mapa abriu pra trás.
@@ -191,10 +196,11 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
                 overlays.push(`path-5+ffffff-1+ffffff-1(${ring(originLng, originLat)})`, `path-1+22c55e-1+22c55e-1(${ring(originLng, originLat)})`)
                 overlays.push(`path-5+ffffff-1+ffffff-1(${ring(destLng, destLat)})`, `path-1+ef4444-1+ef4444-1(${ring(destLng, destLat)})`)
             } else {
-                if (showDriver) overlays.push(`pin-s+${TO_PICKUP_COLOR}(${driverLng},${driverLat})`)
-                overlays.push(`pin-s+22c55e(${originLng},${originLat})`)
-                for (const s of stops) overlays.push(`pin-s+${STOP_COLOR}(${s.lng},${s.lat})`)
-                overlays.push(`pin-s+ef4444(${destLng},${destLat})`)
+                // pinos com LETRA: A = partida (verde), paradas = C, D... (amarelo), B = chegada (vermelho), V = motorista (azul)
+                if (showDriver) overlays.push(`pin-s-v+${TO_PICKUP_COLOR}(${driverLng},${driverLat})`)
+                overlays.push(`pin-s-a+22c55e(${originLng},${originLat})`)
+                stops.forEach((s, i) => overlays.push(`pin-s-${String.fromCharCode(99 + i)}+${STOP_COLOR}(${s.lng},${s.lat})`))
+                overlays.push(`pin-s-b+dc2626(${destLng},${destLat})`)
             }
 
             if (!cancelled) {
@@ -225,7 +231,8 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
     }
 
     return (
-        <div className={compact ? '' : 'mb-2'}>
+        // sem legenda o mapa ocupa todo o espaço do pai (ex.: o mapa dos detalhes do pedido), sem margem sobrando
+        <div className={compact || !legend ? 'h-full' : 'mb-2'}>
             {flight && imgUrl && typeof document !== 'undefined' && createPortal(
                 <div
                     style={{
@@ -246,7 +253,7 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
                 />,
                 document.body
             )}
-            <div ref={wrapRef} className="w-full rounded-xl overflow-hidden relative" style={{ height: compact ? 132 : 150, background: `${colors.border}30` }}>
+            <div ref={wrapRef} className={`w-full ${legend ? 'rounded-xl' : ''} overflow-hidden relative`} style={{ height: !legend ? '100%' : compact ? 132 : 150, background: `${colors.border}30` }}>
                 {imgUrl ? (
                     <img src={imgUrl} alt="Trajeto da corrida" className="w-full h-full object-cover" onError={() => setFailed(true)} />
                 ) : (
@@ -265,7 +272,7 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
                     </button>
                 )}
             </div>
-            {!compact && (<>
+            {!compact && legend && (<>
             <div className="flex items-center gap-3 mt-1.5 flex-wrap">
                 {driverShown && (
                     <span className="flex items-center gap-1 text-[9px] font-bold" style={{ color: colors.textSecondary }}>

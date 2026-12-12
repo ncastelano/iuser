@@ -1,6 +1,7 @@
 // versions/shared/screens/RideTrackingPanel.tsx (painel de acompanhamento do /pedir-motorista)
 'use client'
 
+import { notifyRideChanged } from '@/lib/rideEvents'
 import { RideWaitBox } from '@/components/ride/RideWaitBox'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
@@ -849,6 +850,7 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
             if (!data || data.length === 0) { toast.error('Não foi possível cancelar: a corrida já tinha mudado. Atualizamos a tela.'); onExit(); return }
             toast.success('Corrida cancelada.')
             notifyRideStatus(rideId, 'cancelled')
+            notifyRideChanged()
             onExit()
         } catch (err: any) {
             toast.error('Erro ao cancelar: ' + (err.message || 'tente novamente'))

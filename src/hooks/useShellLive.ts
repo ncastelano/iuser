@@ -5,6 +5,7 @@
 // Corrida: consulta própria a cada 30 s (só com a aba visível); pedidos e mensagens vêm dos contadores que a casca já tem.
 'use client'
 
+import { RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 
@@ -85,7 +86,9 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
         const t = setInterval(() => { if (!document.hidden) load() }, 30_000)
         const onVis = () => { if (!document.hidden) load() }
         document.addEventListener('visibilitychange', onVis)
-        return () => { cancelled = true; clearInterval(t); document.removeEventListener('visibilitychange', onVis) }
+        // corrida pedida/cancelada: a barra mostra "Procurando motorista" na hora
+        window.addEventListener(RIDE_CHANGED_EVENT, load)
+        return () => { cancelled = true; clearInterval(t); document.removeEventListener('visibilitychange', onVis); window.removeEventListener(RIDE_CHANGED_EVENT, load) }
     }, [userId])
 
     useEffect(() => {
@@ -155,7 +158,8 @@ export function useShellLive(userId: string | null | undefined, orders: { pendin
         const title = ride.status === 'pending'
             ? (ride.candidates > 0 ? `${ride.candidates} ${ride.candidates === 1 ? 'motorista quer' : 'motoristas querem'} te levar` : 'Procurando motorista')
             : ride.started ? 'Em viagem' : ride.arrived ? 'Motorista chegou' : ride.enRoute ? 'Motorista a caminho' : 'Motorista escolhido'
-        parts.push({ key: 'ride', text: title, color: '#f97316', path: '/pedir-motorista', hot: ride.status === 'pending' || ride.arrived })
+        // corrida em andamento = algo acontecendo: verde (como os cartões da home)
+        parts.push({ key: 'ride', text: title, color: '#16a34a', path: '/pedir-motorista', hot: ride.status === 'pending' || ride.arrived })
     }
     // Motorista: corrida chamada SÓ para ele (pedido privado) — leva à lista de corridas, onde ele aceita
     if (called.n > 0) parts.push({ key: 'called', text: `${called.n === 1 ? '1 pedido privado' : `${called.n} pedidos privados`}${called.amount != null ? ` · ${brl(called.amount)}` : ''}`, color: '#f97316', path: called.id ? `/aceitar-corridas?tab=privado&ride=${called.id}` : '/aceitar-corridas?tab=privado', hot: true })

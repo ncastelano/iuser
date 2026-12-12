@@ -13,6 +13,7 @@ import { PLATFORM_DEFAULT_PRICING_BY_VEHICLE, computePickupFee } from '@/lib/dri
 import { haversineKm } from '@/lib/mapboxRoute'
 import { loadPlatformTariffs } from '@/lib/platformTariffs'
 import type { AlertOption } from '@/components/NewRideAlertCard'
+import type { OfferRide } from '@/components/AceitarCorridas/RideOfferCard'
 import { DriverRidesWindow } from '@/components/DriverRidesWindow'
 import { DRIVER_RIDES_TOAST_ID, RIDE_WINDOW_PREF_EVENT, driverRides } from '@/lib/driverRidesWindow'
 import { isAlertRedundant } from '@/lib/alertSuppression'
@@ -127,9 +128,25 @@ export function DriverRideAlertListener() {
                     ...(customPrice != null ? [{ key: 'km' as const, label: 'Por km', value: customPrice, tag: 'sua tarifa' }] : []),
                     ...(timePrice != null ? [{ key: 'time' as const, label: 'Por tempo', value: timePrice, tag: ownRate ? 'sua tarifa' : 'padrão iUser' }] : []),
                 ]
+                const passengerOfferCard = ride.offered_price == null && r.passenger_offer != null ? Number(r.passenger_offer) : null
                 driverRides.add({
                     id: ride.id,
                     isCalled,
+                    card: {
+                        ride: ride as unknown as OfferRide,
+                        requester: { id: ride.requester_id ?? null, name: null, slug: null, avatarUrl: undefined, rating: { avg: 0, count: 0 } },
+                        price: ride.offered_price != null ? Number(ride.offered_price) : (passengerOfferCard ?? platformPrice),
+                        reference: platformPrice,
+                        fromPassenger: passengerOfferCard != null,
+                        approx: ride.offered_price == null && passengerOfferCard == null && !liveFresh,
+                        totalMin: minutes,
+                        toPickup: { km: pickupKm, min: pickupKm != null ? (pickupKm / 40) * 60 : null, hasGps: liveFresh },
+                        trip: { km: r.distance_km != null ? Number(r.distance_km) : null, min: tripMin },
+                        originLat: r.origin_lat != null ? Number(r.origin_lat) : null,
+                        originLng: r.origin_lng != null ? Number(r.origin_lng) : null,
+                        destLat: (r as { destination_lat?: number | null }).destination_lat != null ? Number((r as { destination_lat?: number | null }).destination_lat) : null,
+                        destLng: (r as { destination_lng?: number | null }).destination_lng != null ? Number((r as { destination_lng?: number | null }).destination_lng) : null,
+                    },
                     originAddress: ride.origin_address,
                     destinationAddress: ride.destination_address,
                     options,
