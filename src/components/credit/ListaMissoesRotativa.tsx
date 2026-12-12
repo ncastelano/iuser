@@ -1,6 +1,6 @@
 'use client'
 // Lista vertical de 3 missões que troca sozinha a cada 5 s (como a vitrine da home); cada uma leva a fazer a missão.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import Link from 'next/link'
@@ -13,17 +13,17 @@ const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'c
 type Missao = { code: string; label: string; amount_cents: number; done: boolean }
 
 export // Lista vertical de 3 missões que troca sozinha a cada 5 s; cada uma leva a fazer a missão.
-function ListaMissoesRotativa({ missoes, destaque = null }: { missoes: Missao[]; destaque?: string | null }) {
+function ListaMissoesRotativa({ missoes, destaque = null, todas = false, extras, semFazer = [], substituicoes = {} }: { missoes: Missao[]; destaque?: string | null; todas?: boolean; extras?: Record<string, ReactNode>; semFazer?: string[]; substituicoes?: Record<string, ReactNode> }) {
     const { colors } = useTheme()
     // Sempre de 3 em 3: a última página completa com o início da lista, e cada missão aparece na sua vez
-    const { page, dir, pages, goTo, handlers } = usePagedRotation(Math.ceil(missoes.length / 3), 1, 5000)
+    const { page, dir, pages, goTo, handlers } = usePagedRotation(todas ? 1 : Math.ceil(missoes.length / 3), 1, 5000)
     // Missão pedida pelo link (?missao=): mostra a página dela e a faz pulsar (suave)
     useEffect(() => {
         if (!destaque) return
         const i = missoes.findIndex((m) => m.code === destaque)
         if (i >= 0) goTo(Math.floor(i / 3))
     }, [destaque, missoes, goTo])
-    const visiveis = missoes.length <= 3
+    const visiveis = todas || missoes.length <= 3
         ? missoes
         : Array.from({ length: 3 }, (_, k) => missoes[(page * 3 + k) % missoes.length])
     return (
@@ -31,7 +31,8 @@ function ListaMissoesRotativa({ missoes, destaque = null }: { missoes: Missao[];
             <style>{`@keyframes iuserMissaoEntra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } } @keyframes iuserPulso { 0% { box-shadow: 0 0 0 0 rgba(249,115,22,0.45); } 100% { box-shadow: 0 0 0 10px rgba(249,115,22,0); } }`}</style>
             <div key={`${page}-${dir}`} className="flex flex-col gap-2" style={{ animation: 'iuserMissaoEntra 0.4s ease both' }}>
                 {visiveis.map((m) => (
-                    <div key={m.code} data-missao={m.code} className="rounded-xl p-3 flex items-center gap-3" style={{ background: colors.background, border: `1px solid ${colors.border}`, animation: m.code === destaque ? 'iuserPulso 1.2s ease-out 2' : undefined }}>
+                    substituicoes[m.code] ? <div key={m.code} data-missao={m.code}>{substituicoes[m.code]}</div> : <div key={m.code} data-missao={m.code} className="rounded-xl p-3 flex flex-col" style={{ background: colors.background, border: `1px solid ${colors.border}`, animation: m.code === destaque ? 'iuserPulso 1.2s ease-out 2' : undefined }}>
+                    <div className="flex items-center gap-3">
                         {m.done && (
                             <span className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
                                 <Check size={15} color="#fff" strokeWidth={3} />
@@ -41,9 +42,13 @@ function ListaMissoesRotativa({ missoes, destaque = null }: { missoes: Missao[];
                             <p className="text-[13px] font-black leading-tight" style={{ color: m.done ? colors.textSecondary : colors.textPrimary, textDecoration: m.done ? 'line-through' : 'none' }}>{m.label}</p>
                             <p className="text-[12px] font-black" style={{ color: '#16a34a' }}>{m.done ? `Feito · ${brl(m.amount_cents)} conquistados` : `+ ${brl(m.amount_cents)}`}</p>
                         </div>
-                        {!m.done && (
+                        {!m.done && !semFazer.includes(m.code) && (
                             <FazerMissao code={m.code} />
                         )}
+                    </div>
+                    {extras?.[m.code] && (
+                        <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${colors.border}` }}>{extras[m.code]}</div>
+                    )}
                     </div>
                 ))}
             </div>

@@ -72,7 +72,7 @@ export default function SaldoPanelCard({ userId }: { userId: string }) {
         >
             <div className="flex flex-col gap-3">
                 {resumo}
-                {pendentes.length > 0 && <ListaMissoesRotativa missoes={pendentes} />}
+                {pendentes.length > 0 && <ListaMissoesRotativa missoes={pendentes} todas />}
             </div>
         </DashboardSection>
     )
