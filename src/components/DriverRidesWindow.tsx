@@ -6,12 +6,13 @@
 // o botão do topo minimiza a janela inteira (a barra guarda a contagem dos privados).
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronUp, ArrowRight, BellOff } from 'lucide-react'
+import { ChevronDown, ChevronUp, ArrowRight, BellOff, X } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
-import { NewRideAlertCard } from '@/components/NewRideAlertCard'
 import { RIDE_WINDOW_PREF_EVENT, driverRides, type DriverRidesSnapshot } from '@/lib/driverRidesWindow'
+import { RideSummaryCard } from '@/components/AceitarCorridas/RideSummaryCard'
+import RideMiniMap from '@/app/(main)/aceitar-corridas/RideMiniMap'
 
 function useDriverRides(): DriverRidesSnapshot {
     const [snap, setSnap] = useState(driverRides.get())
@@ -78,26 +79,42 @@ export function DriverRidesWindow() {
             </div>
             {listOpen && (
             <div className="max-h-[58vh] overflow-y-auto px-2.5 pb-2.5 flex flex-col gap-2.5">
-                {snap.visible.map((item) => (
-                    <div key={item.id} className="shrink-0">
-                    <NewRideAlertCard
-                        rideId={item.id}
-                        originAddress={item.originAddress}
-                        destinationAddress={item.destinationAddress}
-                        options={item.options}
-                        platformPrice={item.platformPrice}
-                        offeredPrice={item.offeredPrice}
-                        minutes={item.minutes}
-                        tripMin={item.tripMin}
-                        tripKm={item.tripKm}
-                        ownMinHourly={item.ownMinHourly}
-                        floorPerHour={item.floorPerHour}
-                        privateCall={item.isCalled}
-                        onClose={() => driverRides.dismiss(item.id)}
-                        onDetails={() => router.push(item.isCalled ? `/aceitar-corridas?tab=privado&ride=${item.id}` : `/aceitar-corridas?ride=${item.id}`)}
-                    />
-                    </div>
-                ))}
+                {/* cada pedido é o MESMO card minimizado de Corridas e entregas (RideSummaryCard, variante "pedido") */}
+                {snap.visible.map((item) => {
+                    const c = item.card
+                    const hasCoords = c.originLat != null && c.originLng != null && c.destLat != null && c.destLng != null
+                    return (
+                        <div key={item.id} className="shrink-0 flex items-stretch gap-1.5">
+                            <div className="flex-1 min-w-0">
+                                <RideSummaryCard
+                                    variant="pedido"
+                                    ride={c.ride}
+                                    requester={c.requester}
+                                    price={c.price}
+                                    approx={c.approx}
+                                    reference={c.reference}
+                                    fromPassenger={c.fromPassenger}
+                                    totalMin={c.totalMin}
+                                    toPickup={c.toPickup}
+                                    trip={c.trip}
+                                    thumb={hasCoords ? (
+                                        <RideMiniMap thumb originLat={c.originLat as number} originLng={c.originLng as number} destLat={c.destLat as number} destLng={c.destLng as number} driverLat={null} driverLng={null} />
+                                    ) : undefined}
+                                    details={null}
+                                    onOpen={() => router.push(item.isCalled ? `/aceitar-corridas?tab=privado&ride=${item.id}` : `/aceitar-corridas?ride=${item.id}`)}
+                                />
+                            </div>
+                            <button
+                                onClick={() => driverRides.dismiss(item.id)}
+                                aria-label="Dispensar este pedido"
+                                className="w-8 flex-shrink-0 rounded-2xl flex items-center justify-center"
+                                style={{ background: `${colors.border}35`, color: colors.textSecondary }}
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+                    )
+                })}
             </div>
             )}
         </div>

@@ -322,7 +322,7 @@ export default function BottomNavBar({ colors, tabs, cartCount, cartTotal, cartE
                                                 <ChevronRight size={14} className="flex-shrink-0" style={{ color: colors.textSecondary }} />
                                             </button>
                                         ) : (
-                                            <button key={x.key} onClick={() => onGo(x.path)} tabIndex={strip ? 0 : -1} className="flex items-center gap-1.5 flex-shrink-0 h-9 active:opacity-70">
+                                            <button key={x.key} onClick={() => onGo(x.path)} tabIndex={strip ? 0 : -1} className={`flex items-center gap-1.5 flex-shrink-0 h-9 px-2 rounded-full active:opacity-70 ${x.hot ? 'iuser-live-shimmer' : ''}`} style={x.hot ? { background: `${x.color}14` } : undefined}>
                                                 <span className={`w-2 h-2 rounded-full flex-shrink-0 ${x.hot ? 'animate-pulse' : ''}`} style={{ background: x.color }} />
                                                 <span className="text-[12px] font-black" style={{ color: colors.textPrimary }}>{x.text}</span>
                                             </button>

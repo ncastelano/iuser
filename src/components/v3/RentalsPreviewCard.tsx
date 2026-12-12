@@ -28,6 +28,9 @@ export default function RentalsPreviewCard({ title, desc }: { title: string; des
         return () => { alive = false }
     }, [])
 
+    // Sem imóvel anunciando (ou ainda sem saber): o cartão fica invisível. Quem tem imóvel anuncia pelo banner da home.
+    if (items === null || items.length === 0) return null
+
     return (
         <div className="col-span-2 md:col-span-4 rounded-3xl border" style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}>
             <button onClick={() => router.push('/imoveis')} className="w-full p-3.5 flex items-center gap-3 text-left transition active:opacity-80">
@@ -39,22 +42,6 @@ export default function RentalsPreviewCard({ title, desc }: { title: string; des
                 {items !== null && items.length > 0 && <span className="flex items-center gap-0.5 text-xs font-black flex-shrink-0" style={{ color: COLOR }}>Ver todos <ChevronRight size={14} /></span>}
             </button>
 
-            {items === null ? (
-                <div className="px-3.5 pb-3.5 grid grid-cols-2 gap-2.5">
-                    {[0, 1, 2, 3].map((i) => <div key={i} className="h-[72px] rounded-2xl animate-pulse" style={{ background: soft }} />)}
-                </div>
-            ) : items.length === 0 ? (
-                <div className="px-3.5 pb-3.5">
-                    <button onClick={() => router.push('/anunciar-imovel')} className="w-full rounded-2xl p-3 flex items-center gap-3 text-left transition active:scale-[0.98]" style={{ background: `${COLOR}14`, border: `1.5px dashed ${COLOR}88` }}>
-                        <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: COLOR }}><Plus size={20} /></span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-[13.5px] font-black leading-tight" style={{ color: colors.textPrimary }}>Tem um imóvel para alugar?</span>
-                            <span className="block text-[11.5px] leading-snug mt-0.5" style={{ color: colors.textSecondary }}>Seja o primeiro a anunciar: casa, apartamento, kitnet, sala ou temporada.</span>
-                        </span>
-                        <span className="flex items-center gap-0.5 text-xs font-black flex-shrink-0" style={{ color: COLOR }}>Anunciar <ChevronRight size={14} /></span>
-                    </button>
-                </div>
-            ) : (
                 <div className="px-3.5 pb-3.5 grid grid-cols-2 md:grid-cols-4 gap-2.5">
                     {items.map((l) => (
                         <button key={l.id} data-imp={l.id} onClick={() => router.push(`/imoveis/${l.slug}`)} className="min-w-0 rounded-2xl p-2 flex items-center gap-2.5 text-left transition active:scale-[0.98]" style={{ background: soft }}>
@@ -70,7 +57,6 @@ export default function RentalsPreviewCard({ title, desc }: { title: string; des
                         </button>
                     ))}
                 </div>
-            )}
         </div>
     )
 }

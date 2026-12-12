@@ -1,7 +1,7 @@
 'use client'
 // versions/v3/screens/ConvidadosScreen.tsx — SALDO iUser (/saldo; antes Comissões e Convidados).
-// Sem abas: o topo tem o título "Saldo iUser" e a página segue em ordem: o saldo (com o saque), as missões
-// por nível e o extrato/pedidos de saque. As regras moram no banco; aqui só se mostra.
+// Abas embaixo do saldo: Missões (missões por nível), Extrato (lançamentos e pedidos de saque) e Rede (as
+// pessoas que a conta trouxe, o plano de cada uma e o quanto já ganhou). As regras moram no banco; aqui só se mostra.
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -10,10 +10,19 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import Commission from '@/components/ProfileDashboard/Commission'
 import MyCreditCard from '@/components/credit/MyCreditCard'
 import MissoesMarcos from '@/components/credit/MissoesMarcos'
+import RedeIndicados from '@/components/credit/RedeIndicados'
 import { ForceExpandedContext } from '@/hooks/usePersistedExpanded'
 import { supabase } from '@/lib/supabase/client'
 
+type AbaSaldo = 'missoes' | 'extrato' | 'rede'
+const ABAS: { id: AbaSaldo; label: string }[] = [
+    { id: 'missoes', label: 'Missões' },
+    { id: 'extrato', label: 'Extrato' },
+    { id: 'rede', label: 'Convidados' },
+]
+
 export default function ConvidadosScreen() {
+    const [aba, setAba] = useState<AbaSaldo>('missoes')
     const router = useRouter()
     const { colors } = useTheme()
     const { userId, loading } = useProfile()
@@ -42,15 +51,30 @@ export default function ConvidadosScreen() {
             </div>
 
             {userId && <MyCreditCard variant="hero" />}
-            <MissoesMarcos colors={colors} />
 
-            {userId && !loading && (
+            <div className="flex gap-2 overflow-x-auto">
+                {ABAS.map((a) => {
+                    const ativa = aba === a.id
+                    return (
+                        <button key={a.id} type="button" onClick={() => setAba(a.id)} className="h-9 px-4 rounded-full text-[13px] font-black flex-shrink-0 transition active:scale-95"
+                            style={{ background: ativa ? '#f97316' : colors.surface, color: ativa ? '#fff' : colors.textPrimary, border: `1px solid ${ativa ? '#f97316' : colors.border}` }}>
+                            {a.label}
+                        </button>
+                    )
+                })}
+            </div>
+
+            {aba === 'missoes' && <MissoesMarcos colors={colors} onVerConvidados={() => setAba('rede')} />}
+
+            {aba === 'extrato' && userId && !loading && (
                 <ForceExpandedContext.Provider value>
                     <section id="detalhes-da-rede">
                         <Commission userId={userId} view="rede" redeOnly redeSections={['saques', 'extrato']} />
                     </section>
                 </ForceExpandedContext.Provider>
             )}
+
+            {aba === 'rede' && userId && !loading && <RedeIndicados />}
         </div>
     )
 }

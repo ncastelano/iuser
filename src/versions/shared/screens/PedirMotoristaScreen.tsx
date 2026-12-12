@@ -1,6 +1,7 @@
 // versions/shared/screens/PedirMotoristaScreen.tsx — /pedir-motorista (v2: app/(main)/pedir-motorista; v3: app/(main)/(shell)/v3/pedir-motorista)
 'use client'
 
+import { notifyRideChanged } from '@/lib/rideEvents'
 import { useState, useRef, useEffect, useCallback, type ElementType } from 'react'
 import { useRouter } from 'next/navigation'
 import mapboxgl from 'mapbox-gl'
@@ -1722,6 +1723,7 @@ export default function PedirMotoristaScreen() {
                 catch { toast.info('Seu pedido foi enviado, mas não conseguimos registrar a sua oferta de valor. Os motoristas vão propor o valor.') }
             }
             notifyNewRide(insertedRide.id)
+            notifyRideChanged()
             setActiveRideId(insertedRide.id)
             // Atalho pro "Últimos acessados" da home — não é conteúdo
             // visitado, é a última corrida pedida, pra retomar/acompanhar

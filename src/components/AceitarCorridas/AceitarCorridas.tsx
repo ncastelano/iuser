@@ -1508,13 +1508,13 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
                 )}
 
                 <section className={embedded ? 'flex flex-col gap-3' : 'px-4 md:px-6 mt-4 pb-24 max-w-lg mx-auto'}>
-                    {embedded && !loading && !showLogin && <div className="flex justify-end">{locationButton}</div>}
 
                     {!loading && showLogin && (
                         <LoginAndRegister onLoginSuccess={handleLoginSuccess} />
                     )}
 
-                    {!loading && !showLogin && <DriverPayoutPix />}
+                    {/* o cadastro do Pix não aparece na aba Solicitações do canal (fica no Painel, no cadastro e na Central de entregas) */}
+                    {!loading && !showLogin && !(embedded && tab === 'servicos') && <DriverPayoutPix />}
 
                     {!loading && !showLogin && !!contextUserId && !plansLoading && !hasDriver && (
                         <div
@@ -1539,7 +1539,8 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
 
                     {!loading && !showLogin && (
                     <>
-                    {hasDriver && <DriverDebtBanner userId={contextUserId} />}
+                    {/* o aviso do Pós-pago não aparece na aba Solicitações do canal */}
+                    {hasDriver && !(embedded && tab === 'servicos') && <DriverDebtBanner userId={contextUserId} />}
 
                     {activeTab === 'privado' && privateRides.length === 0 && !loading && (
                         <div className="rounded-2xl p-4 flex items-center gap-3" style={{ background: surf }}>
@@ -1567,7 +1568,7 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
 
                     {!loading && !showLogin && (activeTab === 'servicos' || activeTab === 'privado') && listRides.length > 0 && (
                         // overflow-anchor: o ajuste da rolagem do card aberto é nosso (layout effect acima); a correção automática do navegador somaria em dobro
-                        <div className="flex flex-col gap-3" style={{ overflowAnchor: 'none' }}>
+                        <div className="flex flex-col gap-3 -mx-3.5 -mt-3" style={{ overflowAnchor: 'none' }}>
                             {orderCards(listRides.map((ride) => {
                                 const info = routeInfoById[ride.id]
                                 // Tarifa iUser = tarifa da corrida + deslocamento até a partida (km × valor/km do veículo)
@@ -1662,10 +1663,25 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
                                         <div
                                             key={ride.id}
                                             id={`ride-card-${ride.id}`}
-                                            className="rounded-3xl transition-shadow duration-500"
+                                            className="rounded-3xl transition-shadow duration-500 scroll-mt-28"
                                             style={{ boxShadow: highlightRideId === ride.id ? '0 0 0 3px #f9731655' : undefined }}
                                         >
                                             <RideSummaryCard
+                                                variant={embedded && tab === 'servicos' ? 'pedido' : undefined}
+                                                mapNode={hasCoords && embedded && tab === 'servicos' ? (
+                                                    <RideMiniMap
+                                                        legend={false}
+                                                        tight
+                                                        originLat={ride.origin_lat as number}
+                                                        originLng={ride.origin_lng as number}
+                                                        destLat={ride.destination_lat as number}
+                                                        destLng={ride.destination_lng as number}
+                                                        stops={rideStopsOf(ride)}
+                                                        driverLat={driverCoords ? driverCoords[1] : null}
+                                                        driverLng={driverCoords ? driverCoords[0] : null}
+                                                        onInfo={(i) => setRouteInfoById((prev) => ({ ...prev, [ride.id]: i }))}
+                                                    />
+                                                ) : undefined}
                                                 ride={ride}
                                                 requester={{ id: null, name: ride.requesterName, slug: ride.requesterSlug, avatarUrl: ride.requesterAvatarUrl, rating: ride.requesterRating }}
                                                 price={price}
