@@ -43,6 +43,8 @@ import { HOME_ICON_BG } from '@/components/v3/homeIcon'
 import { FlashSection, PublicationsSection, StorePublicationsSection } from '@/components/social/SocialFeedSections'
 import DriverChannelCard from '@/components/v3/DriverChannelCard'
 import RentalBannerCard from '@/components/v3/RentalBannerCard'
+import ServiceAdBannerCard from '@/components/v3/ServiceAdBannerCard'
+import SellBannerCard from '@/components/v3/SellBannerCard'
 import RentalsPreviewCard from '@/components/v3/RentalsPreviewCard'
 import DigitalStrip from '@/components/v3/DigitalStrip'
 import PromoStrip from '@/components/v3/PromoStrip'
@@ -647,6 +649,8 @@ export default function ModeloInicialPage() {
             : activeRide.started ? 'Em viagem' : activeRide.arrived ? 'O motorista chegou' : activeRide.enRoute ? 'Motorista a caminho' : 'Motorista escolhido'
     // "Lojas para conhecer": mora na grade de atalhos, logo abaixo de "Ver ao redor" (pedido do dono)
     const storesVitrine = (
+        <>
+        <div className="mb-6"><SellBannerCard onClick={() => setSellOpen(true)} /></div>
         <section>
             <SectionHeader type="loja" title="Lojas para conhecer" subtitle="Quem vende perto de você" onSeeAll={() => go('/lojas')} colors={colors} />
             {stores === null ? <Skeleton colors={colors} /> : stores.length === 0 ? null : (
@@ -655,6 +659,7 @@ export default function ModeloInicialPage() {
                 </Strip>
             )}
         </section>
+        </>
     )
     // Esqueleto automático: os cartões aparecem como esqueleto até as vitrines chegarem (ou 2 s), para a transição do campo de busca ficar completa
     // Mesmo com os dados já em cache (volta de Comprar), o esqueleto dura 400 ms: é o tempo da transição do campo de busca
@@ -866,6 +871,7 @@ export default function ModeloInicialPage() {
                             )}
                         </div>
 
+                        <div className="mt-8"><ServiceAdBannerCard /></div>
                         {(requests === null || requests.length > 0) && (
                         <section className="mt-8">
                             <SectionHeader type="pedido" title="Quem está procurando serviço" subtitle="Ganhe dinheiro fazendo serviços" onSeeAll={() => go('/procurar-servico')} colors={colors} />
@@ -893,7 +899,7 @@ export default function ModeloInicialPage() {
                                                     onClick={(e) => { e.stopPropagation(); if (!applied.has(r.id)) applyTo(r.id) }}
                                                     disabled={applied.has(r.id) || applying === r.id}
                                                     className="flex-1 min-w-0 h-8 rounded-full text-[12px] font-black transition active:scale-95 disabled:opacity-70"
-                                                    style={applied.has(r.id) ? { background: `${colors.border}40`, color: colors.textSecondary } : { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
+                                                    style={applied.has(r.id) ? { background: `${colors.border}40`, color: colors.textSecondary } : { background: 'linear-gradient(135deg, #7c3aed, #6d28d9)', color: '#fff' }}
                                                 >
                                                     {applying === r.id ? '...' : applied.has(r.id) ? 'Inscrição enviada' : 'Quero me inscrever'}
                                                 </button>
