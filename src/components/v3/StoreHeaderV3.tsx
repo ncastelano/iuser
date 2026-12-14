@@ -8,7 +8,7 @@ import ImageZoomDialog from '@/components/ImageZoomDialog'
 import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 import type { StoreModel } from '@/lib/storeModel'
 import { useState, type ReactNode } from 'react'
-import LinkLinesV3, { type LinkLine } from './LinkLinesV3'
+import LinkLinesV3 from './LinkLinesV3'
 import type { StoreLink } from '@/lib/storeLinks'
 import StoreFrame from '@/components/store/StoreFrame'
 import {
@@ -185,13 +185,10 @@ export default function StoreHeaderV3(p: StoreHeaderV3Props) {
                     </p>
                 )}
 
-                {/* links em texto (WhatsApp e redes sociais que tiverem link), juntos numa linha */}
+                {/* links em texto que a loja cadastrou (WhatsApp entra aqui só se ela colocar como link), juntos numa linha */}
                 <LinkLinesV3
                     inline
-                    lines={[
-                        ...(p.whatsappLink ? [{ label: 'WhatsApp', url: p.whatsappLink } as LinkLine] : []),
-                        ...p.links,
-                    ]}
+                    lines={[...p.links]}
                     colors={colors}
                 />
 
