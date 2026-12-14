@@ -37,6 +37,8 @@ export interface Appointment {
     deposit_amount?: number
     deposit_status?: 'none' | 'awaiting' | 'reported' | 'paid' | 'refunded' | 'expired'
     deposit_due_at?: string | null
+    // Agendamento de loja aparece na agenda pessoal de quem atende (migration 20261214000000)
+    show_on_profile_agenda?: boolean
 }
 
 export function useAppointments() {
