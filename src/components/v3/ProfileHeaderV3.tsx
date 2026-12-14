@@ -230,15 +230,9 @@ export default function ProfileHeaderV3(p: ProfileHeaderV3Props) {
                     {p.driverLayout && shareButton}
                 </div>
 
-                {/* contatos: WhatsApp (nome escrito) e a conversa pelo iUser; depois as redes sociais que tiverem link */}
-                {(p.whatsappLink || p.contactSlot) && (
+                {/* contatos: a conversa pelo iUser; depois as redes sociais que tiverem link */}
+                {p.contactSlot && (
                     <div className="mt-2 flex items-center gap-2">
-                        {p.whatsappLink && (
-                            <a href={p.whatsappLink} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 h-11 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: '#25D3661f', color: '#16a34a' }}>
-                                <MessageCircle size={16} />
-                                WhatsApp
-                            </a>
-                        )}
                         {p.contactSlot}
                     </div>
                 )}
@@ -460,14 +454,6 @@ function ProfileHeaderCompact(p: ProfileHeaderV3Props) {
                     )
                 })()}
 
-                {/* contatos: WhatsApp (nome escrito) e as redes sociais que tiverem link */}
-                {p.whatsappLink && (
-                    <div className="mt-2">
-                        <a href={p.whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-10 text-[13px] font-bold" style={{ color: colors.textPrimary }}>
-                            <MessageCircle size={16} style={{ color: '#25D366' }} /> WhatsApp
-                        </a>
-                    </div>
-                )}
                 <SocialLinksV3 links={p.socialLinks} colors={colors} />
 
                 {p.isOwner && (
