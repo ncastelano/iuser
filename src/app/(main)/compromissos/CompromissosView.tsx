@@ -52,6 +52,7 @@ import ServiceInvitationCard from '@/components/appointments/ServiceInvitationCa
 import { isServiceBooking } from '@/lib/appointmentReviews'
 import { toast } from '@/lib/toast'
 import AgendaDiaV3 from './AgendaDiaV3'
+import ProfileAgendaToggle from './ProfileAgendaToggle'
 
 type BgMode = 'animated' | 'black' | 'custom'
 
@@ -327,8 +328,10 @@ export default function CompromissosView({ agendaSlug }: { agendaSlug: string })
 
     // Agendamento feito por outra pessoa na agenda de perfil de quem está logado:
     // sem loja, direção 'outgoing' e cliente diferente do prestador.
+    // Agendamento de loja entra aqui só se quem atende marcou "mostrar na minha agenda pessoal" (show_on_profile_agenda).
+    // Compromisso pessoal de quem atende (sem loja) continua só 'outgoing'; de loja, vale a escolha do dono (qualquer direção).
     const isProfileBooking = (a: Appointment) =>
-        !a.store_id && a.direction === 'outgoing' && a.provider_profile_id === userId && a.customer_id !== userId
+        (a.store_id ? !!a.show_on_profile_agenda : a.direction === 'outgoing') && a.provider_profile_id === userId && a.customer_id !== userId
 
     const filteredAppointments = useMemo(() => {
         if (!userId) return []
@@ -1255,6 +1258,17 @@ export default function CompromissosView({ agendaSlug }: { agendaSlug: string })
                                             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar size={14} /> {new Date(selectedAppointment.date).toLocaleDateString('pt-BR')}</span>
                                             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock3 size={14} /> {formatTime(selectedAppointment.time)}</span>
                                         </div>
+                                        {/* agendamento de LOJA: quem atende escolhe se ele aparece na agenda pessoal (14/12/2026) */}
+                                        {selectedAppointment.store_id && selectedAppointment.provider_profile_id === userId && selectedAppointment.customer_id !== userId && (
+                                            <div style={{ marginTop: 10 }}>
+                                                <ProfileAgendaToggle
+                                                    key={selectedAppointment.id}
+                                                    appointmentId={selectedAppointment.id}
+                                                    initial={!!selectedAppointment.show_on_profile_agenda}
+                                                    onChanged={() => refetch()}
+                                                />
+                                            </div>
+                                        )}
                                         <span style={{ marginTop: 8, display: 'inline-block', padding: '4px 12px', borderRadius: 12, background: selectedAppointment.status === 'confirmed' || selectedAppointment.status === 'completed' ? 'rgba(16,185,129,0.2)' : selectedAppointment.status === 'cancelled' ? 'rgba(239,68,68,0.2)' : 'rgba(234,179,8,0.2)', color: selectedAppointment.status === 'confirmed' || selectedAppointment.status === 'completed' ? '#10b981' : selectedAppointment.status === 'cancelled' ? '#f87171' : '#facc15', fontWeight: 700, fontSize: 12 }}>
                                             {selectedAppointment.status === 'confirmed' ? 'Confirmado' : selectedAppointment.status === 'completed' ? 'Serviço feito' : selectedAppointment.status === 'cancelled' ? 'Cancelado' : 'Pendente'}
                                         </span>
