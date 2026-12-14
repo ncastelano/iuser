@@ -8,12 +8,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouter } from 'next/navigation'
 import { X, Calendar, Clock, CheckCircle2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { Spinner } from '@/components/Spinner'
+import LoginAndRegister from '@/components/LoginAndRegister/LoginAndRegister'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const DAYS_AHEAD = 21
@@ -66,7 +66,6 @@ const fromMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:$
 const localDateStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function ProfileScheduleModal({ profileId, profileName, profileSlug, onClose, rentalListingId, serviceTitle, initialDate, initialTime }: Props) {
-    const router = useRouter()
     const { userId } = useProfile()
     const [hours, setHours] = useState<any>(null)
     const [loading, setLoading] = useState(true)
@@ -166,10 +165,8 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
     useEffect(() => { setMineOpen(null) }, [dateStr])
 
     const handleConfirm = async () => {
-        if (!userId) {
-            router.push('/login')
-            return
-        }
+        // sem login: o entrar/cadastrar aparece dentro deste mesmo diálogo (igual à compra), sem trocar de página
+        if (!userId) return
         if (userId === profileId) {
             toast.error('Você não pode agendar na sua própria agenda.')
             return
@@ -177,16 +174,20 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
         if (!dateStr || !time) return
         setSubmitting(true)
         const { data: me } = await supabase.from('profiles').select('profileSlug, avatar_url').eq('id', userId).maybeSingle()
+        // Se a pessoa é dona de uma loja com agenda ligada, o agendamento sai DA LOJA (com ela como quem atende):
+        // aparece na agenda da loja e, se ela escolher, na agenda pessoal dela (show_on_profile_agenda).
+        const { data: myStore } = !rentalListingId
+            ? await supabase.from('stores').select('id, storeSlug, name, logo_url').eq('owner_id', profileId).eq('is_active', true).eq('allow_scheduling', true).limit(1).maybeSingle()
+            : { data: null }
+        const storeFields = myStore
+            ? { store_id: myStore.id, store_slug: myStore.storeSlug, store_name: myStore.name, store_logo_url: myStore.logo_url || '', owner_slug: myStore.storeSlug }
+            : { store_id: null, store_slug: '', store_name: '', store_logo_url: '', owner_slug: profileSlug }
         const { data: inserted, error } = await supabase
             .from('appointments')
             .insert({
-                store_id: null,
-                store_slug: '',
-                store_name: '',
-                store_logo_url: '',
+                ...storeFields,
                 provider_profile_id: profileId,
                 owner_id: profileId,
-                owner_slug: profileSlug,
                 customer_id: userId,
                 customer_slug: me?.profileSlug || '',
                 customer_avatar_url: me?.avatar_url || '',
@@ -378,16 +379,21 @@ export default function ProfileScheduleModal({ profileId, profileName, profileSl
                             />
                         </div>
 
-                        {!userId && <p className="text-xs text-center text-gray-500">Você precisa entrar na sua conta para agendar.</p>}
-
-                        <button
-                            onClick={handleConfirm}
-                            disabled={submitting || (!!userId && (!dateStr || !time))}
-                            className="w-full py-3 rounded-2xl text-sm font-black text-white disabled:opacity-50"
-                            style={{ background: GRADIENT, boxShadow: '0 6px 16px #f9731650' }}
-                        >
-                            {submitting ? 'Enviando...' : !userId ? 'Entrar para agendar' : time ? `Pedir ${time} · ${dateStr!.split('-').reverse().slice(0, 2).join('/')}` : 'Escolha dia e horário'}
-                        </button>
+                        {!userId ? (
+                            <div className="rounded-2xl border border-gray-200 overflow-hidden">
+                                <p className="px-4 pt-3 text-xs text-center text-gray-500">Entre ou crie sua conta para pedir este horário. Você continua aqui.</p>
+                                <LoginAndRegister onLoginSuccess={() => { /* o userId do contexto atualiza e o botão de pedir aparece */ }} />
+                            </div>
+                        ) : (
+                            <button
+                                onClick={handleConfirm}
+                                disabled={submitting || !dateStr || !time}
+                                className="w-full py-3 rounded-2xl text-sm font-black text-white disabled:opacity-50"
+                                style={{ background: GRADIENT, boxShadow: '0 6px 16px #f9731650' }}
+                            >
+                                {submitting ? 'Enviando...' : time ? `Pedir ${time} · ${dateStr!.split('-').reverse().slice(0, 2).join('/')}` : 'Escolha dia e horário'}
+                            </button>
+                        )}
                     </>
                 )}
             </div>

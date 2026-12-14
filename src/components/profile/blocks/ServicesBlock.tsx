@@ -132,9 +132,6 @@ export default function ServicesBlock({ services, ownerSlug, colors, isOwner, ch
                                 {(chatEnabled || allowScheduling) && (
                                     <div className="mt-auto pt-2.5 flex gap-2">
                                         {chatEnabled && <div className="flex-1 min-w-0 flex"><ChatContactButton productId={svc.id} colors={colors} variant="v3quiet" label="Conversar" /></div>}
-                                        {allowScheduling && (
-                                            <button onClick={() => onSchedule(svc.name)} className="flex-1 h-10 rounded-full text-[12.5px] font-black text-white flex items-center justify-center gap-1.5 transition active:scale-95" style={{ background: TEAL }}><CalendarCheck size={15} /> Agendar</button>
-                                        )}
                                     </div>
                                 )}
                             </div>
