@@ -51,6 +51,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import PageTabs from '@/components/PageTabs'
 import DigitalLibrary from '@/components/digital/DigitalLibrary'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import { fetchLibrary } from '@/modules/digital'
 import Header from '@/components/Header'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
@@ -306,6 +307,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
     }
 
     // Compras digitais já liberadas (selo da aba Digital)
+    const digitalHidden = useDigitalHidden() // iPhone: a aba Digital não aparece no app (ver src/lib/iosDigital.ts)
     const [digitalCount, setDigitalCount] = useState(0)
     useEffect(() => {
         if (!currentUserId) { setDigitalCount(0); return }
@@ -1450,7 +1452,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
                     isActive: activeTab === 'pedidos',
                     onClick: () => setActiveTab('pedidos'),
                 },
-                {
+                ...(digitalHidden ? [] : [{
                     id: 'digital',
                     label: 'Digital',
                     icon: Package,
@@ -1459,7 +1461,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
                     badge: digitalCount > 0 ? { count: digitalCount, color: '#f97316' } : null,
                     isActive: activeTab === 'digital',
                     onClick: () => setActiveTab('digital'),
-                },
+                }]),
                 {
                     id: 'avaliacoes',
                     label: 'Avaliações',
@@ -1472,7 +1474,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
             ]
 
         return tabList
-    }, [currentUserId, activeOrderCounts, pendingReviews.length, activeTab, cartItemCount, digitalCount])
+    }, [currentUserId, activeOrderCounts, pendingReviews.length, activeTab, cartItemCount, digitalCount, digitalHidden])
 
     const OrderCard = ({ order }: { order: any }) => {
         let statusStyle = getStatusStyles(order.status)
@@ -2413,7 +2415,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
                     )}
 
                     {/* Seção Digital - o que a pessoa comprou de curso, aula, e-book e arquivo (liberado pela loja) */}
-                    {currentUserId && activeTab === 'digital' && (
+                    {currentUserId && !digitalHidden && activeTab === 'digital' && (
                         <section id="section-digital" className="scroll-mt-24">
                             <div className={('hidden')}>
                                 <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: GRADIENT, color: '#ffffff' }}><GraduationCap size={16} /></div>

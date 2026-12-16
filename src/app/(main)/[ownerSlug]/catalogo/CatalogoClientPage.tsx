@@ -17,6 +17,7 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { useCartStore, type CartAddon, cartItemUnitPrice, cartItemLineTotal } from '@/store/useCartStore'
 import { Plus, Minus, Flame, X, Info, Search, Clock, Tag, Package, Calendar, MapPin, Truck, Store, QrCode, CreditCard, Banknote, Home, CheckCircle2, Eye, EyeOff, ArrowLeft, User, Camera, ChevronDown, Trash2, GraduationCap, CalendarClock } from 'lucide-react'
 import { isDigitalCart } from '@/modules/digital'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import Image from 'next/image'
 import { isStoreOpenNow, getNextOpeningInfo, getTodayHoursText, type BusinessHours } from '@/lib/storeHours'
 import { toast } from '@/lib/toast'
@@ -80,6 +81,9 @@ export default function CatalogoClientPage() {
     const [loading, setLoading] = useState(true)
     const [storeInfo, setStoreInfo] = useState<StoreInfo | null>(null)
     const [products, setProducts] = useState<Product[]>([])
+    // iPhone: produto digital não aparece no catálogo do app (ver src/lib/iosDigital.ts)
+    const digitalHidden = useDigitalHidden()
+    useEffect(() => { if (digitalHidden && products.some(p => p.type === 'digital')) setProducts(prev => prev.filter(p => p.type !== 'digital')) }, [digitalHidden, products])
     const [error, setError] = useState<string | null>(null)
     const [mounted, setMounted] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')

@@ -11,6 +11,7 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { Spinner } from '@/components/Spinner'
 import DigitalLibrary from '@/components/digital/DigitalLibrary'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import CarrinhoScreen from '@/versions/shared/screens/CarrinhoScreen'
 import { ITEMS_VIEWS, loadFavoriteOrders, repeatOrder, type FavoriteOrder, loadMyServices, loadOwnedProducts, viewFromLegacy, type ItemsView, type MyService, type OwnedProductCard } from '@/modules/items'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
@@ -24,6 +25,7 @@ export default function ItensScreen({ abaParam }: { abaParam: string | null }) {
     const { colors } = useTheme()
     const { userId } = useProfile()
     const orders = useOrderStatusCounts(userId)
+    const digitalHidden = useDigitalHidden() // iPhone: conteúdo digital não aparece em Itens (ver src/lib/iosDigital.ts)
     const [view, setView] = useState<ItemsView>('tudo')
     const [products, setProducts] = useState<OwnedProductCard[] | null>(null)
     const [services, setServices] = useState<MyService[] | null>(null)
@@ -139,7 +141,7 @@ export default function ItensScreen({ abaParam }: { abaParam: string | null }) {
             {view === 'historico' ? (
                 <div className="mt-3">{favorites.length > 0 && <div className="mb-3">{favoriteRow(favorites)}</div>}<CarrinhoScreen hideTabs tab={abaParam === 'avaliacoes' ? 'avaliacoes' : 'pedidos'} /></div>
             ) : view === 'digitais' ? (
-                <div className="mt-3"><DigitalLibrary userId={userId} /></div>
+                <div className="mt-3">{!digitalHidden && <DigitalLibrary userId={userId} />}</div>
             ) : view === 'produtos' ? (
                 <div className="mt-3">{products === null ? loading : products.length ? productList(products) : empty('Os produtos que você comprar aparecem aqui depois que o pedido for concluído.')}</div>
             ) : view === 'servicos' ? (
@@ -163,8 +165,8 @@ export default function ItensScreen({ abaParam }: { abaParam: string | null }) {
                     {products === null ? loading : products.length ? productRow(products.slice(0, 8)) : empty('Você ainda não comprou produtos.')}
                     {head(CalendarCheck, 'Serviços', '#0ea5e9', services && services.length > 8 ? 'servicos' : undefined, services?.length)}
                     {services === null ? loading : services.length ? serviceRow(services.slice(0, 8)) : empty('Nenhum serviço agendado ainda.')}
-                    {head(PlayCircle, 'Digitais', '#8b5cf6', 'digitais')}
-                    <DigitalLibrary userId={userId} />
+                    {!digitalHidden && head(PlayCircle, 'Digitais', '#8b5cf6', 'digitais')}
+                    {!digitalHidden && <DigitalLibrary userId={userId} />}
                 </>
             )}
         </div>

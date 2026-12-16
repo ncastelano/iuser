@@ -18,6 +18,7 @@ import { usePlayerStore } from '@/store/usePlayerStore'
 import AppDownloads from '@/components/digital/AppDownloads'
 import ReportButton from '@/components/moderation/ReportButton'
 import TipButton from '@/components/tips/TipButton'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import { kindIcon } from '@/components/digital/DigitalCurriculum'
 
 // vídeo e áudio tocam na sala (áudio no player de música); arquivos e links abrem à parte
@@ -38,6 +39,7 @@ export default function SalaDeAulaPage() {
     const [artist, setArtist] = useState<string | null>(null)   // nome da loja de quem publicou (o artista, na música)
     const [current, setCurrent] = useState<string | null>(null)
     const [done, setDone] = useState<Record<string, true>>({})
+    const digitalHidden = useDigitalHidden() // iPhone: a sala de aula não abre no app (ver src/lib/iosDigital.ts)
     const [closed, setClosed] = useState<Record<string, true>>({})
     const key = `iuser_digital_done_${productId}`
 
@@ -96,6 +98,12 @@ export default function SalaDeAulaPage() {
     const progress = lessons.length ? Math.round((lessons.filter((i) => done[i.id]).length / lessons.length) * 100) : 0
     const groups = groupByModule(listItems)
     const go = (id: string) => { setCurrent(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
+    if (digitalHidden) return (
+        <div className="min-h-dvh flex items-center justify-center p-6 text-center text-sm" style={{ background: C.bg, color: C.text }}>
+            Conteúdo digital não está disponível no app do iPhone. Acesse pelo site iuser.com.br.
+        </div>
+    )
 
     return (
         <div className="min-h-dvh pb-28" style={{ background: C.bg, color: C.text, paddingTop: 'max(1rem, var(--shell-top, 0px))' }}>
