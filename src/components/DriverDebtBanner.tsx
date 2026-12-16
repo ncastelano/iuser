@@ -25,6 +25,7 @@ interface PixData {
 // já tem o modo motorista disponível.
 function DriverDebtBannerInner({ userId }: { userId: string | null }) {
     const DEBT_LIMIT = usePostpaidLimit()
+    const ios = useDigitalHidden()
     const { colors } = useTheme()
     const [debt, setDebt] = useState(0)
     const [isPostpaid, setIsPostpaid] = useState(false)
@@ -113,6 +114,34 @@ function DriverDebtBannerInner({ userId }: { userId: string | null }) {
     if (loading || (debt <= 0 && !isPostpaid)) return null
 
     const isBlocking = debt >= DEBT_LIMIT
+
+    // No iPhone o aviso é só informativo: sem botão de pagamento e sem texto mandando pagar em outro lugar.
+    if (ios) {
+        const left = Math.max(0, DEBT_LIMIT - debt)
+        const servicesLeft = Math.floor(left / 0.5)
+        return (
+            <div
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl mb-4"
+                style={isBlocking
+                    ? { background: '#ef444420', border: '1px solid #ef444460' }
+                    : { background: `${colors.border}20`, border: `1px solid ${colors.border}` }}
+            >
+                <AlertTriangle size={18} style={{ color: isBlocking ? '#ef4444' : colors.textSecondary }} className="flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                    <p className="text-xs font-black" style={{ color: isBlocking ? '#ef4444' : colors.textPrimary }}>
+                        {isBlocking
+                            ? `Pós-pago: limite de ${limitText(DEBT_LIMIT)} atingido`
+                            : `Pós-pago: R$ ${debt.toFixed(2)} em aberto`}
+                    </p>
+                    <p className="text-[11px]" style={{ color: colors.textSecondary }}>
+                        {isBlocking
+                            ? 'Novos serviços ficam travados até o saldo mudar.'
+                            : `Faltam R$ ${left.toFixed(2)} até o limite · cabem ${servicesLeft} serviço${servicesLeft === 1 ? '' : 's'} de R$ 0,50`}
+                    </p>
+                </div>
+            </div>
+        )
+    }
 
     return (
         <>
@@ -229,8 +258,6 @@ function DriverDebtBannerInner({ userId }: { userId: string | null }) {
 }
 
 export default function DriverDebtBanner({ userId }: { userId: string | null }) {
-    // No iPhone a dívida do Pós-pago é paga pelo site (regra da App Store para compras de recursos do app).
-    const hidden = useDigitalHidden()
-    if (hidden) return null
+    // No iPhone o componente interno mostra só o aviso informativo (sem pagamento).
     return <DriverDebtBannerInner userId={userId} />
 }
