@@ -47,6 +47,7 @@ import ServiceAdBannerCard from '@/components/v3/ServiceAdBannerCard'
 import SellBannerCard from '@/components/v3/SellBannerCard'
 import RentalsPreviewCard from '@/components/v3/RentalsPreviewCard'
 import DigitalStrip from '@/components/v3/DigitalStrip'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import PromoStrip from '@/components/v3/PromoStrip'
 import SearchSuggestions from '@/components/search/SearchSuggestions'
 import { recordSearch, isRecordable } from '@/modules/search'
@@ -420,6 +421,7 @@ function ListSkeleton({ colors }: { colors: any }) {
 export default function ModeloInicialPage() {
     const router = useRouter()
     const { colors } = useTheme()
+    const digitalHidden = useDigitalHidden()
     const { userId, profileSlug, avatarUrl } = useProfile()
     const [query, setQuery] = useState('')
     // A lupa da barra do topo (que vive no layout) abre o campo de busca desta página
@@ -1043,7 +1045,7 @@ export default function ModeloInicialPage() {
 
 
                         {/* Cursos e produtos digitais (vídeo-aula, curso, playlist, e-book): abrem na hora depois que a loja confirma o pagamento */}
-                        <DigitalStrip />
+                        {!digitalHidden && <DigitalStrip />}
 
                         <section className="mt-8">
                             <SectionHeader type="comunidade" title="Comunidades" subtitle="Veja o que estão falando na sua região" onSeeAll={() => go('/comunidade')} colors={colors} />

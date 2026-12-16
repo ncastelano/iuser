@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   // partes do app.
   webDir: 'capacitor-www',
   server: {
-    url: 'https://iuser.vercel.app',
+    url: 'https://www.iuser.com.br',
     androidScheme: 'https',
   },
 };

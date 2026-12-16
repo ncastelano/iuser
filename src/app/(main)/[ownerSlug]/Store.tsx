@@ -67,6 +67,7 @@ import { STORE_PUBLIC_SELECT } from '@/lib/publicColumns'
 import { orderCategories } from '@/lib/categoryOrder'
 import StoreFrame from '@/components/store/StoreFrame'
 import StoreDigitalShelves from '@/components/digital/StoreDigitalShelves'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import { loadDigitalShowcase, pickFeatured, type ShowcaseItem } from '@/modules/digital'
 import PostpaidLimitText from '@/components/PostpaidLimitText'
 import ReportButton from '@/components/moderation/ReportButton'
@@ -177,6 +178,9 @@ export function Store({
     const [totalVisitors, setTotalVisitors] = useState(0)
     const [products, setProducts] = useState<any[]>([])
     const [digitalItems, setDigitalItems] = useState<ShowcaseItem[]>([])     // os conteúdos digitais da loja (aba "Digitais"): só os que já têm conteúdo
+    // iPhone: conteúdo digital não aparece (a App Store exige compra no app). Ver src/lib/iosDigital.ts
+    const digitalHidden = useDigitalHidden()
+    useEffect(() => { if (digitalHidden && digitalItems.length > 0) setDigitalItems([]) }, [digitalHidden, digitalItems])
     const [publications, setPublications] = useState<Publication[]>([])
     const [ratings, setRatings] = useState<RatingRow[]>([])
     const [imageUrl, setImageUrl] = useState<string | null>(null)
@@ -318,7 +322,7 @@ export function Store({
     // cada uma tem a própria aba, pra não ficarem misturadas.
     // digital COM conteúdo vai para a aba "Digitais"; digital ainda sem conteúdo (rascunho do dono) continua em "Produtos"
     const digitalIds = useMemo(() => new Set(digitalItems.map(d => d.id)), [digitalItems])
-    const goods = useMemo(() => products.filter(p => p.type !== 'service' && !digitalIds.has(p.id)), [products, digitalIds])
+    const goods = useMemo(() => products.filter(p => p.type !== 'service' && !digitalIds.has(p.id) && !(digitalHidden && p.type === 'digital')), [products, digitalIds, digitalHidden])
     const services = useMemo(() => products.filter(p => p.type === 'service'), [products])
     const catalogList = activeTab === 'services' ? services : goods
     // Modelo da loja (produtos / atendimento / mista / Studio / Conteúdo / Editora): define o botão central, a ordem das abas e se os serviços viram linhas
@@ -1164,7 +1168,7 @@ export function Store({
                     onToggleChat={() => handleToggleChat(!owner.chat_enabled)}
                     onOpenAgendaDialog={() => setShowAgendaDialog(true)}
                     contactSlot={owner.chat_enabled && !isOwner ? <ChatContactButton storeId={owner.id} colors={colors} variant="v3icon" label="Conversar" /> : undefined}
-                    extraSlot={<StoreVipClubMember storeId={owner.id} userId={currentUserId} />}
+                    extraSlot={digitalHidden ? undefined : <StoreVipClubMember storeId={owner.id} userId={currentUserId} />}
                     ownerToolsSlot={isOwner && !isStoreOpen ? (
                         <StoreOperatingDays
                             storeId={owner.id}
