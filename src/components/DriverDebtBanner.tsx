@@ -1,6 +1,7 @@
 // components/DriverDebtBanner.tsx
 'use client'
 
+import { useDigitalHidden } from "@/lib/iosDigital"
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase/client'
@@ -22,7 +23,7 @@ interface PixData {
 // botão de pagar via Pix.
 // Montado em canal-do-motorista e aceitar-corridas — só faz sentido pra quem
 // já tem o modo motorista disponível.
-export default function DriverDebtBanner({ userId }: { userId: string | null }) {
+function DriverDebtBannerInner({ userId }: { userId: string | null }) {
     const DEBT_LIMIT = usePostpaidLimit()
     const { colors } = useTheme()
     const [debt, setDebt] = useState(0)
@@ -225,4 +226,11 @@ export default function DriverDebtBanner({ userId }: { userId: string | null }) 
             )}
         </>
     )
+}
+
+export default function DriverDebtBanner({ userId }: { userId: string | null }) {
+    // No iPhone a dívida do Pós-pago é paga pelo site (regra da App Store para compras de recursos do app).
+    const hidden = useDigitalHidden()
+    if (hidden) return null
+    return <DriverDebtBannerInner userId={userId} />
 }
