@@ -3,6 +3,7 @@
 // (o webhook chama purchase_fulfill). Substitui os multiplicadores (29/11/2026, decisão do dono).
 'use client'
 
+import { useDigitalHidden } from "@/lib/iosDigital"
 import { useEffect, useState } from 'react'
 import { Gem } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
@@ -18,7 +19,7 @@ const brl = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}
 /** bônus do pacote sobre o preço base (R$ 10 = 100 pontos) */
 const bonusOf = (p: Pkg) => Math.round((p.points / (p.amount_cents / 10) - 1) * 100)
 
-export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors: any }) {
+function PointsShopInner({ kind, colors }: { kind: OutdoorKind; colors: any }) {
     const [packages, setPackages] = useState<Pkg[] | null>(null)
     const [items, setItems] = useState<Item[] | null>(null)
     const [me, setMe] = useState<string | null>(null)
@@ -147,4 +148,11 @@ export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors
                     )}
         </div>
     )
+}
+
+export default function PointsShop({ kind, colors }: { kind: OutdoorKind; colors: any }) {
+    // Compra de pontos é um recurso do app: no iPhone não aparece (regra 3.1.1 da App Store).
+    const hidden = useDigitalHidden()
+    if (hidden) return null
+    return <PointsShopInner kind={kind} colors={colors} />
 }
