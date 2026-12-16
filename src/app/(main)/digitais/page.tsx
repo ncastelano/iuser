@@ -8,6 +8,7 @@ import { ArrowLeft, GraduationCap, Search, X } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { Spinner } from '@/components/Spinner'
 import DigitalCards from '@/components/digital/DigitalCards'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import { loadDigitalShowcase, SHOWCASE_FILTERS, type ShowcaseItem } from '@/modules/digital'
 import Outdoor from '@/components/outdoor/Outdoor'
 
@@ -18,6 +19,7 @@ export default function DigitaisPage() {
     const [q, setQ] = useState('')
     const [debounced, setDebounced] = useState('')
     const [filter, setFilter] = useState('todos')
+    const digitalHidden = useDigitalHidden() // iPhone: a vitrine de digital não aparece no app (ver src/lib/iosDigital.ts)
 
     // ?tipo=<filtro> (vem do "Ver todos" da vitrine da home); lido depois de montar para não quebrar a hidratação
     useEffect(() => { const t = new URLSearchParams(window.location.search).get('tipo'); if (t && SHOWCASE_FILTERS.some((f) => f.id === t)) setFilter(t) }, [])
@@ -63,7 +65,11 @@ export default function DigitaisPage() {
                     })}
                 </div>
 
-                {items === null ? (
+                {digitalHidden ? (
+                    <div className="rounded-3xl p-8 text-center text-sm" style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                        Conteúdo digital não está disponível no app do iPhone. Acesse pelo site iuser.com.br.
+                    </div>
+                ) : items === null ? (
                     <div className="flex justify-center py-12"><Spinner size={30} color={colors.accent} /></div>
                 ) : shown.length === 0 ? (
                     <div className="rounded-3xl p-8 text-center flex flex-col items-center gap-2" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
