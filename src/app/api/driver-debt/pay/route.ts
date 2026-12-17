@@ -42,7 +42,18 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Informe seu CPF ou CNPJ pra continuar', needsCpf: true }, { status: 400 })
         }
         if (cpfCnpjClean && cpfCnpjClean !== profile?.cpf_cnpj) {
+            // o CPF chega na cobrança do Pós-pago: confere se já é de outra conta antes de gravar
+            const { data: outra } = await supabaseAdmin
+                .from('postpaid_identities')
+                .select('profile_id')
+                .eq('cpf_cnpj', cpfCnpjClean)
+                .neq('profile_id', user.id)
+                .maybeSingle()
+            if (outra) {
+                return NextResponse.json({ error: 'Este CPF/CNPJ já está ligado a outra conta no plano pós-pago.' }, { status: 409 })
+            }
             await supabaseAdmin.from('profiles').update({ cpf_cnpj: cpfCnpjClean }).eq('id', user.id)
+            await supabaseAdmin.from('postpaid_identities').update({ cpf_cnpj: cpfCnpjClean }).eq('profile_id', user.id)
         }
 
         // Reaproveita o customer Asaas de uma assinatura anterior desse

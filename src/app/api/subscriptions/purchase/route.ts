@@ -88,11 +88,10 @@ export async function POST(req: Request) {
                 .eq('id', user.id)
                 .maybeSingle()
 
+            // O CPF não é pedido para ativar: ele é pedido na cobrança (pagamento
+            // da dívida) ou no saque. Até lá a trava é pelo aparelho.
             const cleanCpf = (cpfCnpj || '').replace(/\D/g, '')
             const resolvedCpf = freeProfile?.cpf_cnpj || cleanCpf || null
-            if (!resolvedCpf) {
-                return NextResponse.json({ error: 'Informe seu CPF ou CNPJ pra continuar', needsCpf: true }, { status: 400 })
-            }
             if (typeof deviceId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(deviceId)) {
                 return NextResponse.json({ error: 'Não foi possível identificar seu aparelho' }, { status: 400 })
             }
@@ -100,7 +99,7 @@ export async function POST(req: Request) {
             const { data: clashes } = await supabaseAdmin
                 .from('postpaid_identities')
                 .select('profile_id')
-                .or(`cpf_cnpj.eq.${resolvedCpf},device_id.eq.${deviceId}`)
+                .or(resolvedCpf ? `cpf_cnpj.eq.${resolvedCpf},device_id.eq.${deviceId}` : `device_id.eq.${deviceId}`)
                 .neq('profile_id', user.id)
             if ((clashes || []).length > 0) {
                 return NextResponse.json(
