@@ -41,7 +41,6 @@ import { Spinner } from '@/components/Spinner'
 import { toast } from '@/lib/toast'
 import { checkSlugAvailability, sanitizeSlug, RESERVED_SLUGS } from '@/lib/slugUtils'
 import { getDeviceId } from '@/lib/deviceId'
-import { isCpfCnpjTaken, CPF_CNPJ_TAKEN_MESSAGE } from '@/lib/checkCpfCnpjAvailable'
 
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
 import { safeInternalPath } from '@/lib/safeRedirect'
@@ -57,7 +56,6 @@ function RegisterContent() {
   const [name, setName] = useState('')
   const [profileSlug, setProfileSlug] = useState('')
   const [email, setEmail] = useState('')
-  const [cpfCnpj, setCpfCnpj] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -156,15 +154,13 @@ function RegisterContent() {
 
   // O que é OBRIGATÓRIO, na ordem em que aparece na tela. Ao tocar em "Criar minha conta" a página rola até o primeiro que
   // falta, marca o campo em vermelho e diz o que fazer (nada de botão desligado sem explicação).
-  type FieldKey = 'foto' | 'nome' | 'link' | 'email' | 'cpf' | 'senha' | 'confirmar'
+  type FieldKey = 'foto' | 'nome' | 'link' | 'email' | 'senha' | 'confirmar'
   const [invalid, setInvalid] = useState<{ key: FieldKey; message: string } | null>(null)
-  const cpfDigits = cpfCnpj.replace(/\D/g, '').length
   const missing: { key: FieldKey; label: string; message: string }[] = [
     !avatarFile && { key: 'foto' as const, label: 'Foto', message: 'Toque no círculo e escolha uma foto sua.' },
     name.trim().length < 2 && { key: 'nome' as const, label: 'Nome', message: 'Escreva como você quer ser chamado.' },
     (!/^[a-z0-9-]+$/.test(profileSlug) || slugState === 'taken') && { key: 'link' as const, label: 'Link', message: slugState === 'taken' ? 'Esse link já existe. Escolha outro (veja as sugestões).' : 'Escolha o seu link: só letras minúsculas, números e hífen.' },
     !/\S+@\S+\.\S+/.test(email) && { key: 'email' as const, label: 'E-mail', message: 'Escreva um e-mail válido.' },
-    ![11, 14].includes(cpfDigits) && { key: 'cpf' as const, label: 'CPF/CNPJ', message: 'Escreva o CPF (11 números) ou o CNPJ (14 números).' },
     password.length < 6 && { key: 'senha' as const, label: 'Senha', message: 'A senha precisa ter pelo menos 6 caracteres.' },
     (confirmPassword.length === 0 || password !== confirmPassword) && { key: 'confirmar' as const, label: 'Confirmar senha', message: 'Repita a mesma senha.' },
   ].filter(Boolean) as { key: FieldKey; label: string; message: string }[]
@@ -176,7 +172,7 @@ function RegisterContent() {
   }
   // o aviso do campo some assim que ele fica certo
   useEffect(() => {
-    if (invalid && !missing.some((m) => m.key === invalid.key) && invalid.key !== 'cpf' && invalid.key !== 'link') setInvalid(null)
+    if (invalid && !missing.some((m) => m.key === invalid.key) && invalid.key !== 'link') setInvalid(null)
   })
   const isBad = (k: FieldKey) => invalid?.key === k
   // o próximo passo, quando a pessoa veio de "Criar minha loja" ou "Ser motorista"
@@ -204,7 +200,6 @@ function RegisterContent() {
       showMissing(firstMissing.key, firstMissing.message)
       return
     }
-    const cleanCpfCnpj = cpfCnpj.replace(/\D/g, '')
 
     try {
       const { data: existingProfile } = await supabase
@@ -219,11 +214,6 @@ function RegisterContent() {
         return
       }
 
-      if (await isCpfCnpjTaken(cleanCpfCnpj)) {
-        setLoading(false)
-        showMissing('cpf', CPF_CNPJ_TAKEN_MESSAGE)
-        return
-      }
 
       let referralSlug = null
       const refParam = searchParams.get('ref')
@@ -292,7 +282,6 @@ function RegisterContent() {
         profileSlug: profileSlug,
         upline_id: uplineId,
         email: email,
-        cpf_cnpj: cleanCpfCnpj,
         avatar_url: avatarUrl,
         updated_at: new Date().toISOString()
       }
@@ -300,9 +289,6 @@ function RegisterContent() {
       const { error: profileError } = await saveOwnProfile(supabase, authData.user.id, profileData)
 
       if (profileError) {
-        if (profileError.code === '23505' && profileError.message.includes('cpf_cnpj')) {
-          throw new Error(CPF_CNPJ_TAKEN_MESSAGE)
-        }
         throw new Error(`Erro ao criar perfil: ${profileError.message}`)
       }
 
@@ -324,9 +310,9 @@ function RegisterContent() {
         return
       }
 
-      // Ativa o plano Pós-pago automaticamente — todo mundo já começa
-      // nele, sem precisar passar por /planos antes de criar loja ou
-      // ativar motorista/prestador.
+      // Ativa o plano Pós-pago automaticamente — todo mundo já começa nele.
+      // Sem CPF: o CPF é pedido só quando o plano for cobrado (pagamento da
+      // dívida) ou no saque. A trava por aparelho vale desde já.
       try {
         const { data: { session: newSession } } = await supabase.auth.getSession()
         const { data: posPagoPlan } = await supabase.from('plans').select('id').eq('code', 'pos_pago').maybeSingle()
@@ -334,7 +320,7 @@ function RegisterContent() {
           const activateRes = await fetch('/api/subscriptions/purchase', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${newSession.access_token}` },
-            body: JSON.stringify({ planId: posPagoPlan.id, cpfCnpj: cleanCpfCnpj, deviceId: getDeviceId() }),
+            body: JSON.stringify({ planId: posPagoPlan.id, deviceId: getDeviceId() }),
           })
           if (!activateRes.ok) {
             const activateJson = await activateRes.json().catch(() => ({}))
@@ -545,12 +531,6 @@ function RegisterContent() {
             <input id="in-email" type="email" className={inputCls} style={fieldStyle('email')} placeholder="seu@email.com"
               value={email} onChange={(e) => setEmail(e.target.value)} disabled={loading} autoComplete="email" autoCapitalize="none" />
             <Hint k="email" />
-          </div>
-          <div id="campo-cpf">
-            <Label k="cpf">CPF ou CNPJ</Label>
-            <input id="in-cpf" type="text" inputMode="numeric" className={inputCls} style={fieldStyle('cpf')} placeholder="Só números"
-              value={cpfCnpj} onChange={(e) => { setCpfCnpj(e.target.value); if (invalid?.key === 'cpf') setInvalid(null) }} disabled={loading} />
-            {isBad('cpf') ? <Hint k="cpf" /> : <p className="mt-1.5 text-[11.5px]" style={{ color: textSecondary }}>Para usar o plano Pós-pago, sem mensalidade.</p>}
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div id="campo-senha" className="min-w-0">
