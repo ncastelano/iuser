@@ -20,7 +20,18 @@ export default function MyCreditCard({ variant = 'default' }: { variant?: 'defau
     const [key, setKey] = useState('')
     const [keyType, setKeyType] = useState('cpf')
     const [busy, setBusy] = useState(false)
+    // CPF/CNPJ não é pedido no cadastro: a conta que ainda não tem um informa na hora de sacar
+    const [temCpf, setTemCpf] = useState<boolean | null>(null)
+    const [cpfSaque, setCpfSaque] = useState('')
     const hero = variant === 'hero'
+
+    useEffect(() => {
+        let vivo = true
+        supabase.from('my_profile').select('cpf_cnpj').maybeSingle().then(({ data }) => {
+            if (vivo) setTemCpf(!!(data as { cpf_cnpj?: string | null } | null)?.cpf_cnpj)
+        })
+        return () => { vivo = false }
+    }, [])
 
     const load = useCallback(async () => {
         const { data, error } = await supabase.rpc('gamification_status')
@@ -46,12 +57,23 @@ export default function MyCreditCard({ variant = 'default' }: { variant?: 'defau
 
     const sacar = async () => {
         if (!key.trim()) { toast.error('Informe a chave Pix'); return }
+        const cpfLimpo = cpfSaque.replace(/\D/g, '')
+        if (temCpf === false && cpfLimpo.length !== 11 && cpfLimpo.length !== 14) {
+            toast.error('Informe o seu CPF (11 números) ou CNPJ (14 números) para sacar')
+            return
+        }
         setBusy(true)
-        const { error } = await supabase.rpc('gamification_cashout', { p_pix_key: key.trim(), p_pix_type: keyType })
+        const { error } = await supabase.rpc('gamification_cashout', {
+            p_pix_key: key.trim(),
+            p_pix_type: keyType,
+            p_cpf_cnpj: temCpf === false ? cpfLimpo : null,
+        })
         setBusy(false)
         if (error) { toast.error(error.message || 'Não consegui pedir o saque'); return }
         toast.success('Saque pedido. Ele vai para a sua chave Pix depois da conferência.')
+        if (temCpf === false) setTemCpf(true)
         setKey('')
+        setCpfSaque('')
         load()
     }
 
@@ -79,6 +101,10 @@ export default function MyCreditCard({ variant = 'default' }: { variant?: 'defau
             )}
             {t.cashable > 0 && !st.pending_cashout && (
                 <div className="flex flex-col gap-2">
+                    {temCpf === false && (
+                        <input value={cpfSaque} onChange={(e) => setCpfSaque(e.target.value)} inputMode="numeric" placeholder="Seu CPF ou CNPJ (só números)"
+                            className="rounded-xl border px-3 py-2 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }} />
+                    )}
                     <div className="flex gap-2">
                         <select value={keyType} onChange={(e) => setKeyType(e.target.value)} className="rounded-xl border px-2 py-2 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }}>
                             {PIX_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}

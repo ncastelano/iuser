@@ -63,6 +63,18 @@ export default function GamificacaoNiveis({ modo }: { modo: 'real' | 'simulacao'
     const [pixChave, setPixChave] = useState('')
     const [enviando, setEnviando] = useState(false)
     const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
+    // CPF/CNPJ não é pedido no cadastro: a conta que ainda não tem um informa na hora de sacar
+    const [temCpf, setTemCpf] = useState<boolean | null>(null)
+    const [cpfSaque, setCpfSaque] = useState('')
+
+    useEffect(() => {
+        if (modo !== 'real') return
+        let vivo = true
+        supabase.from('my_profile').select('cpf_cnpj').maybeSingle().then(({ data }) => {
+            if (vivo) setTemCpf(!!(data as { cpf_cnpj?: string | null } | null)?.cpf_cnpj)
+        })
+        return () => { vivo = false }
+    }, [modo])
 
     useEffect(() => {
         if (modo !== 'real') return
@@ -77,12 +89,23 @@ export default function GamificacaoNiveis({ modo }: { modo: 'real' | 'simulacao'
 
     const pedirSaque = async () => {
         if (!pixChave.trim()) { setAviso({ ok: false, texto: 'Informe a chave Pix' }); return }
+        const cpfLimpo = cpfSaque.replace(/\D/g, '')
+        if (temCpf === false && cpfLimpo.length !== 11 && cpfLimpo.length !== 14) {
+            setAviso({ ok: false, texto: 'Informe o seu CPF (11 números) ou CNPJ (14 números) para sacar' })
+            return
+        }
         setEnviando(true)
-        const { data, error } = await supabase.rpc('gamification_cashout', { p_pix_key: pixChave.trim(), p_pix_type: pixTipo })
+        const { data, error } = await supabase.rpc('gamification_cashout', {
+            p_pix_key: pixChave.trim(),
+            p_pix_type: pixTipo,
+            p_cpf_cnpj: temCpf === false ? cpfLimpo : null,
+        })
         setEnviando(false)
         if (error) { setAviso({ ok: false, texto: error.message || 'Não consegui pedir o saque' }); return }
         const d = data as { amount_cents?: number }
         setAviso({ ok: true, texto: `Saque de ${brl(Number(d.amount_cents ?? 0))} pedido. Ele vai para a sua chave Pix depois da conferência.` })
+        if (temCpf === false) setTemCpf(true)
+        setCpfSaque('')
         setPixChave('')
         setRecarregar((n) => n + 1)
     }
@@ -181,6 +204,9 @@ export default function GamificacaoNiveis({ modo }: { modo: 'real' | 'simulacao'
                                 </select>
                                 <input value={pixChave} onChange={(e) => setPixChave(e.target.value)} placeholder="Chave Pix" className="flex-1 min-w-0 rounded-xl border px-3 py-2 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }} />
                             </div>
+                            {temCpf === false && (
+                                <input value={cpfSaque} onChange={(e) => setCpfSaque(e.target.value)} inputMode="numeric" placeholder="Seu CPF ou CNPJ (só números)" className="rounded-xl border px-3 py-2 text-[13px]" style={{ borderColor: colors.border, background: colors.background, color: colors.textPrimary }} />
+                            )}
                             <button type="button" onClick={pedirSaque} disabled={enviando} className="h-11 rounded-full text-[13px] font-black text-white disabled:opacity-60" style={{ background: '#16a34a' }}>
                                 {enviando ? 'Pedindo…' : `Pedir saque de ${brl(view.cashable)}`}
                             </button>
