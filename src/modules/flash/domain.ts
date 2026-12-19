@@ -1,4 +1,4 @@
-import { validateStickers, type Sticker } from '@/modules/stickers/domain'
+import { validateStickers, type Sticker } from '../stickers/domain'  // caminho relativo: o teste node --test não resolve '@/'
 // src/modules/flash/domain.ts — regras puras do Flash (o feed de pessoas): validação do que se posta, tipo de mídia, tempo, cores e tamanho do texto.
 // Sem React nem rede; testado em scripts/test-flash.mjs (npm run test:flash).
 
