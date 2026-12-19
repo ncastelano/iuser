@@ -39,7 +39,7 @@ jobs:
           echo "PROD_URL=postgresql://postgres.${PROD_REF}:${P}@aws-0-us-west-2.pooler.supabase.com:5432/postgres" >> "$GITHUB_ENV"
           echo "STG_URL=postgresql://postgres.${STG_REF}:${S}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" >> "$GITHUB_ENV"
       - name: O que vai ser aplicado (dry-run)
-        run: supabase db push --db-url "$PROD_URL" --dry-run
+        run: supabase db push --include-all --db-url "$PROD_URL" --dry-run
       - name: Conferir que o staging já tem essas migrations
         run: |
           supabase migration list --db-url "$PROD_URL" > prod.txt
@@ -53,4 +53,4 @@ jobs:
             fi
           done < pending.txt
       - name: Aplicar na PRODUÇÃO
-        run: supabase db push --db-url "$PROD_URL" --yes
+        run: supabase db push --include-all --db-url "$PROD_URL" --yes
