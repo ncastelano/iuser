@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useCoresV4 } from '@/v4/paletaV4'
 import { LARANJA } from './BlocoPerfilV4'
+import { joinIuser } from '@/modules/stories'
 
 interface Props {
     perfil: any
@@ -42,6 +43,17 @@ export function CabecalhoPerfilV4({ perfil, dono, verComoCliente, setVerComoClie
 
     const pilula = 'flex-shrink-0 h-9 px-4 rounded-full text-[12.5px] font-black'
 
+    // "Contar que entrei": publica uma história de entrada no Flash (um toque por vez; cada toque vira uma história)
+    async function contarEntrada() {
+        if (enviando) return
+        setEnviando(true)
+        const r = await joinIuser()
+        setEnviando(false)
+        if (r.ok) toast.success('Publicado no Flash: você entrou no iUser!')
+        else if (r.error === 'daily_limit') toast.error('Você já contou isso muitas vezes hoje. Tente amanhã.')
+        else toast.error('Não deu para publicar agora. Tente de novo.')
+    }
+
     return (
         <header className="pt-2">
             {verComoCliente && (
@@ -70,6 +82,7 @@ export function CabecalhoPerfilV4({ perfil, dono, verComoCliente, setVerComoClie
                     <>
                         <button onClick={() => router.push('/homepage/painel-perfil/configurar')} className={`${pilula} text-white`} style={{ background: LARANJA }}>Editar perfil</button>
                         <button onClick={() => setVerComoCliente(true)} className={pilula} style={{ background: colors.border, color: colors.textPrimary }}>Ver como cliente</button>
+                        <button onClick={contarEntrada} disabled={enviando} className={`${pilula} disabled:opacity-60`} style={{ background: colors.border, color: colors.textPrimary }}>Contar que entrei</button>
                     </>
                 )}
                 {!dono && userId && !souDono && seguindo !== null && (

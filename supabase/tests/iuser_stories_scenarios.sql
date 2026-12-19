@@ -47,7 +47,8 @@ begin
     select count(*) into v_n from public.iuser_stories where text like 'Bicicleta usada teste%';
     if v_n <> 0 then raise exception 'desapego não deveria virar história'; end if;
 
-    -- veículo cadastrado (a placa não pode sair no texto)
+    -- veículo cadastrado (a placa não pode sair no texto); a conta de teste não pode ter veículo do mesmo tipo
+    delete from public.driver_vehicles where driver_id = v_driver;
     insert into public.driver_vehicles (driver_id, car_model, car_brand, car_plate, vehicle_kind)
     values (v_driver, 'Onix', 'Chevrolet', 'ABC1D23', 'carro') returning id into v_veh;
     select count(*) into v_n from public.iuser_stories where kind = 'veiculo_cadastrado' and ref_id = v_veh;

@@ -227,6 +227,8 @@ export const GUIDE: GuideGroup[] = [
                     'Toque no "+" do Flash para postar. Dá para marcar o local (só a rua e o bairro).',
                     'No alto do Flash, escolha o filtro: Para você, Seguindo, Me seguem, Perto de mim, Novos por aqui, Em alta, Serviços, Lojas ou Publicações. Cada seção do Social tem "No Flash", que já abre filtrado.',
                     'Em cada flash dá para Contratar quem oferece serviço, Ver loja, Chamar o motorista e "Enviar" para alguém numa conversa.',
+                    'O Flash também conta a história do iUser: quando alguém entra (botão "Contar que entrei" no seu perfil), uma loja abre, um produto ou serviço vai ao ar, uma publicação ou um veículo é cadastrado, uma venda ou um serviço é feito. A cada 5 flashes aparece uma história.',
+                    'Agendamento numa loja só vira história se a loja deixar os agendamentos públicos. Agendamento com uma pessoa: ela decide se mostra, tira do público ou decide depois. Quem publicou a história pode esconder de todos ou apagar.',
                     'Entre numa comunidade para conversar sobre um assunto ou um lugar.',
                     'Ganhe pontos ao convidar, publicar e receber seguidores: os perfis com mais pontos aparecem no Outdoor iUser.',
                     'Pontos só valem por atividade real: se uma compra é estornada, uma avaliação ou publicação é apagada (ou ocultada pela moderação) ou você deixa de seguir alguém, os pontos daquilo saem.',
