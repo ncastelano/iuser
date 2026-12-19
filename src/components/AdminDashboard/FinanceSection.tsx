@@ -1,6 +1,7 @@
 // components/AdminDashboard/FinanceSection.tsx
 'use client'
 
+import { fillOf } from './adminFill'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/Spinner'
@@ -14,7 +15,6 @@ import MapboxUsagePanel from './MapboxUsagePanel'
 import FirebaseUsagePanel from './FirebaseUsagePanel'
 import { ExpenseForm, BILLING_CYCLE_LABEL, normalizedMonthlyCost, daysUntil, type ExpenseRow } from './ExpenseForm'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 type FinanceTab = 'resumo' | 'supabase' | 'asaas' | 'mapbox' | 'firebase' | 'outros'
 const KNOWN_SERVICES = ['Supabase', 'Asaas', 'Mapbox', 'Firebase']
@@ -113,7 +113,7 @@ export default function FinanceSection({ cardStyle, colors }: FinanceSectionProp
     return (
         <div className="space-y-5">
             <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT, color: '#ffffff' }}>
+                <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: fillOf(colors), color: '#ffffff' }}>
                     <Wallet size={24} />
                 </div>
                 <div>
@@ -232,7 +232,7 @@ export default function FinanceSection({ cardStyle, colors }: FinanceSectionProp
                     <button
                         onClick={() => startEdit(null)}
                         className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold self-start"
-                        style={{ background: GRADIENT, color: '#ffffff', boxShadow: '0 4px 12px #f9731640' }}
+                        style={{ background: fillOf(colors), color: '#ffffff', boxShadow: '0 4px 12px #f9731640' }}
                     >
                         <Plus size={14} /> Adicionar serviço
                     </button>

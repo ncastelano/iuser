@@ -1,6 +1,7 @@
 // app/(main)/StoreOrders.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { URL_CHANGE_EVENT } from '@/lib/urlFocus'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
@@ -9,6 +10,7 @@ import StatChips from './StatChips'
 import { supabase } from '@/lib/supabase/client'
 import { callAdminApi } from '@/lib/callAdminApi'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { releaseOrder } from '@/modules/digital'
 import { hexToRgb } from '@/lib/color'
@@ -76,8 +78,7 @@ function storeV2Text(info: { freight: number; radius: number; v2State?: string |
     return base
 }
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 const ROUTE_COLORS = ['#f97316', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#eab308']
 
@@ -166,7 +167,7 @@ export default function StoreOrders({
     fullPage = false,
 }: StoreOrdersProps) {
     const [showHistory, setShowHistory] = useState(false)
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
     const router = useRouter()
 
@@ -1520,7 +1521,7 @@ export default function StoreOrders({
                             disabled={!selectedEmployeeId || assigning}
                             style={{
                                 ...pillButtonStyle,
-                                background: selectedEmployeeId ? GRADIENT : colors.border,
+                                background: selectedEmployeeId ? fillOf(colors) : colors.border,
                                 color: selectedEmployeeId ? '#ffffff' : colors.textSecondary,
                             }}
                             className="w-full justify-center hover:opacity-80 transition-opacity"
@@ -1645,7 +1646,7 @@ function OrderButton({
     compact = false,
     quick = null,
 }: any) {
-    const { colors: themeColors } = useTheme()
+    const { colors: themeColors } = useThemeV4()
     const channelLabel = isInPerson ? 'Presencial' : 'Online'
     const statusColor = getStatusColor(order.status)
     const isAssigned = assignmentMap.has(order.checkout_id)

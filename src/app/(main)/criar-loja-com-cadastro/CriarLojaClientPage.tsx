@@ -202,7 +202,7 @@ function AnimatedBadge({
     )
 }
 
-function CriarLojaComCadastroContent() {
+function CriarLojaComCadastroContent({ v4 = false }: { v4?: boolean }) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const { bgMode, customBgUrl } = useProfile()
@@ -925,8 +925,8 @@ function CriarLojaComCadastroContent() {
             </span>
         )
         return (
-            <ConviteShell>
-                <V3Card className="flex flex-col items-center text-center gap-4">
+            <ConviteShell v4={v4}>
+                <V3Card v4={v4} className="flex flex-col items-center text-center gap-4">
                     {storeInviter ? (
                         <InviterAvatar id={storeInviter.id} url={storeInviter.avatar_url} name={storeInviter.name} />
                     ) : (
@@ -953,7 +953,7 @@ function CriarLojaComCadastroContent() {
                 </V3Card>
 
                 {/* Mesmo bloco de ação do convite de pessoa */}
-                <V3Card className="flex flex-col gap-3">
+                <V3Card v4={v4} className="flex flex-col gap-3">
                     <div className="text-center mb-1">
                         <h2 className="text-lg font-black" style={{ color: colors.textPrimary }}>Convite exclusivo</h2>
                         <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>Cadastre sua loja e entre na rede de {storeInviter?.name || 'quem te convidou'}</p>
@@ -978,7 +978,7 @@ function CriarLojaComCadastroContent() {
 
                 {/* Conhecer o iUser: mesmo cartão do convite de pessoa */}
                 <button type="button" onClick={() => router.push('/')} className="text-left active:scale-[0.99] transition-transform">
-                    <V3Card className="p-4 flex items-center gap-3">
+                    <V3Card v4={v4} className="p-4 flex items-center gap-3">
                         <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', boxShadow: '0 4px 12px #f9731650' }}>
                             <img src="/logotransparente.png" alt="" className="h-7 w-7 object-contain rounded-full" />
                         </span>
@@ -1699,7 +1699,7 @@ function CriarLojaComCadastroContent() {
     )
 }
 
-export default function CriarLojaComCadastro() {
+export default function CriarLojaComCadastro({ v4 = false }: { v4?: boolean } = {}) {
     return (
         <Suspense fallback={
             <div className="min-h-screen flex items-center justify-center" style={{ background: '#000' }}>
@@ -1709,7 +1709,7 @@ export default function CriarLojaComCadastro() {
                 </div>
             </div>
         }>
-            <CriarLojaComCadastroContent />
+            <CriarLojaComCadastroContent v4={v4} />
         </Suspense>
     )
 }

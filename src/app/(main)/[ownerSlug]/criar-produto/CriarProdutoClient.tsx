@@ -20,12 +20,16 @@ import { useActivePlans } from '@/hooks/useActivePlans'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
-export function CriarProdutoClient() {
+export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
     const router = useRouter()
     const params = useParams()
     const searchParams = useSearchParams()
     const ownerSlug = (Array.isArray(params.ownerSlug) ? params.ownerSlug[0] : params.ownerSlug) ?? ''
     const { colors } = useTheme()
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; cartões no cinza v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surf = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
+    const grad = v4 ? '#f97316' : GRADIENT
     const { userId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
     const { hasStore } = useActivePlans(userId)
 
@@ -66,6 +70,8 @@ export function CriarProdutoClient() {
     const [deliveryUnits, setDeliveryUnits] = useState('1')
     const [priceType, setPriceType] = useState('fixed')
     const [category, setCategory] = useState('')
+    // Desapego: item USADO que a loja vende (continua 'sale', marcado is_used); vem de ?desapego=1 no diálogo de vender
+    const desapego = searchParams.get('desapego') === '1'
     const [productType, setProductType] = useState(searchParams.get('type') === 'service' ? 'service' : searchParams.get('type') === 'digital' ? 'digital' : 'physical')
     const [digitalKind, setDigitalKind] = useState<DigitalProductKind | null>(null)   // o tipo de conteúdo digital que o lojista escolhe
     const [hasAddons, setHasAddons] = useState(false)
@@ -117,6 +123,7 @@ export function CriarProdutoClient() {
                     type: productType,
                     price_type: priceType,
                     listing_type: 'sale',
+                    is_used: desapego,
                     image_url: imagePath,
                     store_id: storeId,
                     has_addons: hasAddons,
@@ -173,7 +180,7 @@ export function CriarProdutoClient() {
 
             <main className="relative z-10 min-h-dvh pb-28">
                 <Header
-                    title={productType === 'service' ? 'Criar Serviço' : productType === 'digital' ? 'Criar produto digital' : 'Criar Produto'}
+                    title={desapego ? 'Desapegar um item' : productType === 'service' ? 'Criar Serviço' : productType === 'digital' ? 'Criar produto digital' : 'Criar Produto'}
                     showBack={true}
                     onBack={() => router.back()}
                 />
@@ -187,7 +194,7 @@ export function CriarProdutoClient() {
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h1 className="text-2xl font-black" style={{ color: colors.textPrimary }}>
-                                    {productType === 'service' ? 'Criar Serviço' : productType === 'digital' ? 'Criar produto digital' : 'Criar Produto'}
+                                    {desapego ? 'Desapegar um item' : productType === 'service' ? 'Criar Serviço' : productType === 'digital' ? 'Criar produto digital' : 'Criar Produto'}
                                 </h1>
                                 {productType === 'service' && (
                                     <p className="text-[13px] mt-1" style={{ color: colors.textSecondary }}>Descreva o que você faz. Quem precisar pode conversar com você ou marcar um horário.</p>
@@ -214,7 +221,7 @@ export function CriarProdutoClient() {
                                     disabled={saving}
                                     className="px-6 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition-all hover:scale-105 disabled:opacity-50"
                                     style={{
-                                        background: GRADIENT,
+                                        background: grad,
                                         color: '#ffffff',
                                         boxShadow: `0 4px 14px #f9731660`
                                     }}
@@ -239,7 +246,7 @@ export function CriarProdutoClient() {
                                     <div
                                         onClick={() => fileInputRef.current?.click()}
                                         className="w-32 h-32 rounded-xl overflow-hidden cursor-pointer border-2 border-dashed flex items-center justify-center transition-all hover:border-orange-400"
-                                        style={{ borderColor: colors.border, background: colors.surface }}
+                                        style={{ borderColor: colors.border, background: surf }}
                                     >
                                         {imagePreview ? (
                                             <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
@@ -288,7 +295,7 @@ export function CriarProdutoClient() {
                                     placeholder={productType === 'service' ? 'Ex.: Corte de cabelo, instalação de ar-condicionado' : productType === 'digital' ? 'Ex.: Curso de fotografia, álbum de estreia, e-book de receitas' : 'Digite o nome do produto'}
                                     className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                     style={{
-                                        background: colors.surface,
+                                        background: surf,
                                         borderColor: colors.border,
                                         color: colors.textPrimary,
                                         '--tw-ring-color': '#f97316',
@@ -308,7 +315,7 @@ export function CriarProdutoClient() {
                                     rows={4}
                                     className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all resize-none"
                                     style={{
-                                        background: colors.surface,
+                                        background: surf,
                                         borderColor: colors.border,
                                         color: colors.textPrimary,
                                         '--tw-ring-color': '#f97316',
@@ -327,7 +334,7 @@ export function CriarProdutoClient() {
                                         onChange={setPrice}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -343,7 +350,7 @@ export function CriarProdutoClient() {
                                         onChange={(e) => setPriceType(e.target.value)}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -366,7 +373,7 @@ export function CriarProdutoClient() {
                                         onChange={(e) => setDeliveryUnits(e.target.value)}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -394,7 +401,7 @@ export function CriarProdutoClient() {
                                         placeholder={productType === 'service' ? 'Ex: Beleza, reparos, consultoria' : productType === 'digital' ? 'Ex: Música, cursos, programas' : 'Ex: Lanches'}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -411,7 +418,7 @@ export function CriarProdutoClient() {
                                         onChange={(e) => setProductType(e.target.value)}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',

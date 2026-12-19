@@ -563,7 +563,8 @@ export default function RadarScreen() {
     useEffect(() => {
         const load = async () => {
             void loadStoreLevels()      // a escada dos níveis (moldura dos marcadores de loja) já em cache quando os marcadores forem desenhados
-            const { data: storesData } = await supabase.from('stores').select(STORE_PUBLIC_SELECT)
+            // "Visível no Radar" da LOJA: a loja que o dono escondeu não entra no mapa (a coluna é pública)
+            const { data: storesData } = await supabase.from('stores').select(STORE_PUBLIC_SELECT).neq('show_on_radar', false)
             const { data: productsRaw } = await supabase.from('products').select('*')
             // "Visível no Radar" é só da PESSOA (filtro Pessoas): serviço e produto seguem a regra de cada um (ativo + local próprio)
             const productsData = productsRaw || []
@@ -667,6 +668,8 @@ export default function RadarScreen() {
             setLoadingStoreDetails(true)
             try {
                 const storeId = selectedItem.id
+                // seguir loja = seguir o dono (follows aponta para profiles)
+                const followId = selectedItem.owner_id || storeId
 
                 // Telefone só por RPC (exige login; sem login volta vazio)
                 const { data: waData } = await supabase.rpc('get_store_whatsapp', { p_store: storeId })
@@ -682,7 +685,7 @@ export default function RadarScreen() {
                 }
 
                 const [{ count: followersCount }, { data: topProducts }, { data: reviewsData }, { data: followData }] = await Promise.all([
-                    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', storeId),
+                    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', followId),
                     supabase
                         .from('products')
                         .select('id, name, slug, price, image_url, view_count')
@@ -698,7 +701,7 @@ export default function RadarScreen() {
                         .order('created_at', { ascending: false })
                         .limit(3),
                     userId
-                        ? supabase.from('follows').select('*').eq('follower_id', userId).eq('following_id', storeId).maybeSingle()
+                        ? supabase.from('follows').select('*').eq('follower_id', userId).eq('following_id', followId).maybeSingle()
                         : Promise.resolve({ data: null }),
                 ])
 
@@ -1364,6 +1367,7 @@ export default function RadarScreen() {
     const handleToggleFollowSelectedStore = async () => {
         if (!userId || !selectedItem || !storeDetails) return
         const wasFollowing = storeDetails.isFollowing
+        const followId = selectedItem.owner_id || selectedItem.id
         setStoreDetails((prev: any) => prev ? {
             ...prev,
             isFollowing: !wasFollowing,
@@ -1371,9 +1375,9 @@ export default function RadarScreen() {
         } : prev)
 
         if (wasFollowing) {
-            await supabase.from('follows').delete().eq('follower_id', userId).eq('following_id', selectedItem.id)
+            await supabase.from('follows').delete().eq('follower_id', userId).eq('following_id', followId)
         } else {
-            { const { error: fe } = await supabase.from('follows').insert({ follower_id: userId, following_id: selectedItem.id }); if (!fe) notifyNewFollower(selectedItem.id) }
+            { const { error: fe } = await supabase.from('follows').insert({ follower_id: userId, following_id: followId }); if (!fe) notifyNewFollower(followId) }
         }
     }
 

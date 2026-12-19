@@ -1,10 +1,12 @@
 // components/StorePublication.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect, useRef } from 'react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { hexToRgb } from '@/lib/color'
 import {
@@ -37,8 +39,7 @@ interface PublicationProps {
     storeId: string
 }
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -57,7 +58,7 @@ const pillButtonStyle = {
 }
 
 export default function StorePublication({ storeId }: PublicationProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
     const router = useRouter()
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -252,7 +253,7 @@ export default function StorePublication({ storeId }: PublicationProps) {
                             >
                                 <div
                                     className="w-16 h-16 rounded-full flex items-center justify-center"
-                                    style={{ background: GRADIENT, color: '#ffffff' }}
+                                    style={{ background: fillOf(colors), color: '#ffffff' }}
                                 >
                                     <MessageCircle size={28} />
                                 </div>
@@ -270,7 +271,7 @@ export default function StorePublication({ storeId }: PublicationProps) {
                                         style={{
                                             ...pillButtonStyle,
                                             padding: '0.625rem 1.5rem',
-                                            background: GRADIENT,
+                                            background: fillOf(colors),
                                             color: '#ffffff',
                                             boxShadow: `0 4px 12px #f9731640`,
                                         }}
@@ -500,7 +501,7 @@ export default function StorePublication({ storeId }: PublicationProps) {
                                         style={{
                                             ...pillButtonStyle,
                                             flex: 1,
-                                            background: GRADIENT,
+                                            background: fillOf(colors),
                                             color: '#ffffff',
                                             opacity: saving || !name.trim() ? 0.5 : 1,
                                         }}

@@ -1,9 +1,11 @@
 // app/(main)/StoreDeliverySettings.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { Truck, Check, AlertTriangle, Bike, Store, MessageCircle } from 'lucide-react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
@@ -12,8 +14,7 @@ import V3Section from './V3Section'
 import { loadPlatformTariffs } from '@/lib/platformTariffs'
 import { PLATFORM_DEFAULT_PRICING_BY_VEHICLE } from '@/lib/driverPricing'
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -36,7 +37,7 @@ interface StoreDeliverySettingsProps {
 }
 
 export default function StoreDeliverySettings({ storeId, onRefresh }: StoreDeliverySettingsProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
 
     const [loading, setLoading] = useState(true)
@@ -307,7 +308,7 @@ export default function StoreDeliverySettings({ storeId, onRefresh }: StoreDeliv
                                                 const sel = deliveryMode === m.id
                                                 return (
                                                     <button key={m.id} type="button" onClick={() => setDeliveryMode(m.id)} className="px-4 py-2 rounded-full text-xs font-bold transition-all border"
-                                                        style={sel ? { background: GRADIENT, color: '#fff', borderColor: 'transparent' } : { ...inputStyle, color: colors.textSecondary }}>
+                                                        style={sel ? { background: fillOf(colors), color: '#fff', borderColor: 'transparent' } : { ...inputStyle, color: colors.textSecondary }}>
                                                         {m.label}
                                                     </button>
                                                 )
@@ -409,7 +410,7 @@ export default function StoreDeliverySettings({ storeId, onRefresh }: StoreDeliv
                             style={{
                                 ...pillButtonStyle,
                                 flex: 1,
-                                background: GRADIENT,
+                                background: fillOf(colors),
                                 color: '#ffffff',
                                 opacity: saving ? 0.7 : 1,
                             }}

@@ -5,6 +5,7 @@
 // Tocar numa barra mostra o valor; sem tocar, aparece a melhor. As barras crescem ao trocar de período. Mesmo desenho do laboratório /painel-teste.
 import { useEffect, useMemo, useState } from 'react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 
 export type SalesPeriod = 'hoje' | 'semana' | 'mes'
 export interface PaidOrder { amount: number; at: string }
@@ -45,7 +46,7 @@ export function salesBars(orders: PaidOrder[], period: SalesPeriod, now = new Da
 }
 
 export default function SalesChart({ orders, period }: { orders: PaidOrder[]; period: SalesPeriod }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const bars = useMemo(() => salesBars(orders, period), [orders, period])
     const max = Math.max(1, ...bars.map((b) => b.v || 0))
     const best = bars.reduce((m, b, i) => ((b.v || 0) > (bars[m].v || 0) ? i : m), 0)

@@ -3,7 +3,7 @@
 
 import { notifyRideChanged } from '@/lib/rideEvents'
 import { useState, useRef, useEffect, useCallback, type ElementType } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import mapboxgl from 'mapbox-gl'
 import { addMapboxCredits } from '@/lib/mapCredits'
 import 'mapbox-gl/dist/mapbox-gl.css'
@@ -127,6 +127,20 @@ const STEPS: Step[] = ['where', 'final']
 // Pra objeto e animal, "Sobre o objeto/animal" (tamanho/peso) vem antes do
 // veículo: é isso que decide se cabe numa moto/bicicleta ou se precisa de carro.
 const OBJECT_STEPS: Step[] = ['where', 'extras', 'final']
+// v4 (/homepage): uma pergunta por vez. destino → partida → paradas → quem vai (veículo + passageiros) → pagamento → confirmação.
+type V4Etapa = 'destino' | 'partida' | 'parada' | 'passageiro' | 'levar' | 'pagamento' | 'confirmar'
+const V4_ETAPAS: V4Etapa[] = ['destino', 'partida', 'parada', 'passageiro', 'levar', 'pagamento', 'confirmar']
+// v4: cada etapa é uma pergunta, em linguagem de gente
+const PERGUNTA_V4: Record<V4Etapa, { titulo: string; ajuda: string }> = {
+    destino: { titulo: 'Para onde você quer ir?', ajuda: 'Digite o endereço ou toque no mapa.' },
+    partida: { titulo: 'De onde você sai?', ajuda: 'Pode ser onde você está agora.' },
+    parada: { titulo: 'Quer passar em algum lugar antes?', ajuda: 'Farmácia, mercado, buscar alguém...' },
+    passageiro: { titulo: 'Alguém vai com você?', ajuda: '' },
+    levar: { titulo: 'Vai levar objeto ou animal?', ajuda: '' },
+    pagamento: { titulo: 'Como você vai pagar?', ajuda: 'Você paga direto ao motorista.' },
+    confirmar: { titulo: 'Tudo certo?', ajuda: 'Confira e peça seu motorista.' },
+}
+const V4_STEP_DE: Record<V4Etapa, Step> = { destino: 'where', partida: 'where', parada: 'where', passageiro: 'final', levar: 'final', pagamento: 'final', confirmar: 'final' }
 
 async function reverseGeocode(lng: number, lat: number): Promise<string | null> {
     try {
@@ -353,13 +367,14 @@ const PET_WEIGHT_OPTIONS: { value: PetWeightRange; label: string }[] = [
 // animal sendo levado (requestFor 'animal'). Não se aplica a cão-guia — esse
 // é tratado como acessibilidade, não como pet.
 function PetCarrierFields({
-    weightRange, onWeightRangeChange, hasCarrier, onHasCarrierChange, colors,
+    weightRange, onWeightRangeChange, hasCarrier, onHasCarrierChange, colors, grad = GRADIENT,
 }: {
     weightRange: PetWeightRange | null
     onWeightRangeChange: (v: PetWeightRange) => void
     hasCarrier: boolean | null
     onHasCarrierChange: (v: boolean) => void
     colors: ThemeColors
+    grad?: string
 }) {
     return (
         <div className="mt-2">
@@ -372,7 +387,7 @@ function PetCarrierFields({
                             key={opt.value}
                             onClick={() => onWeightRangeChange(opt.value)}
                             className="py-2 rounded-lg text-xs font-bold transition-all"
-                            style={active ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                            style={active ? { background: grad, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                         >
                             {opt.label}
                         </button>
@@ -386,14 +401,14 @@ function PetCarrierFields({
                     <button
                         onClick={() => onHasCarrierChange(true)}
                         className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                        style={hasCarrier === true ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                        style={hasCarrier === true ? { background: grad, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                     >
                         SIM
                     </button>
                     <button
                         onClick={() => onHasCarrierChange(false)}
                         className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                        style={hasCarrier === false ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                        style={hasCarrier === false ? { background: grad, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                     >
                         NÃO
                     </button>
@@ -457,6 +472,9 @@ export default function PedirMotoristaScreen() {
 
     const [mapReady, setMapReady] = useState(false)
     const [step, setStep] = useState<Step>('where')
+    const [v4Etapa, setV4Etapa] = useState<V4Etapa>('destino')
+    // v4: na pergunta "Vai levar objeto ou animal?", o Sim abre as opções (mala, sacolas, animais)
+    const [levarSim, setLevarSim] = useState(false)
     const [requestFor, setRequestFor] = useState<RequestFor | null>('pessoa')
     // Escolha de moto/bicicleta pra corrida de 1 pessoa ou de objeto —
     // fora desses casos (mais gente, animal, mala grande) segue o cálculo
@@ -523,6 +541,19 @@ export default function PedirMotoristaScreen() {
     const sheetMaxVh = FINAL_MAX_VH
     // minimizar o cartão: vira uma barrinha com o resumo e o mapa ganha a tela (tocar abre de novo)
     const [sheetMin, setSheetMin] = useState(false)
+    // /homepage/pedir-motorista = a v4 (o acompanhamento do pedido sai no desenho novo)
+    const v4 = (usePathname() || '').startsWith('/homepage')
+    // v4: só o fundo muda (cartões no cinza v4, laranja sólido no lugar do degradê)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surf = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
+    const grad = v4 ? '#f97316' : GRADIENT
+    const v4Colors = v4 ? { ...colors, surface: surf } : colors
+    useEffect(() => {
+        if (!v4) return
+        const noDestino = ['destino', 'partida', 'parada'].includes(v4Etapa)
+        if (step === 'where' && !noDestino) setV4Etapa('destino')
+        if (step === 'final' && noDestino) setV4Etapa('passageiro')
+    }, [step, v4, v4Etapa])
     useEffect(() => { setSheetMin(false) }, [step])
     const sheetHeightVh = contentHeightPx > 0
         ? Math.min(sheetMaxVh, Math.max(SHEET_MIN_VH, ((contentHeightPx + SHEET_PADDING_PX) / window.innerHeight) * 100))
@@ -665,8 +696,27 @@ export default function PedirMotoristaScreen() {
 
     const orderedSteps = requestFor === 'objeto' || requestFor === 'animal' ? OBJECT_STEPS : STEPS
     const stepIndex = orderedSteps.indexOf(step)
-    const goNext = () => setStep(orderedSteps[Math.min(orderedSteps.indexOf(step) + 1, orderedSteps.length - 1)])
-    const goPrev = () => setStep(orderedSteps[Math.max(orderedSteps.indexOf(step) - 1, 0)])
+    const indiceEtapa = v4 ? V4_ETAPAS.indexOf(v4Etapa) : stepIndex
+    const v4Avancar = () => {
+        const prox = V4_ETAPAS[Math.min(V4_ETAPAS.indexOf(v4Etapa) + 1, V4_ETAPAS.length - 1)]
+        setV4Etapa(prox); setStep(V4_STEP_DE[prox])
+    }
+    const v4Voltar = () => {
+        const ant = V4_ETAPAS[Math.max(V4_ETAPAS.indexOf(v4Etapa) - 1, 0)]
+        setV4Etapa(ant); setStep(V4_STEP_DE[ant])
+    }
+    const goNext = () => (v4 ? v4Avancar() : setStep(orderedSteps[Math.min(orderedSteps.indexOf(step) + 1, orderedSteps.length - 1)]))
+    // v4: na etapa de destino, escolher o local já leva para a próxima pergunta (não há botão Continuar)
+    useEffect(() => {
+        if (v4 && v4Etapa === 'destino' && destination.address.trim()) goNext()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [destination.address])
+    // v4: o mesmo na partida
+    useEffect(() => {
+        if (v4 && v4Etapa === 'partida' && origin.address.trim()) goNext()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [origin.address])
+    const goPrev = () => (v4 ? v4Voltar() : setStep(orderedSteps[Math.max(orderedSteps.indexOf(step) - 1, 0)]))
     // Escolheu quantas sacolas: o tamanho da compra é obrigatório (abre o painel das sacolas e leva até ele)
     const shoppingSizeMissing = () => {
         if (requestFor !== 'pessoa' || !hasShopping || groceryBagSize) return false
@@ -1324,6 +1374,7 @@ export default function PedirMotoristaScreen() {
     }
 
     const handleBack = () => {
+        if (v4) { if (v4Etapa === 'destino') router.push('/'); else v4Voltar(); return }
         if (orderedSteps.indexOf(step) <= 0) router.push('/')
         else goPrev()
     }
@@ -1462,12 +1513,12 @@ export default function PedirMotoristaScreen() {
         const yesNo = (on: boolean, yes: () => void, no: () => void) => (
             <div className="flex items-center gap-1.5 flex-shrink-0">
                 <button type="button" onClick={yes} className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                    style={on ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: ('none') }}>SIM</button>
+                    style={on ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: ('none') }}>SIM</button>
                 <button type="button" onClick={no} className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                    style={!on ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: ('none') }}>NÃO</button>
+                    style={!on ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: ('none') }}>NÃO</button>
             </div>
         )
-        const optionStyle = (on: boolean) => on ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: ('none') }
+        const optionStyle = (on: boolean) => on ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: ('none') }
         return (
             <div className="rounded-xl px-3 py-2.5 mb-3" style={{ background: `${colors.border}30`, border: ('none') }}>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1528,7 +1579,7 @@ export default function PedirMotoristaScreen() {
                             onChange={(e) => setSpecialNeedsDescription(e.target.value)}
                             placeholder="Outras necessidades (opcional)"
                             className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none"
-                            style={{ background: colors.surface, border: ('none'), color: colors.textPrimary }}
+                            style={{ background: surf, border: ('none'), color: colors.textPrimary }}
                         />
                     </div>
                 )}
@@ -1804,6 +1855,60 @@ export default function PedirMotoristaScreen() {
 
     const inputStyle = { color: colors.textPrimary }
 
+    // v4: Voltar / Continuar no fim de cada etapa (o pagamento só avança com a forma escolhida)
+    const navegacaoV4 = (podeAvancar: boolean) => (
+        <div className="flex items-center gap-2 mt-3">
+            <button type="button" onClick={goPrev} aria-label="Voltar" className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 active:scale-95" style={{ background: `${colors.border}30`, color: colors.textSecondary }}>
+                <ArrowLeft size={18} />
+            </button>
+            <button type="button"
+                onClick={() => { if (!podeAvancar) { setPaymentMissing(true); toast.error('Escolha a forma de pagamento'); return } goNext() }}
+                className="flex-1 h-12 rounded-full text-[15px] font-black active:scale-95 transition"
+                style={{ background: '#f97316', color: '#fff', opacity: podeAvancar ? 1 : 0.6 }}>
+                Continuar
+            </button>
+        </div>
+    )
+    const perguntaV4 = (titulo: string, ajuda?: string) => (
+        <div className="px-1 mb-3">
+            <h2 className="text-[21px] font-black leading-tight" style={{ color: colors.textPrimary }}>{titulo}</h2>
+            {ajuda && <p className="text-[13px] mt-1" style={{ color: colors.textSecondary }}>{ajuda}</p>}
+        </div>
+    )
+    // v4: pergunta de sim ou não. O "Sim" fica à esquerda (branco) e o "Não" à direita (laranja, como os demais botões). Responder já passa para a próxima etapa.
+    const simNaoV4 = (onNao: () => void, onSim: () => void) => (
+        <div className="grid grid-cols-2 gap-2 mt-2">
+            <button type="button" onClick={onSim} className="h-14 rounded-2xl text-[15px] font-black active:scale-95 transition" style={{ background: '#ffffff', color: '#0b0d10' }}>Sim</button>
+            <button type="button" onClick={onNao} className="h-14 rounded-2xl text-[15px] font-black text-white active:scale-95 transition" style={{ background: '#f97316' }}>Não</button>
+        </div>
+    )
+    // v4: voltar para a etapa anterior (na primeira, volta para a home)
+    const voltarV4 = (
+        <div className="mt-3">
+            <button type="button" onClick={() => { setLevarSim(false); handleBack() }} aria-label="Voltar" className="w-12 h-12 rounded-full flex items-center justify-center active:scale-95" style={{ background: `${colors.border}30`, color: colors.textSecondary }}>
+                <ArrowLeft size={18} />
+            </button>
+        </div>
+    )
+    const tabsTipo = (
+                            <div role="tablist" aria-label="Motorista para" className="grid grid-cols-3 gap-1 p-1 rounded-2xl mb-2" style={{ background: `${colors.border}30` }}>
+                                {([
+                                    { type: 'pessoa' as RequestFor, Icon: Users, label: 'Pessoa' },
+                                    { type: 'animal' as RequestFor, Icon: PawPrint, label: 'Animal' },
+                                    { type: 'objeto' as RequestFor, Icon: Package, label: 'Objeto' },
+                                ]).map(({ type, Icon, label }) => {
+                                    const on = requestFor === type
+                                    return (
+                                        <button key={type} role="tab" aria-selected={on} onClick={() => handleSelectType(type)}
+                                            className="h-9 rounded-xl flex items-center justify-center gap-1.5 text-[13px] font-black transition active:scale-95"
+                                            style={on ? { background: surf, color: '#ea580c', boxShadow: '0 1px 4px rgba(0,0,0,0.12)' } : { color: colors.textSecondary }}>
+                                            <Icon size={15} />{label}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+    )
+
     return (
         <div className="fixed inset-x-0 bottom-0 top-[var(--shell-top,0px)] flex flex-col" style={{ zIndex: 0 }}>
             {/* ===== MAPA — ocupa sempre o espaço que sobra em cima, nunca é
@@ -1812,24 +1917,26 @@ export default function PedirMotoristaScreen() {
             <div className="relative flex-1 min-h-0">
                 <div ref={mapContainerRef} className="absolute inset-0 w-full h-full" style={{ background: '#111' }} />
 
-                {/* Botão voltar flutuante */}
+                {/* Botão voltar flutuante (na v4 ele fica embaixo, no card) */}
+                {!v4 && (
                 <button
                     onClick={handleBack}
                     aria-label="Voltar"
                     className={`absolute ${('top-3 left-3')} z-30 w-11 h-11 rounded-full flex items-center justify-center shadow-xl active:scale-95 transition`}
-                    style={{ background: colors.surface, color: colors.textPrimary }}
+                    style={{ background: surf, color: colors.textPrimary }}
                 >
                     <ArrowLeft size={20} />
                 </button>
+                )}
                 {/* avisos (ex.: "o motorista começou a corrida") ficam na MESMA linha do botão voltar */}
-                <TopToast className="absolute top-3 left-16 right-3" />
+                <TopToast className={v4 ? 'absolute top-3 left-3 right-3' : 'absolute top-3 left-16 right-3'} />
 
                 {/* v3: motoristas ativos agora (carro / moto / bicicleta), os mesmos que aparecem no mapa */}
                 {!topMsg && (driversLoaded) && ((!activeRideId && !checkingActiveRide) || rideStatus === 'pending') && (
                     <div
                         role="status"
-                        className="absolute top-3 right-3 z-30 flex items-center gap-2.5 px-3 h-11 rounded-full text-[12px] font-black shadow-xl"
-                        style={{ background: colors.surface, color: colors.textPrimary }}
+                        className={`absolute top-3 ${v4 ? 'left-3' : 'right-3'} z-30 flex items-center gap-2.5 px-3 h-11 rounded-full text-[12px] font-black shadow-xl`}
+                        style={{ background: surf, color: colors.textPrimary }}
                     >
                         {driversTotal === 0 ? (
                             <span style={{ color: colors.textSecondary }}>Sem motoristas ativos agora</span>
@@ -1969,9 +2076,9 @@ export default function PedirMotoristaScreen() {
                 <div className="absolute inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
                     <div
                         className="w-full max-w-sm rounded-2xl p-8 flex flex-col items-center gap-3 text-center"
-                        style={{ background: colors.surface, boxShadow: colors.shadow }}
+                        style={{ background: surf, boxShadow: colors.shadow }}
                     >
-                        <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: GRADIENT, color: '#fff' }}>
+                        <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: grad, color: '#fff' }}>
                             <ShieldAlert size={32} />
                         </div>
                         <h2 className="text-lg font-black" style={{ color: colors.textPrimary }}>Antes de confirmar</h2>
@@ -1990,7 +2097,7 @@ export default function PedirMotoristaScreen() {
                             onClick={() => { setShowPlateReminder(false); handleSubmit() }}
                             disabled={submitting}
                             className="mt-2 w-full py-3 rounded-full font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-                            style={{ background: GRADIENT, color: '#fff' }}
+                            style={{ background: grad, color: '#fff' }}
                         >
                             {submitting ? <Spinner size={18} /> : <Car size={18} />}
                             Entendi, confirmar pedido
@@ -2010,11 +2117,13 @@ export default function PedirMotoristaScreen() {
                 com o mapa (fica embaixo, em vez de flutuar por cima),
                 então nunca tampa o marcador da corrida no mapa. */}
             {!activeField && activeRideId && (
+                // v4 (/homepage): o card é reto e tem a própria borda de status no topo; na v3 segue o cartão arredondado de sempre
                 <div
-                    className="flex-shrink-0 rounded-t-3xl px-4 py-4 overflow-y-auto"
-                    style={{ maxHeight: '55vh', background: colors.surface, boxShadow: '0 -8px 30px rgba(0,0,0,0.35)' }}
+                    className={v4 ? 'flex-shrink-0 overflow-y-auto' : 'flex-shrink-0 rounded-t-3xl px-4 py-4 overflow-y-auto'}
+                    style={v4 ? { maxHeight: '55vh' } : { maxHeight: '55vh', background: surf, boxShadow: '0 -8px 30px rgba(0,0,0,0.35)' }}
                 >
                     <RideTrackingPanel
+                        v4={v4}
                         rideId={activeRideId}
                         onExit={() => setActiveRideId(null)}
                         map={mapRef.current}
@@ -2032,7 +2141,7 @@ export default function PedirMotoristaScreen() {
             {!activeField && !activeRideId && !checkingActiveRide && sheetMin && (
                 <button type="button" onClick={() => setSheetMin(false)} aria-label="Abrir o pedido"
                     className="flex-shrink-0 rounded-t-3xl px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom)+var(--staging-banner-h,0px))] text-left"
-                    style={{ background: colors.surface, boxShadow: '0 -8px 30px rgba(0,0,0,0.35)' }}>
+                    style={{ background: surf, boxShadow: '0 -8px 30px rgba(0,0,0,0.35)' }}>
                     <span className="block mx-auto mb-2 w-10 h-1.5 rounded-full" style={{ background: colors.border }} />
                     <span className="flex items-center gap-2.5">
                         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: '#22c55e' }} />
@@ -2047,7 +2156,7 @@ export default function PedirMotoristaScreen() {
                 <div
                     className={`flex-shrink-0 rounded-t-3xl overflow-y-auto ${('px-4 pt-2 pb-3')}`}
                     style={{
-                        background: colors.surface,
+                        background: surf,
                         boxShadow: '0 -8px 30px rgba(0,0,0,0.35)',
                         height: `${sheetHeightVh}vh`,
                         transition: 'height 0.25s ease-out',
@@ -2056,13 +2165,13 @@ export default function PedirMotoristaScreen() {
                     <div ref={setSheetContentRef}>
                     {/* Indicador de progresso das etapas + MINIMIZAR (o cartão vira uma barrinha e o mapa ganha a tela) */}
                     <div className={`relative flex items-center gap-1.5 justify-center h-7 ${('mb-1.5')}`}>
-                        {orderedSteps.map((s, i) => (
+                        {(v4 ? V4_ETAPAS : orderedSteps).map((s, i) => (
                             <div
                                 key={s}
                                 className="h-1.5 rounded-full transition-all duration-300"
                                 style={{
-                                    width: i === stepIndex ? 26 : 8,
-                                    background: i <= stepIndex ? GRADIENT : colors.border,
+                                    width: i === indiceEtapa ? 26 : 8,
+                                    background: i <= indiceEtapa ? grad : colors.border,
                                 }}
                             />
                         ))}
@@ -2077,40 +2186,56 @@ export default function PedirMotoristaScreen() {
                         elas), complemento/parada numa linha de atalhos, os lugares recentes numa fileira e as corridas frequentes em linhas de um toque ===== */}
                     {step === 'where' && (
                         <>
+                            {v4 && v4Etapa !== 'destino' && v4Etapa !== 'partida' && perguntaV4(PERGUNTA_V4[v4Etapa].titulo, PERGUNTA_V4[v4Etapa].ajuda)}
                             {calledDriver && (
                                 <div className="mb-2 rounded-full px-3 h-9 flex items-center gap-2 text-[12.5px] font-bold" style={{ background: '#ea580c1a', color: '#ea580c' }}>
                                     <span className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0" />
                                     <span className="min-w-0 truncate">Chamando {calledDriver.slug ? `@${calledDriver.slug}` : calledDriver.name || 'o motorista'} — o aviso chega na hora</span>
                                 </div>
                             )}
-                            <div role="tablist" aria-label="Motorista para" className="grid grid-cols-3 gap-1 p-1 rounded-2xl mb-2" style={{ background: `${colors.border}30` }}>
-                                {([
-                                    { type: 'pessoa' as RequestFor, Icon: Users, label: 'Pessoa' },
-                                    { type: 'animal' as RequestFor, Icon: PawPrint, label: 'Animal' },
-                                    { type: 'objeto' as RequestFor, Icon: Package, label: 'Objeto' },
-                                ]).map(({ type, Icon, label }) => {
-                                    const on = requestFor === type
-                                    return (
-                                        <button key={type} role="tab" aria-selected={on} onClick={() => handleSelectType(type)}
-                                            className="h-9 rounded-xl flex items-center justify-center gap-1.5 text-[13px] font-black transition active:scale-95"
-                                            style={on ? { background: colors.surface, color: '#ea580c', boxShadow: '0 1px 4px rgba(0,0,0,0.12)' } : { color: colors.textSecondary }}>
-                                            <Icon size={15} />{label}
-                                        </button>
-                                    )
-                                })}
-                            </div>
+                            {!v4 && tabsTipo}
 
                             {/* partida → (paradas) → chegada, em um cartão só */}
-                            <div className="rounded-2xl" style={{ border: `1px solid ${colors.border}` }}>
+                            {/* na v4, na etapa de paradas, o cartão só aparece quando há parada */}
+                            <div className={`rounded-2xl ${v4 && v4Etapa === 'parada' && stops.length === 0 ? 'hidden' : ''}`} style={{ border: v4 && (v4Etapa === 'destino' || v4Etapa === 'partida') ? 'none' : `1px solid ${colors.border}` }}>
+                                {v4 && (v4Etapa === 'destino' || v4Etapa === 'partida') && (
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <button type="button" onClick={handleBack} aria-label="Voltar" className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 active:scale-95" style={{ background: `${colors.border}30`, color: colors.textSecondary }}>
+                                            <ArrowLeft size={18} />
+                                        </button>
+                                        {!(v4Etapa === 'destino' ? destination.address : origin.address) && (v4Etapa === 'destino' ? recentDestinations : recentOrigins).length > 0 && (
+                                            <div className="flex gap-2 overflow-x-auto min-w-0 flex-1 py-0.5" style={{ scrollbarWidth: 'none' }}>
+                                                {(v4Etapa === 'destino' ? recentDestinations : recentOrigins).map((place) => (
+                                                    <button key={`vt-${v4Etapa}-${place.address}`} type="button" onClick={() => (v4Etapa === 'destino' ? selectRecentDestination(place) : selectRecentOrigin(place))}
+                                                        className="flex-shrink-0 h-9 max-w-[180px] px-3.5 rounded-full text-[13px] font-bold truncate active:scale-95 transition"
+                                                        style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                                        {shortAddress(place.address)}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            {v4 && v4Etapa === 'partida' && (
+                                <button type="button" onClick={() => openField('origin')} aria-label="De onde você sai?"
+                                    className="w-full flex items-center gap-3 px-4 h-14 rounded-2xl text-left active:scale-[0.99] transition"
+                                    style={{ background: surf, border: '1.5px solid #f97316', boxShadow: '0 6px 18px -8px #f9731699' }}>
+                                    <MapPin size={18} className="flex-shrink-0" style={{ color: '#22c55e' }} />
+                                    <span className="flex-1 min-w-0 truncate text-[16px] font-black" style={{ color: origin.address ? colors.textPrimary : '#f97316' }}>
+                                        {locatingOrigin ? 'Localizando...' : (origin.address || 'De onde você sai?')}
+                                    </span>
+                                </button>
+                            )}
+                            {!v4 && (<>
                                 <div className="flex items-center gap-2.5 px-3 h-11">
                                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#22c55e' }} />
                                     <input readOnly onClick={() => openField('origin')} value={locatingOrigin ? 'Localizando...' : origin.address}
-                                        placeholder={requestFor === 'objeto' ? 'Local de retirada' : 'Local de partida'}
+                                        placeholder={v4 ? 'De onde você sai?' : requestFor === 'objeto' ? 'Local de retirada' : 'Local de partida'}
                                         aria-label="Partida" className="flex-1 min-w-0 bg-transparent text-[13.5px] font-semibold focus:outline-none cursor-pointer" style={inputStyle} />
                                     <button onClick={() => useMyLocationAsOrigin(true)} className="flex-shrink-0 p-1" title="Usar minha localização atual" style={{ color: colors.accent }}>{locatingOrigin ? <Spinner size={16} /> : <MapPinPlus size={16} />}</button>
                                     <button onClick={() => startPickingOnMap('origin')} className="flex-shrink-0 p-1" title="Escolher local no mapa" style={{ color: colors.accent }}><MapPin size={16} /></button>
                                 </div>
-                                {!origin.address && recentOrigins.length > 0 && (
+                                {!v4 && !origin.address && recentOrigins.length > 0 && (
                                     <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 -mt-0.5" style={{ scrollbarWidth: 'none' }} aria-label="Partidas recentes">
                                         {recentOrigins.map((place) => (
                                             <button key={`o-${place.address}`} onClick={() => selectRecentOrigin(place)}
@@ -2124,7 +2249,8 @@ export default function PedirMotoristaScreen() {
                                     <input type="text" value={originComplement} onChange={(e) => setOriginComplement(e.target.value)} autoFocus placeholder="Complemento da partida (casa amarela, portão...)"
                                         className="w-[calc(100%-1.5rem)] mx-3 mb-2 px-3 py-1.5 rounded-lg text-xs focus:outline-none" style={{ background: `${colors.border}25`, color: colors.textPrimary }} />
                                 )}
-                                {stops.map((st, idx) => {
+                            </>)}
+                                {(!v4 || v4Etapa === 'parada') && stops.map((st, idx) => {
                                     const fieldId = idx === 0 ? 'stop0' : 'stop1'
                                     return (
                                         <div key={idx} style={{ borderTop: `1px solid ${colors.border}` }}>
@@ -2142,7 +2268,18 @@ export default function PedirMotoristaScreen() {
                                         </div>
                                     )
                                 })}
-                                <div style={{ borderTop: `1px solid ${colors.border}` }}>
+                                {(!v4 || v4Etapa === 'destino') && (
+                                <div style={v4 ? undefined : { borderTop: `1px solid ${colors.border}` }}>
+                                    {v4 ? (
+                                        <button type="button" onClick={() => openField('destination')} aria-label="Para onde você quer ir?"
+                                            className="w-full flex items-center gap-3 px-4 h-14 rounded-2xl text-left active:scale-[0.99] transition"
+                                            style={{ background: surf, border: '1.5px solid #f97316', boxShadow: '0 6px 18px -8px #f9731699' }}>
+                                            <MapPin size={18} className="flex-shrink-0" style={{ color: '#f97316' }} />
+                                            <span className="flex-1 min-w-0 truncate text-[16px] font-black" style={{ color: destination.address ? colors.textPrimary : '#f97316' }}>
+                                                {locatingDestination ? 'Localizando...' : (destination.address || 'Para onde você quer ir?')}
+                                            </span>
+                                        </button>
+                                    ) : (
                                     <div className="flex items-center gap-2.5 px-3 h-11">
                                         <MapPin size={14} className="flex-shrink-0" style={{ color: '#ef4444' }} />
                                         <input readOnly onClick={() => openField('destination')} value={locatingDestination ? 'Localizando...' : destination.address}
@@ -2151,7 +2288,8 @@ export default function PedirMotoristaScreen() {
                                         <button onClick={() => useMyLocationAsDestination()} className="flex-shrink-0 p-1" title="Usar minha localização atual" style={{ color: colors.accent }}>{locatingDestination ? <Spinner size={16} /> : <MapPinPlus size={16} />}</button>
                                         <button onClick={() => startPickingOnMap('destination')} className="flex-shrink-0 p-1" title="Escolher local no mapa" style={{ color: colors.accent }}><MapPin size={16} /></button>
                                     </div>
-                                    {!destination.address && recentDestinations.length > 0 && (
+                                    )}
+                                    {!v4 && !destination.address && recentDestinations.length > 0 && (
                                         <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 -mt-0.5" style={{ scrollbarWidth: 'none' }} aria-label="Chegadas recentes">
                                             {recentDestinations.map((place) => (
                                                 <button key={`d-${place.address}`} onClick={() => selectRecentDestination(place)}
@@ -2166,17 +2304,29 @@ export default function PedirMotoristaScreen() {
                                             className="w-[calc(100%-1.5rem)] mx-3 mb-2 px-3 py-1.5 rounded-lg text-xs focus:outline-none" style={{ background: `${colors.border}25`, color: colors.textPrimary }} />
                                     )}
                                 </div>
+                                )}
                             </div>
 
-                            {/* atalhos numa linha só */}
+                            {(!v4 || v4Etapa === 'destino' || v4Etapa === 'parada') && (<>
+                            {v4 && v4Etapa === 'parada' && stops.length === 0 && (
+                                <>
+                                    {simNaoV4(goNext, addStop)}
+                                    {voltarV4}
+                                </>
+                            )}
+                            {/* atalhos numa linha só (na v4: "+ Parada" na etapa de paradas) */}
+                            {!(v4 && v4Etapa === 'parada' && stops.length === 0) && (
                             <div className="flex items-center gap-3 mt-1.5 text-[12px] font-bold" style={{ color: colors.accent }}>
-                                {(!showOriginComplement || !showDestinationComplement) && (
+                                {!v4 && (!showOriginComplement || !showDestinationComplement) && (
                                     <button onClick={() => { setShowOriginComplement(true); setShowDestinationComplement(true); stops.forEach((_, i) => openStopComplement(i)) }}>+ Complemento</button>
                                 )}
-                                {stops.length < 2 && <button onClick={addStop} className="flex items-center gap-1"><Plus size={13} />{stops.length === 0 ? 'Parada' : 'Outra parada'}</button>}
+                                {!v4 && stops.length < 2 && <button onClick={addStop} className="flex items-center gap-1"><Plus size={13} />{v4 ? 'Passar em outro lugar' : stops.length === 0 ? 'Parada' : 'Outra parada'}</button>}
                                 {loadingRoutes && <span className="ml-auto flex items-center gap-1.5 font-semibold" style={{ color: colors.textSecondary }}><Spinner size={12} />Calculando rota…</span>}
                             </div>
+                            )}
 
+                            </>)}
+                            {(!v4 || v4Etapa === 'destino') && (<>
                             {/* corridas que a pessoa já pediu 2+ vezes: uma linha, um toque preenche tudo (no máximo 2) */}
                             {frequentRides.length > 0 && (
                                 <div className="flex flex-col gap-1 mt-2">
@@ -2193,20 +2343,29 @@ export default function PedirMotoristaScreen() {
                                 </div>
                             )}
 
+                            </>)}
+
+                            {!(v4 && (v4Etapa === 'destino' || v4Etapa === 'partida' || (v4Etapa === 'parada' && stops.length === 0))) && (
                             <button
                                 onClick={goNext}
-                                disabled={!origin.address.trim() || !destination.address.trim() || stops.some((st) => !st.address.trim())}
+                                disabled={v4
+                                    ? (v4Etapa === 'destino' ? !destination.address.trim() : v4Etapa === 'partida' ? !origin.address.trim() : stops.some((st) => !st.address.trim()))
+                                    : (!origin.address.trim() || !destination.address.trim() || stops.some((st) => !st.address.trim()))}
                                 className={`w-full mt-3 ${('h-12 rounded-full text-[14px]')} font-black transition-all active:scale-95 disabled:opacity-50`}
                                 style={{ background: ('#f97316'), color: '#fff' }}
                             >
                                 Continuar
                             </button>
+                            )}
+                            {v4 && v4Etapa !== 'destino' && v4Etapa !== 'partida' && !(v4Etapa === 'parada' && stops.length === 0) && voltarV4}
                         </>
                     )}
 
                     {/* ===== ETAPA: VEÍCULO ===== */}
                     {step === 'final' && requestFor && (
                         <>
+                            {(!v4 || v4Etapa === 'confirmar') && (<>
+                            {v4 && perguntaV4(PERGUNTA_V4.confirmar.titulo, PERGUNTA_V4.confirmar.ajuda)}
                             {/* resumo do trajeto numa linha: tocar volta para mudar */}
                             <button type="button" onClick={() => setStep('where')} className="w-full flex items-center gap-2 rounded-full px-3 h-9 mb-2.5 text-left active:scale-[0.99] transition" style={{ background: `${colors.border}30` }}>
                                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: '#22c55e' }} />
@@ -2247,6 +2406,11 @@ export default function PedirMotoristaScreen() {
                                 })}
                             </div>
 
+                            </>)}
+                            {!v4 && (<>
+                            {tabsTipo}
+                            {/* na v4 a escolha do veículo fica na confirmação: aqui não há lista de carros */}
+                            {!v4 && (<>
                             {/* CARROS POR PERTO: cada motorista ativo do tipo escolhido, com o que o carro TEM e o que NÃO tem (ar, Wi-Fi, carregador,
                                 som, pet), lugares e cadeirinha — o passageiro compara antes de pedir; tocar abre o card completo (e "Chamar este motorista") */}
                             {(nearbyCars.length > 0) && (
@@ -2302,11 +2466,13 @@ export default function PedirMotoristaScreen() {
                                 </div>
                             )}
 
+                            </>)}
+                            </>)}
                         </>
                     )}
 
                     {/* ===== ETAPA: QUEM VAI / O QUE LEVA ===== */}
-                    {((step === 'extras' && requestFor !== 'pessoa') || (step === 'final' && requestFor === 'pessoa')) && requestFor && (
+                    {(v4 ? false : ((step === 'extras' && requestFor !== 'pessoa') || (step === 'final' && requestFor === 'pessoa')))&& requestFor && (
                         <>
                             {requestFor !== 'pessoa' && (
                                 <h2 className={`${('text-[15px]')} font-black mb-3`} style={{ color: colors.textPrimary }}>
@@ -2360,7 +2526,7 @@ export default function PedirMotoristaScreen() {
                                                         }}
                                                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black transition-all active:scale-95"
                                                         style={selected
-                                                            ? { background: GRADIENT, color: '#fff', boxShadow: open ? '0 0 0 2px #f9731666' : undefined }
+                                                            ? { background: grad, color: '#fff', boxShadow: open ? '0 0 0 2px #f9731666' : undefined }
                                                             : { background: `${colors.border}30`, color: colors.textSecondary, border: ('none') }}
                                                     >
                                                         <Icon size={13} />
@@ -2372,7 +2538,7 @@ export default function PedirMotoristaScreen() {
 
                                         {openExtra === 'adultos' && (
                                             <div className="flex flex-col gap-2">
-                                                <CounterRow compact={true} label="Quantos adultos a mais?" icon={Users} value={extraPeopleCount} onChange={(n) => { setExtraPeopleCount(n); if (n === 0) setOpenExtra(null) }} max={29} colors={colors} />
+                                                <CounterRow compact={true} label="Quantos adultos a mais?" icon={Users} value={extraPeopleCount} onChange={(n) => { setExtraPeopleCount(n); if (n === 0) setOpenExtra(null) }} max={29} colors={v4Colors} />
                                                 
                                             </div>
                                         )}
@@ -2385,7 +2551,7 @@ export default function PedirMotoristaScreen() {
 
                                         {openExtra === 'crianca' && (
                                             <div className="flex flex-col gap-2">
-                                                <CounterRow compact={true} label="Quantas crianças?" icon={Baby} value={childrenCount} onChange={(n) => { setChildrenCount(n); if (n === 0) setOpenExtra(null) }} max={10} colors={colors} />
+                                                <CounterRow compact={true} label="Quantas crianças?" icon={Baby} value={childrenCount} onChange={(n) => { setChildrenCount(n); if (n === 0) setOpenExtra(null) }} max={10} colors={v4Colors} />
                                                 {hasChild && (
                                             <div className="rounded-xl px-3 py-2.5" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
                                                 <span className="text-xs font-bold block mb-1.5" style={{ color: colors.textPrimary }}>
@@ -2398,7 +2564,7 @@ export default function PedirMotoristaScreen() {
                                                     autoFocus
                                                     placeholder={childrenCount === 1 ? 'Ex: 5 anos' : 'Ex: 5 e 8 anos'}
                                                     className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none"
-                                                    style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                                    style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                                                 />
                                             </div>
                                         )}
@@ -2406,7 +2572,7 @@ export default function PedirMotoristaScreen() {
                                         )}
                                         {openExtra === 'compras' && (
                                             <div className="flex flex-col gap-2">
-                                                <CounterRow compact={true} label="Quantas sacolas?" icon={ShoppingCart} value={bagCount} onChange={(n) => { setBagCount(n); if (n === 0) setOpenExtra(null) }} max={20} colors={colors} />
+                                                <CounterRow compact={true} label="Quantas sacolas?" icon={ShoppingCart} value={bagCount} onChange={(n) => { setBagCount(n); if (n === 0) setOpenExtra(null) }} max={20} colors={v4Colors} />
                                                 {hasShopping && (
                                             <div className="rounded-xl px-3 py-2.5" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
                                                 <span className="text-xs font-bold block mb-1.5" id="tamanho-compra" style={{ color: colors.textSecondary }}>Tamanho da compra <span style={{ color: '#ef4444' }}>*</span></span>
@@ -2421,8 +2587,8 @@ export default function PedirMotoristaScreen() {
                                                                 className="flex-1 py-2 rounded-xl text-xs font-bold transition-all"
                                                                 style={
                                                                     active
-                                                                        ? { background: GRADIENT, color: '#fff' }
-                                                                        : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }
+                                                                        ? { background: grad, color: '#fff' }
+                                                                        : { background: surf, color: colors.textSecondary, border: `1px solid ${colors.border}` }
                                                                 }
                                                             >
                                                                 {label}
@@ -2436,7 +2602,7 @@ export default function PedirMotoristaScreen() {
                                         )}
                                         {openExtra === 'objeto' && (
                                             <div className="flex flex-col gap-2">
-                                                <CounterRow compact={true} label="Quantos objetos?" icon={PackagePlus} value={extraObjectCount} onChange={(n) => { setExtraObjectCount(n); if (n === 0) setOpenExtra(null) }} max={10} colors={colors} />
+                                                <CounterRow compact={true} label="Quantos objetos?" icon={PackagePlus} value={extraObjectCount} onChange={(n) => { setExtraObjectCount(n); if (n === 0) setOpenExtra(null) }} max={10} colors={v4Colors} />
                                                 {hasExtraObject && (
                                             <div className="rounded-xl px-3 py-2.5" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
                                                 <span className="text-xs font-bold block mb-1.5" style={{ color: colors.textSecondary }}>Tamanho do objeto</span>
@@ -2451,8 +2617,8 @@ export default function PedirMotoristaScreen() {
                                                                 className="flex-1 py-2 rounded-xl text-xs font-bold transition-all"
                                                                 style={
                                                                     active
-                                                                        ? { background: GRADIENT, color: '#fff' }
-                                                                        : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }
+                                                                        ? { background: grad, color: '#fff' }
+                                                                        : { background: surf, color: colors.textSecondary, border: `1px solid ${colors.border}` }
                                                                 }
                                                             >
                                                                 {label}
@@ -2466,7 +2632,7 @@ export default function PedirMotoristaScreen() {
                                                     onChange={(e) => setExtraObjectDescription(e.target.value)}
                                                     placeholder="Ex: mochila, caixa, mala..."
                                                     className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none"
-                                                    style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                                    style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                                                 />
                                                 <div className="mt-2" id="foto-objeto-extra">
                                                     <span className="text-xs font-bold block mb-1.5" style={{ color: colors.textSecondary }}>
@@ -2475,7 +2641,7 @@ export default function PedirMotoristaScreen() {
                                                     <PhotoPicker
                                                         preview={extraObjectPhotoPreview}
                                                         onPick={(file) => handlePhotoPick(file, setExtraObjectPhotoFile)}
-                                                        colors={colors}
+                                                        colors={v4Colors}
                                                     />
                                                 </div>
                                             </div>
@@ -2484,7 +2650,7 @@ export default function PedirMotoristaScreen() {
                                         )}
                                         {openExtra === 'pet' && (
                                             <div className="flex flex-col gap-2">
-                                                <CounterRow compact={true} label="Quantos pets?" icon={PawPrint} value={petCount} onChange={(n) => { setPetCount(n); if (n === 0) setOpenExtra(null) }} max={10} colors={colors} />
+                                                <CounterRow compact={true} label="Quantos pets?" icon={PawPrint} value={petCount} onChange={(n) => { setPetCount(n); if (n === 0) setOpenExtra(null) }} max={10} colors={v4Colors} />
                                                 {hasPet && (
                                             <div className="rounded-xl px-3 py-2.5" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
                                                 <span className="text-xs font-bold block mb-2" style={{ color: colors.textPrimary }}>Qual é o animal?</span>
@@ -2494,14 +2660,14 @@ export default function PedirMotoristaScreen() {
                                                     onChange={(e) => setPetDescription(e.target.value)}
                                                     placeholder="Ex: cachorro pequeno, gato..."
                                                     className="w-full px-3 py-2 rounded-lg text-sm focus:outline-none"
-                                                    style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                                    style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                                                 />
                                                 <div className="mt-2">
                                                     <span className="text-xs font-bold block mb-1.5" style={{ color: colors.textSecondary }}>Foto do animal</span>
                                                     <PhotoPicker
                                                         preview={petPhotoPreview}
                                                         onPick={(file) => handlePhotoPick(file, setPetPhotoFile)}
-                                                        colors={colors}
+                                                        colors={v4Colors}
                                                     />
                                                 </div>
                                                 <PetCarrierFields
@@ -2509,7 +2675,7 @@ export default function PedirMotoristaScreen() {
                                                     onWeightRangeChange={setPetWeightRange}
                                                     hasCarrier={petHasCarrier}
                                                     onHasCarrierChange={setPetHasCarrier}
-                                                    colors={colors}
+                                                    colors={v4Colors} grad={grad}
                                                 />
                                             </div>
                                         )}
@@ -2543,7 +2709,7 @@ export default function PedirMotoristaScreen() {
                                                         className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all"
                                                         style={
                                                             active
-                                                                ? { background: GRADIENT, color: '#fff' }
+                                                                ? { background: grad, color: '#fff' }
                                                                 : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }
                                                         }
                                                     >
@@ -2561,7 +2727,7 @@ export default function PedirMotoristaScreen() {
                                         <PhotoPicker
                                             preview={petPhotoPreview}
                                             onPick={(file) => handlePhotoPick(file, setPetPhotoFile)}
-                                            colors={colors}
+                                            colors={v4Colors}
                                         />
                                     </div>
 
@@ -2570,7 +2736,7 @@ export default function PedirMotoristaScreen() {
                                         onWeightRangeChange={setPetWeightRange}
                                         hasCarrier={petHasCarrier}
                                         onHasCarrierChange={setPetHasCarrier}
-                                        colors={colors}
+                                        colors={v4Colors} grad={grad}
                                     />
 
                                     <div className="mt-3">
@@ -2645,7 +2811,7 @@ export default function PedirMotoristaScreen() {
                                         className="w-full flex items-center justify-between px-4 py-3 rounded-xl mt-3 transition-all"
                                         style={
                                             objectIsSensitive
-                                                ? { background: GRADIENT, color: '#fff' }
+                                                ? { background: grad, color: '#fff' }
                                                 : { background: `${colors.border}30`, color: colors.textPrimary, border: `1px solid ${colors.border}` }
                                         }
                                     >
@@ -2669,7 +2835,7 @@ export default function PedirMotoristaScreen() {
                                                         className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all"
                                                         style={
                                                             active
-                                                                ? { background: GRADIENT, color: '#fff' }
+                                                                ? { background: grad, color: '#fff' }
                                                                 : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }
                                                         }
                                                     >
@@ -2687,7 +2853,7 @@ export default function PedirMotoristaScreen() {
                                         <PhotoPicker
                                             preview={objectPhotoPreview}
                                             onPick={(file) => handlePhotoPick(file, setObjectPhotoFile)}
-                                            colors={colors}
+                                            colors={v4Colors}
                                         />
                                     </div>
 
@@ -2781,7 +2947,7 @@ export default function PedirMotoristaScreen() {
                                 <button
                                     onClick={() => { if (!shoppingSizeMissing()) goNext() }}
                                     className={`flex-1 ${('py-2.5')} rounded-xl font-black ${('text-[13px]')} transition-all hover:scale-[1.02] active:scale-95`}
-                                    style={{ background: GRADIENT, color: '#fff' }}
+                                    style={{ background: grad, color: '#fff' }}
                                 >
                                     Continuar
                                 </button>
@@ -2790,10 +2956,40 @@ export default function PedirMotoristaScreen() {
                         </>
                     )}
 
-                    {/* ===== ETAPA: FORMA DE PAGAMENTO ===== */}
-                    {step === 'final' && requestFor && (
+                    {v4 && step === 'final' && v4Etapa === 'passageiro' && (
                         <>
-                            <h2 id="pagamento-corrida" className="text-[13px] font-black mb-1.5 mt-3" style={{ color: colors.textPrimary }}>Pagamento <span style={{ color: '#ef4444' }}>*</span> <span className="font-semibold" style={{ color: paymentMissing ? '#ef4444' : colors.textSecondary }}>{paymentMissing ? '· escolha como vai pagar' : '· direto ao motorista'}</span></h2>
+                            {perguntaV4(PERGUNTA_V4.passageiro.titulo, PERGUNTA_V4.passageiro.ajuda)}
+                            {simNaoV4(goNext, goNext)}
+                            {voltarV4}
+                        </>
+                    )}
+                    {v4 && step === 'final' && v4Etapa === 'levar' && (
+                        <>
+                            {perguntaV4(PERGUNTA_V4.levar.titulo, PERGUNTA_V4.levar.ajuda)}
+                            {!levarSim ? simNaoV4(() => { handleSelectType('pessoa'); goNext() }, () => setLevarSim(true)) : (
+                                <div className="grid grid-cols-2 gap-2 mt-2">
+                                    {([
+                                        { rotulo: 'Mala', tipo: 'objeto' },
+                                        { rotulo: 'Sacolas de compras', tipo: 'objeto' },
+                                        { rotulo: 'Animal de estimação', tipo: 'animal' },
+                                        { rotulo: 'Animal guia', tipo: 'animal' },
+                                    ] as { rotulo: string; tipo: RequestFor }[]).map((o) => (
+                                        <button key={o.rotulo} type="button" onClick={() => { handleSelectType(o.tipo); setLevarSim(false); goNext() }}
+                                            className="h-14 rounded-2xl text-[14px] font-black active:scale-95 transition"
+                                            style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                            {o.rotulo}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {voltarV4}
+                        </>
+                    )}
+                    {/* ===== ETAPA: FORMA DE PAGAMENTO ===== */}
+                    {step === 'final' && requestFor && (!v4 || v4Etapa === 'pagamento') && (
+                        <>
+                            {v4 && perguntaV4(PERGUNTA_V4.pagamento.titulo, PERGUNTA_V4.pagamento.ajuda)}
+                            {!v4 && <h2 id="pagamento-corrida" className="text-[13px] font-black mb-1.5 mt-3" style={{ color: colors.textPrimary }}>Pagamento <span style={{ color: '#ef4444' }}>*</span> <span className="font-semibold" style={{ color: paymentMissing ? '#ef4444' : colors.textSecondary }}>{paymentMissing ? '· escolha como vai pagar' : '· direto ao motorista'}</span></h2>}
 
                             <div className="grid grid-cols-3 gap-2">
                                 {([
@@ -2839,14 +3035,14 @@ export default function PedirMotoristaScreen() {
                                         <button
                                             onClick={() => setCardIsContactless(true)}
                                             className="flex-1 py-2 rounded-xl text-xs font-bold transition-all"
-                                            style={cardIsContactless === true ? { background: GRADIENT, color: '#fff' } : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                                            style={cardIsContactless === true ? { background: grad, color: '#fff' } : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                                         >
                                             Sim
                                         </button>
                                         <button
                                             onClick={() => setCardIsContactless(false)}
                                             className="flex-1 py-2 rounded-xl text-xs font-bold transition-all"
-                                            style={cardIsContactless === false ? { background: GRADIENT, color: '#fff' } : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                                            style={cardIsContactless === false ? { background: grad, color: '#fff' } : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                                         >
                                             Não
                                         </button>
@@ -2856,10 +3052,11 @@ export default function PedirMotoristaScreen() {
 
                             {/* "Quero ar condicionado" saiu (10/11/2026): a pessoa não escolhe mais; cada motorista MOSTRA o que o carro tem (ícones no veículo e no candidato) */}
 
+                            {v4 && navegacaoV4(!!paymentMethod)}
                         </>
                     )}
                     {/* ===== ETAPA 3: ACESSO ===== */}
-                    {step === 'final' && (
+                    {step === 'final' && (!v4 || v4Etapa === 'confirmar') && (
                         <>
                             {/* "Mais opções": acessibilidade e condomínio quase nunca são usados — ficam recolhidos (abrem sozinhos se algo já foi marcado).
                                 No objeto, "Onde entregar?" fica sempre à vista. */}
@@ -2890,14 +3087,14 @@ export default function PedirMotoristaScreen() {
                                             <button
                                                 onClick={() => setOriginNeedsAccess(true)}
                                                 className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                                                style={originNeedsAccess ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                                                style={originNeedsAccess ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                                             >
                                                 SIM
                                             </button>
                                             <button
                                                 onClick={() => { setOriginNeedsAccess(false); setOriginAccessNotes('') }}
                                                 className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                                                style={!originNeedsAccess ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                                                style={!originNeedsAccess ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                                             >
                                                 NÃO
                                             </button>
@@ -2911,7 +3108,7 @@ export default function PedirMotoristaScreen() {
                                             autoFocus
                                             placeholder="Número da rua, apartamento ou quadra..."
                                             className="w-full mt-2 px-3 py-2 rounded-lg text-sm focus:outline-none"
-                                            style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                            style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                                         />
                                     )}
                                 </div>
@@ -2934,7 +3131,7 @@ export default function PedirMotoristaScreen() {
                                                         key={opt.value}
                                                         onClick={() => setDeliveryLocation(opt.value)}
                                                         className="text-left px-3 py-2 rounded-lg transition-all"
-                                                        style={active ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}
+                                                        style={active ? { background: grad, color: '#fff' } : { background: surf, color: colors.textPrimary, border: `1px solid ${colors.border}` }}
                                                     >
                                                         <span className="text-xs font-bold block">{opt.label}</span>
                                                         <span className="text-[10px] block opacity-80">{opt.hint}</span>
@@ -2949,7 +3146,7 @@ export default function PedirMotoristaScreen() {
                                                 onChange={(e) => setDestinationAccessNotes(e.target.value)}
                                                 placeholder="Número da rua, apartamento ou quadra..."
                                                 className="w-full mt-2 px-3 py-2 rounded-lg text-sm focus:outline-none"
-                                                style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                                style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                                             />
                                         )}
                                     </div>
@@ -2964,14 +3161,14 @@ export default function PedirMotoristaScreen() {
                                                 <button
                                                     onClick={() => setDestinationNeedsAccess(true)}
                                                     className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                                                    style={destinationNeedsAccess ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                                                    style={destinationNeedsAccess ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                                                 >
                                                     SIM
                                                 </button>
                                                 <button
                                                     onClick={() => { setDestinationNeedsAccess(false); setDestinationAccessNotes('') }}
                                                     className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
-                                                    style={!destinationNeedsAccess ? { background: GRADIENT, color: '#fff' } : { background: colors.surface, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
+                                                    style={!destinationNeedsAccess ? { background: grad, color: '#fff' } : { background: surf, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
                                                 >
                                                     NÃO
                                                 </button>
@@ -2985,7 +3182,7 @@ export default function PedirMotoristaScreen() {
                                                 autoFocus
                                                 placeholder="Número da rua, apartamento ou quadra..."
                                                 className="w-full mt-2 px-3 py-2 rounded-lg text-sm focus:outline-none"
-                                                style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                                style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                                             />
                                         )}
                                     </div>
@@ -2994,7 +3191,7 @@ export default function PedirMotoristaScreen() {
 
                             </>}
 
-                            <div className={('sticky bottom-0 -mx-4 px-4 pt-2 pb-1 mt-3 flex items-center gap-2')} style={({ background: colors.surface })}>
+                            <div className={('sticky bottom-0 -mx-4 px-4 pt-2 pb-1 mt-3 flex items-center gap-2')} style={({ background: surf })}>
                                 <button
                                     onClick={goPrev}
                                     aria-label="Voltar"

@@ -9,13 +9,14 @@
 import { useEffect, useState } from 'react'
 import { BadgeCheck, ShieldCheck } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/Spinner'
 import { ensureLegal } from '@/components/legal/LegalHost'
 import { docValid, fetchMyLegal, fetchStoreSeller, formatDoc, saveStoreSeller } from '@/modules/legal'
 
 export default function StoreSellerInfo({ storeId, onSaved }: { storeId: string; onSaved?: () => void }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [loading, setLoading] = useState(true)
     const [docType, setDocType] = useState<'cpf' | 'cnpj'>('cnpj')
     const [doc, setDoc] = useState('')

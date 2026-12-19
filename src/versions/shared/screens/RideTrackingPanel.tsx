@@ -27,6 +27,8 @@ import RideDriverPix from '@/components/ride/RideDriverPix'
 import { loadOffers, type PriceOffer } from '@/modules/negotiation'
 import { DEFAULT_MIN_PER_MINUTE, platformFloor } from '@/modules/negotiation/domain'
 import { useRideMinimum } from '@/hooks/useRideMinimum'
+import { useRouter } from 'next/navigation'
+import PedidoEstadoV4, { type CandidatoV4 } from '@/v4/pedido/PedidoEstadoV4'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const TRIP_ROUTE_COLOR = '#ef4444'
@@ -154,12 +156,15 @@ interface RideTrackingPanelProps {
     onFitBounds?: (bounds: mapboxgl.LngLatBounds, padding: { top: number; bottom: number; left: number; right: number }) => void
     /** v3: cartões de candidatos em linha (compactos) */
     compact?: boolean
+    /** v4 (/homepage/pedir-motorista): o mesmo acompanhamento num card compacto, reto, com a borda de status no topo */
+    v4?: boolean
     /** avisa a tela do status da corrida (a v3 mantém os motoristas ativos no mapa enquanto ela está pendente) */
     onRideStatus?: (status: string | null) => void
 }
 
-export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFitBounds, compact = false, onRideStatus }: RideTrackingPanelProps) {
+export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFitBounds, compact = false, onRideStatus, v4 = false }: RideTrackingPanelProps) {
     const { colors } = useTheme()
+    const router = useRouter()
     const [loading, setLoading] = useState(true)
     const [ride, setRide] = useState<RideRow | null>(null)
     const rideStatusForPage = ride?.status ?? null
@@ -896,6 +901,63 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
         return { label: 'Motorista aceito', sub: 'Aguardando ele sair para te buscar', color: '#f97316', icon: CheckCircle2 }
     })()
     const BigStatusIcon = bigStatus.icon
+
+    // v4: o mesmo acompanhamento, num card compacto (sem mudar nenhuma regra: só a apresentação)
+    if (v4) {
+        const cancelado = ride.status === 'cancelled'
+        // UM CARD POR VALOR: o motorista que mandou mais de um valor aparece um card para cada, cada um com um valor
+        const candidatosV4: CandidatoV4[] = candidates.flatMap((c) => (c.proposedPrice != null ? [c.proposedPrice, ...c.altPrices] : [null as number | null]).map((vOne) => {
+            const pickupEtaMin = c.etaMin != null ? Math.max(1, Math.round(c.etaMin)) : null
+            const destArrival = pickupEtaMin != null ? formatClockTime(new Date(Date.now() + (pickupEtaMin + (ride.duration_min ?? 0)) * 60000)) : null
+            const rating = c.ratingCount > 0 ? (c.ratingAvg || 0).toFixed(1).replace('.', ',') : null
+            return {
+                id: c.applicationId,
+                applicantId: c.applicantId,
+                carro: [c.carModel, c.carColor].filter(Boolean).join(' · ') || (VEHICLE_TYPE_LABELS[ride.vehicle_type as VehicleType] ?? 'Motorista'),
+                foto: c.carPhotoUrl ?? null,
+                nota: rating,
+                etaMin: pickupEtaMin,
+                termina: destArrival,
+                precos: vOne != null ? [vOne] : [],
+                status: c.status,
+                decidindo: decidingId === c.applicationId,
+                pix: ride.payment_method === 'pix' && pixApplicants ? (pixApplicants.has(c.applicantId) ? 'sim' : 'nao') : null,
+            }
+        }))
+        const chegaEm = ride.status === 'accepted' && !ride.ride_started_at && liveRoute
+            ? formatClockTime(new Date(Date.now() + liveRoute.toNextMin * 60000))
+            : null
+        return (
+            <PedidoEstadoV4
+                cor={cancelado ? '#ef4444' : bigStatus.color}
+                titulo={cancelado ? 'Cancelado' : bigStatus.label}
+                detalhe={cancelado ? '' : bigStatus.sub}
+                ativo={ride.status === 'pending' || ride.status === 'accepted'}
+                rota={`${shortAddress(ride.origin_address)} → ${shortAddress(ride.destination_address)}`}
+                cancelado={cancelado}
+                candidatos={ride.status === 'pending' ? candidatosV4 : []}
+                motorista={ride.status === 'accepted' && driver ? {
+                    nome: driver.profileSlug ? `@${driver.profileSlug}` : driver.name || 'Motorista',
+                    placa: driver.carPlate ?? null,
+                    foto: driver.avatarUrl ?? null,
+                    carro: driver.carModel ?? null,
+                } : null}
+                chegaEm={chegaEm}
+                podeCancelar={ride.status === 'pending' || ride.status === 'accepted'}
+                cancelando={cancelling}
+                onCancelar={cancelRide}
+                onEscolher={(c, preco) => acceptCandidate(c.id, c.applicantId, c.precos.length ? preco : undefined)}
+                onRecusar={(c) => rejectCandidate(c.id)}
+                onVoltar={() => router.push('/homepage')}
+                onCompartilhar={cancelado ? null : () => handleShareLink({
+                    title: 'Acompanhe minha corrida no iUser',
+                    text: 'Acompanhe o status da minha corrida em tempo real.',
+                    url: `${window.location.origin}/acompanhar-corrida/${ride.share_token}`,
+                })}
+                fim={ride.status === 'completed' || cancelado ? { label: 'Fazer novo pedido', onClick: onExit } : null}
+            />
+        )
+    }
     const vehicleIcon =
         ride.vehicle_type === 'moto' ? Motorbike :
         ride.vehicle_type === 'bicicleta' ? Bike :
@@ -1111,17 +1173,18 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
                         {/* Como na 99: cada candidato é um CARRO com nota, tempo e o(s) valor(es) — sem nome, foto, @ nem placa até o passageiro escolher
                             (depois de escolhido aparece a ficha completa do motorista). Se ele mandou mais de um valor, o passageiro toca no que quer. */}
                         <div className="flex gap-2.5 overflow-x-auto snap-x -mx-4 px-4 pb-1 scroll-pl-4" style={{ scrollbarWidth: 'none' }}>
-                            {candidates.map((c, i) => {
+                            {candidates.flatMap((c, i) => (c.proposedPrice != null ? [c.proposedPrice, ...c.altPrices] : [null as number | null]).map((vOne, k) => {
                                 const pickupEtaMin = c.etaMin != null ? Math.max(1, Math.round(c.etaMin)) : null
                                 const destArrival = pickupEtaMin != null ? formatClockTime(new Date(Date.now() + (pickupEtaMin + (ride.duration_min ?? 0)) * 60000)) : null
                                 const color = CANDIDATE_COLORS[i % CANDIDATE_COLORS.length]
                                 const rating = c.ratingCount > 0 ? (c.ratingAvg || 0).toFixed(1).replace('.', ',') : null
                                 const car = [c.carModel, c.carColor].filter(Boolean).join(' · ') || (VEHICLE_TYPE_LABELS[ride.vehicle_type as VehicleType] ?? 'Motorista')
-                                const prices = c.proposedPrice != null ? [c.proposedPrice, ...c.altPrices] : []
+                                // UM valor por card: o motorista que mandou 2 ou 3 valores aparece em 2 ou 3 cards
+                                const prices = vOne != null ? [vOne] : []
                                 const brl = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`
                                 const deciding = decidingId === c.applicationId
                                 return (
-                                    <div key={c.applicationId} className="snap-start flex-shrink-0 w-[252px] rounded-2xl p-2.5 flex flex-col gap-2 min-w-0" style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderLeft: `4px solid ${color}` }}>
+                                    <div key={`${c.applicationId}-${k}`} className="snap-start flex-shrink-0 w-[252px] rounded-2xl p-2.5 flex flex-col gap-2 min-w-0" style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderLeft: `4px solid ${color}` }}>
                                         <div className="flex items-center gap-3 min-w-0">
                                             {c.carPhotoUrl
                                                 ? <img src={c.carPhotoUrl} className="w-11 h-11 rounded-xl object-cover flex-shrink-0" alt="" />
@@ -1172,7 +1235,7 @@ export default function RideTrackingPanel({ rideId, onExit, map, mapReady, onFit
                                         {/* o passageiro não faz oferta: aparecem só os valores dos motoristas (os botões Escolher) */}
                                     </div>
                                 )
-                            })}
+                            }))}
                         </div>
                         </>
                     )}

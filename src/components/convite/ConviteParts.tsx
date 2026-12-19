@@ -9,10 +9,15 @@ import { PlanRingFrame, useAvatarBorder } from '@/components/PlanAvatarRing'
 import { HOME_GRADIENT } from '@/app/(main)/inicio/sections/HomeSectionKit'
 
 // Cartão no padrão da versão 3.0: superfície sólida, borda do tema, sem vidro nem sombra
-export function V3Card({ children, className = '', style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+export function V3Card({ children, className = '', style, v4 = false }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; v4?: boolean }) {
     const { colors } = useTheme()
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    // v4: cartão sólido no cinza do tema, sem contorno (só o desenho muda)
+    const base: React.CSSProperties = v4
+        ? { background: claro4 ? '#f4f5f7' : '#161a20' }
+        : { background: colors.surface, border: `1px solid ${colors.border}` }
     return (
-        <div className={`rounded-3xl p-5 ${className}`} style={{ background: colors.surface, border: `1px solid ${colors.border}`, ...style }}>
+        <div className={`rounded-3xl p-5 ${className}`} style={{ ...base, ...style }}>
             {children}
         </div>
     )
@@ -41,17 +46,19 @@ export function InviterAvatar({ id, url, name }: { id: string; url?: string | nu
 }
 
 /** Casco da página igual ao da home: fundo animado + Header "iUser" com "Olá, @..." + coluna central */
-export function ConviteShell({ children }: { children: React.ReactNode }) {
+export function ConviteShell({ children, v4 = false }: { children: React.ReactNode; v4?: boolean }) {
     const router = useRouter()
     const { colors } = useTheme()
     return (
         <div className="min-h-dvh" style={{ background: colors.background }}>
             <main className="min-h-dvh pb-28">
-                <Header
-                    title="iUser"
-                    showBack={false}
-                    showSearch={false}
-                />
+                {!v4 && (
+                    <Header
+                        title="iUser"
+                        showBack={false}
+                        showSearch={false}
+                    />
+                )}
                 <div className="px-4 pt-6 flex justify-center">
                     <div className="w-full max-w-md flex flex-col gap-4">{children}</div>
                 </div>

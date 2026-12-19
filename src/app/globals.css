@@ -435,3 +435,124 @@ html[data-iuser-theme="escuro-cinza"] [class*="text-orange-"]:not([data-keep-col
 }
 @keyframes iuserLiveShimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .iuser-live-shimmer::after { animation: none; display: none; } }
+
+/* Fileiras horizontais da home v4: barra de rolagem fina e laranja (sem o cinza padrão do navegador) */
+.v4-rail { scrollbar-width: thin; scrollbar-color: #f97316 transparent; }
+.v4-rail::-webkit-scrollbar { height: 6px; }
+.v4-rail::-webkit-scrollbar-track { background: transparent; }
+.v4-rail::-webkit-scrollbar-thumb { background: #f97316; border-radius: 9999px; }
+
+/* Prévia da home v4 em modo claro (?claro=1): só o FUNDO da página e os TEXTOS mudam (preto vira branco, branco vira preto); os cards e as cores ficam como estão */
+.v4-claro { background: #ffffff !important; }
+.v4-claro [style*="#0b0d10"] { background: #ffffff !important; }
+.v4-claro [style*="#ffffff"], .v4-claro [style*="#f4f6f0"], .v4-claro .text-white, .v4-claro .text-white\/90 { color: #0b0d10 !important; }
+.v4-claro [style*="rgb(255, 255, 255)"], .v4-claro [style*="rgb(244, 246, 240)"] { color: #0b0d10 !important; }
+/* a barra de baixo (data-claro-skip) mantém o ícone branco sobre a pílula laranja */
+.v4-claro [data-claro-skip] [style*="rgb(255, 255, 255)"] { color: #ffffff !important; }
+/* a busca (pílula e campo) também é invertida: fundo claro, texto escuro */
+.v4-claro [style*="#161a20"], .v4-claro [style*="rgb(22, 26, 32)"] { background: #f4f6f0 !important; }
+.v4-claro input { color: #0b0d10 !important; background: transparent !important; }
+.v4-claro input::placeholder { color: #000000 !important; }
+
+/* borda animada do banner "Quer vender um produto?" (home v4): o degradê amarelo → laranja → vermelho anda em laço */
+@keyframes v4-borda {
+    from { background-position: 0% 50%; }
+    to { background-position: 100% 50%; }
+}
+/* o anel (2 px) é uma camada própria por trás do conteúdo: o miolo fica transparente e o conteúdo não é mascarado */
+.v4-borda-animada { position: relative; padding: 2px; border-radius: 18px; }
+.v4-borda-animada::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    padding: 2px;
+    /* o degradê se repete a cada metade do quadro (amarelo → laranja → vermelho → amarelo, duas vezes), e a animação
+       anda exatamente uma repetição: quando termina, o quadro é igual ao do começo, sem pulo e sem começo ou fim visível */
+    background: linear-gradient(90deg, #facc15 0%, #f97316 16.66%, #dc2626 33.33%, #facc15 50%, #f97316 66.66%, #dc2626 83.33%, #facc15 100%);
+    background-size: 200% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+    animation: v4-borda 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .v4-borda-animada::before { animation: none; } }
+
+/* Vender (home v4): borda discreta que percorre sem fim (amarelo claro → amarelo escuro → laranja → vermelho).
+   O degradê é um cônico que gira a 360° e volta ao mesmo ponto, então não tem emenda nem pulo. Só a sombra de baixo. */
+@property --vb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.v4-vender-borda {
+    position: relative;
+    padding: 0;
+    border-radius: 16px;
+    isolation: isolate;
+    box-shadow: 0 7px 8px -7px rgba(249, 115, 22, 0.45);
+}
+.v4-vender-anel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: 16px;
+    padding: 2px;
+    background: conic-gradient(from var(--vb-a), #ca8a04, #fef08a, #dc2626, #f97316, #fef08a, #ca8a04);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+    animation: v4-vb-girar 5s linear infinite;
+}
+@keyframes v4-vb-girar { to { --vb-a: 360deg; } }
+/* fundo do card Vender: nuvens de fumaça laranja, vermelhas, âmbar e rosa, cada uma em ritmo próprio (aleatório) */
+@keyframes v4-fumaca {
+    0% { transform: translate(0, 0) scale(1); }
+    35% { transform: translate(var(--fx1), var(--fy1)) scale(1.18); }
+    70% { transform: translate(var(--fx2), var(--fy2)) scale(0.88); }
+    100% { transform: translate(0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .v4-fumaca { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .v4-vender-anel { animation: none; } }
+
+/* esqueleto da home v4: fundo cinza com um brilho branco que passa (só nas áreas que ainda carregam) */
+.v4-shimmer { position: relative; overflow: hidden; background: #e4e4e7; }
+.v4-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent);
+    transform: translateX(-100%);
+    animation: v4-brilho 1.4s ease-in-out infinite;
+}
+@keyframes v4-brilho { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .v4-shimmer::after { animation: none; } }
+
+/* pulso suave do campo de busca da home v4 (duplo toque em Procurar): um halo laranja que se abre e some */
+@keyframes v4-pulso {
+    0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+    35% { box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.22); }
+    100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+}
+.v4-pulso { animation: v4-pulso 1.1s ease-out; }
+@media (prefers-reduced-motion: reduce) { .v4-pulso { animation: none; } }
+
+/* a folha da busca da home v4 aparece com um leve esmaecer (a linha do campo desliza por JS) */
+@keyframes v4-busca-abrir { from { opacity: 0; } to { opacity: 1; } }
+.v4-busca-abrir { animation: v4-busca-abrir 240ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .v4-busca-abrir { animation: none; } }
+
+/* Estado em andamento da v4 (PontoVivoV4): o anel se expande e some, sem parar o ponto */
+@keyframes v4-pulso-anel {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(2.6); opacity: 0; }
+}
+.v4-pulso-anel { animation: v4-pulso-anel 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .v4-pulso-anel { animation: none; opacity: 0; } }
+
+/* Ícone da corrida na barra da v4: entra com um pequeno salto */
+@keyframes v4-entra-vivo {
+    0% { transform: scale(0.4); opacity: 0; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.v4-entra-vivo { animation: v4-entra-vivo 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@media (prefers-reduced-motion: reduce) { .v4-entra-vivo { animation: none; } }

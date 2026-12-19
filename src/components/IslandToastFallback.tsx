@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast, useHasIsland, useIslandMessage } from '@/lib/toast'
 import { toastStyle } from '@/lib/toastStyle'
 import { X } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 
 function BottomSheet({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false)
@@ -83,6 +84,8 @@ export function TopToast({ className = '' }: { className?: string }) {
 
 export function IslandToastFallback() {
     const hasIsland = useHasIsland()
+    const pathname = usePathname()
+    const v4 = !!pathname?.startsWith('/homepage')
     const { msg } = useIslandMessage()
     const [topOn, setTopOn] = useState(false)
     const [placement, setPlacement] = useState<'top' | 'bottom'>('bottom')
@@ -100,6 +103,8 @@ export function IslandToastFallback() {
         return () => clearTimeout(t)
     }, [hasIsland, msg?.id, placement])   // eslint-disable-line react-hooks/exhaustive-deps
     if (hasIsland || !msg) return null
+    // páginas v4: o aviso simples aparece na faixa da navbar (IlhaV4), em barra quadrada com divisor
+    if (v4 && !msg.custom) return null
     if (topOn && !msg.custom) return null   // a tela mostra este aviso na linha do voltar
     if (msg.custom) return <BottomSheet key={String(msg.id)}>{msg.custom(msg.id)}</BottomSheet>
     return <BottomPill key={String(msg.id)} msg={msg} placement={placement} />

@@ -6,6 +6,7 @@
 // verdade (teto, escada coerente, nível nunca desce) ficam no banco. Aqui só se opera e se mostra.
 'use client'
 
+import { fillOf } from './adminFill'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { ArrowDown, ArrowUp } from 'lucide-react'
@@ -21,7 +22,6 @@ import {
     type EffectiveCommission, type GraduationHistoryItem, type NetworkChild, type NetworkLevel,
 } from '@/lib/graduation'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 interface Overview {
     settings: { max_commission_bp: number; postpaid_reference_cents: number }
@@ -214,7 +214,7 @@ function LevelsPanel({ overview, reload, cardStyle, colors }: { overview: Overvi
                 <p className="text-xs" style={{ color: colors.textSecondary }}>
                     O primeiro nível ativo é o inicial (0 XP). O XP do Recrutador precisa crescer de um nível pro outro (cada indicado ativo que faz uma atividade real dá 200 XP). Teto de comissão: {formatPercent(overview.settings.max_commission_bp)}.
                 </p>
-                <button onClick={() => setEditing('new')} className="text-xs font-black px-4 py-2 rounded-full text-white" style={{ background: GRADIENT }}>
+                <button onClick={() => setEditing('new')} className="text-xs font-black px-4 py-2 rounded-full text-white" style={{ background: fillOf(colors) }}>
                     Criar novo nível
                 </button>
             </div>
@@ -345,7 +345,7 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
         <Dialog title={level ? `Editar ${level.name}` : 'Novo nível'} onClose={onClose} colors={colors}>
             <div className="space-y-3">
                 <div className="flex items-center gap-3 p-3 rounded-2xl" style={{ background: `${colors.border}25` }}>
-                    <LevelAvatarFrame level={preview}><span className="w-10 h-10 flex items-center justify-center text-sm font-black text-white" style={{ background: GRADIENT }}>A</span></LevelAvatarFrame>
+                    <LevelAvatarFrame level={preview}><span className="w-10 h-10 flex items-center justify-center text-sm font-black text-white" style={{ background: fillOf(colors) }}>A</span></LevelAvatarFrame>
                     <LevelBadge level={preview} size="lg" />
                 </div>
 
@@ -395,7 +395,7 @@ function LevelForm({ level, colors, onClose, onSaved }: { level: NetworkLevel | 
 
                 <div className="flex gap-2 pt-1">
                     <button onClick={onClose} className="flex-1 py-3 rounded-full text-sm font-bold" style={{ background: `${colors.border}40`, color: colors.textPrimary }}>Cancelar</button>
-                    <button onClick={save} disabled={saving} className="flex-1 py-3 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: GRADIENT }}>{saving ? 'Salvando…' : 'Salvar'}</button>
+                    <button onClick={save} disabled={saving} className="flex-1 py-3 rounded-full text-sm font-black text-white disabled:opacity-50" style={{ background: fillOf(colors) }}>{saving ? 'Salvando…' : 'Salvar'}</button>
                 </div>
             </div>
         </Dialog>
@@ -469,7 +469,7 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
             onClick={onClick}
             disabled={busy || disabled}
             className="text-xs font-black px-4 py-2.5 rounded-full disabled:opacity-40"
-            style={kind === 'primary' ? { background: GRADIENT, color: '#fff' } : kind === 'danger' ? { background: '#ef444418', color: '#ef4444' } : { background: `${colors.border}40`, color: colors.textPrimary }}
+            style={kind === 'primary' ? { background: fillOf(colors), color: '#fff' } : kind === 'danger' ? { background: '#ef444418', color: '#ef4444' } : { background: `${colors.border}40`, color: colors.textPrimary }}
         >
             {label}
         </button>
@@ -491,7 +491,7 @@ function PeoplePanel({ overview, cardStyle, colors }: { overview: Overview; card
                             <LevelAvatarFrame level={data.current_level}>
                                 {data.user.avatarUrl
                                     ? <img src={data.user.avatarUrl} alt="" className="w-12 h-12 object-cover" />
-                                    : <span className="w-12 h-12 flex items-center justify-center text-sm font-black text-white" style={{ background: GRADIENT }}>{(data.user.name || '?').charAt(0)}</span>}
+                                    : <span className="w-12 h-12 flex items-center justify-center text-sm font-black text-white" style={{ background: fillOf(colors) }}>{(data.user.name || '?').charAt(0)}</span>}
                             </LevelAvatarFrame>
                             <div className="min-w-0">
                                 <p className="text-sm font-black truncate" style={{ color: colors.textPrimary }}>{data.user.name || 'Sem nome'}</p>
@@ -677,7 +677,7 @@ function SettingsPanel({ overview, reload, cardStyle, colors }: { overview: Over
                         <input value={postRef} onChange={(e) => setPostRef(e.target.value)} inputMode="decimal" style={inputStyle(colors)} />
                     </Field>
                 </div>
-                <button onClick={save} disabled={busy} className="text-xs font-black px-5 py-2.5 rounded-full text-white disabled:opacity-50" style={{ background: GRADIENT }}>Salvar ajustes</button>
+                <button onClick={save} disabled={busy} className="text-xs font-black px-5 py-2.5 rounded-full text-white disabled:opacity-50" style={{ background: fillOf(colors) }}>Salvar ajustes</button>
             </div>
 
             <div style={cardStyle} className="space-y-2">

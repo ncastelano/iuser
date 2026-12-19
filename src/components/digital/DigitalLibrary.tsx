@@ -10,8 +10,9 @@ import { Spinner } from '@/components/Spinner'
 import { supabase } from '@/lib/supabase/client'
 import { fetchLibrary, type LibraryItem } from '@/modules/digital'
 
-export default function DigitalLibrary({ userId }: { userId: string }) {
+export default function DigitalLibrary({ userId, v4 = false }: { userId: string; v4?: boolean }) {
     const { colors } = useTheme()
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
     const [items, setItems] = useState<LibraryItem[] | null>(null)
     useEffect(() => { fetchLibrary().then(setItems).catch(() => setItems([])) }, [userId])
 
@@ -28,7 +29,7 @@ export default function DigitalLibrary({ userId }: { userId: string }) {
     return (
         <div className="flex flex-col gap-3">
             {items.map((it) => (
-                <Link key={it.product_id} href={`/minhas-compras-digitais/${it.product_id}`} className="flex items-center gap-3 rounded-3xl p-3 active:scale-[0.99] transition" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                <Link key={it.product_id} href={v4 ? `/homepage/minhas-compras-digitais/${it.product_id}` : `/minhas-compras-digitais/${it.product_id}`} className="flex items-center gap-3 rounded-3xl p-3 active:scale-[0.99] transition" style={v4 ? { background: claro4 ? '#f4f5f7' : '#161a20' } : { background: colors.surface, border: `1px solid ${colors.border}` }}>
                     {it.image_url ? <img src={supabase.storage.from('product-images').getPublicUrl(it.image_url).data.publicUrl} alt="" className="w-20 h-20 rounded-2xl object-cover flex-shrink-0" /> : <div className="w-20 h-20 rounded-2xl flex-shrink-0" style={{ background: '#f97316' }} />}
                     <div className="min-w-0">
                         <p className="text-sm font-black" style={{ color: colors.textPrimary }}>{it.product_name}</p>

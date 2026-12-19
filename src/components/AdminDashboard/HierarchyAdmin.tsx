@@ -1,6 +1,7 @@
 // components/AdminDashboard/HierarchyAdmin.tsx
 'use client'
 
+import { fillOf } from './adminFill'
 import { useCallback, useEffect, useState } from 'react'
 import type { ThemeColors } from '@/app/contexts/theme'
 import { supabase } from '@/lib/supabase/client'
@@ -10,7 +11,6 @@ import { toast } from '@/lib/toast'
 import { getAvatarUrl } from '@/lib/avatar'
 import { SCOPE_LABEL, type PermissionScope } from '@/lib/benefits/types'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const SCOPES = Object.keys(SCOPE_LABEL) as PermissionScope[]
 
 interface StatusRow { id: string; slug: string; name: string; level: number; description: string | null; is_active: boolean }
@@ -302,7 +302,7 @@ export default function HierarchyAdmin({ cardStyle, colors }: Props) {
                                     onClick={() => { setView(chip.id); setSearch('') }}
                                     className="text-[11px] font-bold px-3 py-1.5 rounded-full transition-all"
                                     style={active
-                                        ? { background: GRADIENT, color: '#fff', border: '1px solid transparent' }
+                                        ? { background: fillOf(colors), color: '#fff', border: '1px solid transparent' }
                                         : { background: `${chip.color}18`, color: chip.color, border: `1px solid ${colors.border}` }}
                                 >
                                     {chip.label}
@@ -349,7 +349,7 @@ export default function HierarchyAdmin({ cardStyle, colors }: Props) {
                     <select value={personStatus} onChange={(e) => setPersonStatus(e.target.value)} style={inputStyle}>
                         {statuses.filter((s) => s.is_active).map((s) => <option key={s.slug} value={s.slug}>{s.name} (nível {s.level})</option>)}
                     </select>
-                    <button onClick={setPersonStatusNow} disabled={busy || !personSlug.trim()} className={btn} style={{ background: GRADIENT }}>Definir status</button>
+                    <button onClick={setPersonStatusNow} disabled={busy || !personSlug.trim()} className={btn} style={{ background: fillOf(colors) }}>Definir status</button>
                 </div>
             </div>
 
@@ -370,7 +370,7 @@ export default function HierarchyAdmin({ cardStyle, colors }: Props) {
                     <input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="slug" disabled={!!editing} style={{ ...inputStyle, width: 120 }} />
                     <input type="number" min={0} max={100} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} placeholder="nível" style={{ ...inputStyle, width: 80 }} />
                     <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Descrição" style={{ ...inputStyle, flex: 1, minWidth: 140 }} />
-                    <button onClick={() => saveStatus(true)} disabled={busy || !form.slug || !form.name} className={btn} style={{ background: GRADIENT }}>{editing ? 'Salvar' : 'Criar status'}</button>
+                    <button onClick={() => saveStatus(true)} disabled={busy || !form.slug || !form.name} className={btn} style={{ background: fillOf(colors) }}>{editing ? 'Salvar' : 'Criar status'}</button>
                     {editing && (
                         <>
                             <button onClick={() => saveStatus(!editing.is_active)} disabled={busy} className={btn} style={{ background: colors.textSecondary }}>{editing.is_active ? 'Desativar' : 'Reativar'}</button>
@@ -452,7 +452,7 @@ export default function HierarchyAdmin({ cardStyle, colors }: Props) {
                 {heading('Exceções por pessoa', 'Retire permissões de uma pessoa específica sem mudar o status dela. Para devolver, use "Restaurar".')}
                 <div className="flex flex-wrap gap-2 items-center">
                     <input value={ovSlug} onChange={(e) => { setOvSlug(e.target.value); setOvLoaded(null) }} placeholder="@slug do perfil" style={{ ...inputStyle, flex: 1, minWidth: 140 }} />
-                    <button onClick={() => loadPerson()} disabled={busy || !ovSlug.trim()} className={btn} style={{ background: GRADIENT }}>Carregar</button>
+                    <button onClick={() => loadPerson()} disabled={busy || !ovSlug.trim()} className={btn} style={{ background: fillOf(colors) }}>Carregar</button>
                 </div>
                 {ovLoaded && (
                     <div className="space-y-2">

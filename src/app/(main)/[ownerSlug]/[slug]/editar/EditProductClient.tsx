@@ -23,12 +23,16 @@ import ProductAddonsManager from '@/components/StoreDashboard/ProductAddonsManag
 import DigitalContentManager from '@/components/digital/DigitalContentManager'
 import { EditServiceClient } from './EditServiceClient'
 
-export function EditProductClient() {
+export function EditProductClient({ v4 = false }: { v4?: boolean } = {}) {
     const router = useRouter()
     const params = useParams()
     const ownerSlug = (Array.isArray(params.ownerSlug) ? params.ownerSlug[0] : params.ownerSlug) ?? ''
     const slug = (Array.isArray(params.slug) ? params.slug[0] : params.slug) ?? ''
     const { colors } = useTheme()
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; cartões no cinza v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surf = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
+    const grad = v4 ? '#f97316' : 'linear-gradient(135deg, #f97316, #dc2626)'
     const { userId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
 
     // ===== BUSCA O PRODUTO E CONFERE SE QUEM ESTÁ LOGADO É O DONO =====
@@ -92,8 +96,6 @@ export function EditProductClient() {
     const [hasAddons, setHasAddons] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
-
-    const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
     // Preenche o formulário assim que o produto chega.
     useEffect(() => {
@@ -293,7 +295,7 @@ export function EditProductClient() {
                                     disabled={loading}
                                     className="px-6 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition-all hover:scale-105 disabled:opacity-50"
                                     style={{
-                                        background: GRADIENT,
+                                        background: grad,
                                         color: '#ffffff',
                                         boxShadow: `0 4px 14px #f9731660`
                                     }}
@@ -321,7 +323,7 @@ export function EditProductClient() {
                                         className="w-32 h-32 rounded-xl overflow-hidden cursor-pointer border-2 border-dashed flex items-center justify-center transition-all hover:border-orange-400"
                                         style={{
                                             borderColor: colors.border,
-                                            background: colors.surface
+                                            background: surf
                                         }}
                                     >
                                         {imagePreview ? (
@@ -377,7 +379,7 @@ export function EditProductClient() {
                                     placeholder="Digite o nome do produto"
                                     className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                     style={{
-                                        background: colors.surface,
+                                        background: surf,
                                         borderColor: colors.border,
                                         color: colors.textPrimary,
                                         '--tw-ring-color': '#f97316',
@@ -397,7 +399,7 @@ export function EditProductClient() {
                                     rows={4}
                                     className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all resize-none"
                                     style={{
-                                        background: colors.surface,
+                                        background: surf,
                                         borderColor: colors.border,
                                         color: colors.textPrimary,
                                         '--tw-ring-color': '#f97316',
@@ -416,7 +418,7 @@ export function EditProductClient() {
                                         onChange={setPrice}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -432,7 +434,7 @@ export function EditProductClient() {
                                         onChange={(e) => setPriceType(e.target.value)}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -455,7 +457,7 @@ export function EditProductClient() {
                                         onChange={(e) => setDeliveryUnits(e.target.value)}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -483,7 +485,7 @@ export function EditProductClient() {
                                         placeholder="Ex: Alimentação"
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -500,7 +502,7 @@ export function EditProductClient() {
                                         onChange={(e) => setProductType(e.target.value)}
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -527,7 +529,7 @@ export function EditProductClient() {
                                         placeholder="Ex: 60"
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',
@@ -545,7 +547,7 @@ export function EditProductClient() {
                                         placeholder="Quantidade disponível"
                                         className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
                                         style={{
-                                            background: colors.surface,
+                                            background: surf,
                                             borderColor: colors.border,
                                             color: colors.textPrimary,
                                             '--tw-ring-color': '#f97316',

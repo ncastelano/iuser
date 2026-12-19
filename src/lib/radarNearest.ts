@@ -40,7 +40,7 @@ export async function fetchNearest(origin: { lat: number; lng: number } | null, 
     const from: [number, number] | null = origin ? [origin.lng, origin.lat] : null
 
     const [{ data: stores }, { data: products }] = await Promise.all([
-        supabase.from('stores').select('id, name, storeSlug, logo_url, location, owner_id, category, view_count'),
+        supabase.from('stores').select('id, name, storeSlug, logo_url, location, owner_id, category, view_count, show_on_radar').neq('show_on_radar', false),
         supabase
             .from('products')
             .select('id, name, slug, image_url, price, type, listing_type, store_id, owner_id, location, lat, lng, service_type, view_count')

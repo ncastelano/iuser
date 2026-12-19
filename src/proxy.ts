@@ -12,12 +12,14 @@ const supabaseAdmin = createClient(
 // ===== ROTAS QUE DEVEM SER IGNORADAS PELO PROXY =====
 const IGNORED_ROUTES = [
     '/',
+    '/homepage',
     '/todas-as-pessoas',
     '/carrinho',
     '/conversas',
     '/produtos',
     '/servicos-disponiveis',
     '/criar-loja',
+    '/criar-desapego',
     '/criar-loja-com-cadastro',
     '/login',
     '/registro',
@@ -29,7 +31,6 @@ const IGNORED_ROUTES = [
     '/lojas-em-destaque',
     '/compromissos',
     '/compromissos/agendar',
-    '/calculadora-de-corrida',
     '/convite',
     '/pedidos',
     '/radar',
@@ -93,6 +94,7 @@ const IGNORED_PREFIXES = [
     '/img/', // proxy de imagens (iuser.com.br/img/<bucket>/<arquivo>) -> Storage do Supabase com cache da Vercel (next.config.js rewrites)
     '/chamar/', // chamar UM motorista (iuser.com.br/chamar/<@ do motorista>) — o 1º segmento não é slug de perfil/loja
     '/imoveis/', // página de um imóvel (iuser.com.br/imoveis/<slug>) — o 1º segmento não é slug de perfil/loja
+    '/homepage/', // páginas da v4 (iuser.com.br/homepage/<rota>) — o 1º segmento não é slug de perfil/loja
 ]
 
 // ===== EXTENSÕES IGNORADAS =====

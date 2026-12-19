@@ -96,12 +96,15 @@ function daysLeft(iso: string | null): number | null {
     return Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000)))
 }
 
-function PlanosContent({ focusPlan }: { focusPlan?: string }) {
+function PlanosContent({ focusPlan, v4 = false }: { focusPlan?: string; v4?: boolean }) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const highlightPlan = searchParams.get('plan') || focusPlan || null
     const { userId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
     const { colors } = useTheme()
+    // v4: só o desenho dos cartões muda (a lógica é a mesma)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surf = v4 ? { background: claro4 ? '#f4f5f7' : '#161a20' } : null
     const adminTab = useAdminHeaderTab(userId)
     const { vehicles: myVehicles } = useMyVehicles(userId)
 
@@ -429,7 +432,7 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
                                             key={plan.id}
                                             className="relative flex flex-col gap-3 p-5 rounded-3xl h-full"
                                             style={{
-                                                background: active ? '#22c55e18' : isCombo ? `${colors.surface}` : colors.surface,
+                                                background: active ? '#22c55e18' : (surf ? surf.background : isCombo ? `${colors.surface}` : colors.surface),
                                                 border: `2px solid ${active ? '#22c55e60' : isCombo ? '#f97316' : highlighted ? colors.accent : colors.border}`,
                                                 boxShadow: isCombo && !active ? '0 8px 30px rgba(249,115,22,0.25)' : undefined,
                                                 transform: isCombo ? 'scale(1.02)' : undefined,
@@ -536,7 +539,7 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
                             <PostpaidFees className="max-w-xl w-full mx-auto" />
 
                             {userId && !isSuperAdmin && (
-                                <div className="rounded-2xl p-4 max-w-xl w-full mx-auto flex flex-col gap-2" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                                <div className="rounded-2xl p-4 max-w-xl w-full mx-auto flex flex-col gap-2" style={surf ?? { background: colors.surface, border: `1px solid ${colors.border}` }}>
                                     <p className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5" style={{ color: colors.textSecondary }}>
                                         <Users size={12} /> Indique e ganhe
                                     </p>
@@ -548,7 +551,7 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
                             )}
 
                             {userId && !isSuperAdmin && (
-                                <div className="rounded-2xl p-4 max-w-xl w-full mx-auto" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                                <div className="rounded-2xl p-4 max-w-xl w-full mx-auto" style={surf ?? { background: colors.surface, border: `1px solid ${colors.border}` }}>
                                     <p className="text-xs font-black uppercase tracking-wider mb-2" style={{ color: colors.textSecondary }}>
                                         Tenho um código promocional
                                     </p>
@@ -588,7 +591,7 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
 
             {cpfPromptPlan && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
-                    <div className="w-full max-w-sm rounded-2xl p-6 relative" style={{ background: colors.surface }}>
+                    <div className="w-full max-w-sm rounded-2xl p-6 relative" style={surf ?? { background: colors.surface }}>
                         <button onClick={() => { setCpfPromptPlan(null); setCpfInput('') }} className="absolute top-4 right-4" style={{ color: colors.textSecondary }}>
                             <X size={20} />
                         </button>
@@ -619,7 +622,7 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
 
             {pixData && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
-                    <div className="w-full max-w-sm rounded-2xl p-6 relative" style={{ background: colors.surface }}>
+                    <div className="w-full max-w-sm rounded-2xl p-6 relative" style={surf ?? { background: colors.surface }}>
                         <button onClick={closePixModal} className="absolute top-4 right-4" style={{ color: colors.textSecondary }}>
                             <X size={20} />
                         </button>
@@ -682,10 +685,10 @@ function PlanosContent({ focusPlan }: { focusPlan?: string }) {
     )
 }
 
-export default function PlanosOverview({ focusPlan }: { focusPlan?: string }) {
+export default function PlanosOverview({ focusPlan, v4 = false }: { focusPlan?: string; v4?: boolean }) {
     return (
         <Suspense fallback={null}>
-            <PlanosContent focusPlan={focusPlan} />
+            <PlanosContent focusPlan={focusPlan} v4={v4} />
         </Suspense>
     )
 }

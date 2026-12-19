@@ -12,6 +12,8 @@ import {
     Share2,
     MessageCircle,
     Megaphone,
+    ArrowLeft,
+    Search,
 } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 import { useTheme } from '@/app/contexts/theme'
@@ -232,7 +234,7 @@ function PublicationCardSkeleton({ colors }: { colors: any }) {
 }
 
 // ========== PÁGINA PRINCIPAL ==========
-export default function AllPublicationsPage() {
+export default function AllPublicationsPage({ v4 = false }: { v4?: boolean } = {}) {
     const router = useRouter()
     const { colors } = useTheme()
     const { userId: currentUserId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
@@ -588,6 +590,20 @@ export default function AllPublicationsPage() {
             </div>
 
             <main className="relative z-10 min-h-dvh" style={{ overscrollBehavior: 'none' }}>
+                {v4 ? (
+                    <div className="px-4 md:px-6 pt-2 flex flex-col gap-3">
+                        <div className="flex items-center gap-3">
+                            <button type="button" onClick={() => router.push('/')} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}30`, color: colors.textPrimary }}>
+                                <ArrowLeft size={20} />
+                            </button>
+                            <p className="text-[18px] font-black" style={{ color: colors.textPrimary }}>Todas publicações</p>
+                        </div>
+                        <label className="flex items-center gap-2 h-12 rounded-full px-4" style={{ background: `${colors.border}30` }}>
+                            <Search size={16} style={{ color: colors.textSecondary }} />
+                            <input onChange={(e) => setSearchQuery(e.target.value)} placeholder="Buscar publicações..." className="flex-1 bg-transparent outline-none text-[14px] font-semibold" style={{ color: colors.textPrimary }} />
+                        </label>
+                    </div>
+                ) : (
                 <Header
                     title="Todas publicações"
                     showBack={true}
@@ -596,6 +612,7 @@ export default function AllPublicationsPage() {
                     searchPlaceholder="Buscar publicações..."
                     onSearch={setSearchQuery}
                 />
+                )}
 
                 <section className="w-full px-4 md:px-6 mt-2 pb-24">
                     {/* CONTADOR */}

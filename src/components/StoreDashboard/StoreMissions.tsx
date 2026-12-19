@@ -10,13 +10,14 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Check, ChevronRight, Flame, Plus, Store, Trophy } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { levelLine, loadStoreMissions, missionPath, outdoorLine, splitMissions, streakLabel, todayRatio, type StoreMissions as Data } from '@/modules/missions'
 
 const ORANGE = '#f97316', GREEN = '#22c55e', AMBER = '#f59e0b'
 const REFRESH_MS = 60_000
 
 export default function StoreMissions({ storeId, storeSlug }: { storeId: string; storeSlug: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [data, setData] = useState<Data | null>(null)
 
     const load = useCallback(async () => { const d = await loadStoreMissions(storeId); if (d) setData(d) }, [storeId])

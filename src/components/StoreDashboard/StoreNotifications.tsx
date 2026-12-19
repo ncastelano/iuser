@@ -8,6 +8,7 @@ import { Eye, Package, ShoppingBag } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 
 type Key = 'visit_push' | 'product_view_push' | 'cart_push'
 type Settings = Record<Key, boolean>
@@ -19,7 +20,7 @@ const ROWS: { k: Key; icon: React.ReactNode; cor: string; t: string; sub: string
 ]
 
 export default function StoreNotifications({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [s, setS] = useState<Settings | null>(null)
     const [saving, setSaving] = useState(false)
     const card = { background: colors.surface, border: `1px solid ${colors.border}` }

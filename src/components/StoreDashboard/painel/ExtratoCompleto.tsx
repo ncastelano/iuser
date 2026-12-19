@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Banknote, CalendarDays, ClipboardList, Download, GraduationCap, Heart, Printer, Store, Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { fetchTipsPanel } from '@/modules/tips'
 import { PaginaPainel } from './Casca'
 
@@ -55,7 +56,7 @@ function diaNome(d: Date) {
 }
 
 export default function ExtratoCompleto({ storeId, storeName, inicial = 'semana', onClose }: { storeId: string; storeName: string; inicial?: ExtratoPeriodo; onClose: () => void }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const card = { background: colors.surface, border: `1px solid ${colors.border}` }
     const [periodo, setPeriodo] = useState<ExtratoPeriodo>(inicial)
     const [tipo, setTipo] = useState<Tipo | 'tudo'>('tudo')

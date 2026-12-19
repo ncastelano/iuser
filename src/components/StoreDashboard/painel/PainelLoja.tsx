@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { isStoreOpenNow, getStoreStatusWithLunch } from '@/lib/storeHours'
 import { parseStoreModel } from '@/lib/storeModel'
 import { limitText, usePostpaidLimit } from '@/lib/postpaid'
@@ -65,7 +66,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
     /** A edição da loja (grupos Sobre a loja · O que você vende · ...), que mora dentro do painel */
     gerenciar: ReactNode
 }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const router = useRouter()
     const card = { background: colors.surface, border: `1px solid ${colors.border}` }
     const slug = store.storeSlug || storeSlug

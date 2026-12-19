@@ -1423,6 +1423,9 @@ export default function CatalogoClientPage() {
                                             <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between gap-1">
                                                 <div className="min-w-0">
                                                     <h3 className="text-[13px] font-black leading-snug" style={{ color: colors.textPrimary, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{product.name}</h3>
+                                                    {(product as any).is_used && (
+                                                        <span className="self-start inline-flex items-center px-2 h-5 rounded-full text-[10px] font-black" style={{ background: '#16a34a1f', color: '#16a34a', border: '1px solid #16a34a66' }}>Usado</span>
+                                                    )}
                                                     {(promo ? promo.rest : product.description) && (
                                                         <p className="text-[11px] leading-snug truncate" style={{ color: colors.textSecondary }}>{promo ? promo.rest : product.description}</p>
                                                     )}

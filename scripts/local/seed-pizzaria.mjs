@@ -114,7 +114,7 @@ const CAT_COLORS = { 'Promoções': ['#ef4444', '#b91c1c'], 'Pizzas tradicionais
 // ---------------------------------------------------------------- admin-teste, plano e loja
 const [admin] = await api('GET', `/rest/v1/profiles?select=id,name,profileSlug:%22profileSlug%22&%22profileSlug%22=eq.${ADMIN_SLUG}&limit=1`)
 if (!admin) throw new Error('Perfil admin-teste não encontrado no banco local')
-const [{ plan_id: planLoja }] = await api('GET', `/rest/v1/subscriptions?select=plan_id,plans!inner(code)&plans.code=eq.loja&limit=1`)
+const [{ plan_id: planLoja }] = await api('GET', `/rest/v1/subscriptions?select=plan_id,plans!inner(code)&plans.code=in.(loja,pre_pago)&limit=1`)
 const hasSub = await api('GET', `/rest/v1/subscriptions?select=id&user_id=eq.${admin.id}&limit=1`)
 if (!hasSub.length) await api('POST', '/rest/v1/subscriptions', [{ user_id: admin.id, plan_id: planLoja, status: 'active', source: 'admin_grant', starts_at: new Date().toISOString(), current_period_end: new Date(Date.now() + 365 * 86400000).toISOString() }], { Prefer: 'return=minimal' })
 

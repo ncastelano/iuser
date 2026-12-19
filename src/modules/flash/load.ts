@@ -1,3 +1,4 @@
+import type { Sticker } from '@/modules/stickers/domain'
 // src/modules/flash/load.ts — o Flash falando com o banco (feed, postar, curtir, comentar, seguir). As regras de quem pode o quê moram no banco (RLS).
 import { supabase } from '@/lib/supabase/client'
 import { cachedOnce } from '@/lib/cachedOnce'
@@ -32,6 +33,30 @@ export async function fetchFiltered(filter: FlashFilter, before?: string | null,
     return ((data || []) as Record<string, any>[]).map(rowToItem)
 }
 
+/**
+ * O próximo lote do feed SEM o que a pessoa já viu (decisão 18/12/2026: nunca repetir até acabar tudo). O banco anda pelo feed do
+ * filtro e pula o visto; `done` = o feed daquele filtro acabou. Sem a função no banco cai no feed de sempre (com repetição).
+ */
+export async function fetchUnseen(filter: FlashFilter, before?: string | null, place?: { lat: number; lng: number } | null): Promise<{ items: FlashItem[]; next: string | null; done: boolean }> {
+    const { data, error } = await supabase.rpc('get_flash_unseen', { p_filter: filter, p_limit: PAGE_SIZE, p_before: before ?? null, p_lat: place?.lat ?? null, p_lng: place?.lng ?? null })
+    if (error) {
+        if ((error as any).code === 'PGRST202' || (error as any).code === '42883') {
+            const linhas = await fetchFiltered(filter, before, place)
+            return { items: linhas, next: linhas.length ? linhas[linhas.length - 1].createdAt : null, done: linhas.length < PAGE_SIZE }
+        }
+        throw error
+    }
+    const j = (data || {}) as { items?: Record<string, any>[]; next?: string | null; done?: boolean }
+    return { items: (j.items || []).map(rowToItem), next: j.next ?? null, done: !!j.done }
+}
+
+/** Marca como vistos (o banco confere quem é e ignora o que não é flash/publicação). Falha não atrapalha a tela. */
+export async function markFlashSeen(items: Pick<FlashItem, 'kind' | 'id'>[]): Promise<void> {
+    if (!items.length) return
+    const lista = items.map((i) => ({ kind: i.kind === 'publication' ? 'publication' : 'flash', id: i.id }))
+    try { await supabase.rpc('mark_flash_seen', { p_items: lista }) } catch { /* sem a função, só deixa de lembrar */ }
+}
+
 /** A foto do autor: a de perfil ou, quando o autor é a LOJA, o logo dela */
 export function authorImage(item: Pick<FlashItem, 'authorAvatar' | 'authorKind'>): string | null {
     const p = item.authorAvatar
@@ -55,7 +80,7 @@ export function mediaSrc(item: Pick<FlashItem, 'kind' | 'mediaUrl' | 'mediaType'
 
 export const authorAvatarUrl = (path: string | null): string | null => getAvatarUrl(supabase, path) ?? null
 
-export async function postFlash(userId: string, content: string, file: File | null, opts: { onProgress?: (percent: number) => void; place?: FlashPlace | null } = {}): Promise<void> {
+export async function postFlash(userId: string, content: string, file: File | null, opts: { onProgress?: (percent: number) => void; place?: FlashPlace | null; stickers?: Sticker[] } = {}): Promise<void> {
     // vídeo: se o R2 está pronto, o limite é o dele; senão, os 15 MB do Supabase
     const isVideo = !!file && mediaKindOf(file.type) === 'video'
     const r2 = isVideo ? await r2Availability('media_r2') : ({ available: false } as const)
@@ -77,7 +102,7 @@ export async function postFlash(userId: string, content: string, file: File | nu
         }
     }
     const place = opts.place ? { place_lat: opts.place.lat, place_lng: opts.place.lng, place_label: placeLabelOf(opts.place.label) || null } : {}
-    const { error } = await supabase.from('flashes').insert({ author_id: userId, content: content.trim(), media_url, media_type, ...place })
+    const { error } = await supabase.from('flashes').insert({ author_id: userId, content: content.trim(), media_url, media_type, ...place, stickers: opts.stickers ?? [] })
     if (error) {
         if (isR2Key(media_url)) void removeFromR2(media_url!)   // o flash não entrou: não deixa o vídeo sobrando no R2
         throw new Error(error.message || 'Não foi possível postar.')

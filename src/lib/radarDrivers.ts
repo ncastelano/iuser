@@ -124,13 +124,47 @@ export function createDriverMarkerElement(d: Pick<RadarDriverItem, 'id' | 'photo
 
 /** Marcador SÓ COM O TIPO DE VEÍCULO (carro/moto/bicicleta), sem foto nem inicial da pessoa: é o do mapa do /pedir-motorista (11/11/2026,
  *  decisão do dono — no pedido o passageiro quer ver que tipo de motorista há por perto, não quem é; o card ao tocar segue o mesmo). */
-export function createVehicleIconMarkerElement(d: Pick<RadarDriverItem, 'kind'>, onClick: () => void): { el: HTMLElement; unmount: () => void } {
+// rumo (0 = norte, 90 = leste) de A para B, em graus
+export function rumoEntre(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+    const f1 = (a.lat * Math.PI) / 180, f2 = (b.lat * Math.PI) / 180
+    const dl = ((b.lng - a.lng) * Math.PI) / 180
+    const y = Math.sin(dl) * Math.cos(f2)
+    const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360
+}
+
+
+// transformação do ícone no rumo do deslocamento: nunca de cabeça para baixo (espelha para a esquerda; inclinação até 25°)
+export function transformDoIcone(kind: RadarDriverKind, direcao?: number | null): string | null {
+    if (direcao == null) return null
+    const rad = (direcao * Math.PI) / 180
+    const leste = Math.sin(rad)
+    const inclinacao = 25 * Math.cos(rad)
+    const olhaParaDireita = kind !== 'carro'
+    const espelhar = olhaParaDireita ? leste < 0 : leste > 0
+    const girar = olhaParaDireita ? -inclinacao : inclinacao
+    return `scaleX(${espelhar ? -1 : 1}) rotate(${girar.toFixed(2)}deg)`
+}
+
+export function createVehicleIconMarkerElement(d: Pick<RadarDriverItem, 'kind'>, onClick: () => void, cor = '#16a34a', direcao?: number): { el: HTMLElement; unmount: () => void } {
     const el = document.createElement('div')
     el.setAttribute('aria-label', d.kind === 'moto' ? 'Moto disponível' : d.kind === 'bicicleta' ? 'Bicicleta disponível' : 'Carro disponível')
     el.style.cssText = 'cursor:pointer;'
     const dot = document.createElement('div')
-    dot.style.cssText = 'width:30px;height:30px;border-radius:9999px;background:#fff;border:2.5px solid #16a34a;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .2s;'
-    dot.innerHTML = vehicleGlyphSvg(d.kind, '#16a34a', 16)
+    dot.style.cssText = 'width:34px;height:34px;border-radius:9999px;background:#fff;border:2.5px solid ' + cor + ';display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .2s;'
+    dot.innerHTML = vehicleGlyphSvg(d.kind, cor, 22)
+    // carro, moto e bicicleta aparecem só com a imagem 3D, sem o círculo branco nem a borda
+    if (d.kind === 'bicicleta' || d.kind === 'moto' || d.kind === 'carro') {
+        dot.style.cssText = 'width:40px;height:40px;border-radius:0;background:transparent;border:none;box-shadow:none;display:flex;align-items:center;justify-content:center;transition:transform .2s cubic-bezier(.175,.885,.32,1.275);'
+        dot.innerHTML = vehicleGlyphSvg(d.kind, cor, 44)
+        // gira o ícone no rumo em que o motorista está andando
+        const img = dot.querySelector('img') as HTMLImageElement | null
+        const transformacao = transformDoIcone(d.kind, direcao)
+        if (img && transformacao) {
+            img.style.transition = 'transform .6s ease'
+            img.style.transform = transformacao
+        }
+    }
     dot.onmouseenter = () => { dot.style.transform = 'scale(1.15)' }
     dot.onmouseleave = () => { dot.style.transform = 'scale(1)' }
     el.appendChild(dot)

@@ -6,6 +6,6 @@
 // dono usando a sessão do próprio navegador, igual todo o resto do app).
 import { EditProductClient } from './EditProductClient'
 
-export default function EditProductPage() {
-    return <EditProductClient />
+export default function EditProductPage({ v4 = false }: { v4?: boolean } = {}) {
+    return <EditProductClient v4={v4} />
 }

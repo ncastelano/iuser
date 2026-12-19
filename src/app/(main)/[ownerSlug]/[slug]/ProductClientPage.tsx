@@ -61,6 +61,8 @@ interface ProductWithStore {
     id: string
     name: string
     slug: string
+    /** desapego de loja: item usado (produto de venda marcado como usado) */
+    is_used?: boolean
     description: string | null
     image_url: string | null
     price: number | null
@@ -1162,6 +1164,9 @@ export function ProductClientPage({
                 <h1 className="text-2xl font-black leading-tight" style={{ color: colors.textPrimary }}>
                     {product.name || 'Sem título'}
                 </h1>
+                {product.is_used && (
+                    <span className="self-start mt-1 inline-flex items-center px-2.5 h-6 rounded-full text-[11px] font-black" style={{ background: '#16a34a1f', color: '#16a34a', border: '1px solid #16a34a66' }}>Usado · desapego</span>
+                )}
             </div>
 
             {/* Header no fluxo normal (web) */}
