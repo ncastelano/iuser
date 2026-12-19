@@ -4,6 +4,7 @@
 // em destaque). Renderizado pela rota única planos/[[...plano]]/page.tsx.
 'use client'
 
+import { useDigitalHidden } from "@/lib/iosDigital"
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
@@ -685,10 +686,17 @@ function PlanosContent({ focusPlan, v4 = false }: { focusPlan?: string; v4?: boo
     )
 }
 
-export default function PlanosOverview({ focusPlan, v4 = false }: { focusPlan?: string; v4?: boolean }) {
+function PlanosOverviewInner({ focusPlan, v4 = false }: { focusPlan?: string; v4?: boolean }) {
     return (
         <Suspense fallback={null}>
             <PlanosContent focusPlan={focusPlan} v4={v4} />
         </Suspense>
     )
+}
+
+export default function PlanosOverview({ focusPlan, v4 = false }: { focusPlan?: string; v4?: boolean }) {
+    // Planos são comprados no site, não no app do iPhone (regra 3.1.1 da App Store).
+    const hidden = useDigitalHidden()
+    if (hidden) return <div style={{ padding: 24, textAlign: "center", fontSize: 14 }}>Os planos não estão disponíveis no app do iPhone.</div>
+    return <PlanosOverviewInner focusPlan={focusPlan} v4={v4} />
 }

@@ -50,6 +50,7 @@ import ProductReviewsV3, { type ProductReviewV3 } from '@/components/v3/ProductR
 import DigitalCurriculum from '@/components/digital/DigitalCurriculum'
 import DigitalGet from '@/components/digital/DigitalGet'
 import AppDownloads from '@/components/digital/AppDownloads'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import ReportButton from '@/components/moderation/ReportButton'
 import type { CurriculumItem } from '@/modules/digital'
 import Link from 'next/link'
@@ -149,6 +150,7 @@ export function ProductClientPage({
     const [error, setError] = useState<string | null>(null)
     const [quantity, setQuantity] = useState(1)
     const [digitalItems, setDigitalItems] = useState<CurriculumItem[] | null>(null)
+    const digitalHidden = useDigitalHidden() // iPhone: conteúdo digital não é vendido no app (App Store, compra no app)
     const [addingToCart, setAddingToCart] = useState(false)
     const [addedToCart, setAddedToCart] = useState(false)
     const [showAddModal, setShowAddModal] = useState(false)
@@ -525,7 +527,7 @@ export function ProductClientPage({
         ? productReviews.reduce((sum, r) => sum + r.rating, 0) / productReviews.length
         : 0
 
-    const cartControls = freeDigital ? null : (
+    const cartControls = freeDigital || (digitalHidden && product.type === 'digital') ? null : (
         <>
             <div
                 className="flex items-center gap-1 rounded-full p-1 flex-shrink-0"
@@ -1267,7 +1269,12 @@ export function ProductClientPage({
                             )}
 
                             {/* Produto digital: o que a pessoa recebe (sumário, com aulas grátis) e o atalho para quem já tem acesso */}
-                            {product.type === 'digital' && (
+                            {product.type === 'digital' && digitalHidden && (
+                                <div className="rounded-2xl p-4 text-sm" style={{ background: `${colors.border}30`, color: colors.textPrimary }}>
+                                    Este conteúdo digital não está disponível no app do iPhone. Acesse pelo site iuser.com.br.
+                                </div>
+                            )}
+                            {product.type === 'digital' && !digitalHidden && (
                                 <>
                                     <DigitalGet productId={product.id} productName={product.name} price={product.price} items={digitalItems} storeId={product.store_id} storeName={product.store?.name} />
                                     <AppDownloads productId={product.id} free={freeDigital} />

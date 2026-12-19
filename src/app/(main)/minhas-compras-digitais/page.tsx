@@ -9,11 +9,13 @@ import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { Spinner } from '@/components/Spinner'
 import DigitalLibrary from '@/components/digital/DigitalLibrary'
+import { useDigitalHidden } from '@/lib/iosDigital'
 
 export default function MinhasComprasDigitaisPage() {
     const { colors } = useTheme()
     const router = useRouter()
     const { userId, loading } = useProfile()
+    const digitalHidden = useDigitalHidden() // iPhone: a biblioteca digital não aparece no app (ver src/lib/iosDigital.ts)
 
     useEffect(() => { if (!loading && !userId) router.replace('/login') }, [loading, userId, router])
 
@@ -30,7 +32,11 @@ export default function MinhasComprasDigitaisPage() {
                         <p className="text-[12px]" style={{ color: colors.textSecondary }}>Cursos, aulas e arquivos que você já pode abrir.</p>
                     </div>
                 </div>
-                <DigitalLibrary userId={userId} />
+                {digitalHidden ? (
+                    <div className="rounded-3xl p-8 text-center text-sm" style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                        Conteúdo digital não está disponível no app do iPhone. Acesse pelo site iuser.com.br.
+                    </div>
+                ) : <DigitalLibrary userId={userId} />}
             </div>
         </div>
     )

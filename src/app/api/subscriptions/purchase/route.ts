@@ -39,6 +39,13 @@ export async function POST(req: Request) {
             && now <= new Date(plan.promo_ends_at).getTime()
         const chargeValue = promoActive ? Number(plan.promo_price) : Number(plan.price)
 
+        // Decisão do dono (17/12/2026): nenhuma cobrança mensal ou semanal recorrente.
+        // Planos com valor (Pré-pago, Beta) não criam assinatura na Asaas. Só o Pós-pago
+        // (valor zero, cobrado pela dívida acima do limite) segue ativo.
+        if (chargeValue > 0) {
+            return NextResponse.json({ error: 'Este plano está indisponível no momento.' }, { status: 409 })
+        }
+
         // Se já existe uma assinatura "em aberto" (pendente ou ativa) pra
         // esse plano, reaproveita em vez de tentar criar outra (o índice
         // único do banco rejeitaria de qualquer forma).

@@ -40,6 +40,7 @@ import BalcaoV3 from './BalcaoV3'
 import AgoraNaLoja from './AgoraNaLoja'
 import { useStorePresence } from '@/modules/store-presence'
 import StoreTips from '@/components/tips/StoreTips'
+import { useDigitalHidden } from '@/lib/iosDigital'
 import ExtratoCompleto, { type ExtratoPeriodo } from './ExtratoCompleto'
 import { PaginaPainel, useSecaoUrl } from './Casca'
 import SalesChart, { type PaidOrder, type SalesPeriod } from './SalesChart'
@@ -73,6 +74,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
     const limit = usePostpaidLimit()
     // páginas que abrem a partir do painel (?secao=): extrato completo, repasses das entregas e apoios recebidos
     const pagina = useSecaoUrl(PAGINAS)
+    const digitalHidden = useDigitalHidden() // iPhone: digital, apoios e clube não aparecem no painel do app (ver src/lib/iosDigital.ts)
     const [extratoIni, setExtratoIni] = useState<ExtratoPeriodo>('hoje')
     const [logoOpen, setLogoOpen] = useState(false)
     // "Online agora": presença anônima de quem está na loja (tempo real)
@@ -293,7 +295,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
 
             {/* ===== DIGITAL E CLUBE ===== */}
             {sec('Digital', undefined, 'Cursos, músicas e programas da loja')}
-            <StoreDigital storeId={store.id} storeSlug={slug} hasPix={!!store.pix_key} v3 />
+            {!digitalHidden && <StoreDigital storeId={store.id} storeSlug={slug} hasPix={!!store.pix_key} v3 />}
 
             {/* ===== AVISOS PARA SEUS SEGUIDORES E COMPRADORES ===== */}
             {sec('Buzina', undefined, 'Mande um aviso para quem segue ou comprou')}
@@ -411,7 +413,7 @@ export default function PainelLoja({ store, storeSlug, profileSlug, userId, metr
             )}
             {pagina.secao === 'apoios' && (
                 <PaginaPainel titulo="Apoios recebidos" sub={store.name} cor="#8b5cf6" icone={<Heart size={18} />} onClose={pagina.fechar}>
-                    <StoreTips storeId={store.id} hasPix={!!store.pix_key} v3 />
+                    {!digitalHidden && <StoreTips storeId={store.id} hasPix={!!store.pix_key} v3 />}
                 </PaginaPainel>
             )}
 

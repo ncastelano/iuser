@@ -4,6 +4,7 @@
 // de cada serviço que gerou cobrança (corrida, serviço, pedido, produto, etc.).
 'use client'
 
+import { useDigitalHidden } from "@/lib/iosDigital"
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -39,7 +40,7 @@ const fmtDate = (iso: string) =>
     new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const short = (addr?: string | null) => (addr || '').split(',')[0]
 
-export default function PosPagoDetails() {
+function PosPagoDetailsInner() {
     const DEBT_LIMIT = usePostpaidLimit()
     const MONTH_CAP = usePostpaidCap()
     const router = useRouter()
@@ -243,4 +244,11 @@ export default function PosPagoDetails() {
             </main>
         </div>
     )
+}
+
+export default function PosPagoDetails() {
+    // Cobranças do Pós-pago não aparecem no app do iPhone (regra 3.1.1 da App Store).
+    const hidden = useDigitalHidden()
+    if (hidden) return <div style={{ padding: 24, textAlign: "center", fontSize: 14 }}>O Pós-pago não está disponível no app do iPhone.</div>
+    return <PosPagoDetailsInner />
 }

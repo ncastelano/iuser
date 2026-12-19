@@ -2,6 +2,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import { useDigitalHidden } from '@/lib/iosDigital'
 
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
@@ -87,6 +88,7 @@ export default function StoreDashboard({
     const { userId } = useProfile()
     // Atendimento automático por WhatsApp: escondido, a menos que o administrador ligue (Admin → WhatsApp Bot)
     const showWhatsAppBot = useFeatureFlag('store_whatsapp_bot')
+    const digitalHidden = useDigitalHidden() // iPhone: o clube (conteúdo digital) não aparece no painel do app (ver src/lib/iosDigital.ts)
     const [store, setStore] = useState<any>(null)
     const [loading, setLoading] = useState(true)
 
@@ -550,7 +552,7 @@ export default function StoreDashboard({
                 regras: <StoreDepositEditor storeId={store.id} />,
                 entrega: <><StoreDeliverySettings storeId={store.id} onRefresh={loadDashboard} /><div className="mt-4"><StoreFavoriteDrivers storeId={store.id} v3 /></div></>,
                 pagamento: <StorePaymentMethods storeId={store.id} onRefresh={loadDashboard} />,
-                clube: <StoreClubVip storeId={store.id} />,
+                clube: digitalHidden ? null : <StoreClubVip storeId={store.id} />,
                 whatsapp: showWhatsAppBot ? <StoreWhatsAppBot storeId={store.id} /> : null,
                 equipe: <Employee employees={employees} employeeRoutes={employeeRoutes} assignmentMap={new Map()} expandedEmployee={expandedEmployee} onToggleExpand={setExpandedEmployee} storeId={store.id} storeName={store.name} onRefresh={loadEmployees} />,
                 publicacoes: <Publication storeId={store.id} />,
