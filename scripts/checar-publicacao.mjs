@@ -30,7 +30,8 @@ for (const l of diff.split('\n')) {
     if (l.startsWith('+++ b/')) arquivoAtual = l.slice(6)
     if (!l.startsWith('+') || l.startsWith('+++')) continue
     for (const m of l.matchAll(/\.rpc\(\s*['"`]([a-z_][a-z0-9_]*)['"`]/gi)) if (!chamadas.has(`função ${m[1]}`)) chamadas.set(`função ${m[1]}`, arquivoAtual)
-    for (const m of l.matchAll(/\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/gi)) if (!chamadas.has(`tabela ${m[1]}`)) chamadas.set(`tabela ${m[1]}`, arquivoAtual)
+    // storage.from('bucket') é bucket, não tabela (a regra abaixo ignora essa chamada)
+    for (const m of l.matchAll(/(?<!storage)\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/gi)) if (!chamadas.has(`tabela ${m[1]}`)) chamadas.set(`tabela ${m[1]}`, arquivoAtual)
 }
 
 // 2) o que o banco DEFINE: migrações + linha de base (o esquema de produção)
