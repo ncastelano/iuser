@@ -1,0 +1,21 @@
+-- Rollback das histórias do iUser (passo 1). Apaga tudo que a migração 20261219000100 criou.
+begin;
+drop trigger if exists iuser_story_store_opened on public.stores;
+drop trigger if exists iuser_story_product_live on public.products;
+drop trigger if exists iuser_story_vehicle_added on public.driver_vehicles;
+drop trigger if exists iuser_story_sale on public.orders;
+drop trigger if exists iuser_story_service_done on public.appointments;
+drop function if exists public.get_iuser_stories(integer, timestamptz);
+drop function if exists public.story_delete(uuid);
+drop function if exists public.story_set_visibility(uuid, boolean, uuid);
+drop function if exists public._story_mine(uuid);
+drop function if exists public.story_join_iuser();
+drop function if exists public._story_service_done();
+drop function if exists public._story_sale();
+drop function if exists public._story_vehicle_added();
+drop function if exists public._story_product_live();
+drop function if exists public._story_store_opened();
+drop function if exists public._story_publish(text, uuid, uuid, uuid, text);
+drop table if exists public.iuser_story_hides;
+drop table if exists public.iuser_stories;
+commit;
