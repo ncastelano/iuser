@@ -132,7 +132,7 @@ test('a rota: só o admin geral, o id do admin vem do login (nunca do corpo) e s
 test('a tela está registrada no painel e usa a rota e o módulo (sem regra duplicada)', () => {
     const d = read('src/components/AdminDashboard/AdminDashboard.tsx')
     assert.match(d, /import UploadsSection from '\.\/UploadsSection'/); assert.match(d, /\| 'uploads'/); assert.match(d, /\{ id: 'uploads', label: 'Uploads', icon: UploadCloud \}/)
-    assert.match(d, /section === 'uploads' && <UploadsSection cardStyle=\{cardStyle\} colors=\{colors\} \/>/)
+    assert.match(d, /section === 'uploads' && <UploadsSection cardStyle=\{cardStyle\} colors=\{colors(Admin)?\} \/>/)
     const u = read('src/components/AdminDashboard/UploadsSection.tsx')
     assert.match(u, /callAdminApi<Loaded>\('\/api\/admin\/uploads'/); assert.match(u, /from '@\/modules\/uploads'/)
     for (const a of ['set_enforced', 'block', 'unblock', 'update_kind', 'top']) assert.ok(u.includes(`'${a}'`), a)
