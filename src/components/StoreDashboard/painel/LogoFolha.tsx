@@ -9,6 +9,7 @@ import { Camera, Check, Crown, ImageIcon, Lock, Store, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
 import { cachedStoreLevels, loadStoreLevels, type StoreLevel } from '@/modules/store-levels'
 import { loadStoreMissions } from '@/modules/missions'
@@ -19,7 +20,7 @@ const ORANGE = '#f97316'
 export default function LogoFolha({ storeId, storeName, logoUrl, level, onClose, onSaved }: {
     storeId: string; storeName: string; logoUrl: string | null; level: number; onClose: () => void; onSaved: (publicUrl: string) => void
 }) {
-    const { colors: c } = useTheme()
+    const { colors: c } = useThemeV4()
     const [levels, setLevels] = useState<StoreLevel[]>(cachedStoreLevels())
     const [points, setPoints] = useState<number | null>(null)
     const [file, setFile] = useState<File | null>(null)

@@ -10,13 +10,15 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
+import BannerMotoristaV4 from '@/v4/screens/BannerMotoristaV4'
 import Header from '@/components/Header'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import LoginAndRegister from '@/components/LoginAndRegister/LoginAndRegister'
 import { toast } from '@/lib/toast'
 import { RIDE_WINDOW_PREF_EVENT } from '@/lib/driverRidesWindow'
-import { sendFirstDriverPosition } from '@/lib/driverLocationSync'
-import { TrendingUp, Car, Camera, Star, MessageSquare, Clock, CheckCircle2, Volume2, VolumeX, Navigation2, LayoutDashboard, Trash2, Bike, Radio } from 'lucide-react'
+import { getCurrentPosition as getNativeCurrentPosition } from '@/lib/nativeGeolocation'
+import { ChevronLeft, TrendingUp, Car, Camera, Star, MessageSquare, Clock, CheckCircle2, Volume2, VolumeX, Navigation2, LayoutDashboard, Trash2, Bike, Radio } from 'lucide-react'
 import { loadPlatformTariffs } from '@/lib/platformTariffs'
 import { Spinner } from '@/components/Spinner'
 import { hourlyLine, tariffLine } from '@/lib/tariffSummary'
@@ -83,13 +85,48 @@ function isVehicleRowComplete(v: VehicleRow | null | undefined, admin: boolean):
     )
 }
 
-function PainelMotoristaContent() {
+// Cabeçalho da v4: voltar, o título, o estado do modo (online/offline) e as abas em cápsulas com o número de avisos.
+// Recebe as mesmas abas (tabs) e o mesmo estado do Header da v3; só a apresentação muda.
+function CanalV4Top({ title, tabs, onBack, outdoor }: { title: string; tabs: { id: string; label: string; icon: React.ElementType; isActive: boolean; onClick: () => void; badge: { count: number } | null }[]; onBack: () => void; outdoor?: React.ReactNode }) {
+    return (
+        <div className="flex flex-col gap-3 pt-2">
+            <div className="flex items-center gap-3">
+                <button type="button" onClick={onBack} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(127,127,127,0.14)' }}>
+                    <ChevronLeft size={20} />
+                </button>
+                <p className="flex-1 min-w-0 text-[18px] font-black truncate">{title}</p>
+            </div>
+            <div className="flex items-center gap-2">
+            </div>
+            {outdoor}
+            {tabs.length > 0 && <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+                {tabs.map((tab) => {
+                    const Icon = tab.icon
+                    return (
+                        <button key={tab.id} type="button" onClick={tab.onClick} className="h-10 px-3.5 rounded-full flex items-center gap-2 text-[13px] font-black flex-shrink-0 transition active:scale-95"
+                            style={tab.isActive ? { background: '#f97316', color: '#fff' } : { background: 'rgba(127,127,127,0.12)' }}>
+                            <Icon size={15} />
+                            {tab.label}
+                            {tab.badge && tab.badge.count > 0 && (
+                                <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center" style={tab.isActive ? { background: '#fff', color: '#f97316' } : { background: '#f97316', color: '#fff' }}>
+                                    {tab.badge.count > 99 ? '99+' : tab.badge.count}
+                                </span>
+                            )}
+                        </button>
+                    )
+                })}
+            </div>}
+        </div>
+    )
+}
+
+function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const nextRaw = searchParams.get('next')
     const nextUrl = nextRaw ? safeInternalPath(nextRaw, '') || null : null
     const { userId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const { hasDriver } = useActivePlans(userId)
     // 3.0: laranja sólido, cartões macios sem moldura, campos e botões em cápsula (mesma linguagem da aba Painel).
     // As regras e ações são as mesmas da 2.0; só muda a apresentação.
@@ -102,8 +139,9 @@ function PainelMotoristaContent() {
     const inputCls = 'w-full px-4 py-2.5 rounded-full text-sm font-semibold outline-none'
     const inputClsXs = 'w-full px-3 py-2.5 rounded-full text-xs font-semibold outline-none'
     const labelCls = 'text-[11px] font-bold block mb-1'
-    const iconBadgeCls = 'w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0'
-    const iconBadgeStyle = { background: soft, color: ORANGE_V3 }
+    // v4: ícones de cabeçalho menores e mais leves
+    const iconBadgeCls = v4 ? 'w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0' : 'w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0'
+    const iconBadgeStyle = v4 ? { background: 'rgba(249,115,22,0.12)', color: ORANGE_V3 } : { background: soft, color: ORANGE_V3 }
 
     const [loading, setLoading] = useState(true)
     usePageLoadBar(loading)
@@ -169,7 +207,7 @@ function PainelMotoristaContent() {
     const [showFirstVehicleDialog, setShowFirstVehicleDialog] = useState(false)
     const [showActivationWizard, setShowActivationWizard] = useState(false)
     // ===== ABA ATIVA (header em abas, mesmo modelo de /carrinho) =====
-    type PainelTab = 'canal' | 'painel' | 'cadastro' | 'veiculo' | 'plano' | 'avaliacoes' | 'solicitacoes' | 'candidaturas' | 'aceita'
+    type PainelTab = 'canal' | 'painel' | 'cadastro' | 'veiculo' | 'plano' | 'avaliacoes' | 'solicitacoes' | 'candidaturas' | 'aceita' | 'preferencias'
     const [activeTab, setActiveTab] = useState<PainelTab>(() => {
         const aba = searchParams.get('aba')
         // sem aba: a aba Canal (as corridas abertas). ?aba=veiculo/plano são resolvidas depois de carregar o veículo
@@ -178,7 +216,6 @@ function PainelMotoristaContent() {
     })
 
     // Meu cadastro = veículo + tarifa + avaliações numa página (?aba=veiculo|plano|avaliacoes abrem nela, rolando até a parte)
-    const inCadastro = !showActivationWizard && (activeTab === 'cadastro' || activeTab === 'veiculo' || activeTab === 'plano' || activeTab === 'avaliacoes')
 
     // Já nesta página e um link muda a aba (ex.: o botão "Painel" do menu de modos, /canal-do-motorista?aba=painel): troca a aba
     const abaParam = searchParams.get('aba')
@@ -728,6 +765,23 @@ function PainelMotoristaContent() {
         // ficar online exige a declaração do motorista (CNH com EAR, documentos, seguro APP); o banco também confere (migration 082)
         if (next && !(await ensureLegal('driver_requirements'))) return
 
+        // LIGAR exige a localização AGORA: pede o GPS a cada ativação e só liga o modo se ele responder.
+        // Sem localização em tempo real não se mostra corrida ao motorista (ele não estaria no mapa de quem pede).
+        let posicao: { lat: number; lng: number } | null = null
+        if (next) {
+            posicao = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+                getNativeCurrentPosition(
+                    (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                    () => resolve(null),
+                    { enableHighAccuracy: true, timeout: 10000 }
+                )
+            })
+            if (!posicao) {
+                toast.error('Para ligar o modo motorista, permita a sua localização. Sem ela não mostramos corridas.')
+                return
+            }
+        }
+
         setTogglingMode(true)
         try {
             const { error } = await supabase.from('driver_pricing').upsert(
@@ -735,12 +789,15 @@ function PainelMotoristaContent() {
                 { onConflict: 'driver_id' }
             )
             if (error) throw error
+            // a posição que acabou de ser pedida já vai como a posição ao vivo deste ligar
+            if (next && posicao) {
+                await supabase.from('driver_pricing').update({ live_lat: posicao.lat, live_lng: posicao.lng, live_updated_at: new Date().toISOString() }).eq('driver_id', user.id)
+            }
 
             setDriverModeActive(next)
             announceDriverMode(next)   // o aviso de corrida nova liga/desliga na hora (e os cartões abertos saem ao desligar)
             if (next) {
                 toast.success('Modo motorista ligado!')
-                sendFirstDriverPosition(user.id)
                 // Ativando com cadastro incompleto: abre o wizard guiado em
                 // vez de deixar a pessoa perdida numa página cheia de campos.
                 if (!hasCompleteVehicle) {
@@ -795,11 +852,6 @@ function PainelMotoristaContent() {
     }, [activeTab, pricingMode, searchParams])
 
     // ?aba=veiculo|avaliacoes dentro de Meu cadastro: rola até a parte
-    useEffect(() => {
-        if (!inCadastro || loading || (activeTab !== 'veiculo' && activeTab !== 'avaliacoes')) return
-        const t = setTimeout(() => document.getElementById(activeTab === 'veiculo' ? 'cad-veiculo' : 'cad-avaliacoes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 500)
-        return () => clearTimeout(t)
-    }, [inCadastro, activeTab, loading])
     // quem entrou não tem mais a aba Canal: ?aba=canal abre Corridas e entregas
     useEffect(() => {
         if (!loading && userId && !showLogin && activeTab === 'canal') setActiveTab('solicitacoes')
@@ -875,9 +927,21 @@ function PainelMotoristaContent() {
         active: { bg: '#22c55e20', border: '#22c55e60', dot: '#22c55e' },
     }[driverStatus]
 
+    // v4: cada função do painel abre a sua própria tela (veículo, tarifa, avaliações, preferências).
+    const inCadastro = !showActivationWizard && (activeTab === 'cadastro' || activeTab === 'veiculo' || activeTab === 'plano' || activeTab === 'avaliacoes')
+
+    useEffect(() => {
+        if (!inCadastro || loading || (activeTab !== 'veiculo' && activeTab !== 'avaliacoes')) return
+        const t = setTimeout(() => document.getElementById(activeTab === 'veiculo' ? 'cad-veiculo' : 'cad-avaliacoes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 500)
+        return () => clearTimeout(t)
+    }, [inCadastro, activeTab, loading])
+
     // ===== ABAS DO HEADER (mesmo modelo de /carrinho) — durante o wizard
     // de ativação só Meu veículo/Minha tarifa ficam disponíveis, pra
     // não deixar a pessoa se perder no meio do cadastro guiado. =====
+    // v4: veículo, tarifa e avaliações estão na mesma página (abaixo do Painel): o atalho rola até a seção
+    const goTabV4 = (t: string) => setActiveTab(t as PainelTab)
+
     const tabs = useMemo(() => {
         const canalTab = { id: 'canal', label: 'Canal', icon: Radio, isActive: activeTab === 'canal', onClick: () => setActiveTab('canal'), badge: null }
         // visitante (ou ainda carregando): só a aba Canal — as corridas abertas e quanto pagam aparecem para todo mundo
@@ -893,26 +957,37 @@ function PainelMotoristaContent() {
             { id: 'solicitacoes', label: 'Corridas e entregas', icon: Car, isActive: activeTab === 'solicitacoes', onClick: () => setActiveTab('solicitacoes'), badge: driverModeActive && rideSummary.rides + rideSummary.deliveries > 0 ? { count: rideSummary.rides + rideSummary.deliveries } : null },
             ...(rideSummary.hasAccepted ? [{ id: 'aceita', label: rideSummary.acceptedIsDelivery ? 'Entrega aceita' : 'Corrida aceita', icon: CheckCircle2, isActive: activeTab === 'aceita', onClick: () => setActiveTab('aceita'), badge: null }] : []),
             ...(rideSummary.candidacies > 0 ? [{ id: 'candidaturas', label: 'Me candidatei', icon: CandidateiTabIcon as any, isActive: activeTab === 'candidaturas', onClick: () => setActiveTab('candidaturas'), badge: { count: rideSummary.candidacies } }] : []),
-            { id: 'cadastro', label: 'Meu cadastro', icon: Star, isActive: inCadastro, onClick: () => setActiveTab('cadastro'), badge: driverStatus === 'incomplete' && missingFields.length > 0 ? { count: missingFields.length } : null },
+            ...(v4 ? [] : [{ id: 'cadastro', label: 'Meu cadastro', icon: Star, isActive: inCadastro, onClick: () => setActiveTab('cadastro'), badge: driverStatus === 'incomplete' && missingFields.length > 0 ? { count: missingFields.length } : null }]),
         ]
     }, [userId, loading, showLogin, activeTab, inCadastro, showActivationWizard, driverStatus, driverModeActive, missingFields.length, rideSummary])
 
     return (
         <div className="relative min-h-dvh" style={{ background: colors.background }}>
-            <div className="fixed inset-0 z-0">
-                <AnimatedBackgroundiUser bgMode={bgMode} customBgUrl={customBgUrl} />
-            </div>
+            {!v4 && (
+                <div className="fixed inset-0 z-0">
+                    <AnimatedBackgroundiUser bgMode={bgMode} customBgUrl={customBgUrl} />
+                </div>
+            )}
 
             <main className="relative z-10 min-h-dvh">
-                <Header
-                    title="Canal do Motorista"
-                    showBack={true}
-                    tabs={tabs}
-                />
+                {v4 ? (
+                    <CanalV4Top
+                        title={({ painel: 'Canal do motorista', solicitacoes: 'Corridas e entregas', candidaturas: 'Me candidatei', aceita: 'Corrida aceita', veiculo: 'Veículo', plano: 'Quanto você cobra', avaliacoes: 'Avaliações e corridas', preferencias: 'Preferências', canal: 'Canal do motorista', cadastro: 'Meu cadastro' } as Record<string, string>)[activeTab] || 'Canal do motorista'}
+                        tabs={[]}
+                        onBack={() => (activeTab !== 'painel' && activeTab !== 'canal' ? setActiveTab('painel') : window.history.length > 1 ? router.back() : router.push('/homepage'))}
+                        outdoor={activeTab === 'painel' ? <Outdoor kind="motoristas" v4 /> : undefined}
+                    />
+                ) : (
+                    <Header
+                        title="Canal do Motorista"
+                        showBack={true}
+                        tabs={tabs}
+                    />
+                )}
 
-                <section className="px-4 md:px-6 mt-4 pb-24 max-w-lg mx-auto">
+                <section className={`px-4 md:px-6 ${v4 ? 'mt-3' : 'mt-4'} pb-24 max-w-lg mx-auto`}>
                     {/* quem está no modo motorista: o estado, o veículo e as DUAS páginas (perfil pessoal × página do veículo para compartilhar) */}
-                    {userId && !showActivationWizard && activeTab === 'painel' && <DriverModeHeader userId={userId} profileSlug={profileSlug} avatarUrl={avatarUrl} colors={colors} />}
+                    {userId && !showActivationWizard && activeTab === 'painel' && !v4 && <DriverModeHeader userId={userId} profileSlug={profileSlug} avatarUrl={avatarUrl} colors={colors} />}
                     {/* ===== Aba Canal: Outdoor dos motoristas, ativar o modo, corridas e entregas abertas com quanto pagam (vale para visitante) ===== */}
                     {activeTab === 'canal' && !showActivationWizard && (
                         <>
@@ -950,8 +1025,12 @@ function PainelMotoristaContent() {
 
                     {!loading && !showLogin && (
                         <div className="flex flex-col gap-5">
-                            {activeTab === 'painel' && true && (
+                            {v4 && activeTab === 'painel' && driverStatus !== 'active' && (
+                                <BannerMotoristaV4 incompleto={driverStatus === 'incomplete'} faltam={missingFields.length} onClick={() => setActiveTab('veiculo')} />
+                            )}
+                            {((activeTab === 'painel' && (!v4 || driverStatus === 'active')) || (v4 && activeTab === 'preferencias')) && (
                                 <DriverPanelHome
+                                    v4={v4}
                                     colors={colors}
                                     driverStatus={driverStatus}
                                     driverModeActive={driverModeActive}
@@ -965,7 +1044,8 @@ function PainelMotoristaContent() {
                                     incoming={rideSummary.incoming}
                                     candidacies={rideSummary.candidacies}
                                     hasAccepted={rideSummary.hasAccepted}
-                                    goTab={setActiveTab}
+                                    goTab={v4 ? goTabV4 : setActiveTab}
+                                    pagina={v4 && activeTab === 'preferencias' ? 'preferencias' : 'painel'}
                                     onDeliveries={() => router.push('/entregas')}
                                     onEarnings={() => router.push('/ganhos')}
                                     vehicleLabel={carModel.trim() ? `${VEHICLE_KIND_LABELS[vehicleKind]} · ${[carBrand.trim(), carModel.trim()].filter(Boolean).join(' ')}` : null}
@@ -991,7 +1071,7 @@ function PainelMotoristaContent() {
                                     onDeliveryRadius={handleDeliveryRadius}
                                     debt={hasDriver ? <DriverDebtBanner userId={userId} /> : null}
                                     invite={<InviteButton label="Convide amigos e ganhe" showCount />}
-                                    outdoor={<Outdoor kind="motoristas" />}
+                                    outdoor={v4 ? undefined : <Outdoor kind="motoristas" />}
                                 />
                             )}
                             {activeTab === 'painel' && false && (
@@ -1117,12 +1197,12 @@ function PainelMotoristaContent() {
                             </>
                             )}
 
-                            {(activeTab === 'plano' || inCadastro) && (
+                            {(activeTab === 'plano' || (inCadastro && !v4)) && (
                             <>
-                            {inCadastro && (
+                            {inCadastro && !v4 && (
                                 <div id="cad-tarifa" className="flex gap-2 overflow-x-auto -mx-4 px-4 scroll-mt-28">
                                     {([['cad-veiculo', 'Veículo', Car], ['cad-tarifa-detalhe', 'Tarifa', TrendingUp], ['cad-avaliacoes', 'Avaliações e corridas', Star]] as const).map(([id, label, Icon]) => (
-                                        <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="h-9 px-3.5 rounded-full text-xs font-black flex items-center gap-1.5 flex-shrink-0" style={{ background: `${colors.border}40`, color: colors.textPrimary }}><Icon size={14} style={{ color: '#f97316' }} />{label}</button>
+                                        <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={v4 ? 'h-10 px-4 rounded-full text-[13px] font-black flex items-center gap-2 flex-shrink-0 transition active:scale-95' : 'h-9 px-3.5 rounded-full text-xs font-black flex items-center gap-1.5 flex-shrink-0'} style={v4 ? { background: 'rgba(127,127,127,0.12)', color: colors.textPrimary } : { background: `${colors.border}40`, color: colors.textPrimary }}><Icon size={14} style={{ color: '#f97316' }} />{label}</button>
                                     ))}
                                 </div>
                             )}
@@ -1151,7 +1231,7 @@ function PainelMotoristaContent() {
                                     <Car size={24} />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-black" style={{ color: colors.textPrimary }}>
+                                    <h3 className={v4 ? 'text-[18px] font-black' : 'text-lg font-black'} style={{ color: colors.textPrimary }}>
                                         Tarifa
                                     </h3>
                                     <p className="text-xs" style={{ color: colors.textSecondary }}>
@@ -1403,7 +1483,7 @@ function PainelMotoristaContent() {
                             <button
                                 onClick={showActivationWizard ? handleWizardPricingContinue : handleSave}
                                 disabled={saving}
-                                className="w-full py-3.5 rounded-full text-sm font-black uppercase tracking-wider transition-all disabled:opacity-70 flex items-center justify-center gap-2"
+                                className={`w-full py-3.5 rounded-full text-sm font-black ${v4 ? '' : 'uppercase tracking-wider'} transition-all disabled:opacity-70 flex items-center justify-center gap-2`}
                                 style={{ background: GRADIENT, color: '#ffffff' }}
                             >
                                 {saving ? <Spinner size={16} /> : (showActivationWizard ? 'Concluir cadastro' : 'Salvar tarifa')}
@@ -1411,7 +1491,7 @@ function PainelMotoristaContent() {
                             </>
                             )}
 
-                            {(activeTab === 'veiculo' || inCadastro) && (
+                            {(activeTab === 'veiculo' || (inCadastro && !v4)) && (
                             <>
                             {showActivationWizard && (
                                 <div className="flex flex-col gap-2 mt-2">
@@ -1433,7 +1513,7 @@ function PainelMotoristaContent() {
                                     <Car size={24} />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-black" style={{ color: colors.textPrimary }}>Meu Veículo</h3>
+                                    <h3 className={v4 ? 'text-[18px] font-black' : 'text-lg font-black'} style={{ color: colors.textPrimary }}>Meu Veículo</h3>
                                     <p className="text-xs" style={{ color: colors.textSecondary }}>
                                         Aparece pros passageiros escolherem entre os candidatos
                                     </p>
@@ -1719,7 +1799,7 @@ function PainelMotoristaContent() {
                                 <button
                                     onClick={showActivationWizard ? handleWizardVehicleContinue : handleSaveVehicle}
                                     disabled={savingVehicle}
-                                    className="w-full py-3 rounded-full text-sm font-black uppercase tracking-wider transition-all disabled:opacity-70 flex items-center justify-center gap-2"
+                                    className={`w-full py-3 rounded-full text-sm font-black ${v4 ? '' : 'uppercase tracking-wider'} transition-all disabled:opacity-70 flex items-center justify-center gap-2`}
                                     style={{ background: GRADIENT, color: '#ffffff' }}
                                 >
                                     {savingVehicle ? <Spinner size={16} /> : (showActivationWizard ? 'Continuar' : `Salvar ${VEHICLE_KIND_LABELS[vehicleKind].toLowerCase()}`)}
@@ -1729,7 +1809,7 @@ function PainelMotoristaContent() {
                                     <button
                                         onClick={() => setConfirmDeleteVehicle(true)}
                                         disabled={savingVehicle || deletingVehicle}
-                                        className="w-full py-3 rounded-full text-sm font-black uppercase tracking-wider transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                                        className={`w-full py-3 rounded-full text-sm font-black ${v4 ? '' : 'uppercase tracking-wider'} transition-all disabled:opacity-60 flex items-center justify-center gap-2`}
                                         style={{ background: 'transparent', color: '#ef4444', border: '1px solid #ef444460' }}
                                     >
                                         <Trash2 size={16} />
@@ -1740,7 +1820,7 @@ function PainelMotoristaContent() {
                             </>
                             )}
 
-                            {inCadastro && (
+                            {inCadastro && (!v4 || activeTab === 'avaliacoes') && (
                             <>
                             {/* ===== AVALIAÇÕES RECEBIDAS ===== */}
                             <div id="cad-avaliacoes" className="flex items-center gap-3 mt-2 scroll-mt-28">
@@ -1751,7 +1831,7 @@ function PainelMotoristaContent() {
                                     <Star size={22} />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-black" style={{ color: colors.textPrimary }}>
+                                    <h3 className={v4 ? 'text-[18px] font-black' : 'text-lg font-black'} style={{ color: colors.textPrimary }}>
                                         Avaliações recebidas {reviewsAvg != null && `· ${reviewsAvg.toFixed(1)} ★`}
                                     </h3>
                                     <p className="text-xs" style={{ color: colors.textSecondary }}>
@@ -1800,7 +1880,7 @@ function PainelMotoristaContent() {
                                     <Clock size={22} />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-black" style={{ color: colors.textPrimary }}>Histórico de corridas</h3>
+                                    <h3 className={v4 ? 'text-[18px] font-black' : 'text-lg font-black'} style={{ color: colors.textPrimary }}>Histórico de corridas</h3>
                                     <p className="text-xs" style={{ color: colors.textSecondary }}>
                                         {rideHistory.length === 0 ? 'Nenhuma corrida concluída ainda' : `${rideHistory.length} corrida${rideHistory.length > 1 ? 's' : ''} concluída${rideHistory.length > 1 ? 's' : ''}`}
                                     </p>
@@ -1904,10 +1984,10 @@ function PainelMotoristaContent() {
     )
 }
 
-export default function CanalMotoristaScreen() {
+export default function CanalMotoristaScreen({ v4 = false }: { v4?: boolean } = {}) {
     return (
         <Suspense fallback={null}>
-            <PainelMotoristaContent />
+            <PainelMotoristaContent v4={v4} />
         </Suspense>
     )
 }

@@ -450,3 +450,10 @@ Sempre rode migrations com o token do MCP desligado só pra esse comando:
 ```bash
 env -u SUPABASE_ACCESS_TOKEN npx supabase db push
 ```
+
+## Páginas da v4 (`src/v4`, rotas `/homepage/...`): regras obrigatórias
+
+- **Nada de conteúdo escondido atrás da barra de baixo.** A barra (`NavbarV4`) é fixa e a faixa de avisos fica dentro dela. Toda página v4 deve ser montada com `FrameV4`, que mede a altura real da barra (`data-v4-barra`) e reserva esse espaço embaixo. Nunca use `position: fixed` para conteúdo de página nem um `paddingBottom` com número fixo.
+- **Confira antes de dar a página por pronta:** abra a página no navegador, role até o fim e veja se o último cartão aparece inteiro acima da barra. Se algum cartão ficar atrás dela, a página não está pronta.
+- **Texto no modo claro:** a cor do texto é decidida pela luminância do fundo (`src/v4/claroTextos.ts`). Se um fundo novo ficar ilegível, ajuste a cor do fundo ou a regra de luminância, não coloque cor fixa por cima.
+- **Links dentro da v4:** `FrameV4` redireciona links para telas v3 à versão v4 correspondente (`caminhoV4` em `src/v4/avisosV4.ts`). Se criar uma tela v4 nova, registre o caminho lá.

@@ -35,10 +35,13 @@ interface MyStore {
     logo_url: string | null
 }
 
-export default function MyServicesBoard({ profileId, profileSlug, linkToProfile = false, heading = false }: { profileId: string; profileSlug: string; linkToProfile?: boolean; /** Mostra o título "Meus Serviços" (no painel do perfil; em /meus-servicos a página já tem o dela) */ heading?: boolean }) {
+export default function MyServicesBoard({ profileId, profileSlug, linkToProfile = false, heading = false, v4 = false }: { profileId: string; profileSlug: string; linkToProfile?: boolean; v4?: boolean; /** Mostra o título "Meus Serviços" (no painel do perfil; em /meus-servicos a página já tem o dela) */ heading?: boolean }) {
     const { colors } = useTheme()
     const router = useRouter()
-    const surfaceRgb = hexToRgb(colors.surface)
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; base cinza do tema v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const grad = v4 ? '#f97316' : GRADIENT
+    const surfaceRgb = hexToRgb(v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface)
 
     const [myStores, setMyStores] = useState<MyStore[]>([])
     const [storeServices, setStoreServices] = useState<StoreServiceItem[]>([])
@@ -131,7 +134,7 @@ export default function MyServicesBoard({ profileId, profileSlug, linkToProfile 
                         className="rounded-2xl p-6 flex flex-col items-center gap-3 text-center"
                         style={{ background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.6)`, backdropFilter: 'blur(12px)', border: `1px dashed ${colors.border}` }}
                     >
-                        <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: GRADIENT, color: '#fff' }}>
+                        <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: grad, color: '#fff' }}>
                             <Store size={24} />
                         </div>
                         <div>
@@ -141,7 +144,7 @@ export default function MyServicesBoard({ profileId, profileSlug, linkToProfile 
                         <button
                             onClick={() => router.push('/criar-loja')}
                             className="px-5 py-2.5 rounded-full text-xs font-black flex items-center gap-1.5"
-                            style={{ background: GRADIENT, color: '#fff', boxShadow: '0 4px 12px #f9731640' }}
+                            style={{ background: grad, color: '#fff', boxShadow: '0 4px 12px #f9731640' }}
                         >
                             <Plus size={14} /> Criar minha loja
                         </button>
@@ -169,7 +172,7 @@ export default function MyServicesBoard({ profileId, profileSlug, linkToProfile 
                                         className="flex items-center gap-3 min-w-0 flex-1 text-left transition hover:opacity-90"
                                         title="Ir para a página da loja"
                                     >
-                                        <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: GRADIENT, color: '#fff' }}>
+                                        <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: grad, color: '#fff' }}>
                                             {logo ? <img src={logo} className="w-full h-full object-cover" alt="" /> : <Store size={22} />}
                                         </div>
                                         <div className="min-w-0 flex-1">
@@ -192,7 +195,7 @@ export default function MyServicesBoard({ profileId, profileSlug, linkToProfile 
 
                                 {services.length === 0 ? (
                                     <div className="rounded-2xl p-5 flex flex-col items-center gap-3 text-center" style={{ background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.3)`, border: `1px dashed ${colors.border}` }}>
-                                        <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: GRADIENT, color: '#fff' }}>
+                                        <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: grad, color: '#fff' }}>
                                             <Wrench size={22} />
                                         </div>
                                         <div>
@@ -202,7 +205,7 @@ export default function MyServicesBoard({ profileId, profileSlug, linkToProfile 
                                         <button
                                             onClick={publish}
                                             className="px-5 py-2.5 rounded-full text-xs font-black flex items-center gap-1.5 hover:scale-105 transition-transform"
-                                            style={{ background: GRADIENT, color: '#fff', boxShadow: '0 4px 12px #f9731640' }}
+                                            style={{ background: grad, color: '#fff', boxShadow: '0 4px 12px #f9731640' }}
                                         >
                                             <Plus size={14} /> Publicar serviço
                                         </button>

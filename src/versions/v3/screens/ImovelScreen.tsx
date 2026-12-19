@@ -21,8 +21,12 @@ import { loadRentalExtras, loadRentalListing, type RentalCard, type RentalExtras
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
-export default function ImovelScreen({ slug }: { slug: string }) {
+export default function ImovelScreen({ slug, v4 = false }: { slug: string; v4?: boolean }) {
     const { colors } = useTheme()
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; cartões no cinza v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const grad = v4 ? '#f97316' : GRADIENT
+    const cartao = v4 ? { background: claro4 ? '#f4f5f7' : '#161a20' } : { background: colors.surface, border: `1px solid ${colors.border}` }
     const router = useRouter()
     const { userId, loading: profileLoading } = useProfile()
     const [l, setL] = useState<RentalCard | null | undefined>(undefined)
@@ -51,7 +55,7 @@ export default function ImovelScreen({ slug }: { slug: string }) {
             <div className="py-20 text-center flex flex-col items-center gap-3">
                 <Home size={40} style={{ color: colors.textSecondary }} />
                 <p className="text-base font-black" style={{ color: colors.textPrimary }}>Esse imóvel não está mais disponível</p>
-                <button onClick={() => router.push('/imoveis')} className="h-11 px-6 rounded-full text-sm font-black text-white" style={{ background: GRADIENT }}>Ver outros imóveis</button>
+                <button onClick={() => router.push('/imoveis')} className="h-11 px-6 rounded-full text-sm font-black text-white" style={{ background: grad }}>Ver outros imóveis</button>
             </div>
         )
     }
@@ -75,7 +79,7 @@ export default function ImovelScreen({ slug }: { slug: string }) {
     return (
         <div className="pb-32">
             {/* Fotos */}
-            <div className="relative -mx-4 sm:mx-0 sm:rounded-3xl overflow-hidden aspect-[16/11]" style={{ background: GRADIENT }}>
+            <div className="relative -mx-4 sm:mx-0 sm:rounded-3xl overflow-hidden aspect-[16/11]" style={{ background: grad }}>
                 {l.photos[photo] ? <img src={l.photos[photo]} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-white/90"><Home size={52} /></span>}
                 <button onClick={() => (window.history.length > 1 ? router.back() : router.push('/imoveis'))} aria-label="Voltar" className="absolute left-3 top-3 w-10 h-10 rounded-full flex items-center justify-center text-white" style={{ background: 'rgba(0,0,0,0.55)' }}><ArrowLeft size={19} /></button>
                 <button onClick={() => void handleShareLink({ title: l.title, text: shareText(l), url: `${window.location.origin}/imoveis/${l.slug}`, imageUrl: l.photos[0] || null })} aria-label="Compartilhar imóvel" className="absolute right-3 top-3 w-10 h-10 rounded-full flex items-center justify-center text-white" style={{ background: 'rgba(0,0,0,0.55)' }}><Share2 size={17} /></button>
@@ -109,7 +113,7 @@ export default function ImovelScreen({ slug }: { slug: string }) {
             </div>
 
             {/* Quanto custa de verdade */}
-            <section className="mt-5 rounded-3xl p-4" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+            <section className="mt-5 rounded-3xl p-4" style={cartao}>
                 <h2 className="text-sm font-black mb-1" style={{ color: colors.textPrimary }}>Quanto custa de verdade</h2>
                 {l.rentalKind === 'mensal' ? (
                     <>
@@ -163,10 +167,10 @@ export default function ImovelScreen({ slug }: { slug: string }) {
             </section>
 
             {/* Quem anuncia */}
-            <section className="mt-5 rounded-3xl p-4" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+            <section className="mt-5 rounded-3xl p-4" style={cartao}>
                 <h2 className="text-sm font-black mb-2" style={{ color: colors.textPrimary }}>Quem anuncia</h2>
                 <button onClick={() => router.push(`/${l.storeSlug || l.ownerSlug}`)} className="w-full flex items-center gap-3 text-left">
-                    <span className="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white font-black" style={{ background: GRADIENT }}>
+                    <span className="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white font-black" style={{ background: grad }}>
                         {hostImage ? <img src={hostImage} alt="" className="w-full h-full object-cover" /> : (l.storeId ? <Building2 size={20} /> : hostName.replace('@', '').charAt(0).toUpperCase())}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -202,14 +206,14 @@ export default function ImovelScreen({ slug }: { slug: string }) {
             <div className="fixed inset-x-0 z-30 px-4 pb-4 pt-6 pointer-events-none" style={{ bottom: 'var(--staging-banner-h, 0px)', background: `linear-gradient(to top, ${colors.background} 55%, transparent)` }}>
                 <div className="max-w-lg mx-auto pointer-events-auto">
                     {mine ? (
-                        <button onClick={() => router.push(`/anunciar-imovel?editar=${l.id}`)} className="w-full h-14 rounded-full flex items-center justify-center gap-2 text-white font-black text-sm" style={{ background: GRADIENT }}><Pencil size={17} /> Editar o meu anúncio</button>
+                        <button onClick={() => router.push(`/anunciar-imovel?editar=${l.id}`)} className="w-full h-14 rounded-full flex items-center justify-center gap-2 text-white font-black text-sm" style={{ background: grad }}><Pencil size={17} /> Editar o meu anúncio</button>
                     ) : l.status !== 'active' ? (
                         <div className="w-full h-14 rounded-full flex items-center justify-center text-sm font-black" style={{ background: soft, color: colors.textSecondary }}>{l.status === 'rented' ? 'Esse imóvel já foi alugado' : 'Anúncio pausado'}</div>
                     ) : (
                         <button
                             onClick={() => { if (!userId) { router.push(`/login?redirect=${encodeURIComponent(`/imoveis/${l.slug}`)}`); return } setScheduling(true) }}
                             className="w-full h-14 rounded-full flex items-center justify-center gap-2 text-white font-black text-sm transition active:scale-[0.98]"
-                            style={{ background: GRADIENT, boxShadow: '0 8px 24px #f9731655' }}
+                            style={{ background: grad, boxShadow: '0 8px 24px #f9731655' }}
                         >
                             <CalendarCheck size={18} /> Agendar visita
                         </button>

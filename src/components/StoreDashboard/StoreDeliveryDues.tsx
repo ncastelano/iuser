@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Banknote, Check, Copy, CreditCard, Gavel, Truck } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import {
     brl, confirmDue, declareFreight, declareRefund, dueIn, fetchFreightPayTarget, fetchMyDisputes, fetchStoreDues, KIND_LABEL, OUTCOME_LABEL, parseEvidence, proofStrength, REASON_LABEL, REFUND_LABEL, REFUND_METHODS, replyDispute, STATUS_LABEL,
@@ -18,7 +19,7 @@ import DuesBalances from '@/components/deliveries/DuesBalances'
 const ORANGE = '#f97316', RED = '#ef4444', GREEN = '#22c55e'
 
 export default function StoreDeliveryDues({ storeId, v3 = false }: { storeId: string; v3?: boolean }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [dues, setDues] = useState<StoreDues | null>(null)
     const [disputes, setDisputes] = useState<MyDispute[]>([])
     const [busy, setBusy] = useState<string | null>(null)

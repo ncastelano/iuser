@@ -14,6 +14,7 @@ import { Banknote, Check, ChevronLeft, Copy, CreditCard, Minus, Plus, QrCode, Re
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { copyText } from '@/components/ShareLinkDialog'
 import { pixBrCode } from '@/lib/pixBrCode'
 import { PaginaPainel } from './Casca'
@@ -26,7 +27,7 @@ interface Prod { id: string; name: string; price: number; image_url: string | nu
 interface Recibo { id: string; itens: { name: string; q: number; v: number }[]; subtotal: number; desconto: number; total: number; forma: string; recebido: number | null; troco: number; quando: Date; cliente: string }
 
 export default function BalcaoV3({ storeId, storeName, pixKey, pixKeyType, onClose, onDone }: { storeId: string; storeName: string; pixKey: string | null; pixKeyType?: string | null; onClose: () => void; onDone: () => void }) {
-    const { colors: c } = useTheme()
+    const { colors: c } = useThemeV4()
     const card = { background: c.surface, border: `1px solid ${c.border}` }
     const [prods, setProds] = useState<Prod[] | null>(null)
     const [cart, setCart] = useState<Record<string, number>>({})

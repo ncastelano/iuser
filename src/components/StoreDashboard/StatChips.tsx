@@ -5,9 +5,10 @@
 'use client'
 
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 
 export default function StatChips({ items, onClick }: { items: { label: string; n: number; color: string }[]; onClick?: () => void }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     return (
         <div className="flex flex-wrap items-center gap-1.5 relative z-10">
             {items.map((t) => (

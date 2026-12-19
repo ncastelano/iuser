@@ -7,10 +7,10 @@
 import { Suspense } from 'react'
 import { CriarProdutoClient } from './CriarProdutoClient'
 
-export default function CriarProdutoPage() {
+export default function CriarProdutoPage({ v4 = false }: { v4?: boolean } = {}) {
     return (
         <Suspense fallback={null}>
-            <CriarProdutoClient />
+            <CriarProdutoClient v4={v4} />
         </Suspense>
     )
 }

@@ -8,9 +8,11 @@
 // acontece).
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { MessageCircle, Check, Copy, Clock, Loader2, X, ArrowLeft } from 'lucide-react'
 import { hexToRgb } from '@/lib/color'
@@ -18,7 +20,6 @@ import { Spinner } from '@/components/Spinner'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import V3Section from './V3Section'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 type BotStatus = 'none' | 'requested' | 'queued' | 'connecting' | 'connected'
 
@@ -33,7 +34,7 @@ interface StoreWhatsAppBotProps {
 }
 
 export default function StoreWhatsAppBot({ storeId }: StoreWhatsAppBotProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
 
     const [isExpanded, setIsExpanded] = usePersistedExpanded('storeWhatsAppBot', true)
@@ -189,7 +190,7 @@ export default function StoreWhatsAppBot({ storeId }: StoreWhatsAppBotProps) {
                 className="px-4 py-2.5 rounded-full font-black uppercase text-xs tracking-wider transition-all disabled:opacity-60 self-start"
                 style={optIn
                     ? { background: `${colors.border}30`, color: colors.textPrimary }
-                    : { background: GRADIENT, color: '#fff' }}
+                    : { background: fillOf(colors), color: '#fff' }}
             >
                 {saving ? <Spinner size={14} /> : phoneNumberId ? 'Conectado' : optIn ? 'Cancelar pedido' : 'Quero ativar'}
             </button>
@@ -209,7 +210,7 @@ export default function StoreWhatsAppBot({ storeId }: StoreWhatsAppBotProps) {
                             <>
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex items-center gap-2">
-                                        <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT, color: '#fff' }}>
+                                        <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: fillOf(colors), color: '#fff' }}>
                                             <MessageCircle size={18} />
                                         </div>
                                         <h3 className="text-base font-black" style={{ color: colors.textPrimary }}>Ativar atendimento automático</h3>
@@ -252,7 +253,7 @@ export default function StoreWhatsAppBot({ storeId }: StoreWhatsAppBotProps) {
                                     <button
                                         onClick={() => setDialogStep('number')}
                                         className="flex-1 py-3 rounded-xl font-black uppercase text-[10px] tracking-wider"
-                                        style={{ background: GRADIENT, color: '#fff' }}
+                                        style={{ background: fillOf(colors), color: '#fff' }}
                                     >
                                         Concordo, continuar
                                     </button>
@@ -285,7 +286,7 @@ export default function StoreWhatsAppBot({ storeId }: StoreWhatsAppBotProps) {
                                     onClick={request}
                                     disabled={saving}
                                     className="w-full py-3 rounded-xl font-black uppercase text-[10px] tracking-wider disabled:opacity-60 flex items-center justify-center"
-                                    style={{ background: GRADIENT, color: '#fff' }}
+                                    style={{ background: fillOf(colors), color: '#fff' }}
                                 >
                                     {saving ? <Spinner size={14} /> : 'Ativar'}
                                 </button>

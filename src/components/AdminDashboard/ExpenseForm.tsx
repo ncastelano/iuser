@@ -1,13 +1,13 @@
 // components/AdminDashboard/ExpenseForm.tsx
 'use client'
 
+import { fillOf } from './adminFill'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/Spinner'
 import { callAdminApi } from '@/lib/callAdminApi'
 import type { ThemeColors } from '@/app/contexts/theme'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 export interface ExpenseRow {
     id: string
@@ -138,7 +138,7 @@ export function ExpenseForm({
                 <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl text-sm font-bold" style={{ background: `${colors.border}30`, color: colors.textPrimary }}>
                     Cancelar
                 </button>
-                <button onClick={submit} disabled={saving} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white disabled:opacity-60" style={{ background: GRADIENT }}>
+                <button onClick={submit} disabled={saving} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white disabled:opacity-60" style={{ background: fillOf(colors) }}>
                     {saving ? <Spinner size={14} color="#ffffff" /> : 'Salvar'}
                 </button>
             </div>

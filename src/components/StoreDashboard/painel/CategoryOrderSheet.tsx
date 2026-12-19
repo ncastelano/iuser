@@ -8,6 +8,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
 import { mergeCategoryOrder } from '@/lib/categoryOrder'
 
@@ -15,7 +16,7 @@ export default function CategoryOrderSheet({ storeId, cor, titulo, cats, conta, 
     storeId: string; cor: string; titulo: string; cats: string[]; conta: (k: string) => number
     fullOrder: string[] | null; onClose: () => void; onSaved: (order: string[]) => void
 }) {
-    const { colors: c } = useTheme()
+    const { colors: c } = useThemeV4()
     const [lista, setLista] = useState(cats)
     const [saving, setSaving] = useState(false)
     useEffect(() => lockBodyScroll(), [])

@@ -11,9 +11,10 @@ import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import { ProductClientPage } from './ProductClientPage'
 import { PublicationClientPage } from './PublicationClientePage'
 import { ServiceClientPage } from './ServiceClientPage'
+import { DesapegoPage } from './DesapegoPage'
 import { captureReferral } from '@/lib/referralCapture'
 
-type ItemType = 'publication' | 'product' | 'service' | null
+type ItemType = 'publication' | 'product' | 'service' | 'desapego' | null
 
 export default function SlugClientPage() {
     const params = useParams()
@@ -44,7 +45,7 @@ export default function SlugClientPage() {
             try {
                 // Busca já com todos os campos que o ProductClientPage precisa,
                 // pra não ter que refazer essa mesma query lá.
-                const columns = 'id, name, slug, description, image_url, price, view_count, created_at, store_id, owner_id, listing_type, type, has_addons, service_type, address, lat, lng, show_whatsapp, show_chat'
+                const columns = 'id, name, slug, description, image_url, price, view_count, created_at, store_id, owner_id, listing_type, type, has_addons, service_type, address, lat, lng, show_whatsapp, show_chat, is_used'
 
                 // Primeiro, tenta buscar pelo slug
                 let { data: item, error: itemError } = await supabase
@@ -99,7 +100,7 @@ export default function SlugClientPage() {
                     }
                 }
 
-                setItemType(item.listing_type === 'publication' ? 'publication' : item.listing_type === 'service_offer' ? 'service' : 'product')
+                setItemType(item.listing_type === 'publication' ? 'publication' : item.listing_type === 'service_offer' ? 'service' : item.listing_type === 'desapego' ? 'desapego' : 'product')
                 setItemData(item)
                 setStoreData(store)
 
@@ -181,6 +182,20 @@ export default function SlugClientPage() {
                         avatarUrl={avatarUrl}
                         profileLoading={profileLoading}
                     />
+                </div>
+            </div>
+        )
+    }
+
+    // Desapego do perfil (usado, sem loja): página própria, combina-se pela conversa
+    if (itemType === 'desapego') {
+        return (
+            <div className="relative min-h-dvh" style={{ background: colors.background }}>
+                <div className="fixed inset-0 z-0">
+                    <AnimatedBackgroundiUser bgMode={bgMode} customBgUrl={customBgUrl} />
+                </div>
+                <div className="relative z-10 min-h-dvh">
+                    <DesapegoPage ownerSlug={ownerSlug} item={itemData} />
                 </div>
             </div>
         )

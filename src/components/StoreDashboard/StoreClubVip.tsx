@@ -1,11 +1,13 @@
 // components/StoreDashboard/StoreClubVip.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import ClubOwnerPanel from '@/components/club/ClubOwnerPanel'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { hexToRgb } from '@/lib/color'
 import {
@@ -55,7 +57,6 @@ interface Redemption {
     campaign_id: string
 }
 
-const GRADIENT = 'linear-gradient(135deg, #a855f7, #6366f1)'
 
 const pillButtonStyle: React.CSSProperties = {
     padding: '0.5rem 1rem',
@@ -79,7 +80,7 @@ function startOfPeriod(daysAgo: number): string {
 }
 
 export default function StoreClubVip({ storeId }: StoreClubVipProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
     const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -296,7 +297,7 @@ export default function StoreClubVip({ storeId }: StoreClubVipProps) {
                                             onClick={() => toggleVip(!vipEnabled)}
                                             disabled={savingToggle}
                                             className="w-12 h-7 rounded-full flex items-center px-1 transition-all flex-shrink-0"
-                                            style={{ background: vipEnabled ? GRADIENT : colors.border, justifyContent: vipEnabled ? 'flex-end' : 'flex-start' }}
+                                            style={{ background: vipEnabled ? fillOf(colors) : colors.border, justifyContent: vipEnabled ? 'flex-end' : 'flex-start' }}
                                         >
                                             <div className="w-5 h-5 rounded-full bg-white" />
                                         </button>
@@ -444,7 +445,7 @@ export default function StoreClubVip({ storeId }: StoreClubVipProps) {
                                                                         onClick={() => toggleProduct(p.id)}
                                                                         className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-full transition-all"
                                                                         style={{
-                                                                            background: selected ? GRADIENT : `${colors.border}30`,
+                                                                            background: selected ? fillOf(colors) : `${colors.border}30`,
                                                                             color: selected ? '#fff' : textPrimary,
                                                                         }}
                                                                     >
@@ -466,7 +467,7 @@ export default function StoreClubVip({ storeId }: StoreClubVipProps) {
                                                                 type="button"
                                                                 onClick={() => setDiscountType(t)}
                                                                 className="flex-1 text-[11px] font-bold py-2 rounded-xl transition-all"
-                                                                style={{ background: discountType === t ? GRADIENT : `${colors.border}30`, color: discountType === t ? '#fff' : textPrimary }}
+                                                                style={{ background: discountType === t ? fillOf(colors) : `${colors.border}30`, color: discountType === t ? '#fff' : textPrimary }}
                                                             >
                                                                 {t === 'percent' ? '% Percentual' : t === 'fixed' ? 'R$ Fixo' : 'Grátis'}
                                                             </button>
@@ -501,7 +502,7 @@ export default function StoreClubVip({ storeId }: StoreClubVipProps) {
                                                     <button
                                                         onClick={handleCreateCampaign}
                                                         disabled={saving}
-                                                        style={{ ...pillButtonStyle, flex: 1, background: GRADIENT, color: '#ffffff', opacity: saving ? 0.6 : 1 }}
+                                                        style={{ ...pillButtonStyle, flex: 1, background: fillOf(colors), color: '#ffffff', opacity: saving ? 0.6 : 1 }}
                                                     >
                                                         {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Send size={14} /> Publicar</>}
                                                     </button>

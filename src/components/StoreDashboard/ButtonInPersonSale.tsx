@@ -1,9 +1,11 @@
 // components/ButtonInPersonSale.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import V3Section from './V3Section'
 import { toast } from '@/lib/toast'
 import {
@@ -42,7 +44,6 @@ interface ButtonInPersonSaleProps {
     onSaleCompleted: () => void
 }
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 const PAYMENT_METHODS = [
     { id: 'dinheiro', label: 'Dinheiro', icon: Banknote },
@@ -58,7 +59,7 @@ export default function ButtonInPersonSale({
     profileSlug,
     onSaleCompleted,
 }: ButtonInPersonSaleProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [isExpanded, setIsExpanded] = usePersistedExpanded('buttonInPersonSale', true)
     const [products, setProducts] = useState<Product[]>([])
     const [searchQuery, setSearchQuery] = useState('')
@@ -235,7 +236,7 @@ export default function ButtonInPersonSale({
                                         <p className="text-xs font-black mt-0.5" style={{ color: '#f97316' }}>R$ {product.price.toFixed(2)}</p>
                                     </div>
                                     {qty > 0 ? (
-                                        <span className="absolute top-2 right-2 min-w-[24px] h-6 px-1.5 rounded-full flex items-center justify-center text-xs font-black text-white" style={{ background: GRADIENT }}>
+                                        <span className="absolute top-2 right-2 min-w-[24px] h-6 px-1.5 rounded-full flex items-center justify-center text-xs font-black text-white" style={{ background: fillOf(colors) }}>
                                             {qty}
                                         </span>
                                     ) : (
@@ -366,7 +367,7 @@ export default function ButtonInPersonSale({
                                             onClick={() => setPaymentMethod(method.id)}
                                             className="flex items-center justify-center gap-2 py-3 rounded-xl border-2 text-xs font-black transition-all"
                                             style={isSelected
-                                                ? { background: GRADIENT, borderColor: 'transparent', color: '#ffffff', boxShadow: '0 4px 12px #f9731640' }
+                                                ? { background: fillOf(colors), borderColor: 'transparent', color: '#ffffff', boxShadow: '0 4px 12px #f9731640' }
                                                 : { background: 'transparent', borderColor: colors.border, color: colors.textSecondary }}
                                         >
                                             <Icon size={16} />
@@ -382,7 +383,7 @@ export default function ButtonInPersonSale({
                             onClick={handleFinalizeSale}
                             disabled={loading || cart.length === 0}
                             className="w-full py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all hover:scale-[1.01] disabled:opacity-50"
-                            style={{ background: GRADIENT, color: '#ffffff', boxShadow: '0 8px 18px #f9731650' }}
+                            style={{ background: fillOf(colors), color: '#ffffff', boxShadow: '0 8px 18px #f9731650' }}
                         >
                             {loading ? (
                                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -403,7 +404,7 @@ export default function ButtonInPersonSale({
             <V3Section
                 title="Venda presencial"
                 subtitle="Toque nos produtos para montar a venda do balcão"
-                badge={itemsCount > 0 ? <span className="px-2.5 py-1 rounded-full text-xs font-black text-white flex-shrink-0" style={{ background: GRADIENT }}>{itemsCount} {itemsCount === 1 ? 'item' : 'itens'}</span> : undefined}
+                badge={itemsCount > 0 ? <span className="px-2.5 py-1 rounded-full text-xs font-black text-white flex-shrink-0" style={{ background: fillOf(colors) }}>{itemsCount} {itemsCount === 1 ? 'item' : 'itens'}</span> : undefined}
                 expanded={isExpanded}
                 onToggle={() => setIsExpanded(!isExpanded)}
                 className="mb-0"

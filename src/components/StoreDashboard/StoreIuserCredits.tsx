@@ -7,11 +7,12 @@ import { useEffect, useState } from 'react'
 import { Gift } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 
 const brl = (n: number) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export default function StoreIuserCredits({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [d, setD] = useState<{ due: number; pending: number; paid: number } | null>(null)
     useEffect(() => {
         let alive = true

@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase/client'
 import { getCurrentPosition as getNativeCurrentPosition, watchPosition as watchNativePosition } from '@/lib/nativeGeolocation'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import Header, { type Tab } from '@/components/Header'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import LoginAndRegister from '@/components/LoginAndRegister/LoginAndRegister'
@@ -301,6 +302,7 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
     const searchParams = useSearchParams()
     const focusRideId = searchParams.get('ride')
     const focusTab = searchParams.get('tab')
+    const focusValue = Number(searchParams.get('valor'))
     const [highlightRideId, setHighlightRideId] = useState<string | null>(null)
     // qual card está com o "Detalhes" aberto (o botão grande do card abre; o link da home também)
     const [expandedRideId, setExpandedRideId] = useState<string | null>(null)
@@ -308,7 +310,7 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
     const [slidingRideId, setSlidingRideId] = useState<string | null>(null)
     const focusedRef = useRef(false)
     const { userId: contextUserId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const GRADIENT = '#f97316'
     const soft = `${colors.border}30`
     const bd = 'none'
@@ -1092,7 +1094,9 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
                 const r = h.getBoundingClientRect()
                 if (r.top < 160 && r.bottom > topCover && r.height < window.innerHeight / 2) topCover = r.bottom
             })
-            const dy = card.getBoundingClientRect().top - topCover - 10
+            // a corrida vem do Pedidos agora: a rolagem vai para a escolha dos valores (o que a pessoa veio fazer), não para o topo do cartão
+            const pick = card.querySelector<HTMLElement>('[data-ride-pick]') ?? card
+            const dy = pick.getBoundingClientRect().top - topCover - 10
             if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' })
         }
         el.scrollIntoView({ block: 'start' })
@@ -1716,6 +1720,7 @@ export default function AceitarCorridas({ embedded = false, tab, onTabChange, on
                                                 open={expandedRideId === ride.id}
                                                 onOpenChange={(o) => setExpandedRideId(o ? ride.id : null)}
                                                 onOpen={() => setExpandedRideId(ride.id)}
+                                                initialPick={ride.id === focusRideId && focusValue > 0 ? Math.ceil(focusValue) : null}
                                                 details={details}
                                             />
                                         </div>

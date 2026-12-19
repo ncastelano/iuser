@@ -60,6 +60,7 @@ import { saveOwnProfile } from '@/lib/saveOwnProfile'
 const CoverDialog = dynamic(() => import('@/components/v3/CoverDialog'), { ssr: false })
 const DriverBlock = dynamic(() => import('@/components/profile/blocks/DriverBlock'), { ssr: false })
 const ServicesBlock = dynamic(() => import('@/components/profile/blocks/ServicesBlock'), { ssr: false })
+const DesapegosBlock = dynamic(() => import('@/components/profile/blocks/DesapegosBlock'), { ssr: false })
 const AgendaBlock = dynamic(() => import('@/components/v3/StoreAgendaV3'), { ssr: false })
 import { Spinner } from '@/components/Spinner'
 import OwnerSkeleton, { rememberOwnerType } from '@/components/v3/OwnerSkeleton'
@@ -78,6 +79,9 @@ import { ptBR } from 'date-fns/locale'
 import { PROFILE_PUBLIC_SELECT, STORE_PUBLIC_SELECT } from '@/lib/publicColumns'
 import PostpaidLimitText from '@/components/PostpaidLimitText'
 import ReportButton from '@/components/moderation/ReportButton'
+import StoreBlock from '@/components/profile/blocks/StoreBlock'
+import { ChevronUp, ChevronDown } from 'lucide-react'
+import type { ReactNode } from 'react'
 import AnunciarEntrada from '@/components/anuncio/AnunciarEntrada'
 
 interface ProfileProps {
@@ -115,7 +119,7 @@ interface OwnerData {
     /** formato da capa: imagem, banner (tamanho atual) ou vídeo */
     cover_kind?: 'imagem' | 'banner' | 'video'
     /** blocos ligados ou desligados pelo dono (motorista, servicos, loja); chave ausente = ligado */
-    profile_blocks?: Record<string, boolean>
+    profile_blocks?: Record<string, any>
 }
 
 type RatingRow = {
@@ -300,7 +304,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     const ownerLevel = useLevelsFor([owner?.id]).get(owner?.id || '') || null
     const [uploadingAvatar, setUploadingAvatar] = useState(false)
     const [stores, setStores] = useState<any[]>([])
-    const [activeTab, setActiveTab] = useState<ProfileTab>('publications')
+    const [, setActiveTab] = useState<ProfileTab>('publications')
     // o perfil tem veículo? (o bloco Motorista; null = ainda não sabe)
     const [hasVehicle, setHasVehicle] = useState<boolean | null>(null)
     // o agendamento escolhido na agenda da página (dia e hora) e a capa sendo enviada
@@ -418,7 +422,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 chat_enabled: profile.chat_enabled === true,
                 banner_url: (profile as any).banner_url ?? null,
                 cover_kind: ((profile as any).cover_kind as 'imagem' | 'banner' | 'video') ?? 'banner',
-                profile_blocks: ((profile as any).profile_blocks ?? {}) as Record<string, boolean>,
+                profile_blocks: ((profile as any).profile_blocks ?? {}) as Record<string, any>,
             }
 
             setOwner(ownerData)
@@ -523,7 +527,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
     // Link de notificação de comentário: /seu-perfil?aba=comentarios abre direto na aba de comentários
     useEffect(() => {
         try {
-            if (new URLSearchParams(window.location.search).get('aba') === 'comentarios') setActiveTab('profile_comments')
+            if (new URLSearchParams(window.location.search).get('aba') === 'comentarios') setTimeout(() => document.getElementById('bloco-comentarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300)
         } catch { /* sem window */ }
     }, [ownerSlug])
 
@@ -1429,13 +1433,45 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
 
     // ===== O QUE A PESSOA FAZ (29/11/2026: o perfil não tem mais TIPO) — um botão e um bloco para cada coisa que ela TEM =====
     const firstName = (owner.name || '').split(' ')[0]
-    const goBlock = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     const blockOn = (key: string) => owner.profile_blocks?.[key] !== false
+    // ORDEM DOS BLOCOS: o dono sobe e desce cada bloco; a ordem fica em profile_blocks._order (quem não é dono só vê)
+    const STORE_KEYS = stores.map((st) => `loja:${st.id}`)
+    const ALL_BLOCK_KEYS = ['motorista', 'agenda', 'servicos', ...STORE_KEYS, 'publicacoes', 'comentarios', 'conquistas']
+    const savedOrder: string[] = Array.isArray(owner.profile_blocks?._order) ? owner.profile_blocks._order : []
+    const fullOrder = [...savedOrder.filter((k) => ALL_BLOCK_KEYS.includes(k)), ...ALL_BLOCK_KEYS.filter((k) => !savedOrder.includes(k))]
+    const orderOf = (k: string) => fullOrder.indexOf(k) + 1
+    const blockVisible = (k: string) => k === 'motorista' ? (hasVehicle && blockOn('motorista'))
+        : k === 'agenda' ? showAgenda
+        : k === 'servicos' ? (services.length > 0 && blockOn('servicos'))
+        : k.startsWith('loja:') ? blockOn('loja')
+        : true
+    const moveBlock = async (key: string, dir: -1 | 1) => {
+        if (!currentUserId) return
+        const visibleKeys = fullOrder.filter(blockVisible)
+        const i = visibleKeys.indexOf(key)
+        const j = i + dir
+        if (i < 0 || j < 0 || j >= visibleKeys.length) return
+        const next = [...fullOrder]
+        next[fullOrder.indexOf(visibleKeys[i])] = visibleKeys[j]
+        next[fullOrder.indexOf(visibleKeys[j])] = visibleKeys[i]
+        const profile_blocks = { ...(owner.profile_blocks || {}), _order: next }
+        const { error } = await saveOwnProfile(supabase, currentUserId, { profile_blocks })
+        if (error) { toast.error('Não foi possível mudar a ordem dos blocos'); return }
+        setOwner(prev => prev ? { ...prev, profile_blocks } : prev)
+    }
+    // cada bloco vai num invólucro com a ordem; o dono vê as setas para subir e descer
+    const slot = (k: string, node: ReactNode) => !blockVisible(k) ? null : (
+        <div key={k} className="flex flex-col gap-2" style={{ order: orderOf(k) }}>
+            {isOwner && !viewAsClient && (
+                <div className="flex justify-end gap-1.5">
+                    <button onClick={() => moveBlock(k, -1)} aria-label="Subir bloco" className="h-8 w-8 rounded-full flex items-center justify-center transition active:scale-90" style={{ background: `${colors.border}40`, color: colors.textPrimary }}><ChevronUp size={16} /></button>
+                    <button onClick={() => moveBlock(k, 1)} aria-label="Descer bloco" className="h-8 w-8 rounded-full flex items-center justify-center transition active:scale-90" style={{ background: `${colors.border}40`, color: colors.textPrimary }}><ChevronDown size={16} /></button>
+                </div>
+            )}
+            {node}
+        </div>
+    )
     const showAgenda = !!owner.allow_scheduling && blockOn('agenda')
-    const profileActions = isOwner ? [] : [
-        ...(showAgenda ? [{ key: 'agenda', label: 'Agendar', icon: <Calendar size={17} />, color: '#7c3aed', onClick: () => goBlock('bloco-agenda') }] : []),
-        ...(services.length > 0 && blockOn('servicos') ? [{ key: 'services', label: 'Serviços', icon: <Wrench size={17} />, color: '#0d9488', onClick: () => goBlock('bloco-servicos') }] : []),
-    ]
     // a CAPA: "Trocar capa" abre o diálogo (imagem, banner ou vídeo, com galeria salva); aqui só se grava o escolhido
     const applyCover = async (kind: 'imagem' | 'banner' | 'video', url: string) => {
         if (!currentUserId) return
@@ -1653,11 +1689,11 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     onFollowToggle={handleFollowToggle}
                     whatsappLink={whatsappLink}
                     socialLinks={buildSocialLinks({ instagram: owner.instagram, youtube: owner.youtube, facebook: owner.facebook, x: owner.x })}
-                    contactSlot={owner.chat_enabled && owner.id !== currentUserId ? <ChatContactButton profileId={owner.id} colors={colors} variant="v3" label="Enviar mensagem" /> : undefined}
+                    contactSlot={owner.chat_enabled && (owner.id !== currentUserId || viewAsClient) ? <ChatContactButton profileId={owner.id} colors={colors} variant="v3" label="Conversar" /> : undefined}
                     liveLocSlot={liveLoc && owner.show_location !== false && process.env.NEXT_PUBLIC_MAPBOX_TOKEN ? liveLocCard : undefined}
                     dialogsSlot={agendaDialogs}
                     isOwner={isOwner && !viewAsClient}
-                    reportSlot={!isOwner ? <ReportButton type="profile" id={owner.id} label="Denunciar perfil" size={12} className="opacity-70" /> : undefined}
+                    reportSlot={!isOwner || viewAsClient ? <ReportButton type="profile" id={owner.id} label="Denunciar perfil" size={12} className="opacity-70" /> : undefined}
                     onEdit={() => setShowEditDialog(true)}
                     chatEnabled={!!owner.chat_enabled}
                     chatSaving={chatSaving}
@@ -1667,19 +1703,14 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                     onOpenOwnerAgenda={() => router.push('/compromissos?tab=agenda-perfil')}
                     onOpenSchedule={() => setShowScheduleModal(true)}
                     ownerFirstName={(owner.name || '').split(' ')[0]}
-                    stores={stores.map((st) => ({
-                        id: st.id,
-                        name: st.name,
-                        slug: st.storeSlug,
-                        logoUrl: st.logo_url ? supabase.storage.from('store-logos').getPublicUrl(st.logo_url).data.publicUrl : null,
-                    }))}
+                    stores={[]}
                     onOpenStore={(slug) => router.push(`/${slug}`)}
                     cover={owner.banner_url || null}
                     onOpenCover={() => setCoverOpen(true)}
                     onShare={handleShareProfile}
                     onViewAsClient={() => setViewAsClient(true)}
                     coverKind={owner.cover_kind}
-                    actions={profileActions}
+                    actions={[]}
                 />
             ))}
 
@@ -1687,6 +1718,8 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                 <CoverDialog open={coverOpen} onClose={() => setCoverOpen(false)} userId={currentUserId || null} onApply={applyCover} surface={colors.surface} text={colors.textPrimary} />
             )}
 
+            {/* "Ver como cliente": esconde tudo que é só do dono (marcado com data-owner-only), para a página ficar igual à de um visitante */}
+            {isOwner && viewAsClient && <style>{'[data-owner-only]{display:none!important}'}</style>}
             {isOwner && viewAsClient && (
                 <div className="fixed bottom-[calc(var(--shell-bottom,0px)+16px)] left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-[12px] font-black text-white shadow-lg" style={{ background: 'rgba(17,24,39,0.92)' }}>
                     Você está vendo como o cliente vê
@@ -1695,54 +1728,35 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
             )}
 
             {/* ===== BLOCOS: o que a pessoa faz (cada um só aparece se ela tem aquilo) ===== */}
-            {hasVehicle && blockOn('motorista') && (
+            {hasVehicle && blockOn('motorista') && slot('motorista', (
                 <DriverBlock driverId={owner.id} slug={owner.slug} name={owner.name} colors={colors} isOwner={isOwner && !viewAsClient} loggedIn={!!currentUserId} viewerId={currentUserId || null} />
-            )}
-            {showAgenda && (
+            ))}
+            {showAgenda && slot('agenda', (
                 <section id="bloco-agenda" className="rounded-[28px] px-4 pb-4 pt-0.5 scroll-mt-24" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                     <AgendaBlock profileId={owner.id} colors={colors} durationMin={60} title={`Agenda de ${firstName}`} scheduleLabel={`Agendar com ${firstName}`}
                         onPick={(date, time) => { setSchedulePick({ date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`, time }); setShowScheduleModal(true) }}
                         onSchedule={() => { setSchedulePick(null); setShowScheduleModal(true) }} />
                 </section>
-            )}
-            {services.length > 0 && blockOn('servicos') && (
+            ))}
+            {services.length > 0 && blockOn('servicos') && slot('servicos', (
                 <ServicesBlock services={services} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner && !viewAsClient} chatEnabled={!!owner.chat_enabled} allowScheduling={!!owner.allow_scheduling}
                     onSchedule={(title) => { setScheduleService(title); setSchedulePick(null); setShowScheduleModal(true) }} />
-            )}
+            ))}
 
-            {/* ===== TABS ===== */}
-            <div id="abas-do-perfil" className={('flex gap-1.5')} style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
-                {[
-                    { id: 'publications', label: 'Publicações', icon: Megaphone, count: publications.length },
-                    { id: 'profile_comments', label: 'Comentários', icon: MessageCircle, count: profileComments.length },
-                ].map(tab => {
-                    const Icon = tab.icon
-                    const isActive = activeTab === tab.id
-                    return (
-                        <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id as ProfileTab)}
-                            className={('flex-1 h-10 flex items-center justify-center gap-1.5 rounded-full text-[12px] font-black transition active:scale-95')}
-                            style={((isActive ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}40`, color: colors.textPrimary }))
-                            }
-                        >
-                            <Icon size={14} />
-                            <span>{tab.label}</span>
-                            {tab.count > 0 && (
-                                <span className="text-[9px] font-bold opacity-70">({tab.count})</span>
-                            )}
-                        </button>
-                    )
-                })}
-            </div>
+            {slot('desapegos', (
+                <DesapegosBlock ownerId={owner.id} ownerSlug={ownerSlug} colors={colors} isOwner={isOwner && !viewAsClient} />
+            ))}
 
-            {/* ===== CONTEÚDO DAS TABS ===== */}
-            <div className="space-y-4">
+            {/* ===== BLOCOS (sem abas: tudo fica visível e cada bloco tem as próprias ações) ===== */}
+            {stores.map((st) => slot(`loja:${st.id}`, (
+                <StoreBlock store={{ id: st.id, name: st.name, slug: st.storeSlug, logoUrl: st.logo_url ? supabase.storage.from('store-logos').getPublicUrl(st.logo_url).data.publicUrl : null, category: st.category, ratingsAvg: st.ratings_avg, ratingsCount: st.ratings_count }} ownerSlug={ownerSlug} colors={colors} />
+            )))}
+            <div className="contents">
                 {/* TAB PUBLICAÇÕES */}
-                {activeTab === 'publications' && (
+                {slot('publicacoes', (
                     <div className={('')} style={(undefined)}>
-                        <div className={`flex items-center justify-between ${((isOwner ? 'mb-3' : 'hidden'))}`}>
-                            <div className={`flex items-center gap-2 ${('hidden')}`}>
+                        <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-2">
                                 <Megaphone size={16} style={{ color: '#f97316' }} />
                                 <h3 className="text-xs font-black uppercase tracking-widest" style={{ color: colors.textPrimary }}>
                                     Publicações
@@ -1791,193 +1805,99 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                                 )}
                             </div>
                         ) : (
-                            <div className="space-y-4">
-                                {publications.map((pub, idx) => (
-                                    <div
-                                        key={pub.id}
-                                        className={`${(floatCls)} p-4 transition-all hover:shadow-lg cursor-pointer`}
-                                        style={(floatCard)}
-                                        onClick={() => {
-                                            if (!owner) return
-                                            const feed = publications.map(p => ({
-                                                id: p.id,
-                                                name: p.name,
-                                                slug: p.slug,
-                                                description: p.description,
-                                                image_url: p.image_url,
-                                                listing_type: p.listing_type || 'publication',
-                                                owner_id: owner.id,
-                                                created_at: p.created_at,
-                                                owner: {
-                                                    id: owner.id,
-                                                    name: owner.name,
-                                                    slug: owner.slug,
-                                                    avatar_url: imageUrl,
-                                                },
-                                                profiles: {
-                                                    name: owner.name,
-                                                    profileSlug: owner.slug,
-                                                    avatar_url: imageUrl,
-                                                }
-                                            }))
-                                            usePublicationsStore.getState().setPublicationFeed(feed, idx, ownerSlug)
-                                            const pubSlug = pub.slug || pub.id
-                                            router.push(`/${ownerSlug}/${pubSlug}`)
-                                        }}
-                                    >
-                                        <div className="flex items-start gap-3">
-                                            <div className="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0" style={{ background: glassBgLight }}>
-                                                {imageUrl ? (
-                                                    <img src={imageUrl} className="w-full h-full object-cover" alt={owner.name} />
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-lg font-black" style={{ color: '#f97316' }}>
-                                                        {owner.name?.charAt(0)}
-                                                    </div>
-                                                )}
+                            <div className="mt-3 flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
+                                {publications.map((pub, idx) => {
+                                    const openPub = () => {
+                                        const feed = publications.map(p => ({
+                                            id: p.id,
+                                            name: p.name,
+                                            slug: p.slug,
+                                            description: p.description,
+                                            image_url: p.image_url,
+                                            listing_type: p.listing_type || 'publication',
+                                            owner_id: owner.id,
+                                            created_at: p.created_at,
+                                            owner: { id: owner.id, name: owner.name, slug: owner.slug, avatar_url: imageUrl },
+                                            profiles: { name: owner.name, profileSlug: owner.slug, avatar_url: imageUrl },
+                                        }))
+                                        usePublicationsStore.getState().setPublicationFeed(feed, idx, ownerSlug)
+                                        router.push(`/${ownerSlug}/${pub.slug || pub.id}`)
+                                    }
+                                    return (
+                                        <article
+                                            key={pub.id}
+                                            onClick={openPub}
+                                            className="snap-start flex-shrink-0 w-[78%] max-w-[300px] rounded-3xl overflow-hidden flex flex-col cursor-pointer"
+                                            style={{ background: `${colors.border}30` }}
+                                        >
+                                            <div className="relative w-full h-[130px] flex items-center justify-center" style={{ background: pub.image_url ? undefined : '#f973161f' }}>
+                                                {pub.image_url
+                                                    ? <img src={pub.image_url} alt={pub.name} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                                                    : <Megaphone size={40} color="#f97316" />}
                                             </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-                                                        {owner.name}
-                                                    </span>
-                                                    <span className="text-[10px]" style={{ color: colors.textSecondary }}>
-                                                        • {new Date(pub.created_at).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}
-                                                    </span>
-                                                    <span className="px-2 py-0.5 rounded-full text-[8px] font-bold uppercase" style={{ background: '#10b98120', color: '#10b981' }}>
-                                                        Novidade
-                                                    </span>
-                                                </div>
-                                                <p className="text-sm font-bold mt-1" style={{ color: colors.textPrimary }}>
-                                                    {pub.name}
-                                                </p>
+                                            <div className="p-3 flex-1 flex flex-col">
+                                                <span className="text-[10px] font-black uppercase tracking-wide" style={{ color: '#f97316' }}>
+                                                    Novidade · {new Date(pub.created_at).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}
+                                                </span>
+                                                <h3 className="mt-0.5 text-[14px] font-black leading-tight line-clamp-2" style={{ color: colors.textPrimary }}>{pub.name}</h3>
                                                 {pub.description && (
-                                                    <p className="text-xs mt-1 line-clamp-2" style={{ color: colors.textSecondary }}>
-                                                        {pub.description}
-                                                    </p>
+                                                    <p className="mt-1 text-[12px] leading-snug line-clamp-2" style={{ color: colors.textSecondary }}>{pub.description}</p>
                                                 )}
-                                            </div>
-                                        </div>
-
-                                        {pub.image_url && (
-                                            <div className="mt-3 rounded-xl overflow-hidden">
-                                                <img src={pub.image_url} className="w-full max-h-[300px] object-cover" alt={pub.name} />
-                                            </div>
-                                        )}
-
-                                        {/* ===== AÇÕES DA PUBLICAÇÃO ===== */}
-                                        <div className="flex items-center gap-2 mt-3 pt-3 border-t flex-wrap" style={{ borderColor: colors.border }}>
-                                            <button
-                                                onClick={() => handleLikePublication(pub.id)}
-                                                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold transition-all hover:scale-105"
-                                                style={{
-                                                    background: pub.is_liked ? '#ef444420' : 'rgba(255,255,255,0.05)',
-                                                    color: pub.is_liked ? '#ef4444' : colors.textSecondary,
-                                                    border: pub.is_liked ? '1px solid #ef444440' : `1px solid ${colors.border}`,
-                                                }}
-                                            >
-                                                <Heart size={12} fill={pub.is_liked ? '#ef4444' : 'none'} />
-                                                <span>{pub.like_count || 0}</span>
-                                            </button>
-
-                                            <button
-                                                onClick={() => togglePublicationComments(pub.id)}
-                                                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold transition-all hover:scale-105"
-                                                style={{
-                                                    background: 'rgba(255,255,255,0.05)',
-                                                    color: colors.textSecondary,
-                                                    border: `1px solid ${colors.border}`,
-                                                }}
-                                            >
-                                                <MessageCircle size={12} />
-                                                <span>{pub.comment_count || 0}</span>
-                                            </button>
-
-                                            <button
-                                                onClick={() => handleShareLink({
-                                                    title: pub.name,
-                                                    text: pub.description || `Confira ${pub.name} no iUser!`,
-                                                    url: `${window.location.origin}/${ownerSlug}/${pub.slug || pub.id}`
-                                                })}
-                                                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold transition-all hover:scale-105"
-                                                style={{
-                                                    background: GRADIENT,
-                                                    color: '#ffffff',
-                                                    boxShadow: '0 2px 8px rgba(249, 115, 22, 0.3)',
-                                                    border: 'none',
-                                                }}
-                                            >
-                                                <Share2 size={12} />
-                                                Compartilhar
-                                            </button>
-
-                                            {isOwner && (
-                                                <>
+                                                <div className="mt-auto pt-2.5 flex items-center gap-3 flex-wrap text-[11.5px] font-bold" style={{ color: colors.textSecondary }}>
                                                     <button
-                                                        onClick={() => router.push(`/${ownerSlug}/${pub.slug || pub.id}/editar`)}
-                                                        className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold transition-all hover:scale-105"
-                                                        style={{
-                                                            background: glassBg,
-                                                            color: colors.textSecondary,
-                                                            border: `1px solid ${colors.border}`,
-                                                        }}
+                                                        onClick={(e) => { e.stopPropagation(); handleLikePublication(pub.id) }}
+                                                        className="flex items-center gap-1"
+                                                        style={{ color: pub.is_liked ? '#ef4444' : colors.textSecondary }}
                                                     >
-                                                        <Pencil size={12} />
-                                                        Editar
+                                                        <Heart size={12} fill={pub.is_liked ? '#ef4444' : 'none'} />
+                                                        {pub.like_count || 0}
                                                     </button>
+                                                    <span className="flex items-center gap-1"><MessageCircle size={12} />{pub.comment_count || 0}</span>
                                                     <button
-                                                        onClick={async () => {
-                                                            if (!confirm('Remover esta publicação?')) return
-                                                            const { error } = await supabase.from('products').delete().eq('id', pub.id)
-                                                            if (!error) {
-                                                                setPublications(prev => prev.filter(p => p.id !== pub.id))
-                                                                toast.success('Publicação removida')
-                                                            } else {
-                                                                toast.error('Erro ao remover')
-                                                            }
-                                                        }}
-                                                        className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold transition-all hover:scale-105"
-                                                        style={{
-                                                            background: '#ef444420',
-                                                            color: '#ef4444',
-                                                            border: '1px solid #ef444440',
-                                                        }}
+                                                        onClick={(e) => { e.stopPropagation(); handleShareLink({ title: pub.name, text: pub.description || `Confira ${pub.name} no iUser!`, url: `${window.location.origin}/${ownerSlug}/${pub.slug || pub.id}` }) }}
+                                                        className="ml-auto flex items-center gap-1"
+                                                        style={{ color: '#f97316' }}
                                                     >
-                                                        <Trash2 size={12} />
-                                                        Excluir
+                                                        <Share2 size={12} /> Compartilhar
                                                     </button>
-                                                </>
-                                            )}
-                                        </div>
-
-                                        {/* ===== SEÇÃO DE COMENTÁRIOS DA PUBLICAÇÃO ===== */}
-                                        {expandedPublicationComments.has(pub.id) && (
-                                            <div className="mt-4 pt-4 border-t" style={{ borderColor: colors.border }}>
-                                                {publicationComments[pub.id] && publicationComments[pub.id].length > 0 ? (
-                                                    <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
-                                                        {renderCommentTree(
-                                                            publicationComments[pub.id] || [],
-                                                            'publication',
-                                                            pub.id
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <div className="text-center py-4" style={{ color: colors.textSecondary }}>
-                                                        <p className="text-xs">Nenhum comentário ainda. Seja o primeiro!</p>
+                                                </div>
+                                                {isOwner && (
+                                                    <div className="mt-2 flex items-center gap-3 text-[11.5px] font-bold">
+                                                        <button onClick={(e) => { e.stopPropagation(); router.push(`/${ownerSlug}/${pub.slug || pub.id}/editar`) }} className="flex items-center gap-1" style={{ color: colors.textSecondary }}>
+                                                            <Pencil size={12} /> Editar
+                                                        </button>
+                                                        <button
+                                                            onClick={async (e) => {
+                                                                e.stopPropagation()
+                                                                if (!confirm('Remover esta publicação?')) return
+                                                                const { error } = await supabase.from('products').delete().eq('id', pub.id)
+                                                                if (!error) {
+                                                                    setPublications(prev => prev.filter(p => p.id !== pub.id))
+                                                                    toast.success('Publicação removida')
+                                                                } else {
+                                                                    toast.error('Erro ao remover')
+                                                                }
+                                                            }}
+                                                            className="flex items-center gap-1"
+                                                            style={{ color: '#ef4444' }}
+                                                        >
+                                                            <Trash2 size={12} /> Excluir
+                                                        </button>
                                                     </div>
                                                 )}
                                             </div>
-                                        )}
-                                    </div>
-                                ))}
+                                        </article>
+                                    )
+                                })}
                             </div>
                         )}
                     </div>
-                )}
+                ))}
 
-                {/* TAB COMENTÁRIOS DO PERFIL */}
-                {activeTab === 'profile_comments' && (
-                    <div className={('space-y-3')} style={(undefined)}>
-                        <div className={`flex items-center gap-2 mb-4 ${('hidden')}`}>
+                {/* COMENTÁRIOS DO PERFIL */}
+                {slot('comentarios', (
+                    <div id="bloco-comentarios" className={('space-y-3 scroll-mt-24')} style={(undefined)}>
+                        <div className="flex items-center gap-2 mb-4">
                             <MessageCircle size={16} style={{ color: '#f97316' }} />
                             <h3 className="text-xs font-black uppercase tracking-widest" style={{ color: colors.textPrimary }}>
                                 Comentários do Perfil
@@ -2060,12 +1980,14 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                             </div>
                         )}
                     </div>
-                )}
+                ))}
 
                 {/* ===== CONQUISTAS: por último (depois de publicações e comentários) ===== */}
-                <div className="mt-6">
-                    <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
-                </div>
+                {slot('conquistas', (
+                    <div>
+                        <AchievementsShelf slug={owner.slug} colors={colors} canEdit={isOwner} />
+                    </div>
+                ))}
             </div>
 
             {/* ===== EDIT PROFILE DIALOG ===== */}

@@ -16,7 +16,8 @@ const FOTOS: Foto[] = [
     { src: '/servicos/zelador.jpg', alt: 'Profissional de limpeza com produtos' },
 ]
 
-export default function ServiceAdBannerCard() {
+/** colado: as fotos ficam encostadas, sem o espaço entre elas (usado na home v4; o padrão continua com espaço) */
+export default function ServiceAdBannerCard({ colado = false }: { colado?: boolean } = {}) {
     const router = useRouter()
     const [vw, setVw] = useState<number | null>(null)
     useEffect(() => {
@@ -38,9 +39,9 @@ export default function ServiceAdBannerCard() {
                     <span className="self-start mt-1 h-7 px-3 rounded-full flex items-center text-[11px] font-black" style={{ background: '#fff', color: '#6d28d9' }}>Solicite o serviço!</span>
                 </span>
                 {/* grade de 3 colunas x 2 linhas; a última foto é cortada pelo quadro se não couber */}
-                <span className="grid grid-cols-3 grid-rows-2 gap-1 p-1 flex-shrink-0" style={{ width: `${photoPct(vw)}%` }}>
+                <span className={`grid grid-cols-3 grid-rows-2 flex-shrink-0 ${colado ? '' : 'gap-1 p-1'}`} style={{ width: `${photoPct(vw)}%` }}>
                     {FOTOS.map((f) => (
-                        <img key={f.src} src={f.src} alt={f.alt} loading="lazy" className={`w-full h-full min-h-0 min-w-0 rounded-md object-cover ${f.pos ?? 'object-[50%_18%]'}`} />
+                        <img key={f.src} src={f.src} alt={f.alt} loading="lazy" className={`w-full h-full min-h-0 min-w-0 object-cover ${colado ? '' : 'rounded-md'} ${f.pos ?? 'object-[50%_18%]'}`} />
                     ))}
                 </span>
             </button>

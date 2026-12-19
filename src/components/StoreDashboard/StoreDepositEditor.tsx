@@ -11,6 +11,7 @@ import { toast } from '@/lib/toast'
 import { Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { DEPOSIT_HOLD_MINUTES, depositConfigOf, type DepositMode } from '@/lib/appointmentDeposit'
 
 const ORANGE = '#f97316'
@@ -21,7 +22,7 @@ const MODES: { id: DepositMode; label: string }[] = [
 ]
 
 export default function StoreDepositEditor({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [loaded, setLoaded] = useState(false)
     const [agendaOn, setAgendaOn] = useState(false)
     const [hasPix, setHasPix] = useState(false)

@@ -6,12 +6,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Banknote, ChevronRight, Download, GraduationCap, Gift, Package, Users } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { clubLine, digitalAttention, fetchStoreDigitalSummary, hasDigitalActivity, type StoreDigitalSummary } from '@/modules/digital'
 import { formatCents } from '@/modules/tips'
 import StoreTips from '@/components/tips/StoreTips'
 
 export default function StoreDigital({ storeId, storeSlug, hasPix, v3 = false }: { storeId: string; storeSlug: string; hasPix: boolean; v3?: boolean }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const router = useRouter()
     const [sum, setSum] = useState<StoreDigitalSummary | null>(null)
     const load = useCallback(async () => { setSum(await fetchStoreDigitalSummary(storeId)) }, [storeId])

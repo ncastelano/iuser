@@ -8,11 +8,12 @@ import { useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import StoreModelPicker from '@/components/v3/StoreModelPicker'
 import { parseStoreModel, type StoreModel } from '@/lib/storeModel'
 
 export default function StoreModelEditor({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [saved, setSaved] = useState<StoreModel | null>(null)
     const [model, setModel] = useState<StoreModel>('mixed')
     const [saving, setSaving] = useState(false)

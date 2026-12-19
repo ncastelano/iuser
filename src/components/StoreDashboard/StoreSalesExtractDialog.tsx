@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { hexToRgb } from '@/lib/color'
 import { X, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, MessageCircle, Mail, Receipt } from 'lucide-react'
 
@@ -78,7 +79,7 @@ const PAYMENT_LABEL: Record<string, string> = {
 }
 
 export default function StoreSalesExtractDialog({ storeId, storeName, period, onClose }: StoreSalesExtractDialogProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
 
     const [loading, setLoading] = useState(true)

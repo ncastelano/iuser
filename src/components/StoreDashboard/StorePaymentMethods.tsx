@@ -1,9 +1,11 @@
 // app/(main)/StorePaymentMethods.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
@@ -11,8 +13,7 @@ import { hexToRgb } from '@/lib/color'
 import V3Section from './V3Section'
 import { cardLinkProblem, fetchStorePaymentLink, saveStorePaymentLink } from '@/modules/order-payment'
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -35,7 +36,7 @@ interface StorePaymentMethodsProps {
 }
 
 export default function StorePaymentMethods({ storeId, onRefresh }: StorePaymentMethodsProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
 
     const [loading, setLoading] = useState(true)
@@ -291,7 +292,7 @@ export default function StorePaymentMethods({ storeId, onRefresh }: StorePayment
                             style={{
                                 ...pillButtonStyle,
                                 flex: 1,
-                                background: GRADIENT,
+                                background: fillOf(colors),
                                 color: '#ffffff',
                                 opacity: saving ? 0.7 : 1,
                             }}

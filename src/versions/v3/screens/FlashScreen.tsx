@@ -27,6 +27,8 @@ import { handleShareLink } from '@/lib/share'
 import { recordViews } from '@/lib/recordView'
 import { usePlayerStore } from '@/store/usePlayerStore'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
+import type { Sticker } from '@/modules/stickers/domain'
+import { StickerCanvas, StickerTray } from '@/components/stickers/Stickers'
 import {
     addComment, authorAvatarUrl, authorImage, countShare, deleteComment, deleteFlash, distanceText, fetchComments, fetchFiltered, filterFromParam, filterSlug, fitFontSize, FLASH_FILTERS, flashGradient, mediaSrc, PAGE_SIZE, postFlash,
     setFollowing, setLiked, shortCount, timeAgo, FLASH_COMMENT_MAX_CHARS, FLASH_MAX_CHARS, validateFlash, placeLabelOf, type FlashPlace,
@@ -185,7 +187,7 @@ function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, on
 }
 
 /** Comentários de um flash, numa folha que sobe de baixo */
-function CommentsSheet({ item, me, onClose, onCounted }: { item: FlashItem; me: string | null; onClose: () => void; onCounted: (delta: number) => void }) {
+export function CommentsSheet({ item, me, onClose, onCounted }: { item: FlashItem; me: string | null; onClose: () => void; onCounted: (delta: number) => void }) {
     const { colors } = useTheme()
     const router = useRouter()
     const [list, setList] = useState<FlashComment[] | null>(null)
@@ -242,7 +244,7 @@ function CommentsSheet({ item, me, onClose, onCounted }: { item: FlashItem; me: 
 }
 
 /** Postar um flash: texto e/ou foto ou vídeo e, se a pessoa quiser, o LOCAL (o flash aparece no Radar; o banco guarda só a posição aproximada e rua + bairro) */
-function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => void; onPosted: () => void }) {
+export function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => void; onPosted: () => void }) {
     const { colors } = useTheme()
     const [text, setText] = useState('')
     const [file, setFile] = useState<File | null>(null)
@@ -253,6 +255,7 @@ function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => vo
     const [pickingPlace, setPickingPlace] = useState(false)
     const [videoMax, setVideoMax] = useState<number | undefined>(undefined)   // limite do vídeo quando o envio pesado (R2) está ligado
     useEffect(() => { let on = true; r2Availability('media_r2').then((a) => { if (on && a.available) setVideoMax(a.maxBytes) }); return () => { on = false } }, [])
+    const [stickers, setStickers] = useState<Sticker[]>([])
     const problem = validateFlash({ content: text, file, videoMaxBytes: videoMax })
     const pick = (f: File | null) => {
         if (preview) URL.revokeObjectURL(preview)
@@ -262,7 +265,7 @@ function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => vo
     const post = async () => {
         if (problem || busy) { if (problem) toast.error(problem); return }
         setBusy(true)
-        try { await postFlash(me, text, file, { onProgress: setProgress, place }); toast.success('Flash no ar!'); onPosted(); onClose() } catch (e: any) { toast.error(e.message || 'Não foi possível postar.') } finally { setBusy(false); setProgress(null) }
+        try { await postFlash(me, text, file, { onProgress: setProgress, place, stickers }); toast.success('Flash no ar!'); onPosted(); onClose() } catch (e: any) { toast.error(e.message || 'Não foi possível postar.') } finally { setBusy(false); setProgress(null) }
     }
     return createPortal(
         <div className="fixed left-0 right-0 bottom-0 z-[80] flex items-end justify-center" style={{ top: 'calc(var(--shell-top, 74px) + 60px)', background: 'rgba(0,0,0,0.5)' }} onClick={onClose}>
@@ -272,12 +275,13 @@ function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => vo
                     <button onClick={onClose} aria-label="Fechar" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: `${colors.border}50`, color: colors.textPrimary }}><X size={18} /></button>
                 </div>
                 <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, FLASH_MAX_CHARS))} rows={4} placeholder="O que está acontecendo?" className="w-full rounded-2xl p-3 text-[15px] resize-none focus:outline-none" style={{ background: `${colors.border}40`, color: colors.textPrimary }} />
-                {preview && (
-                    <div className="relative rounded-2xl overflow-hidden" style={{ height: 180, background: '#000' }}>
-                        {file?.type.startsWith('video') ? <video src={preview} muted playsInline controls className="w-full h-full object-contain" /> : <img src={preview} alt="" className="w-full h-full object-cover" />}
-                        <button onClick={() => pick(null)} aria-label="Tirar" className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'rgba(0,0,0,0.6)' }}><X size={16} /></button>
-                    </div>
-                )}
+                <div className="relative rounded-2xl overflow-hidden" style={{ height: 180, background: preview ? '#000' : `${colors.border}40` }}>
+                    {preview && (file?.type.startsWith('video') ? <video src={preview} muted playsInline className="absolute inset-0 w-full h-full object-contain" /> : <img src={preview} alt="" className="absolute inset-0 w-full h-full object-cover" />)}
+                    {!preview && <span className="absolute inset-0 flex items-center justify-center text-[12px] font-black pointer-events-none" style={{ color: colors.textSecondary }}>Figurinhas aparecem aqui</span>}
+                    <StickerCanvas stickers={stickers} onChange={setStickers} className="absolute inset-0" />
+                    {preview && <button onClick={() => pick(null)} aria-label="Tirar" className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ background: 'rgba(0,0,0,0.6)', zIndex: 4 }}><X size={16} /></button>}
+                </div>
+                <StickerTray stickers={stickers} onAdd={(s) => setStickers((cur) => [...cur, s])} disabled={busy} />
                 {place ? (
                     <div className="flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: `${ORANGE}14`, border: `1px solid ${ORANGE}55` }}>
                         <MapPin size={16} className="flex-shrink-0" style={{ color: ORANGE }} />

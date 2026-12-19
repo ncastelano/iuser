@@ -29,18 +29,8 @@ export function OutdoorLogo({ kind, item, size, medal, index }: { kind: OutdoorK
     const radius = info.shape === 'circle' ? '9999px' : `${Math.round(size * 0.26)}px`
     // pessoa/motorista: a BORDA que a pessoa escolheu (avatar_borders) por fora da foto (23/11/2026, decisão do dono)
     const border = useAvatarBorder(kind === 'pessoas' || kind === 'motoristas' ? item.id : null)
-    // loja com NÍVEL: a moldura do nível no lugar da borda branca/medalha (a colocação já aparece no selo "1º" e na coroa)
-    if (kind === 'lojas' && item.level > 0) {
-        return (
-            <StoreFrame level={item.level} size={size} bg="#ffffff" className="flex-shrink-0">
-                <span className="relative block overflow-hidden" style={{ width: size, height: size, background: '#fff' }}>
-                    <span className="absolute inset-0 flex items-center justify-center font-black text-orange-500" style={{ fontSize: size * 0.4, background: 'linear-gradient(135deg,#ffedd5,#fee2e2)' }}>{item.name.replace('@', '').charAt(0).toUpperCase()}</span>
-                    {url && <img src={url} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />}
-                </span>
-            </StoreFrame>
-        )
-    }
-    // Pessoas: sem anel de medalha (a borda é a que a pessoa escolheu); a colocação aparece na COROA
+    // padrão de TODOS os outdoors (o das pessoas): sem anel colorido de medalha; a colocação aparece na COROA e no selo
+    // borda da medalha (ouro, prata, bronze) nos 3 primeiros de lojas, serviços, produtos... e a borda da pessoa nas pessoas
     const ring = kind === 'pessoas' ? null : medal
     const photo = (
         <span
@@ -106,10 +96,15 @@ export function RulesSheet({ kind, onClose }: { kind: OutdoorKind; onClose: () =
 }
 
 /** Mostra os `limit` melhores (padrão 20, a regra de todos os Outdoors) e, se houver mais, o botão "Ver mais" que abre /outdoor/<tipo> com todos. */
-export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', title, bare = false }: { kind: OutdoorKind; limit?: number; className?: string; title?: string; /** só a fileira de logos: sem o título e sem "Como pontua" (o "Ver mais" mostra tudo) */ bare?: boolean }) {
+export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', title, bare = false, v4 = false, semPontos = false }: { kind: OutdoorKind; limit?: number; className?: string; title?: string; /** só a fileira de logos: sem o título e sem "Como pontua" (o "Ver mais" mostra tudo) */ bare?: boolean; /** sem a etiqueta de pontos de cada item (ex.: o outdoor de motoristas na tela do pedido) */ semPontos?: boolean; /** home v4: texto branco e, no lugar de "Como pontua", "Como funciona" leva à página do outdoor */ v4?: boolean }) {
     const router = useRouter()
-    const { colors } = useTheme()
+    const { colors: themeColors } = useTheme()
+    // v4: texto escuro nas telas claras e claro nas escuras (antes era sempre branco e os nomes sumiam nas telas claras)
+    const claroV4 = useTheme((st) => st.current) === 'claro-v4'
+    const colors = v4 ? { ...themeColors, textPrimary: claroV4 ? '#0b0d10' : '#ffffff', textSecondary: claroV4 ? '#52525b' : '#a1a1aa', border: claroV4 ? '#e4e4e7' : '#3f3f46' } : themeColors
     const info = OUTDOOR_INFO[kind]
+    // os outdoors da v4 ganham cartão atrás de cada item, EXCETO o de pessoas (topo da home) e o de motoristas (igual ao de pessoas)
+    const cartao = false   // todos os outdoors seguem o padrão redondo das pessoas (sem cartão atrás)
     const [items, setItems] = useState<OutdoorItem[] | null | undefined>(undefined)   // undefined = carregando; null = falhou
     const [rulesOpen, setRulesOpen] = useState(false)
     useEffect(() => {
@@ -126,17 +121,23 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
     // Sem painel de fundo: só o título, os logos flutuando e os pontos, nas cores do tema da página
     return (
         <section aria-label={info.title} className={`relative ${className}`}>
-            {!bare && (
+            {!bare && !v4 && (
                 <div className="flex items-center gap-2">
                     <Crown size={16} className="flex-shrink-0" style={{ color: '#eab308' }} fill="#facc15" />
                     <p className="flex-1 min-w-0 text-[13px] font-black tracking-wide uppercase truncate" style={{ color: colors.textPrimary }}>{title || info.title}</p>
+                    {v4 ? (
+                        <button onClick={() => router.push(`/outdoor/${kind}`)} aria-label="Como funciona" className="flex items-center gap-1 h-7 pl-2.5 pr-2 rounded-full text-[11px] font-black transition active:scale-95" style={{ color: '#ffffff', border: `1px solid ${info.color}`, background: `${info.color}1f` }}>
+                            Como funciona <ChevronRight size={13} />
+                        </button>
+                    ) : (
                     <button onClick={() => setRulesOpen(true)} aria-label="Como pontua" className="flex items-center gap-1 h-7 pl-2 pr-2.5 rounded-full text-[11px] font-black transition active:scale-95" style={{ background: `${colors.border}40`, color: colors.textSecondary }}>
                         <Info size={13} /> Como pontua
                     </button>
+                    )}
                 </div>
             )}
 
-            <div className={`flex gap-3.5 overflow-x-auto scrollbar-hide -mx-4 px-4 ${bare ? 'pt-5' : 'pt-7'} pb-3 snap-x items-start`} style={{ WebkitOverflowScrolling: 'touch' }}>
+            <div className={`flex gap-3.5 overflow-x-auto scrollbar-hide -mx-4 px-4 ${v4 ? 'pt-4 scroll-px-4' : bare ? 'pt-5' : 'pt-7'} pb-3 snap-x items-start`} style={{ WebkitOverflowScrolling: 'touch' }}>
                 {items === undefined
                     ? Array.from({ length: 5 }).map((_, i) => (
                         <div key={i} className="flex-shrink-0 w-[76px] flex flex-col items-center gap-2">
@@ -153,12 +154,12 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
                             <Tag
                                 key={item.id}
                                 {...(href ? { onClick: () => router.push(href), 'aria-label': `${item.rank}º lugar: ${item.name}, ${pointsLabel(item.points)}` } : {})}
-                                className="snap-start flex-shrink-0 flex flex-col items-center text-center transition active:scale-95"
-                                style={{ width: medal ? 92 : 78 }}
+                                className={`snap-start flex-shrink-0 flex flex-col items-center text-center transition active:scale-95 ${cartao ? 'rounded-2xl px-2 pt-3 pb-2.5' : ''}`}
+                                style={cartao ? { width: medal ? 118 : 108, background: themeColors.surface, border: `1px solid ${themeColors.border}` } : { width: medal ? 92 : 78 }}
                             >
                                 <span className="relative" style={{ paddingTop: medal ? 0 : 7 }}>
                                     {/* pessoas: coroa nas 3 primeiras (ouro, prata, bronze); os outros tipos seguem só com a coroa de ouro */}
-                                    {medal && (kind === 'pessoas' || medal === 'gold') && <Crown size={24} className="absolute left-1/2 -translate-x-1/2 -top-[20px] z-10 drop-shadow" style={{ color: CROWN_COLOR[medal] }} fill={CROWN_COLOR[medal]} />}
+                                    {medal && <Crown size={24} className="absolute left-1/2 -translate-x-1/2 -top-[20px] z-10 drop-shadow" style={{ color: '#0b0d10' }} stroke="#0b0d10" strokeWidth={2} fill={CROWN_COLOR[medal]} />}
                                     <OutdoorLogo kind={kind} item={item} size={size} medal={medal} index={idx} />
                                     <span
                                         className="absolute -bottom-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full flex items-center justify-center text-[10px] font-black"
@@ -167,8 +168,8 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
                                         {item.rank}º
                                     </span>
                                 </span>
-                                <span className="mt-2 w-full text-[11px] font-black leading-tight line-clamp-2" style={{ color: colors.textPrimary }}>{item.name}</span>
-                                <span className="mt-1 text-[10px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap" style={{ background: `${info.color}1f`, color: info.color }}>{pointsLabel(item.points)}</span>
+                                <span className="mt-2 w-full min-h-[2.6em] text-[11px] font-black leading-tight line-clamp-2" style={{ color: colors.textPrimary }}>{item.name}</span>
+                                {!semPontos && <span className="mt-1 text-[10.5px] font-black px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: `${colors.border}66`, color: colors.textPrimary }}>{pointsLabel(item.points)}</span>}
                             </Tag>
                         )
                     })}
@@ -177,7 +178,7 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
                         <span className="w-[62px] h-[62px] rounded-full flex items-center justify-center" style={{ background: `${info.color}1f`, color: info.color, border: `2px dashed ${info.color}66` }}>
                             <ChevronRight size={24} />
                         </span>
-                        <span className="mt-2 text-[11px] font-black leading-tight" style={{ color: info.color }}>Ver mais</span>
+                        <span className="mt-2 text-[11px] font-black leading-tight" style={{ color: v4 ? '#ffffff' : info.color }}>Ver mais</span>
                     </button>
                 )}
             </div>

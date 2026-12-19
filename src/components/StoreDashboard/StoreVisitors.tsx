@@ -1,11 +1,13 @@
 // src/components/StoreVisitors.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { profileLabel } from '@/lib/profileDisplay'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { hexToRgb } from '@/lib/color'
 import {
     User,
@@ -18,8 +20,7 @@ import { ptBR as ptBRLocale } from 'date-fns/locale'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 import V3Section from './V3Section'
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -44,7 +45,7 @@ interface StoreVisitorsProps {
 type Period = 'today' | '7days' | '30days'
 
 export default function StoreVisitors({ storeId }: StoreVisitorsProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
 
     const [isExpanded, setIsExpanded] = usePersistedExpanded('storeVisitors', true)
@@ -269,7 +270,7 @@ export default function StoreVisitors({ storeId }: StoreVisitorsProps) {
                                     onClick={() => setPeriod(p)}
                                     style={{
                                         ...pillButtonStyle,
-                                        background: period === p ? GRADIENT : 'transparent',
+                                        background: period === p ? fillOf(colors) : 'transparent',
                                         color: period === p ? '#ffffff' : textSecondary,
                                         border: `1px solid ${period === p ? 'transparent' : colors.border}`,
                                     }}
@@ -289,7 +290,7 @@ export default function StoreVisitors({ storeId }: StoreVisitorsProps) {
                                         className="w-full rounded-t transition-all duration-300"
                                         style={{
                                             height: `${Math.max(height, 2)}%`,
-                                            background: item.count > 0 ? GRADIENT : `${'#f97316'}30`,
+                                            background: item.count > 0 ? fillOf(colors) : `${'#f97316'}30`,
                                             minHeight: item.count > 0 ? '8px' : '4px',
                                         }}
                                     />

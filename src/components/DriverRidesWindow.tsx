@@ -101,7 +101,7 @@ export function DriverRidesWindow() {
                                         <RideMiniMap thumb originLat={c.originLat as number} originLng={c.originLng as number} destLat={c.destLat as number} destLng={c.destLng as number} driverLat={null} driverLng={null} />
                                     ) : undefined}
                                     details={null}
-                                    onOpen={() => router.push(item.isCalled ? `/aceitar-corridas?tab=privado&ride=${item.id}` : `/aceitar-corridas?ride=${item.id}`)}
+                                    onOpen={(valor) => router.push((item.isCalled ? `/aceitar-corridas?tab=privado&ride=${item.id}` : `/aceitar-corridas?ride=${item.id}`) + (valor ? `&valor=${valor}` : ''))}
                                 />
                             </div>
                             <button

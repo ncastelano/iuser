@@ -62,8 +62,13 @@ function clockOf(min: number): string {
     return new Date(Date.now() + min * 60000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
 
-export default function AcompanharCorridaPage() {
+export default function AcompanharCorridaPage({ v4 = false }: { v4?: boolean } = {}) {
     const { colors } = useTheme()
+    // v4: só o desenho dos cartões muda (a lógica é a mesma)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const cardStyle = v4
+        ? { background: claro4 ? '#f4f5f7' : '#161a20' }
+        : { background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }
     const params = useParams()
     const id = Array.isArray(params.token) ? params.token[0] : params.token  // token do link (não é o id da corrida)
 
@@ -267,7 +272,7 @@ export default function AcompanharCorridaPage() {
                     )}
                 </div>
 
-                <div className="mx-4 rounded-2xl p-4" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
+                <div className="mx-4 rounded-2xl p-4" style={cardStyle}>
                     <p className="text-xs font-bold mb-2" style={{ color: colors.textSecondary }}>Passageiro: {data.requesterFirstName}</p>
                     <div className="flex items-start gap-2 text-xs" style={{ color: colors.textPrimary }}>
                         <MapPin size={13} className="flex-shrink-0 mt-0.5" style={{ color: '#22c55e' }} />
@@ -289,7 +294,7 @@ export default function AcompanharCorridaPage() {
                 </div>
 
                 {data.driver && (data.status === 'accepted' || data.status === 'completed') && (
-                    <div className="mx-4 rounded-2xl p-4 flex items-center gap-3" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}>
+                    <div className="mx-4 rounded-2xl p-4 flex items-center gap-3" style={cardStyle}>
                         <PlanAvatarRing userId={data.driver.id}>
                         {data.driver.avatarUrl ? (
                             <img src={data.driver.avatarUrl} className="w-12 h-12 rounded-full object-cover flex-shrink-0" alt="" />

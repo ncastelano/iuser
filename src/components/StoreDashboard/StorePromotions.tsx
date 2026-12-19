@@ -5,10 +5,12 @@
 // na vitrine da home. A conta de verdade (soma, desconto, limites) é do banco (`save_store_combo`); aqui só se monta e se mostra (regras puras em modules/promotions).
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Camera, Flame, Minus, Pause, Pencil, Play, Plus, Search, Tag, Trash2, X } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import FallbackImage from '@/components/FallbackImage'
 import ComboCollage from '@/components/promotions/ComboCollage'
@@ -18,7 +20,6 @@ import {
 } from '@/modules/promotions'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const ORANGE = '#f97316'
 const brl = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
 
@@ -31,7 +32,7 @@ function parseMoney(text: string): number {
 }
 
 export default function StorePromotions({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [combos, setCombos] = useState<StoreCombo[] | null>(null)
     const [dialog, setDialog] = useState<{ combo: StoreCombo | null } | null>(null)
     const [busy, setBusy] = useState<string | null>(null)
@@ -67,7 +68,7 @@ export default function StorePromotions({ storeId }: { storeId: string }) {
                 <button
                     onClick={() => setDialog({ combo: null })}
                     className="h-10 px-4 rounded-full text-xs font-black flex items-center gap-1.5 flex-shrink-0 transition active:scale-95"
-                    style={{ background: GRADIENT, color: '#fff' }}
+                    style={{ background: fillOf(colors), color: '#fff' }}
                 >
                     <Plus size={15} /> Montar promoção
                 </button>
@@ -88,7 +89,7 @@ export default function StorePromotions({ storeId }: { storeId: string }) {
                         const d = comboDiscount(total, c.price)
                         return (
                             <div key={c.id} className="flex items-center gap-3 p-2.5 rounded-2xl" style={{ border: `1px solid ${colors.border}`, opacity: c.is_active ? 1 : 0.6 }}>
-                                <div className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0" style={{ background: GRADIENT }}>
+                                <div className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0" style={{ background: fillOf(colors) }}>
                                     {c.combo_image_uploaded || c.items.length === 0
                                         ? <FallbackImage srcs={[c.image_url]} alt={c.name} name={c.name} className="w-full h-full object-cover" />
                                         : <ComboCollage items={c.items} chips={false} />}
@@ -131,7 +132,7 @@ export default function StorePromotions({ storeId }: { storeId: string }) {
 
 // ===== Montar / editar um combo =====
 function ComboDialog({ storeId, combo, onClose, onSaved }: { storeId: string; combo: StoreCombo | null; onClose: () => void; onSaved: () => void }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [items, setItems] = useState<CandidateItem[] | null>(null)
     const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries((combo?.items || []).map((i) => [i.item_id, i.quantity])))
     const [name, setName] = useState(combo?.name || '')
@@ -230,7 +231,7 @@ function ComboDialog({ storeId, combo, onClose, onSaved }: { storeId: string; co
                                 const q = qty[i.id] || 0
                                 return (
                                     <div key={i.id} className="flex items-center gap-2.5 p-2" style={{ borderTop: idx === 0 ? 'none' : `1px solid ${colors.border}55`, background: q > 0 ? `${ORANGE}12` : 'transparent' }}>
-                                        <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0" style={{ background: GRADIENT }}>
+                                        <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0" style={{ background: fillOf(colors) }}>
                                             <FallbackImage srcs={[i.image_url]} alt={i.name} name={i.name} className="w-full h-full object-cover" />
                                         </div>
                                         <div className="flex-1 min-w-0">
@@ -238,14 +239,14 @@ function ComboDialog({ storeId, combo, onClose, onSaved }: { storeId: string; co
                                             <p className="text-[11px]" style={{ color: colors.textSecondary }}>{brl(i.price)}{i.category ? ` · ${i.category}` : ''}</p>
                                         </div>
                                         {q === 0 ? (
-                                            <button onClick={() => setItemQty(i.id, 1)} aria-label={`Colocar ${i.name} no combo`} className="w-8 h-8 rounded-full flex items-center justify-center text-white flex-shrink-0 transition active:scale-90" style={{ background: GRADIENT }}><Plus size={15} strokeWidth={3} /></button>
+                                            <button onClick={() => setItemQty(i.id, 1)} aria-label={`Colocar ${i.name} no combo`} className="w-8 h-8 rounded-full flex items-center justify-center text-white flex-shrink-0 transition active:scale-90" style={{ background: fillOf(colors) }}><Plus size={15} strokeWidth={3} /></button>
                                         ) : (
                                             <span className="flex items-center gap-0.5 rounded-full p-0.5 flex-shrink-0" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
                                                 <button onClick={() => setItemQty(i.id, q - 1)} aria-label="Tirar uma unidade" className="w-7 h-7 rounded-full flex items-center justify-center" style={q === 1 ? { background: '#ef444418', color: '#ef4444' } : { background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}>
                                                     {q === 1 ? <Trash2 size={13} /> : <Minus size={14} />}
                                                 </button>
                                                 <span className="min-w-[22px] text-center text-[13px] font-black" style={{ color: colors.textPrimary }}>{q}</span>
-                                                <button onClick={() => setItemQty(i.id, q + 1)} aria-label="Colocar mais uma unidade" className="w-7 h-7 rounded-full flex items-center justify-center text-white" style={{ background: GRADIENT }}><Plus size={14} strokeWidth={3} /></button>
+                                                <button onClick={() => setItemQty(i.id, q + 1)} aria-label="Colocar mais uma unidade" className="w-7 h-7 rounded-full flex items-center justify-center text-white" style={{ background: fillOf(colors) }}><Plus size={14} strokeWidth={3} /></button>
                                             </span>
                                         )}
                                     </div>
@@ -293,7 +294,7 @@ function ComboDialog({ storeId, combo, onClose, onSaved }: { storeId: string; co
                     <div className="flex flex-col gap-2">
                         <span className="text-xs font-bold" style={{ color: colors.textPrimary }}>Foto do combo <span className="font-normal" style={{ color: colors.textSecondary }}>(opcional)</span></span>
                         <div className="flex items-center gap-3">
-                            <div className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0" style={{ background: GRADIENT, border: `1px solid ${colors.border}` }}>
+                            <div className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0" style={{ background: fillOf(colors), border: `1px solid ${colors.border}` }}>
                                 {photoUrl
                                     ? <img src={photoUrl} alt="Foto do combo" className="absolute inset-0 w-full h-full object-cover" />
                                     : collageItems.length > 0
@@ -327,7 +328,7 @@ function ComboDialog({ storeId, combo, onClose, onSaved }: { storeId: string; co
                     {error && (name.trim() || picked > 0 || priceText) && <p className="text-[11px]" style={{ color: colors.textSecondary }}>{COMBO_ERROR_TEXT[error]}</p>}
                     <div className="flex gap-2">
                         <button onClick={onClose} className="flex-1 h-12 rounded-full text-sm font-bold" style={{ border: `1.5px solid ${colors.border}`, color: colors.textSecondary }}>Cancelar</button>
-                        <button onClick={save} disabled={!!error || saving} className="flex-[1.4] h-12 rounded-full text-sm font-black text-white transition active:scale-95 disabled:opacity-40" style={{ background: GRADIENT }}>
+                        <button onClick={save} disabled={!!error || saving} className="flex-[1.4] h-12 rounded-full text-sm font-black text-white transition active:scale-95 disabled:opacity-40" style={{ background: fillOf(colors) }}>
                             {saving ? 'Salvando…' : combo ? 'Salvar alterações' : 'Criar promoção'}
                         </button>
                     </div>

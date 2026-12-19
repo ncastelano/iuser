@@ -1,9 +1,11 @@
 // app/(main)/StoreOperatingDays.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { X, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
@@ -38,8 +40,7 @@ const DEFAULT_WEEKLY = {
     '0': { isOpen: false, start: '09:00', end: '13:00', lunchStart: '', lunchEnd: '' },
 }
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -60,7 +61,7 @@ const pillButtonStyle = {
 const DAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
 export default function StoreOperatingDays({ storeId, onSaved }: StoreOperatingDaysProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
     // 3.0: cada dia mostra só o resumo do horário; toque no dia pra editar (um por vez)
     const [editingDay, setEditingDay] = useState<string | null>(null)
@@ -445,7 +446,7 @@ export default function StoreOperatingDays({ storeId, onSaved }: StoreOperatingD
                                             + {d.name}
                                         </button>
                                     ))}
-                                    <button onClick={() => copyDayTo(copyFrom, outros.map((d) => d.id))} className="text-[11.5px] font-black px-3 h-8 rounded-full text-white active:scale-95" style={{ background: GRADIENT }}>
+                                    <button onClick={() => copyDayTo(copyFrom, outros.map((d) => d.id))} className="text-[11.5px] font-black px-3 h-8 rounded-full text-white active:scale-95" style={{ background: fillOf(colors) }}>
                                         Todos os dias
                                     </button>
                                 </div>
@@ -506,7 +507,7 @@ export default function StoreOperatingDays({ storeId, onSaved }: StoreOperatingD
                                                 <button
                                                     onClick={() => { if (editing) setCopyFrom(day.id); setEditingDay(editing ? null : day.id) }}
                                                     className="text-[11px] font-black px-3 h-8 rounded-full flex-shrink-0"
-                                                    style={{ background: editing ? GRADIENT : `${colors.border}50`, color: editing ? '#fff' : textPrimary }}
+                                                    style={{ background: editing ? fillOf(colors) : `${colors.border}50`, color: editing ? '#fff' : textPrimary }}
                                                 >
                                                     {editing ? 'Pronto' : 'Editar'}
                                                 </button>
@@ -590,7 +591,7 @@ export default function StoreOperatingDays({ storeId, onSaved }: StoreOperatingD
                                 onClick={addBlockedDate}
                                 style={{
                                     ...pillButtonStyle,
-                                    background: GRADIENT,
+                                    background: fillOf(colors),
                                     color: '#ffffff',
                                 }}
                                 className="hover:opacity-80 transition-opacity"
@@ -656,7 +657,7 @@ export default function StoreOperatingDays({ storeId, onSaved }: StoreOperatingD
                             style={{
                                 ...pillButtonStyle,
                                 flex: 1,
-                                background: GRADIENT,
+                                background: fillOf(colors),
                                 color: '#ffffff',
                                 opacity: saving ? 0.7 : 1,
                             }}

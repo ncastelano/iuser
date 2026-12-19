@@ -6,10 +6,11 @@
 'use client'
 
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { Shimmer, SkeletonRegion } from '@/components/Skeleton'
 
 function Card({ children, highlight = false }: { children: React.ReactNode; highlight?: boolean }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     return (
         <div
             className="rounded-3xl mb-6 overflow-hidden"
@@ -41,7 +42,7 @@ function SectionRow({ title = 'w-2/5', sub = 'w-3/5', badge = false, accent }: {
 }
 
 export default function StoreDashboardSkeleton({ logo, name, slug }: { logo?: string | null; name?: string | null; slug?: string | null }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     return (
         <SkeletonRegion label="Carregando o painel da loja" className="w-full px-4 md:px-6 pb-28">
             {/* Informações da loja: a logo (e o nome) já aparecem */}

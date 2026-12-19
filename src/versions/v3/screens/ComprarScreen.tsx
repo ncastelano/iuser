@@ -108,6 +108,8 @@ export default function ComprarScreen() {
     const [category, setCategory] = useState<string>('todas')
     const [onlyOpen, setOnlyOpen] = useState(false)
     const [freeDelivery, setFreeDelivery] = useState(false)
+    // Desapegar: só os itens USADOS (de loja e de perfil)
+    const [soDesapego, setSoDesapego] = useState(false)
     const [limit, setLimit] = useState(PAGE)
 
     // categoria vinda do endereço (?categoria=alimentacao) — o link é compartilhável
@@ -189,21 +191,22 @@ export default function ComprarScreen() {
         if (category !== 'todas' && p.storeCategorySlug !== category) return false
         if (onlyOpen && !p.storeOpen) return false
         if (freeDelivery && !/gr[aá]tis/i.test(p.delivery || '')) return false
+        if (soDesapego && !p.desapego) return false
         return true
-    }, [category, onlyOpen, freeDelivery])
+    }, [category, onlyOpen, freeDelivery, soDesapego])
 
     const view = useMemo(() => {
         if (!data) return null
         const q = query.trim()
         const products = data.products.filter(passes).filter((p) => !q || matchesQuery([p.name, p.storeName, p.category], q))
-        const stores = data.stores.filter((s) => {
+        const stores = soDesapego ? [] : data.stores.filter((s) => {
             if (category !== 'todas' && s.categorySlug !== category) return false
             if (onlyOpen && !s.open) return false
             if (freeDelivery && !/gr[aá]tis/i.test(s.delivery || '')) return false
             return !q || matchesQuery([s.name, s.category], q)
         }).sort((a, b) => Number(b.open) - Number(a.open) || b.orders - a.orders || b.views - a.views)
         // Serviços: os de loja seguem a categoria/"aberta" da loja; os de pessoa só aparecem sem filtro (não têm categoria nem horário); entrega não se aplica
-        const services = sortServices(data.services.filter((v) => {
+        const services = sortServices(soDesapego ? [] : data.services.filter((v) => {
             if (freeDelivery) return false
             if (v.kind === 'store' ? (category !== 'todas' && v.storeCategorySlug !== category) || (onlyOpen && !v.storeOpen) : category !== 'todas' || onlyOpen) return false
             return !q || matchesQuery([v.name, v.ownerName, v.category], q)
@@ -217,7 +220,7 @@ export default function ComprarScreen() {
             trending: limitPerStore(sortTrending(products), 2).slice(0, 8),
             fresh: [...products].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 10),
         }
-    }, [data, passes, query, category, onlyOpen, freeDelivery])
+    }, [data, passes, query, category, onlyOpen, freeDelivery, soDesapego])
 
     // Voltar: se o campo veio da homepage, ele desce de volta ao lugar dele lá antes de sair
     const heroFromRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
@@ -417,6 +420,20 @@ export default function ComprarScreen() {
                 </button>
             </div>
 
+
+            {/* Filtros: tudo o que se pode comprar, e o "Desapegar" (itens usados) */}
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2 mt-1">
+                {[
+                    { k: 'tudo', label: 'Tudo', on: !soDesapego && !onlyOpen && !freeDelivery, act: () => { setSoDesapego(false); setOnlyOpen(false); setFreeDelivery(false) } },
+                    { k: 'desapegar', label: 'Desapegar', on: soDesapego, act: () => setSoDesapego((v) => !v), cor: '#16a34a' },
+                    { k: 'abertas', label: 'Abertas agora', on: onlyOpen, act: () => { setSoDesapego(false); setOnlyOpen((v) => !v) } },
+                    { k: 'gratis', label: 'Entrega grátis', on: freeDelivery, act: () => { setSoDesapego(false); setFreeDelivery((v) => !v) } },
+                ].map((f) => (
+                    <button key={f.k} onClick={f.act} className="flex-shrink-0 h-9 px-4 rounded-full text-[13px] font-black transition active:scale-95" style={chip(f.on, f.cor)}>
+                        {f.label}
+                    </button>
+                ))}
+            </div>
 
             {/* Conteúdo */}
             {view === null ? (

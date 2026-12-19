@@ -6,9 +6,10 @@
 // Desenho aprovado em /paginateste?lab=corrida.
 'use client'
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowRight, Banknote, Bike, Car, ChevronDown, Clock, CreditCard, Flame, Package, PawPrint, Pencil, QrCode, Store, TrendingUp, Truck, User, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 import SlideToConfirm from '@/components/SlideToConfirm'
 import { placeLabel } from '@/lib/serviceBoard'
@@ -25,6 +26,7 @@ const GRADIENT = 'linear-gradient(90deg, #f97316, #ef4444)'
 
 const brl = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`
 const kmText = (v: number) => `${v.toFixed(1).replace('.', ',')} km`
+const minText = (v: number) => `${Math.round(v)} min`
 
 function Money({ value, color, size = 44 }: { value: number; color: string; size?: number }) {
     const [int, cents] = value.toFixed(2).split('.')
@@ -72,7 +74,10 @@ interface RideSummaryCardProps {
     trip: { km: number | null; min: number | null }
     /** miniatura do mapa (RideMiniMap thumb) */
     thumb?: ReactNode
-    onOpen: () => void
+    /** abre a corrida; no card da Pedidos agora, o valor tocado vem junto */
+    onOpen: (valor?: number) => void
+    /** valor que já vem escolhido (o que a pessoa tocou no Pedidos agora) */
+    initialPick?: number | null
     /** o card completo (na home só leitura, em /aceitar-corridas com os botões de candidatar): aparece no "Detalhes" */
     details: ReactNode
     /** texto do botão grande (padrão: "Ver corrida e me candidatar") */
@@ -95,8 +100,8 @@ interface RideSummaryCardProps {
     mapNode?: ReactNode
 }
 
-export function RideSummaryCard({ ride, requester, price, approx = false, reference, fromPassenger, totalMin, toPickup, trip, thumb, onOpen, details, ctaLabel = 'Ver corrida e me candidatar', open: openProp, onOpenChange, topBadge, onApply, applying = false, applyBlocked = null, onInteract, variant, mapNode }: RideSummaryCardProps) {
-    const { colors } = useTheme()
+export function RideSummaryCard({ ride, requester, price, approx = false, reference, fromPassenger, totalMin, toPickup, trip, thumb, onOpen, details, ctaLabel = 'Ver corrida e me candidatar', open: openProp, onOpenChange, topBadge, onApply, applying = false, applyBlocked = null, onInteract, variant, mapNode , initialPick }: RideSummaryCardProps) {
+    const { colors } = useThemeV4()
     const router = useRouter()
     const [openOwn, setOpenOwn] = useState(false)
     // canetinha: digitar outro valor (só para cima), ao lado de +3
@@ -108,7 +113,11 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
     const hot = tier === 'great'
     const accent = tier === 'none' ? colors.textPrimary : hot ? '#ea580c' : GREEN
     // o valor ESCOLHIDO na lista do card aberto (RideOfferCard dentro do "Detalhes"): passa a ser o valor grande e o do deslizar
-    const [picked, setPicked] = useState<{ prices: number[] | null; blocked: string | null; own: boolean } | null>(null)
+    const [picked, setPicked] = useState<{ prices: number[] | null; blocked: string | null; own: boolean } | null>(() => (initialPick != null && initialPick > 0 ? { prices: [initialPick], blocked: null, own: false } : null))
+    // o valor que veio pela URL (tocado no Pedidos agora) também vale se o card chega depois de montado
+    useEffect(() => {
+        if (initialPick != null && initialPick > 0) setPicked({ prices: [initialPick], blocked: null, own: false })
+    }, [initialPick])
     const onPick = useCallback((p: number[] | null, b: string | null, own: boolean) => setPicked((cur) => (cur && String(cur.prices) === String(p) && cur.blocked === b && cur.own === own ? cur : { prices: p, blocked: b, own })), [])
     const pickCtx = useMemo(() => ({ initial: price, viewOnly: !onApply, set: onPick }), [price, onApply, onPick])
     const pickedPrices = picked?.prices ?? null
@@ -132,22 +141,13 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
     ) : null
     const waited = Math.floor((Date.now() - new Date(ride.created_at).getTime()) / 60000)
     const perHour = perHourOf(shownPrice, totalMin)
+    // o tempo do trecho e o total entram na linha de km de todos os cards
+    const totMinLine = totalMin ?? (toPickup.min != null && trip.min != null ? toPickup.min + trip.min : null)
     const spec = humanizeRideSpecs(ride)[0]
     const when = ride.scheduled_for
         ? `agendada para ${new Date(ride.scheduled_for).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
         : ago(ride.created_at)
 
-    const cta = onApply ? (
-                        <SlideToConfirm label={extraCount > 0 ? `Deslize para enviar ${extraCount + 1} valores` : `Deslize para se candidatar · ${brl(shownPrice)}`} ariaLabel={extraCount > 0 ? `Enviar ${extraCount + 1} valores, a partir de ${brl(shownPrice)}` : `Candidatar por ${brl(shownPrice)}`} busy={applying}
-                            blocked={picked ? (picked.prices == null ? 'Escolha um valor' : picked.blocked) : applyBlocked}
-                            onConfirm={() => onApply(pickedPrices?.[0] ?? price, pickedPrices ? pickedPrices.slice(1) : undefined)} onDragChange={onInteract} />
-                    ) : (
-                        <button onClick={onOpen} className="h-12 rounded-full text-white text-[14px] font-black flex items-center justify-center gap-2 active:scale-[0.98] transition" style={{ background: hot ? GRADIENT : ORANGE }}>
-                            {ctaLabel} <ArrowRight size={17} />
-                        </button>
-                    )
-
-    // VALORES para candidatar: a Tarifa iUser arredondada PARA CIMA e +1, +2, +3 (um toque já envia), e a canetinha para digitar outro valor
     const valueChoices = (
         <div className="flex flex-col gap-2">
                 {/* a Tarifa iUser arredondada PARA CIMA em reais inteiros; +1, +2 e +3 somam em cima dela (sempre valor redondo) */}
@@ -158,7 +158,7 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
                             const v = base + n
                             const on = pickedPrices ? pickedPrices[0] === v : n === 0
                             return (
-                                <button key={n} onClick={() => (onApply && !applyBlocked && !applying ? onApply(v) : pickCtx.set([v], null, false))} disabled={applying} className="h-11 px-4 rounded-full text-[14px] font-black active:scale-[0.98] transition" style={{ background: on ? GREEN : `${colors.border}40`, color: on ? '#0a0a0a' : colors.textPrimary }}>
+                                <button key={n} onClick={() => (onApply && !applyBlocked && !applying ? onApply(v) : variant === 'pedido' ? onOpen(v) : pickCtx.set([v], null, false))} disabled={applying} className="h-11 px-4 rounded-full text-[14px] font-black active:scale-[0.98] transition" style={{ background: on ? GREEN : `${colors.border}40`, color: on ? '#0a0a0a' : colors.textPrimary }}>
                                     {`R$ ${v}`}
                                 </button>
                             )
@@ -176,6 +176,19 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
                 )}
         </div>
     )
+    const cta = onApply ? (
+                        <SlideToConfirm label={extraCount > 0 ? `Deslize para enviar ${extraCount + 1} valores` : `Deslize para se candidatar · ${brl(shownPrice)}`} ariaLabel={extraCount > 0 ? `Enviar ${extraCount + 1} valores, a partir de ${brl(shownPrice)}` : `Candidatar por ${brl(shownPrice)}`} busy={applying}
+                            blocked={picked ? (picked.prices == null ? 'Escolha um valor' : picked.blocked) : applyBlocked}
+                            onConfirm={() => onApply(pickedPrices?.[0] ?? price, pickedPrices ? pickedPrices.slice(1) : undefined)} onDragChange={onInteract} />
+                    ) : variant === 'pedido' ? (
+                        valueChoices
+                    ) : (
+                        <button onClick={() => onOpen()} className="h-12 rounded-full text-white text-[14px] font-black flex items-center justify-center gap-2 active:scale-[0.98] transition" style={{ background: (colors as { v4Solid?: boolean }).v4Solid ? ORANGE : hot ? GRADIENT : ORANGE }}>
+                            {ctaLabel} <ArrowRight size={17} />
+                        </button>
+                    )
+
+    // VALORES para candidatar: a Tarifa iUser arredondada PARA CIMA e +1, +2, +3 (um toque já envia), e a canetinha para digitar outro valor
     if (variant === 'pedido') {
         // desenho de LISTA (Solicitações do canal): quem pediu com a nota, valor e km por trecho, rota, pagamento em destaque
         const totKm = toPickup.km != null && trip.km != null ? toPickup.km + trip.km : null
@@ -239,12 +252,12 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
                                 {/* a rota em km: partida → chegada (com uma parada, um traço no lugar da seta) = total */}
                                 <span className="flex items-center gap-1.5 flex-wrap text-[12.5px] font-black" style={{ color: colors.textPrimary }}>
                                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#22c55e' }} />
-                                    <span>{toPickup.km != null ? kmText(toPickup.km) : '—'}</span>
+                                    <span className="flex flex-col items-start leading-tight">{toPickup.min != null && <span className="text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{minText(toPickup.min)}</span>}<span>{toPickup.km != null ? kmText(toPickup.km) : '—'}</span></span>
                                     {stopsList.length > 0 ? <span className="w-[2px] h-3.5 rounded-full" style={{ background: colors.textSecondary }} /> : <span style={{ color: colors.textSecondary }}>→</span>}
                                     {stopsList.length > 0 && <><span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#eab308' }} /><span className="w-[2px] h-3.5 rounded-full" style={{ background: colors.textSecondary }} /></>}
                                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#dc2626' }} />
-                                    <span>{trip.km != null ? kmText(trip.km) : '—'}</span>
-                                    {totKm != null && <span className="font-black" style={{ color: colors.textSecondary }}>= {kmText(totKm)}</span>}
+                                    <span className="flex flex-col items-start leading-tight">{trip.min != null && <span className="text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{minText(trip.min)}</span>}<span>{trip.km != null ? kmText(trip.km) : '—'}</span></span>
+                                    {totKm != null && <span className="font-black flex flex-col items-start leading-tight" style={{ color: colors.textSecondary }}>{totMinLine != null && <span className="text-[10.5px] font-bold">{minText(totMinLine)}</span>}<span>= {kmText(totKm)}</span></span>}
                                 </span>
                                 {extraCount > 0 && pickedPrices && <span className="text-[12px] font-black" style={{ color: ORANGE }}>ou {pickedPrices.slice(1).map(brl).join(' ou ')}</span>}
                                 {/* o desenho completo: a etiqueta do valor e quanto rende por hora */}
@@ -287,7 +300,7 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
                         </div>
 
                         {/* valores: a Tarifa iUser e +1, +2, +3 reais; ou digitar outro valor (só para cima) */}
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-2" data-ride-pick>
                             <p className="text-[12.5px] font-bold" style={{ color: colors.textSecondary }}>Escolha o seu valor</p>
                             {valueChoices}
                         </div>
@@ -351,12 +364,12 @@ export function RideSummaryCard({ ride, requester, price, approx = false, refere
                         {/* a rota em km: partida → chegada (com parada, um traço no lugar da seta) = total */}
                         <span className="flex items-center gap-1.5 flex-wrap text-[12.5px] font-black" style={{ color: colors.textPrimary }}>
                             <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#22c55e' }} />
-                            <span>{toPickup.km != null ? kmText(toPickup.km) : '—'}</span>
+                            <span className="flex flex-col items-start leading-tight">{toPickup.min != null && <span className="text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{minText(toPickup.min)}</span>}<span>{toPickup.km != null ? kmText(toPickup.km) : '—'}</span></span>
                             {stops > 0 ? <span className="w-[2px] h-3.5 rounded-full" style={{ background: colors.textSecondary }} /> : <span style={{ color: colors.textSecondary }}>→</span>}
                             {stops > 0 && <><span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#eab308' }} /><span className="w-[2px] h-3.5 rounded-full" style={{ background: colors.textSecondary }} /></>}
                             <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: '#dc2626' }} />
-                            <span>{trip.km != null ? kmText(trip.km) : '—'}</span>
-                            {totKm != null && <span className="font-black" style={{ color: colors.textSecondary }}>= {kmText(totKm)}</span>}
+                            <span className="flex flex-col items-start leading-tight">{trip.min != null && <span className="text-[10.5px] font-bold" style={{ color: colors.textSecondary }}>{minText(trip.min)}</span>}<span>{trip.km != null ? kmText(trip.km) : '—'}</span></span>
+                            {totKm != null && <span className="font-black flex flex-col items-start leading-tight" style={{ color: colors.textSecondary }}>{totMinLine != null && <span className="text-[10.5px] font-bold">{minText(totMinLine)}</span>}<span>= {kmText(totKm)}</span></span>}
                         </span>
                         {/* a rota: de onde, para onde */}
                         {/* a rota: cada ponto com a cor do pino no mapa (verde partida, vermelho chegada) */}

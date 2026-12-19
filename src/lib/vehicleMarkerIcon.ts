@@ -20,16 +20,29 @@ const PATHS: Record<VehicleKind, string> = {
         <circle cx="19" cy="17" r="3" />
         <circle cx="5" cy="17" r="3" />
     `,
+    // bicicleta: o desenho do ícone enviado (rodas, quadro, selim e guidão)
     bicicleta: `
-        <circle cx="18.5" cy="17.5" r="3.5" />
-        <circle cx="5.5" cy="17.5" r="3.5" />
-        <circle cx="15" cy="5" r="1" />
-        <path d="M12 17.5V14l-3-3 4-3 2 3h2" />
+        <circle cx="5.5" cy="16.5" r="4.5" />
+        <circle cx="18.5" cy="16.5" r="4.5" />
+        <path d="M7.5 6.5H12" />
+        <path d="M5.5 16.5 L10.5 7 H16.5 L18.5 16.5" />
+        <path d="M10.5 7 L12 16.5 H5.5" />
+        <path d="M16.5 7 L18 4.5 H20.5" />
     `,
+}
+
+// Ícone 3D (sem fundo, sem círculo) para carro, moto e bicicleta, já com a transformação de rumo.
+export function iconeImagemHtml(kind: VehicleKind, size: number, transform?: string | null): string {
+    const src = kind === 'carro' ? '/icones/carro-3d.png' : kind === 'moto' ? '/icones/moto-3d.png' : '/icones/bicicleta-3d.png'
+    return `<img src="${src}" alt="" style="display:block;width:${size}px;height:${size}px;object-fit:contain;pointer-events:none;transition:transform .6s ease;${transform ? `transform:${transform};` : ''}" />`
 }
 
 // Só o traço do veículo (sem o círculo), pra usar de ícone dentro de outros marcadores.
 export function vehicleGlyphSvg(kind: VehicleKind, color: string, size = 26): string {
+    // a bicicleta é a imagem 3D (sem fundo) em vez do traço
+    if (kind === 'bicicleta') return `<img src="/icones/bicicleta-3d.png" alt="" width="${size}" height="${size}" style="display:block;width:${size}px;height:${size}px;object-fit:contain;pointer-events:none;" />`
+    if (kind === 'carro') return `<img src="/icones/carro-3d.png" alt="" width="${size}" height="${size}" style="display:block;width:${size}px;height:${size}px;object-fit:contain;pointer-events:none;" />`
+    if (kind === 'moto') return `<img src="/icones/moto-3d.png" alt="" width="${size}" height="${size}" style="display:block;width:${size}px;height:${size}px;object-fit:contain;pointer-events:none;" />`
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PATHS[kind]}</svg>`
 }
 

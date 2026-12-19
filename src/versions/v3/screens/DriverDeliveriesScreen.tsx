@@ -55,8 +55,11 @@ function Ring({ used, cap, size = 64, colors }: { used: number; cap: number; siz
 const STEPS = ['Aceitas', 'Loja', 'Pegar', 'Entregar'] as const
 const stepIndex = (p: ReturnType<typeof phaseOf>) => (p === 'accepted' ? 0 : p === 'to_store' ? 1 : p === 'at_store' ? 2 : 3)
 
-export default function DriverDeliveriesScreen() {
+export default function DriverDeliveriesScreen({ v4 = false }: { v4?: boolean } = {}) {
     const { colors } = useTheme()
+    // v4: só o desenho muda (fundo dos cartões no cinza v4); a lógica é a mesma
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surf = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
     const { userId } = useProfile()
     const [myName, setMyName] = useState<string | null>(null)
     const soft = `${colors.border}40`
@@ -336,7 +339,7 @@ export default function DriverDeliveriesScreen() {
             <div className="flex flex-col gap-2 w-full rounded-2xl p-3" style={{ background: `${ORANGE}12`, border: `1.5px solid ${ORANGE}` }}>
                 <p className="text-[12px] font-black" style={{ color: colors.textPrimary }}>Código de retirada <span className="font-bold" style={{ color: colors.textSecondary }}>— a loja informa depois de conferir os {active.length} {active.length === 1 ? 'pedido' : 'pedidos'} ({loadSummary})</span></p>
                 <input value={codeValue} onChange={(e) => { setCodeValue(e.target.value.replace(/\D/g, '').slice(0, 4)); setCodeError(null) }} inputMode="numeric" autoComplete="one-time-code" placeholder="0000" aria-label="Código de retirada" maxLength={4}
-                    className="h-14 rounded-2xl text-center text-3xl font-black tracking-[0.6em] outline-none" style={{ background: colors.surface, color: colors.textPrimary, border: `1.5px solid ${codeError ? '#ef4444' : colors.border}` }} />
+                    className="h-14 rounded-2xl text-center text-3xl font-black tracking-[0.6em] outline-none" style={{ background: surf, color: colors.textPrimary, border: `1.5px solid ${codeError ? '#ef4444' : colors.border}` }} />
                 {codeError && <p className="text-[12px] font-bold" style={{ color: '#ef4444' }}>{codeError}</p>}
                 <div className="flex gap-2">
                     <button onClick={() => { setCodeOpen(false); setCodeValue(''); setCodeError(null) }} className="h-11 px-4 rounded-full text-[13px] font-black" style={{ background: `${colors.border}60`, color: colors.textPrimary }}>Voltar</button>
@@ -390,7 +393,7 @@ export default function DriverDeliveriesScreen() {
                             {PROOF_REASONS.map((r) => <button key={r.code} onClick={() => setPhotoReason(r.code)} className="h-7 px-2.5 rounded-full text-[11px] font-black active:scale-95" style={photoReason === r.code ? { background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' } : { background: `${colors.border}60`, color: colors.textSecondary }}>{r.label}</button>)}
                         </div>
                         <input ref={photoInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) sendPhoto(current, f) }} />
-                        <button onClick={() => photoInput.current?.click()} disabled={busy === `p-${current.id}`} className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50" style={{ background: colors.surface, color: colors.textPrimary, border: `1.5px solid ${colors.border}` }}><Camera size={15} /> Tirar foto da entrega</button>
+                        <button onClick={() => photoInput.current?.click()} disabled={busy === `p-${current.id}`} className="h-10 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50" style={{ background: surf, color: colors.textPrimary, border: `1.5px solid ${colors.border}` }}><Camera size={15} /> Tirar foto da entrega</button>
                     </div>
                 )
             })()}
@@ -462,7 +465,7 @@ export default function DriverDeliveriesScreen() {
 
             {/* ===== A saída em andamento ===== */}
             {active.length > 0 && view === 'central' && (
-                <section className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: colors.surface, border: `1.5px solid ${ORANGE}`, boxShadow: '0 6px 20px #f9731626' }}>
+                <section className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: surf, border: `1.5px solid ${ORANGE}`, boxShadow: '0 6px 20px #f9731626' }}>
                     <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0"><h2 className="text-base font-black" style={{ color: colors.textPrimary }}>Sua saída · {active.length} {active.length === 1 ? 'entrega' : 'entregas'}</h2><p className="text-[11px]" style={{ color: ORANGE }}>{PHASE_LABEL[phase]}</p></div>
                         <span className="text-[12px] font-black px-2.5 py-1 rounded-full" style={{ background: `${GREEN}22`, color: '#16a34a' }}>{brl(earnings(active))}</span>
@@ -517,7 +520,7 @@ export default function DriverDeliveriesScreen() {
                                     {current.to && <a href={wazeUrl(current.to)} target="_blank" rel="noreferrer" className="h-10 rounded-full text-[12px] font-black flex items-center justify-center gap-1.5" style={{ background: '#33ccff33', color: '#0891b2' }}><Navigation size={14} /> Waze</a>}
                                     {current.to && <a href={mapsUrl(current.to)} target="_blank" rel="noreferrer" className="h-10 rounded-full text-[12px] font-black flex items-center justify-center gap-1.5" style={{ background: '#4285f433', color: '#2563eb' }}><MapPin size={14} /> Google Maps</a>}
                                 </div>
-                                <ul className="rounded-2xl p-3" style={{ background: colors.surface }}>
+                                <ul className="rounded-2xl p-3" style={{ background: surf }}>
                                     {itemsList(current.items).map((it, k) => <li key={k} className="text-[12px] flex items-center gap-1.5" style={{ color: colors.textPrimary }}><Package size={11} style={{ color: ORANGE }} />{it}</li>)}
                                 </ul>
                                 <DeliveryPayBox rideId={current.id} orderId={current.orderId} paymentMethod={current.paymentMethod} cashChangeFor={current.cashChangeFor} pickedUp={current.started} />
@@ -527,7 +530,7 @@ export default function DriverDeliveriesScreen() {
                                     <div className="flex flex-col gap-1.5 pt-1">
                                         <p className="text-[11px] font-black uppercase tracking-wide" style={{ color: colors.textSecondary }}>Depois</p>
                                         {ordered.slice(1).map((d, i) => (
-                                            <div key={d.id} className="flex items-center gap-2.5 rounded-2xl px-3 py-2" style={{ background: colors.surface }}>
+                                            <div key={d.id} className="flex items-center gap-2.5 rounded-2xl px-3 py-2" style={{ background: surf }}>
                                                 <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black flex-shrink-0" style={{ background: `${ORANGE}22`, color: ORANGE }}>{i + 2}</span>
                                                 <span className="min-w-0 flex-1"><span className="block text-[12px] font-black truncate" style={{ color: colors.textPrimary }}>{d.customerName}</span><span className="block text-[11px] truncate" style={{ color: colors.textSecondary }}>{shortAddress(d.address)}</span></span>
                                                 {d.to && ordered[i].to && <span className="text-[10px] font-bold flex-shrink-0" style={{ color: colors.textSecondary }}>{haversineKm(ordered[i].to as LatLng, d.to).toFixed(1)} km</span>}
@@ -567,7 +570,7 @@ export default function DriverDeliveriesScreen() {
                         </div>
                     ))}
                     {favStores.some((f) => f.status === 'accepted') && (
-                        <div className="rounded-3xl p-3.5" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                        <div className="rounded-3xl p-3.5" style={{ background: surf, border: `1px solid ${colors.border}` }}>
                             <p className="text-[11px] font-black uppercase tracking-wide flex items-center gap-1 mb-1.5" style={{ color: colors.textSecondary }}><Star size={11} fill="#eab308" stroke="#eab308" /> Você é favorito de</p>
                             <div className="flex flex-col gap-1.5">
                                 {favStores.filter((f) => f.status === 'accepted').map((f) => (
@@ -606,7 +609,7 @@ export default function DriverDeliveriesScreen() {
                 )}
 
                 {!loaded ? [0, 1].map((i) => <span key={i} className="block h-28 rounded-3xl animate-pulse mb-2.5" style={{ background: `${colors.border}40` }} />) : visibleOffers.length === 0 ? (
-                    <div className="rounded-3xl p-8 text-center" style={{ background: colors.surface, border: `1px dashed ${colors.border}` }}>
+                    <div className="rounded-3xl p-8 text-center" style={{ background: surf, border: `1px dashed ${colors.border}` }}>
                         <Flame size={30} className="mx-auto mb-2" style={{ color: colors.textSecondary }} />
                         <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Nenhuma entrega aberta agora</p>
                         <p className="text-xs mt-1" style={{ color: colors.textSecondary }}>Quando uma loja perto de você aceitar um pedido, a entrega aparece aqui na hora.</p>
@@ -618,7 +621,7 @@ export default function DriverDeliveriesScreen() {
                             const toStore = myPos && o.store ? haversineKm(myPos, o.store) : null
                             const ex = exclusive[o.id], exLeft = ex && tick >= 0 ? secondsLeft(ex.until) : 0
                             return (
-                                <div key={o.id} className="rounded-3xl p-4 transition" style={{ background: colors.surface, border: ex && exLeft > 0 ? '1.5px solid #eab308' : fresh.has(o.id) ? `1.5px solid ${GREEN}` : `1px solid ${colors.border}`, boxShadow: ex && exLeft > 0 ? '0 6px 20px #eab30830' : fresh.has(o.id) ? '0 6px 20px #22c55e30' : 'none' }}>
+                                <div key={o.id} className="rounded-3xl p-4 transition" style={{ background: surf, border: ex && exLeft > 0 ? '1.5px solid #eab308' : fresh.has(o.id) ? `1.5px solid ${GREEN}` : `1px solid ${colors.border}`, boxShadow: ex && exLeft > 0 ? '0 6px 20px #eab30830' : fresh.has(o.id) ? '0 6px 20px #22c55e30' : 'none' }}>
                                     {ex && exLeft > 0 && <p className="-mt-1 mb-2.5 text-[11px] font-black flex items-center gap-1" style={{ color: '#a16207' }}><Star size={12} fill="#eab308" stroke="#eab308" /> Favorita da {ex.storeName} · exclusiva por {countdown(exLeft)}</p>}
                                     <div className="flex items-start gap-3">
                                         <span className="w-11 h-11 rounded-2xl flex items-center justify-center text-white flex-shrink-0" style={{ background: GREEN }}><StoreIcon size={20} /></span>
@@ -646,7 +649,7 @@ export default function DriverDeliveriesScreen() {
 
             {/* ===== Hoje ===== */}
             {done.length > 0 && (
-                <section className="rounded-3xl overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                <section className="rounded-3xl overflow-hidden" style={{ background: surf, border: `1px solid ${colors.border}` }}>
                     <button onClick={() => setShowDone((v) => !v)} className="w-full flex items-center justify-between p-4 text-left">
                         <span><span className="block text-base font-black" style={{ color: colors.textPrimary }}>Entregas de hoje</span><span className="block text-[11px]" style={{ color: colors.textSecondary }}>{done.length} concluídas · <b style={{ color: '#16a34a' }}>{brl(todayTotal)}</b> de frete, 100% seu (o iUser fica só com a taxa do seu plano)</span></span>
                         {showDone ? <ChevronUp size={20} style={{ color: colors.textSecondary }} /> : <ChevronDown size={20} style={{ color: colors.textSecondary }} />}
@@ -662,7 +665,7 @@ export default function DriverDeliveriesScreen() {
 
             {/* ===== Avaliações recebidas ===== */}
             {reviews && reviews.count > 0 && (
-                <section className="rounded-3xl p-4" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                <section className="rounded-3xl p-4" style={{ background: surf, border: `1px solid ${colors.border}` }}>
                     <div className="flex items-center justify-between mb-2.5">
                         <div><h2 className="text-base font-black" style={{ color: colors.textPrimary }}>Avaliações recebidas</h2><p className="text-[11px]" style={{ color: colors.textSecondary }}>{reviews.count} {reviews.count === 1 ? 'avaliação' : 'avaliações'} das lojas</p></div>
                         {reviews.avg != null && <span className="flex items-center gap-1 text-lg font-black" style={{ color: '#ca8a04' }}><Star size={18} fill="#eab308" stroke="#eab308" /> {reviews.avg.toFixed(1).replace('.', ',')}</span>}
@@ -688,7 +691,7 @@ export default function DriverDeliveriesScreen() {
                     <div className="relative flex-1 min-h-0">
                         <DeliveryNavMap me={myPos} store={store} storeName={active[0]?.storeName} stops={navStops} target={navTarget} height="100%" full voice={state?.voice} colors={colors} />
                     </div>
-                    <div className="rounded-t-3xl px-4 pt-3 pb-5 flex flex-col gap-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]" style={{ background: colors.surface, borderTop: `1px solid ${colors.border}` }}>
+                    <div className="rounded-t-3xl px-4 pt-3 pb-5 flex flex-col gap-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]" style={{ background: surf, borderTop: `1px solid ${colors.border}` }}>
                         <button onClick={() => setSheetOpen((v) => !v)} className="flex items-center gap-2 text-left" aria-label="Detalhes da entrega">
                             <span className="w-9 h-9 rounded-full flex items-center justify-center text-white font-black flex-shrink-0" style={{ background: navTarget?.kind === 'store' ? GREEN : ORANGE }}>
                                 {navTarget?.kind === 'store' ? <StoreIcon size={17} /> : runDone + ordered.findIndex((d) => d.id === current?.id) + 1}

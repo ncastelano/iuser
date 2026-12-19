@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { ForceExpandedContext } from '@/hooks/usePersistedExpanded'
 import { URL_CHANGE_EVENT } from '@/lib/urlFocus'
 
@@ -47,7 +48,7 @@ export function useSecaoUrl<K extends string>(validas: readonly K[]) {
 export function PaginaPainel({ titulo, sub, cor, icone, onClose, rodape, children }: {
     titulo: string; sub?: string; cor: string; icone: ReactNode; onClose: () => void; rodape?: ReactNode; children: ReactNode
 }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [mounted, setMounted] = useState(false)
     useEffect(() => { setMounted(true) }, [])
     if (!mounted) return null

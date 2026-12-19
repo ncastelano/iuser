@@ -9,6 +9,7 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Package, PawPrint, Star, CalendarClock, Pencil, X, Users, Car, Baby, ShoppingBag, AlertTriangle, Accessibility, Eye, Banknote, CreditCard, QrCode, MapPin, Building2, Truck, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { Spinner } from '@/components/Spinner'
 import { placeLabel } from '@/lib/serviceBoard'
 import { humanizeRideSpecs, type HumanSpecKind, type RideSpecFields } from '@/lib/rideSpecs'
@@ -137,7 +138,7 @@ const kmText = (v: number) => `${v.toFixed(1).replace('.', ',')} km`
 // Card compacto e em linguagem simples: quem pediu, de onde pra onde, quanto
 // falta pra cada trecho e quanto cobrar — sem rótulos em caixa-alta.
 export function RideOfferCard({ ride, requester, storeName, platformPrice = 0, customPrice: customTripPrice = null, customPickup = 0, timeRate = null, timeExtras = 0, valueFromOwn = false, toPickup, trip, applying = false, onApply, onCounter, miniMap, footer, valueBox, onBack, onSkip, minHourly = null, protection = 'warn', onEditTariff, minPerMinute = 0, compact = false, pickup, tripFareNote, viewOnly = false, after }: RideOfferCardProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const GRADIENT = '#f97316'
     const bd = 'none'
     const [editing, setEditing] = useState(false)

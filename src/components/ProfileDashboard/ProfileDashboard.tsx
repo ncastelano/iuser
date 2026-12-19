@@ -2,7 +2,7 @@
 'use client'
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
@@ -110,7 +110,12 @@ export default function ProfileDashboard({
     const { colors, current: currentTheme, setTheme } = useTheme()
     const { bgMode, customBgUrl, setBgMode, setCustomBgUrl } = useProfile()
     const { fontSize, setFontSize } = useFontStore()
-    const surfaceRgb = hexToRgb(colors.surface)
+    // v4 (/homepage): cartões no cinza do tema v4 e destaques em laranja sólido; na v3 nada muda
+    const v4 = (usePathname() || '').startsWith('/homepage')
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surfaceBase = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
+    const grad = v4 ? '#f97316' : GRADIENT
+    const surfaceRgb = hexToRgb(surfaceBase)
     const [profile, setProfile] = useState<any>(null)
     const [loading, setLoading] = useState(true)
     usePageLoadBar(loading)
@@ -119,7 +124,7 @@ export default function ProfileDashboard({
     // ?secao=notificacoes (o sininho da barra da 3.0): rola até as notificações assim que o perfil carrega e de novo quando o conteúdo de cima termina de abrir (a altura muda)
     useEffect(() => {
         const secao = new URLSearchParams(window.location.search).get('secao')
-        const target = secao === 'notificacoes' ? 'notificacoes-do-perfil' : null
+        const target = ({ notificacoes: 'notificacoes-do-perfil', informacoes: 'informacoes-do-perfil', radar: 'radar-do-perfil', conta: 'conta-do-perfil' } as Record<string, string>)[secao ?? ''] ?? null
         if (!profile?.id || !target) return
         const go = () => document.getElementById(target)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
         const timers = [setTimeout(go, 400), setTimeout(go, 1600)]
@@ -883,7 +888,7 @@ export default function ProfileDashboard({
                             <div
                                 className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                                 style={{
-                                    background: GRADIENT,
+                                    background: grad,
                                     color: '#ffffff',
                                 }}
                             >
@@ -917,7 +922,7 @@ export default function ProfileDashboard({
                                             ...pillButtonStyle,
                                             padding: '0.2rem 0.6rem',
                                             fontSize: '0.6rem',
-                                            background: spendingPeriod === 'week' ? GRADIENT : 'transparent',
+                                            background: spendingPeriod === 'week' ? grad : 'transparent',
                                             color: spendingPeriod === 'week' ? '#ffffff' : colors.textSecondary,
                                         }}
                                         className="hover:scale-105 transition-transform"
@@ -930,7 +935,7 @@ export default function ProfileDashboard({
                                             ...pillButtonStyle,
                                             padding: '0.2rem 0.6rem',
                                             fontSize: '0.6rem',
-                                            background: spendingPeriod === 'month' ? GRADIENT : 'transparent',
+                                            background: spendingPeriod === 'month' ? grad : 'transparent',
                                             color: spendingPeriod === 'month' ? '#ffffff' : colors.textSecondary,
                                         }}
                                         className="hover:scale-105 transition-transform"
@@ -981,7 +986,7 @@ export default function ProfileDashboard({
                                                 className="w-full rounded-t transition-all duration-300"
                                                 style={{
                                                     height: `${Math.max(height, 4)}%`,
-                                                    background: GRADIENT,
+                                                    background: grad,
                                                     minHeight: '8px',
                                                     borderRadius: '4px 4px 0 0',
                                                 }}
@@ -1015,7 +1020,7 @@ export default function ProfileDashboard({
                                                                 className="w-full rounded-t transition-all duration-300"
                                                                 style={{
                                                                     height: `${Math.max(height, 4)}%`,
-                                                                    background: GRADIENT,
+                                                                    background: grad,
                                                                     minHeight: '8px',
                                                                     borderRadius: '4px 4px 0 0',
                                                                 }}
@@ -1125,7 +1130,7 @@ export default function ProfileDashboard({
                             {activeTab === 'compras' && (
                                 <div
                                     className="absolute bottom-0 left-0 right-0 h-0.5"
-                                    style={{ background: GRADIENT }}
+                                    style={{ background: grad }}
                                 />
                             )}
                         </button>
@@ -1154,7 +1159,7 @@ export default function ProfileDashboard({
                             {activeTab === 'favoritas' && (
                                 <div
                                     className="absolute bottom-0 left-0 right-0 h-0.5"
-                                    style={{ background: GRADIENT }}
+                                    style={{ background: grad }}
                                 />
                             )}
                         </button>
@@ -1183,7 +1188,7 @@ export default function ProfileDashboard({
                             {activeTab === 'avaliacoes' && (
                                 <div
                                     className="absolute bottom-0 left-0 right-0 h-0.5"
-                                    style={{ background: GRADIENT }}
+                                    style={{ background: grad }}
                                 />
                             )}
                         </button>
@@ -1414,7 +1419,7 @@ export default function ProfileDashboard({
             </div>
 
             {/* ===== Informações do Perfil — no topo (mesmo design de "Informações da Loja") ===== */}
-            <div className="mt-3 mb-6">
+            <div id="informacoes-do-perfil" className="mt-3 mb-6" style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
                 <ProfileInfo
                     headerAction={
                         <Link
@@ -1629,7 +1634,7 @@ export default function ProfileDashboard({
                                             onClick={() => setBgMode(opt.mode)}
                                             className={`relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all hover:scale-105 active:scale-95 ${isSelected ? 'text-white shadow-md' : ''}`}
                                             style={{
-                                                background: isSelected ? GRADIENT : 'transparent',
+                                                background: isSelected ? grad : 'transparent',
                                                 border: `1px solid ${isSelected ? 'transparent' : colors.border}`,
                                                 color: isSelected ? '#ffffff' : colors.textSecondary,
                                                 boxShadow: isSelected ? `0 4px 12px #f9731640` : 'none',
@@ -1661,7 +1666,7 @@ export default function ProfileDashboard({
                                 <div className="flex items-center gap-4 flex-1">
                                     <div
                                         className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
-                                        style={{ background: GRADIENT, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` }}
+                                        style={{ background: grad, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` }}
                                     >
                                         {customBgUrl ? (
                                             <img src={customBgUrl} className="w-full h-full object-cover" alt="Background" />
@@ -1684,7 +1689,7 @@ export default function ProfileDashboard({
                                         onClick={handleCfgBgButtonClick}
                                         disabled={cfgUploadingBg}
                                         className="px-6 py-3 rounded-full font-bold text-sm flex items-center gap-2 transition-all hover:scale-105 active:scale-95 shadow-lg disabled:opacity-50"
-                                        style={{ background: GRADIENT, color: '#ffffff', boxShadow: `0 4px 14px #f9731660` }}
+                                        style={{ background: grad, color: '#ffffff', boxShadow: `0 4px 14px #f9731660` }}
                                     >
                                         {cfgUploadingBg ? (
                                             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1707,7 +1712,7 @@ export default function ProfileDashboard({
                         )}
                 </DashboardSection>
 
-                {profile?.id && <ProfileRadarVisibility profileId={profile.id} />}
+                {profile?.id && <div id="radar-do-perfil" style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}><ProfileRadarVisibility profileId={profile.id} /></div>}
                 {profile?.id && <ProfileLocationSettings profileId={profile.id} />}
                 {profile?.id && <LastSeenSettings userId={profile.id} />}
 
@@ -1815,21 +1820,21 @@ export default function ProfileDashboard({
                                 <button
                                     onClick={() => setFontSize('normal')}
                                     className={`flex-1 py-3 rounded-full font-black uppercase text-[10px] tracking-wider transition-all hover:scale-105 active:scale-95 ${fontSize === 'normal' ? 'text-white shadow-md' : ''}`}
-                                    style={fontSize === 'normal' ? { background: GRADIENT, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` } : { background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textSecondary }}
+                                    style={fontSize === 'normal' ? { background: grad, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` } : { background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textSecondary }}
                                 >
                                     Padrão
                                 </button>
                                 <button
                                     onClick={() => setFontSize('large')}
                                     className={`flex-1 py-3 rounded-full font-black uppercase text-[11px] tracking-wider transition-all hover:scale-105 active:scale-95 ${fontSize === 'large' ? 'text-white shadow-md' : ''}`}
-                                    style={fontSize === 'large' ? { background: GRADIENT, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` } : { background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textSecondary }}
+                                    style={fontSize === 'large' ? { background: grad, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` } : { background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textSecondary }}
                                 >
                                     Grande
                                 </button>
                                 <button
                                     onClick={() => setFontSize('extra-large')}
                                     className={`flex-1 py-3 rounded-full font-black uppercase text-[12px] tracking-wider transition-all hover:scale-105 active:scale-95 ${fontSize === 'extra-large' ? 'text-white shadow-md' : ''}`}
-                                    style={fontSize === 'extra-large' ? { background: GRADIENT, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` } : { background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textSecondary }}
+                                    style={fontSize === 'extra-large' ? { background: grad, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` } : { background: 'transparent', border: `1px solid ${colors.border}`, color: colors.textSecondary }}
                                 >
                                     Enorme
                                 </button>
@@ -1850,7 +1855,7 @@ export default function ProfileDashboard({
                             disabled={cfgSaving}
                             style={{
                                 ...pillButtonFullStyle,
-                                background: GRADIENT,
+                                background: grad,
                                 color: '#ffffff',
                                 boxShadow: `0 4px 14px #f9731660`,
                                 opacity: cfgSaving ? 0.6 : 1,
@@ -1872,6 +1877,7 @@ export default function ProfileDashboard({
                 <PlanPromotions profileId={profile.id} />
 
                 {/* Conta: no fim da página */}
+                <div id="conta-do-perfil" style={{ scrollMarginTop: 'calc(var(--shell-top, 0px) + 12px)' }}>
                 <DashboardSection storageKey="config-conta" title="Conta" subtitle="Sair, pausar ou excluir sua conta">
                         {accountPaused && (
                             <div
@@ -1888,7 +1894,7 @@ export default function ProfileDashboard({
                                 disabled={pauseBusy}
                                 style={{
                                     ...pillButtonFullStyle,
-                                    background: GRADIENT,
+                                    background: grad,
                                     color: '#ffffff',
                                     boxShadow: `0 4px 14px #f9731660`,
                                     width: '100%',
@@ -1926,7 +1932,7 @@ export default function ProfileDashboard({
                             onClick={handleCfgLogout}
                             style={{
                                 ...pillButtonFullStyle,
-                                background: GRADIENT,
+                                background: grad,
                                 color: '#ffffff',
                                 boxShadow: `0 4px 14px #f9731660`,
                                 width: '100%',
@@ -1961,6 +1967,7 @@ export default function ProfileDashboard({
                             />
                         )}
                 </DashboardSection>
+                </div>
 
 
             </div>

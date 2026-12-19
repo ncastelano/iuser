@@ -17,6 +17,7 @@ import { AlertCircle, ArrowLeft, ChevronRight, Crown, Eye, EyeOff, Share2, Store
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
 import { cachedStoreLevels, levelOf, loadStoreLevels } from '@/modules/store-levels'
 import StoreFrame from '@/components/store/StoreFrame'
@@ -69,7 +70,7 @@ export default function EditarHub({ store, storeSlug, hasServices, whatsapp, blo
     onDelete: () => void
     onStoreChange: (patch: Record<string, unknown>) => void
 }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const router = useRouter()
     const slug = store.storeSlug || storeSlug
     const card = { background: colors.surface, border: `1px solid ${colors.border}` }
@@ -235,7 +236,7 @@ export default function EditarHub({ store, storeSlug, hasServices, whatsapp, blo
 }
 
 function Toggle({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     return (
         <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
             className="relative w-12 h-7 rounded-full flex-shrink-0 transition disabled:opacity-50" style={{ background: on ? ORANGE : `${colors.border}` }}>
@@ -247,7 +248,7 @@ function Toggle({ on, onChange, disabled, label }: { on: boolean; onChange: (v: 
 /** folha que sobe de baixo, acima da barra do app; o voltar do navegador fecha. Sem transform/blur no contêiner (os diálogos de dentro, como o
  *  LocationPicker, usam position: fixed e ficariam presos nele). */
 function Folha({ item, onClose, children }: { item: ItemGerenciar; onClose: () => void; children: ReactNode }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [mounted, setMounted] = useState(false)
     useEffect(() => { setMounted(true); const solta = lockBodyScroll(); const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; window.addEventListener('keydown', esc); return () => { solta(); window.removeEventListener('keydown', esc) } }, [onClose])
     if (!mounted) return null
@@ -283,7 +284,7 @@ function Folha({ item, onClose, children }: { item: ItemGerenciar; onClose: () =
 
 /** página do destino: no lugar do hub, com voltar + título presos no topo (abaixo da navbar da 3.0) */
 function Pagina({ item, loja, onClose, promo = false, children }: { item: ItemGerenciar; loja: string; onClose: () => void; promo?: boolean; children: ReactNode }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     useEffect(() => { window.scrollTo({ top: 0 }) }, [item.k])
     useEffect(() => { if (promo) setTimeout(() => document.getElementById('editar-promocoes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600) }, [promo])
     return createPortal(
@@ -304,7 +305,7 @@ function Pagina({ item, loja, onClose, promo = false, children }: { item: ItemGe
 }
 
 function EquipeDesligada({ onMudar, children }: { onMudar: () => void; children: ReactNode }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     return (
         <div>
             <div className="rounded-3xl p-4 mb-4" style={{ background: '#06b6d414', border: '1px solid #06b6d455' }}>

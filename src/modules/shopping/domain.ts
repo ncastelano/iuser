@@ -26,6 +26,10 @@ export interface ShopProduct {
     time: string | null
     /** quantas vezes a loja vendeu (peso do "em alta") */
     storeOrders: number
+    /** item USADO (desapego): de loja ou de perfil; não vai pro carrinho rápido */
+    desapego?: boolean
+    /** preço "de" (antes): só quando a loja põe um preço maior que o atual (promoção); null = sem promoção */
+    oldPrice?: number | null
 }
 
 /**
@@ -69,8 +73,8 @@ export function sortServices<T extends Pick<ShopService, 'viewCount' | 'storeOpe
  * Dá pra adicionar ao carrinho com um toque: tem preço, não pede adicionais (a pessoa precisa escolher na página do
  * produto), tem estoque e a loja está aberta. Os demais abrem a página do produto.
  */
-export function isQuickAddable(p: Pick<ShopProduct, 'price' | 'hasAddons' | 'stock' | 'storeOpen'>): boolean {
-    return p.price != null && p.price > 0 && !p.hasAddons && (p.stock == null || p.stock > 0) && p.storeOpen
+export function isQuickAddable(p: Pick<ShopProduct, 'price' | 'hasAddons' | 'stock' | 'storeOpen' | 'desapego'>): boolean {
+    return !p.desapego && p.price != null && p.price > 0 && !p.hasAddons && (p.stock == null || p.stock > 0) && p.storeOpen
 }
 
 export const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
