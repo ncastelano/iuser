@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import { supabase } from '@/lib/supabase/client'
-import { countDriversByKind, createVehicleIconMarkerElement, fetchRadarDrivers, type RadarDriverItem } from '@/lib/radarDrivers'
+import { countDriversByKind, createVehicleIconMarkerElement, fetchRadarDrivers, rumoEntre, type RadarDriverItem } from '@/lib/radarDrivers'
 
 const REFRESH_MS = 30_000
 
@@ -19,14 +19,19 @@ interface Options {
     focus: [number, number] | null
     /** tocou no marcador de um motorista */
     onSelect?: (driver: RadarDriverItem) => void
+    /** cor do marcador por tipo de veículo (só a v4 usa; o padrão é o verde do mapa) */
+    corDoTipo?: (kind: RadarDriverItem['kind']) => string
 }
 
-export function useActiveDriversLayer({ map, mapReady, enabled, focus, onSelect }: Options) {
+export function useActiveDriversLayer({ map, mapReady, enabled, focus, onSelect, corDoTipo }: Options) {
     const [drivers, setDrivers] = useState<RadarDriverItem[]>([])
     const [loaded, setLoaded] = useState(false)
     const markersRef = useRef<mapboxgl.Marker[]>([])
     const unmountsRef = useRef<(() => void)[]>([])
     const fittedRef = useRef(false)
+    // última posição de cada motorista e o rumo do último deslocamento (para girar o ícone)
+    const posicoesRef = useRef<Map<string, { lat: number; lng: number }>>(new Map())
+    const rumosRef = useRef<Map<string, number>>(new Map())
     const onSelectRef = useRef(onSelect)
     onSelectRef.current = onSelect
 
@@ -38,7 +43,15 @@ export function useActiveDriversLayer({ map, mapReady, enabled, focus, onSelect 
             if (document.visibilityState !== 'visible') return
             const c = focus ? { lng: focus[0], lat: focus[1] } : map.getCenter()
             const list = await fetchRadarDrivers(supabase, c.lat, c.lng, 30)
-            if (!cancelled && list) { setDrivers(list); setLoaded(true) }   // falha da consulta: mantém o que já havia e não afirma "sem motoristas"
+            if (!cancelled && list) {
+                // rumo: do ponto anterior até o atual, quando andou pelo menos 8 m (senão mantém o último)
+                for (const d of list) {
+                    const antes = posicoesRef.current.get(d.id)
+                    if (antes && (Math.abs(antes.lat - d.lat) > 0.00008 || Math.abs(antes.lng - d.lng) > 0.00008)) rumosRef.current.set(d.id, rumoEntre(antes, d))
+                    posicoesRef.current.set(d.id, { lat: d.lat, lng: d.lng })
+                }
+                setDrivers(list); setLoaded(true)
+            }   // falha da consulta: mantém o que já havia e não afirma "sem motoristas"
         }
         void run()
         const t = setInterval(() => { void run() }, REFRESH_MS)
@@ -73,7 +86,7 @@ export function useActiveDriversLayer({ map, mapReady, enabled, focus, onSelect 
             const { el, unmount } = createVehicleIconMarkerElement(d, () => {
                 map.flyTo({ center: [d.lng, d.lat], zoom: Math.max(map.getZoom(), 15), duration: 600 })
                 onSelectRef.current?.(d)
-            })
+            }, corDoTipo ? corDoTipo(d.kind) : undefined, rumosRef.current.get(d.id))
             unmountsRef.current.push(unmount)
             return new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([d.lng, d.lat]).addTo(map)
         })

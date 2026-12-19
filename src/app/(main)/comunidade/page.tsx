@@ -27,6 +27,8 @@ import {
     PinOff,
     Bookmark,
     Trash2,
+    ArrowLeft,
+    Search,
 } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/Spinner'
@@ -56,7 +58,7 @@ interface CommunityCard {
     activity: CommunityActivity | null
 }
 
-export default function ComunidadePage() {
+export default function ComunidadePage({ v4 = false }: { v4?: boolean } = {}) {
     const router = useRouter()
     const { userId, avatarUrl, profileSlug, loading: profileLoading } = useProfile()
     const { colors } = useTheme()
@@ -399,6 +401,20 @@ export default function ComunidadePage() {
 
             <main className={'relative z-10 h-full flex flex-col'} style={{ overscrollBehavior: 'none' }}>
                 <div className={'flex-shrink-0 w-full max-w-5xl mx-auto px-4 pt-4'}>
+                {v4 ? (
+                    <div className="px-4 md:px-6 pt-2 flex flex-col gap-3">
+                        <div className="flex items-center gap-3">
+                            <button type="button" onClick={() => router.push('/')} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}30`, color: colors.textPrimary }}>
+                                <ArrowLeft size={20} />
+                            </button>
+                            <p className="text-[18px] font-black" style={{ color: colors.textPrimary }}>Comunidades</p>
+                        </div>
+                        <label className="flex items-center gap-2 h-12 rounded-full px-4" style={{ background: `${colors.border}30` }}>
+                            <Search size={16} style={{ color: colors.textSecondary }} />
+                            <input ref={searchInputRef} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Buscar comunidade ou cidade..." className="flex-1 bg-transparent outline-none text-[14px] font-semibold" style={{ color: colors.textPrimary }} />
+                        </label>
+                    </div>
+                ) : (
                 <Header
                     title="Comunidades"
                     showBack={true}
@@ -425,6 +441,7 @@ export default function ComunidadePage() {
                         </button>
                     }
                 />
+                )}
                 </div>
 
                 <section className={'flex-1 min-h-0 overflow-y-auto w-full max-w-5xl mx-auto px-4 pt-1 pb-28'}>

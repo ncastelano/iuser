@@ -30,4 +30,4 @@ jobs:
         run: |
           ENC=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["PW"],safe=""))')
           echo "::add-mask::$ENC"
-          supabase db push --db-url "postgresql://postgres.${REF}:${ENC}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" --yes
+          supabase db push --include-all --db-url "postgresql://postgres.${REF}:${ENC}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" --yes

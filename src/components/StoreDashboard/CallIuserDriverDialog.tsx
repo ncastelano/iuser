@@ -1,15 +1,16 @@
 // components/StoreDashboard/CallIuserDriverDialog.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useEffect, useState } from 'react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { callAdminApi } from '@/lib/callAdminApi'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/lib/toast'
 import { Star, Truck, X } from 'lucide-react'
 import { acceptedOnly, fetchStoreFavorites, windowLabel, type FavoritesState } from '@/modules/favorites'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 interface Props {
     /** a loja do pedido: é ela que tem (ou não) motoristas favoritos */
     storeId?: string
@@ -21,7 +22,7 @@ interface Props {
 // Entrega iUser: chama um motorista da plataforma pra levar esse pedido, com
 // o frete da Tarifa iUser (a taxa que o cliente pagou). Aparece pros motoristas em /aceitar-corridas.
 export default function CallIuserDriverDialog({ storeId, order, onClose, onDispatched }: Props) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [busy, setBusy] = useState(false)
     // Favoritos: só aparece a escolha se a loja tem favorito aceito; começa no padrão da loja ("favoritos primeiro" ligado ou não)
     const [fav, setFav] = useState<FavoritesState | null>(null)
@@ -94,7 +95,7 @@ export default function CallIuserDriverDialog({ storeId, order, onClose, onDispa
                     onClick={submit}
                     disabled={busy || !(order.deliveryFee > 0)}
                     className="w-full py-3 rounded-full text-sm font-black text-white disabled:opacity-50 flex items-center justify-center gap-2"
-                    style={{ background: GRADIENT }}
+                    style={{ background: fillOf(colors) }}
                 >
                     {busy ? <Spinner size={14} color="#ffffff" /> : 'Chamar motorista'}
                 </button>

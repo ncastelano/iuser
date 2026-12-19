@@ -8,6 +8,16 @@
 import { type ReactNode } from 'react'
 import { Bike, BellRing, Car, Package, CheckCircle2, ChevronRight, Hand, Navigation2, Power, Radar, Star, Volume2, VolumeX, History, Wallet } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
+import CanalPainelV4 from '@/v4/screens/CanalPainelV4'
+
+// Props da aba Painel (a v3 e a v4 recebem as mesmas)
+export type DriverPanelProps = Parameters<typeof DriverPanelHomeV3>[0] & { v4?: boolean; pagina?: 'painel' | 'preferencias' }
+
+// v4: o mesmo painel, com o desenho v4 (a lógica e as ações são as mesmas)
+export default function DriverPanelHome(props: DriverPanelProps) {
+    if (props.v4) return <CanalPainelV4 {...props} />
+    return <DriverPanelHomeV3 {...props} />
+}
 
 const ORANGE = '#f97316'
 
@@ -21,7 +31,7 @@ function Switch({ on, color = ORANGE, label, onClick, busy }: { on: boolean; col
     )
 }
 
-export default function DriverPanelHome({
+function DriverPanelHomeV3({
     colors, driverStatus, driverModeActive, togglingMode, onToggleMode, missingCount, onContinueSignup,
     rides, deliveries = 0, candidacies, hasAccepted, acceptedIsDelivery = false, incoming = [], goTab,
     vehicleLabel, vehicles, pricingLabel, tariffLines, reviewsAvg, reviewsCount, ridesDone,

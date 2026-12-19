@@ -6,6 +6,7 @@ import { useDigitalHidden } from '@/lib/iosDigital'
 
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/lib/toast'
 import { handleShareLink } from '@/lib/share'
@@ -82,7 +83,7 @@ export default function StoreDashboard({
     previewLogo?: string | null
     previewName?: string | null
 }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
 
     const { userId } = useProfile()
     // Atendimento automático por WhatsApp: escondido, a menos que o administrador ligue (Admin → WhatsApp Bot)

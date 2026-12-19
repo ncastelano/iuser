@@ -10,7 +10,7 @@ import Header, { type Tab } from '@/components/Header'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import LoginAndRegister from '@/components/LoginAndRegister/LoginAndRegister'
 import { toast } from '@/lib/toast'
-import { Gift, Briefcase, MapPin, Building2, Eye, Trash2, Pencil, ClipboardCheck, CheckCircle2, Clock, History, HeartCrack } from 'lucide-react'
+import { Gift, Briefcase, MapPin, Building2, Eye, Trash2, Pencil, ClipboardCheck, CheckCircle2, Clock, History, HeartCrack, ArrowLeft, Search } from 'lucide-react'
 import { useMyOrigin } from '@/hooks/useMyOrigin'
 import ListFilters, { type SortOption, type CategoryOption } from '@/components/ListFilters'
 import PhotoCollage from '@/components/PhotoCollage'
@@ -43,15 +43,15 @@ import {
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 // useSearchParams (?pedido=) exige Suspense no App Router.
-export default function SerParceiroPage() {
+export default function SerParceiroPage({ v4 = false }: { v4?: boolean } = {}) {
     return (
         <Suspense fallback={null}>
-            <SerParceiroContent />
+            <SerParceiroContent v4={v4} />
         </Suspense>
     )
 }
 
-function SerParceiroContent() {
+function SerParceiroContent({ v4 = false }: { v4?: boolean }) {
     const router = useRouter()
     const searchParams = useSearchParams()
     // Vem de "Quero fazer esse serviço" na home: foca o card desse pedido e
@@ -73,6 +73,8 @@ function SerParceiroContent() {
     const { userId, avatarUrl, bgMode, customBgUrl, profileSlug, loading: profileLoading } = useProfile()
     const origin = useMyOrigin(userId)   // onde a pessoa está: serve para mostrar a distância de cada pedido
     const { colors } = useTheme()
+    // v4: só o desenho muda (a lógica é a mesma)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
 
     const [loading, setLoading] = useState(true)
     const [showLogin, setShowLogin] = useState(false)
@@ -357,6 +359,30 @@ function SerParceiroContent() {
             </div>
 
             <main className="relative z-10 min-h-dvh">
+                {v4 ? (
+                    <div className="px-4 md:px-6 pt-2 max-w-lg mx-auto flex flex-col gap-3">
+                        <div className="flex items-center gap-3">
+                            <button type="button" onClick={() => router.push('/')} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: claro4 ? '#f4f5f7' : '#161a20', color: colors.textPrimary }}>
+                                <ArrowLeft size={20} />
+                            </button>
+                            <p className="text-[18px] font-black" style={{ color: colors.textPrimary }}>Serviços disponíveis</p>
+                        </div>
+                        {!loading && !showLogin && (
+                            <label className="flex items-center gap-2 h-12 rounded-full px-4" style={{ background: claro4 ? '#f4f5f7' : '#161a20' }}>
+                                <Search size={16} style={{ color: colors.textSecondary }} />
+                                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Procurar serviço, motorista, pintor..." className="flex-1 bg-transparent outline-none text-[14px] font-semibold" style={{ color: colors.textPrimary }} />
+                            </label>
+                        )}
+                        <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+                            {headerTabs.map((tab) => (
+                                <button key={tab.id} type="button" onClick={tab.onClick} className="h-10 px-4 rounded-full text-[13px] font-black whitespace-nowrap transition"
+                                    style={tab.isActive ? { background: '#f97316', color: '#fff' } : { background: claro4 ? '#f4f5f7' : '#161a20', color: colors.textPrimary }}>
+                                    {tab.label}{tab.badge ? <span className="ml-1.5 opacity-80">{tab.badge.count}</span> : null}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                ) : (
                 <Header
                     title="Serviços disponíveis"
                     showBack={true}
@@ -367,6 +393,7 @@ function SerParceiroContent() {
                     onSearch={setSearchQuery}
                     tabs={headerTabs}
                 />
+                )}
 
                 <section className="px-4 md:px-6 mt-4 pb-24 max-w-lg mx-auto">
                     {loading && (
@@ -431,11 +458,13 @@ function SerParceiroContent() {
                                         id={`job-card-${job.id}`}
                                         // Tocar no card (fora dos botões) abre o pedido em tamanho grande e já conta a visita
                                         onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, textarea')) setViewJob(job) }}
-                                        className={'py-4 scroll-mt-32 flex cursor-pointer'}
-                                        style={{
-                                            borderBottom: `1px solid ${colors.border}50`,
-                                            background: focusId === job.id ? `${colors.accent}10` : undefined,
-                                        }}
+                                        className={v4 ? 'p-4 mb-3 rounded-3xl scroll-mt-32 flex cursor-pointer' : 'py-4 scroll-mt-32 flex cursor-pointer'}
+                                        style={v4
+                                            ? { background: focusId === job.id ? '#f9731620' : (claro4 ? '#f4f5f7' : '#161a20') }
+                                            : {
+                                                borderBottom: `1px solid ${colors.border}50`,
+                                                background: focusId === job.id ? `${colors.accent}10` : undefined,
+                                            }}
                                     >
                                         {/* O foco é o que a pessoa ESCREVEU (inteiro, em letra grande); em volta: quem pediu, as etiquetas e o botão. Sem foto nem ícone ao lado. */}
                                         <div className="flex-1 min-w-0 flex flex-col gap-2.5">

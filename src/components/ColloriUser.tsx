@@ -4,21 +4,17 @@
 import { Paintbrush, Check } from 'lucide-react'
 import { useTheme, type ThemeName } from '@/app/contexts/theme'
 
+// Só os dois temas da v4 (os antigos saíram das configurações; preferências salvas viram o tema v4 equivalente)
 const themeOptions: { id: ThemeName; label: string; preview: { bg: string; text: string; accent: string } }[] = [
     {
-        id: 'claro',
-        label: 'Claro',
-        preview: { bg: '#ffffff', text: '#111827', accent: '#f97316' },
+        id: 'claro-v4',
+        label: 'Claro v4',
+        preview: { bg: '#ffffff', text: '#0b0d10', accent: '#f97316' },
     },
     {
-        id: 'escuro-laranja',
-        label: 'Escuro + Laranja',
-        preview: { bg: '#000000', text: '#ffffff', accent: '#f97316' },
-    },
-    {
-        id: 'escuro-cinza',
-        label: 'Preto e branco',
-        preview: { bg: '#000000', text: '#ffffff', accent: '#6b7280' },
+        id: 'escuro-v4',
+        label: 'Escuro v4',
+        preview: { bg: '#0b0d10', text: '#ffffff', accent: '#f97316' },
     },
 ]
 

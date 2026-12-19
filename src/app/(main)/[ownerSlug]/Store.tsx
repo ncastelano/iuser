@@ -86,6 +86,8 @@ interface StoreProps {
 
 interface OwnerData {
     id: string
+    // seguir loja = seguir o dono (follows aponta para profiles)
+    follow_id?: string
     name: string
     slug: string
     type: 'store'
@@ -671,6 +673,7 @@ export function Store({
 
             const ownerData: OwnerData = {
                 id: store.id,
+                follow_id: store.owner_id,
                 name: store.name,
                 slug: store.storeSlug,
                 type: 'store',
@@ -715,7 +718,7 @@ export function Store({
             const { count: followers } = await supabase
                 .from('follows')
                 .select('*', { count: 'exact', head: true })
-                .eq('following_id', store.id)
+                .eq('following_id', store.owner_id)
 
             setFollowersCount(followers || 0)
 
@@ -724,7 +727,7 @@ export function Store({
                     .from('follows')
                     .select('*')
                     .eq('follower_id', currentUserId)
-                    .eq('following_id', store.id)
+                    .eq('following_id', store.owner_id)
                     .maybeSingle()
                 setIsFollowing(!!followData)
             }
@@ -780,7 +783,7 @@ export function Store({
         if (isFollowing) {
             setIsFollowing(false)
             setFollowersCount(prev => prev - 1)
-            const { error } = await supabase.from('follows').delete().eq('follower_id', currentUserId).eq('following_id', owner.id)
+            const { error } = await supabase.from('follows').delete().eq('follower_id', currentUserId).eq('following_id', owner.follow_id ?? owner.id)
             if (error) {
                 setIsFollowing(true)
                 setFollowersCount(prev => prev + 1)
@@ -789,7 +792,7 @@ export function Store({
         } else {
             setIsFollowing(true)
             setFollowersCount(prev => prev + 1)
-            const { error } = await supabase.from('follows').insert({ follower_id: currentUserId, following_id: owner.id })
+            const { error } = await supabase.from('follows').insert({ follower_id: currentUserId, following_id: owner.follow_id ?? owner.id })
             if (error) {
                 setIsFollowing(false)
                 setFollowersCount(prev => prev - 1)

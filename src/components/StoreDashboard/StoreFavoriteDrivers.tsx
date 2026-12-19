@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Search, Star, UserPlus, X } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { supabase } from '@/lib/supabase/client'
 import { getAvatarUrl } from '@/lib/avatar'
 import { toast } from '@/lib/toast'
@@ -19,7 +20,7 @@ import {
 const ORANGE = '#f97316', GREEN = '#22c55e'
 
 export default function StoreFavoriteDrivers({ storeId, v3 = false }: { storeId: string; v3?: boolean }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [enabled, setEnabled] = useState<boolean | null>(null)
     const [state, setState] = useState<FavoritesState | null>(null)
     const [q, setQ] = useState('')

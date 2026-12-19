@@ -1,6 +1,7 @@
 // components/AdminDashboard/ActivitySection.tsx
 'use client'
 
+import { fillOf } from './adminFill'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { Spinner } from '@/components/Spinner'
@@ -14,7 +15,6 @@ import { ptBR as ptBRLocale } from 'date-fns/locale'
 import type { ThemeColors } from '@/app/contexts/theme'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 interface ActivitySectionProps {
     cardStyle: React.CSSProperties
@@ -177,7 +177,7 @@ function VisitorsDialog({ windowId, colors, onClose }: { windowId: WindowId; col
                                             {v.profile?.avatarUrl ? (
                                                 <img src={v.profile.avatarUrl} alt="" className="w-11 h-11 rounded-full object-cover flex-shrink-0" />
                                             ) : (
-                                                <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-black text-white" style={{ background: v.userId ? GRADIENT : '#64748b' }}>
+                                                <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-black text-white" style={{ background: v.userId ? fillOf(colors) : '#64748b' }}>
                                                     {v.userId ? name.replace('@', '').charAt(0).toUpperCase() : '?'}
                                                 </span>
                                             )}
@@ -347,7 +347,7 @@ export default function ActivitySection({ cardStyle, colors }: ActivitySectionPr
                 }}
             >
                 <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT, color: '#ffffff' }}>
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: fillOf(colors), color: '#ffffff' }}>
                         <BarChart3 size={24} />
                     </div>
                     <div>
@@ -371,7 +371,7 @@ export default function ActivitySection({ cardStyle, colors }: ActivitySectionPr
                         <span>{registeredPct}% cadastrados</span>
                     </div>
                     <div className="h-2.5 rounded-full overflow-hidden flex" style={{ background: `${colors.border}30` }}>
-                        <div style={{ width: `${registeredPct}%`, background: GRADIENT }} />
+                        <div style={{ width: `${registeredPct}%`, background: fillOf(colors) }} />
                     </div>
                     <div className="flex gap-4 text-xs" style={{ color: colors.textSecondary }}>
                         <span className="flex items-center gap-1"><UserCheck size={13} style={{ color: '#22c55e' }} /> {summary.registeredUnique} cadastrados</span>
@@ -393,7 +393,7 @@ export default function ActivitySection({ cardStyle, colors }: ActivitySectionPr
                                         className="w-full rounded-t transition-all duration-300"
                                         style={{
                                             height: `${Math.max(height, 2)}%`,
-                                            background: item.count > 0 ? GRADIENT : `${'#f97316'}30`,
+                                            background: item.count > 0 ? fillOf(colors) : `${'#f97316'}30`,
                                             minHeight: item.count > 0 ? '8px' : '4px',
                                         }}
                                     />
@@ -420,7 +420,7 @@ export default function ActivitySection({ cardStyle, colors }: ActivitySectionPr
                             <span style={{ color: colors.textSecondary }}>{p.count}</span>
                         </div>
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: `${colors.border}30` }}>
-                            <div style={{ width: `${(p.count / maxPath) * 100}%`, background: GRADIENT, height: '100%' }} />
+                            <div style={{ width: `${(p.count / maxPath) * 100}%`, background: fillOf(colors), height: '100%' }} />
                         </div>
                     </div>
                 ))}
@@ -448,7 +448,7 @@ export default function ActivitySection({ cardStyle, colors }: ActivitySectionPr
                                             {v.profile?.avatarUrl ? (
                                                 <img src={v.profile.avatarUrl} alt="" className="w-11 h-11 rounded-full object-cover flex-shrink-0" />
                                             ) : (
-                                                <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-black text-white" style={{ background: isAnonymous ? '#64748b' : GRADIENT }}>
+                                                <span className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-black text-white" style={{ background: isAnonymous ? '#64748b' : fillOf(colors) }}>
                                                     {isAnonymous ? '?' : name.replace('@', '').charAt(0).toUpperCase()}
                                                 </span>
                                             )}

@@ -2,10 +2,12 @@
 
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect } from 'react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { hexToRgb } from '@/lib/color'
 import { formatBrazilianPhone, cleanPhoneNumber } from '@/lib/phone'
@@ -32,8 +34,7 @@ import {
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 import V3Section, { V3_GRADIENT } from './V3Section'
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -123,7 +124,7 @@ export default function Employee({
     storeName,
     onRefresh,
 }: EmployeeProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const surfaceRgb = hexToRgb(colors.surface)
 
     const [dialogOpen, setDialogOpen] = useState(false)
@@ -308,7 +309,7 @@ export default function Employee({
                                 onClick={handleAdd}
                                 style={{
                                     ...pillButtonStyle,
-                                    background: GRADIENT,
+                                    background: fillOf(colors),
                                     color: '#ffffff',
                                     boxShadow: `0 4px 12px #f9731640`,
                                 }}
@@ -648,7 +649,7 @@ export default function Employee({
                                 style={{
                                     ...pillButtonStyle,
                                     width: '100%',
-                                    background: GRADIENT,
+                                    background: fillOf(colors),
                                     color: '#ffffff',
                                     opacity: saving || !formName.trim() ? 0.5 : 1,
                                 }}

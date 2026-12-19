@@ -76,8 +76,13 @@ const ORDER_STATUS_INFO: Record<string, { label: string; color: string }> = {
     paid: { label: 'Finalizado', color: '#3b82f6' },
 }
 
-export default function EntregadorPage() {
+export default function EntregadorPage({ v4 = false }: { v4?: boolean } = {}) {
     const { colors } = useTheme()
+    // v4: só o desenho dos cartões muda (a lógica é a mesma)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const cardStyle = v4
+        ? { background: claro4 ? '#f4f5f7' : '#161a20' }
+        : { background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }
     const params = useParams()
     const token = Array.isArray(params.token) ? params.token[0] : params.token
 
@@ -277,7 +282,7 @@ export default function EntregadorPage() {
                             <div
                                 key={stop.assignmentId}
                                 className="rounded-2xl p-4"
-                                style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: colors.shadow }}
+                                style={cardStyle}
                             >
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2">

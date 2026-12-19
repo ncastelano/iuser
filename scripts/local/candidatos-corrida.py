@@ -100,7 +100,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--para', default='admin-teste', help='profileSlug de quem pede a corrida')
     ap.add_argument('--max', type=int, default=5, help='candidatos por corrida (a corrida lota com 5)')
-    ap.add_argument('--gap', type=float, nargs=2, default=[30, 30], help='segundos entre um candidato e o próximo')
+    ap.add_argument('--gap', type=float, nargs=2, default=[5, 5], help='segundos entre um candidato e o próximo')
     a = ap.parse_args()
 
     who = q_local(f"select id, name from profiles where \"profileSlug\" = {esc(a.para)}")

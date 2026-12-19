@@ -21,11 +21,14 @@ const int = (s: string): number | null => { const n = parseInt(s, 10); return Nu
 
 interface Photo { key: string; path?: string; file?: File; url: string }
 
-export default function AnunciarImovelScreen() {
+export default function AnunciarImovelScreen({ v4 = false }: { v4?: boolean } = {}) {
     const { colors } = useTheme()
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; fundo cinza do tema v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const grad = v4 ? '#f97316' : GRADIENT
     const router = useRouter()
     const { userId, loading: profileLoading } = useProfile()
-    const soft = `${colors.border}40`
+    const soft = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : `${colors.border}40`
     const fileRef = useRef<HTMLInputElement>(null)
 
     const [editId, setEditId] = useState<string | null>(null)
@@ -192,7 +195,7 @@ export default function AnunciarImovelScreen() {
                     <div className="min-w-0">
                         <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Para anunciar você precisa de um plano ativo</p>
                         <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>Pós-pago: R$ 0,50 por imóvel anunciado, sem mensalidade. Pré-pago: sem taxa por anúncio.</p>
-                        <button onClick={() => router.push('/planos')} className="mt-2 h-9 px-4 rounded-full text-xs font-black text-white" style={{ background: GRADIENT }}>Ver planos</button>
+                        <button onClick={() => router.push('/planos')} className="mt-2 h-9 px-4 rounded-full text-xs font-black text-white" style={{ background: grad }}>Ver planos</button>
                     </div>
                 </div>
             )}
@@ -203,7 +206,7 @@ export default function AnunciarImovelScreen() {
                         {photos.map((p, i) => (
                             <div key={p.key} className="relative aspect-square rounded-2xl overflow-hidden" style={{ background: soft }}>
                                 <img src={p.url} alt="" className="w-full h-full object-cover" />
-                                {i === 0 && <span className="absolute left-1.5 top-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-white" style={{ background: GRADIENT }}>Capa</span>}
+                                {i === 0 && <span className="absolute left-1.5 top-1.5 text-[10px] font-black px-2 py-0.5 rounded-full text-white" style={{ background: grad }}>Capa</span>}
                                 <button onClick={() => setPhotos((cur) => cur.filter((x) => x.key !== p.key))} aria-label="Remover foto" className="absolute right-1.5 top-1.5 w-7 h-7 rounded-full flex items-center justify-center text-white" style={{ background: 'rgba(0,0,0,0.6)' }}><Trash2 size={13} /></button>
                             </div>
                         ))}
@@ -235,7 +238,7 @@ export default function AnunciarImovelScreen() {
                         </select>
                     ))}
                     <div className="flex gap-2">
-                        {RENTAL_KINDS.map((k) => <button key={k.id} onClick={() => setKind(k.id)} className="flex-1 h-11 rounded-full text-[13px] font-black" style={kind === k.id ? { background: GRADIENT, color: '#fff' } : { background: soft, color: colors.textPrimary }}>{k.label}</button>)}
+                        {RENTAL_KINDS.map((k) => <button key={k.id} onClick={() => setKind(k.id)} className="flex-1 h-11 rounded-full text-[13px] font-black" style={kind === k.id ? { background: grad, color: '#fff' } : { background: soft, color: colors.textPrimary }}>{k.label}</button>)}
                     </div>
                     <div className={grid2}>
                         {field('bedrooms', 'Quartos', input(bedrooms, setBedrooms, { inputMode: 'numeric', placeholder: '0' }))}
@@ -244,12 +247,12 @@ export default function AnunciarImovelScreen() {
                         {field('area', 'Área (m²)', input(area, setArea, { inputMode: 'decimal', placeholder: '0' }))}
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={() => setFurnished((v) => !v)} className="flex-1 h-11 rounded-full text-[13px] font-black" style={furnished ? { background: GRADIENT, color: '#fff' } : { background: soft, color: colors.textPrimary }}>Mobiliado</button>
-                        <button onClick={() => setPets((v) => !v)} className="flex-1 h-11 rounded-full text-[13px] font-black" style={pets ? { background: GRADIENT, color: '#fff' } : { background: soft, color: colors.textPrimary }}>Aceita pet</button>
+                        <button onClick={() => setFurnished((v) => !v)} className="flex-1 h-11 rounded-full text-[13px] font-black" style={furnished ? { background: grad, color: '#fff' } : { background: soft, color: colors.textPrimary }}>Mobiliado</button>
+                        <button onClick={() => setPets((v) => !v)} className="flex-1 h-11 rounded-full text-[13px] font-black" style={pets ? { background: grad, color: '#fff' } : { background: soft, color: colors.textPrimary }}>Aceita pet</button>
                     </div>
                     <div>
                         <span className="block text-[12px] font-black mb-1.5" style={{ color: colors.textPrimary }}>O que tem</span>
-                        <div className="flex flex-wrap gap-2">{AMENITIES.map((a) => <button key={a} onClick={() => toggleAmenity(a)} className="h-9 px-3 rounded-full text-xs font-black" style={amenities.includes(a) ? { background: GRADIENT, color: '#fff' } : { background: soft, color: colors.textPrimary }}>{a}</button>)}</div>
+                        <div className="flex flex-wrap gap-2">{AMENITIES.map((a) => <button key={a} onClick={() => toggleAmenity(a)} className="h-9 px-3 rounded-full text-xs font-black" style={amenities.includes(a) ? { background: grad, color: '#fff' } : { background: soft, color: colors.textPrimary }}>{a}</button>)}</div>
                     </div>
                     {field('description', 'Descrição', <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={4000} placeholder="Conte o que o imóvel tem de bom, a vizinhança, o que está incluso…" className="w-full px-4 py-3 rounded-2xl text-sm focus:outline-none resize-none" style={{ background: soft, color: colors.textPrimary }} />)}
                     {field('rules', 'Regras da casa (opcional)', <textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={3} maxLength={1500} placeholder="Ex.: silêncio depois das 22h, não fuma…" className="w-full px-4 py-3 rounded-2xl text-sm focus:outline-none resize-none" style={{ background: soft, color: colors.textPrimary }} />)}
@@ -291,7 +294,7 @@ export default function AnunciarImovelScreen() {
 
             <div className="fixed inset-x-0 z-30 px-4 pb-4 pt-6 pointer-events-none" style={{ bottom: 'var(--staging-banner-h, 0px)', background: `linear-gradient(to top, ${colors.background} 55%, transparent)` }}>
                 <div className="max-w-lg mx-auto pointer-events-auto">
-                    <button onClick={submit} disabled={saving} className="w-full h-14 rounded-full flex items-center justify-center gap-2 text-white font-black text-sm disabled:opacity-60" style={{ background: GRADIENT, boxShadow: '0 8px 24px #f9731655' }}>
+                    <button onClick={submit} disabled={saving} className="w-full h-14 rounded-full flex items-center justify-center gap-2 text-white font-black text-sm disabled:opacity-60" style={{ background: grad, boxShadow: '0 8px 24px #f9731655' }}>
                         {saving ? <Spinner size={18} color="#fff" /> : <Building2 size={18} />} {editId ? 'Salvar alterações' : 'Publicar anúncio'}
                     </button>
                 </div>

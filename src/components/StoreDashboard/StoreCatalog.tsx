@@ -7,17 +7,18 @@
 // certo pré-selecionado (?type=service pros serviços).
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { hexToRgb } from '@/lib/color'
 import { Package, Wrench, Plus, Pencil, ArrowUpDown } from 'lucide-react'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
 import { startOfDay } from 'date-fns'
 import V3Section, { V3_GRADIENT } from './V3Section'
 
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 const pillButtonStyle = {
     padding: '0.75rem 1.25rem',
@@ -55,7 +56,7 @@ interface StoreCatalogProps {
 }
 
 export default function StoreCatalog({ storeId, storeSlug, kind, all = false }: StoreCatalogProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const router = useRouter()
     const surfaceRgb = hexToRgb(colors.surface)
 
@@ -163,7 +164,7 @@ export default function StoreCatalog({ storeId, storeSlug, kind, all = false }: 
                                 </div>
                                 <button
                                     onClick={() => router.push(createHref)}
-                                    style={{ ...pillButtonStyle, background: GRADIENT, color: '#ffffff', boxShadow: `0 4px 12px #f9731640` }}
+                                    style={{ ...pillButtonStyle, background: fillOf(colors), color: '#ffffff', boxShadow: `0 4px 12px #f9731640` }}
                                     className="hover:scale-105 transition-transform"
                                 >
                                     <Plus size={14} /> Adicionar
@@ -178,7 +179,7 @@ export default function StoreCatalog({ storeId, storeSlug, kind, all = false }: 
                                     <p className="text-sm" style={{ color: colors.textSecondary }}>{emptyLabel}</p>
                                     <button
                                         onClick={() => router.push(createHref)}
-                                        style={{ ...pillButtonStyle, background: GRADIENT, color: '#ffffff' }}
+                                        style={{ ...pillButtonStyle, background: fillOf(colors), color: '#ffffff' }}
                                         className="mx-auto hover:opacity-80 transition-opacity"
                                     >
                                         <Plus size={14} /> {createLabel}

@@ -10,6 +10,7 @@ import { CalendarDays, Eye, GraduationCap, Package, Plus, Search } from 'lucide-
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import CategoryOrderSheet from './CategoryOrderSheet'
 import { orderCategories } from '@/lib/categoryOrder'
 
@@ -40,7 +41,7 @@ export default function CatalogoV3({ storeId, storeSlug, hasServices, aba, onAba
     categoryOrder: string[] | null
     onCategoryOrder: (o: string[]) => void
 }) {
-    const { colors: c } = useTheme()
+    const { colors: c } = useThemeV4()
     const router = useRouter()
     const [itens, setItens] = useState<Item[] | null>(null)
     const [cat, setCat] = useState('Todos')

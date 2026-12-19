@@ -2,6 +2,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { useTheme, type ThemeColors } from '@/app/contexts/theme'
 import { supabase } from '@/lib/supabase/client'
 import { Spinner } from '@/components/Spinner'
@@ -64,7 +65,12 @@ const SECTIONS: { id: Section; label: string; icon: typeof Send }[] = [
 // ninguém), mas cada ação de verdade ainda re-verifica no servidor.
 export default function AdminDashboard() {
     const { colors } = useTheme()
-    const surfaceRgb = hexToRgb(colors.surface)
+    // v4 (/homepage/administrador): os cartões das seções ficam no cinza do tema v4; a lógica é a mesma
+    const v4 = (usePathname() || '').startsWith('/homepage')
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surfaceBase = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
+    const colorsAdmin = (v4 ? { ...colors, surface: surfaceBase, v4Solid: true } : colors) as ThemeColors
+    const surfaceRgb = hexToRgb(surfaceBase)
     const [section, setSection] = useState<Section>('atividade')
     const [checking, setChecking] = useState(true)
     const [authorized, setAuthorized] = useState(false)
@@ -124,34 +130,34 @@ export default function AdminDashboard() {
                 })}
             </div>
 
-            {section === 'atividade' && <ActivitySection cardStyle={cardStyle} colors={colors} />}
-            {section === 'pagamentos' && <SubscriptionsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'concedidos' && <GrantsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'financeiro' && <FinanceSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'bordas' && <AvatarBordersSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'brinde' && <FreeTrialSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'tarifas' && <PlatformTariffsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'entregas' && <><DeliverySettingsSection cardStyle={cardStyle} colors={colors} /><div className="mt-3"><DeliveryRulesCard cardStyle={cardStyle} colors={colors} /></div></>}
-            {section === 'saques' && <WithdrawalsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'graduacao' && <GraduationSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'status' && <IuserStatusSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'denuncias' && <ModerationSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'conquistas' && <ConquistasSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'uploads' && <UploadsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'creditos' && <CreditsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'forum' && <ForumAdminSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'avisos' && <CampaignsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'disputas' && <DeliveryDisputesSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'manual' && <ManualSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'pontuacao' && <PointsSection cardStyle={cardStyle} colors={colors} />}
-            {section === 'hierarquia' && <HierarchyAdmin cardStyle={cardStyle} colors={colors} />}
-            {section === 'whatsapp' && <WhatsAppBotSection cardStyle={cardStyle} colors={colors} />}
+            {section === 'atividade' && <ActivitySection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'pagamentos' && <SubscriptionsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'concedidos' && <GrantsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'financeiro' && <FinanceSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'bordas' && <AvatarBordersSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'brinde' && <FreeTrialSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'tarifas' && <PlatformTariffsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'entregas' && <><DeliverySettingsSection cardStyle={cardStyle} colors={colorsAdmin} /><div className="mt-3"><DeliveryRulesCard cardStyle={cardStyle} colors={colorsAdmin} /></div></>}
+            {section === 'saques' && <WithdrawalsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'graduacao' && <GraduationSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'status' && <IuserStatusSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'denuncias' && <ModerationSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'conquistas' && <ConquistasSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'uploads' && <UploadsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'creditos' && <CreditsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'forum' && <ForumAdminSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'avisos' && <CampaignsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'disputas' && <DeliveryDisputesSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'manual' && <ManualSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'pontuacao' && <PointsSection cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'hierarquia' && <HierarchyAdmin cardStyle={cardStyle} colors={colorsAdmin} />}
+            {section === 'whatsapp' && <WhatsAppBotSection cardStyle={cardStyle} colors={colorsAdmin} />}
             {section === 'planos' && (
                 <div className="space-y-5">
-                    <PlanManageSection cardStyle={cardStyle} colors={colors} />
-                    <PlanPricingSection cardStyle={cardStyle} colors={colors} />
-                    <ServicePricingSection cardStyle={cardStyle} colors={colors} />
-                    <PlanCodesSection cardStyle={cardStyle} colors={colors} />
+                    <PlanManageSection cardStyle={cardStyle} colors={colorsAdmin} />
+                    <PlanPricingSection cardStyle={cardStyle} colors={colorsAdmin} />
+                    <ServicePricingSection cardStyle={cardStyle} colors={colorsAdmin} />
+                    <PlanCodesSection cardStyle={cardStyle} colors={colorsAdmin} />
                 </div>
             )}
         </div>

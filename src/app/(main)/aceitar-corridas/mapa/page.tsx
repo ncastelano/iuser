@@ -204,15 +204,15 @@ const SHEET_MIN_VH = 22
 const SHEET_MAX_VH = 60
 const SHEET_PADDING_PX = 36
 
-export default function AceitarCorridasMapaPage() {
+export default function AceitarCorridasMapaPage({ v4 = false }: { v4?: boolean } = {}) {
     return (
         <Suspense fallback={null}>
-            <AceitarCorridasMapaContent />
+            <AceitarCorridasMapaContent v4={v4} />
         </Suspense>
     )
 }
 
-function AceitarCorridasMapaContent() {
+function AceitarCorridasMapaContent({ v4 = false }: { v4?: boolean }) {
     // os avisos (ilha) desta navegação aparecem EM CIMA: a parte de baixo é do card da corrida
     useEffect(() => { setToastPlacement('top'); return () => setToastPlacement('bottom') }, [])
     const router = useRouter()
@@ -222,6 +222,8 @@ function AceitarCorridasMapaContent() {
     // Volta pro card da mesma corrida em /aceitar-corridas (rola até ele e destaca).
     const backUrl = previewRideId ? `/aceitar-corridas?ride=${previewRideId}` : '/aceitar-corridas'
     const { colors } = useTheme()
+    // v4: só o desenho do card muda (a lógica é a mesma)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
     const { userId, loading: profileLoading } = useProfile()
 
     const containerRef = useRef<HTMLDivElement | null>(null)
@@ -617,6 +619,42 @@ function AceitarCorridasMapaContent() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [!!navTarget])
 
+    // ===== PASSAGEIRO NO MAPA: a função do banco só entrega a posição quando ele está a até 500 m =====
+    const passageiroMarkerRef = useRef<mapboxgl.Marker | null>(null)
+    useEffect(() => {
+        const map = mapRef.current
+        const rideId = acceptedRide?.id
+        if (!map || !mapReady || !rideId) {
+            passageiroMarkerRef.current?.remove()
+            passageiroMarkerRef.current = null
+            return
+        }
+        let vivo = true
+        const ler = async () => {
+            const { data } = await supabase.rpc('get_ride_passenger_position', { p_ride: rideId })
+            if (!vivo) return
+            const p = Array.isArray(data) ? data[0] : null
+            if (!p) {
+                passageiroMarkerRef.current?.remove()
+                passageiroMarkerRef.current = null
+                return
+            }
+            if (!passageiroMarkerRef.current) {
+                passageiroMarkerRef.current = new mapboxgl.Marker({ element: marker('#18181b', 'Passageiro') }).setLngLat([p.lng, p.lat]).addTo(map)
+            } else {
+                passageiroMarkerRef.current.setLngLat([p.lng, p.lat])
+            }
+        }
+        void ler()
+        const t = setInterval(ler, 4000)
+        return () => {
+            vivo = false
+            clearInterval(t)
+            passageiroMarkerRef.current?.remove()
+            passageiroMarkerRef.current = null
+        }
+    }, [mapReady, acceptedRide?.id])
+
     // ===== MARCADORES FIXOS (partida/paradas/chegada) — redesenha se a corrida mudar =====
     useEffect(() => {
         const map = mapRef.current
@@ -918,10 +956,12 @@ function AceitarCorridasMapaContent() {
     const stop2Done = !hasStop2 || !!acceptedRide.stop2_reached_at
 
     const routeLine = `${shortAddress(acceptedRide.origin_address)} → ${acceptedRide.stop1_address ? `${shortAddress(acceptedRide.stop1_address)} → ` : ''}${acceptedRide.stop2_address ? `${shortAddress(acceptedRide.stop2_address)} → ` : ''}${shortAddress(acceptedRide.destination_address)}`
-    const primaryBtn = 'w-full py-3.5 rounded-xl font-black uppercase text-sm tracking-wider transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:hover:scale-100 flex items-center justify-center gap-2'
-    const primaryStyle = { background: GRADIENT, color: '#fff' }
-    const secondaryBtn = 'flex-1 py-3 rounded-xl font-black uppercase text-xs tracking-wider transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5'
-    const secondaryStyle = { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }
+    const primaryBtn = v4 ? 'w-full h-12 rounded-full font-black text-[14px] flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60' : 'w-full py-3.5 rounded-xl font-black uppercase text-sm tracking-wider transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:hover:scale-100 flex items-center justify-center gap-2'
+    const primaryStyle = v4 ? { background: '#f97316', color: '#fff' } : { background: GRADIENT, color: '#fff' }
+    const secondaryBtn = v4 ? 'flex-1 h-11 rounded-full font-black text-[13px] flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-60' : 'flex-1 py-3 rounded-xl font-black uppercase text-xs tracking-wider transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5'
+    const secondaryStyle = v4
+        ? { background: claro4 ? '#f4f5f7' : '#161a20', color: claro4 ? '#0b0d10' : '#ffffff', border: 'none' }
+        : { background: `${colors.border}30`, color: colors.textSecondary, border: `1px solid ${colors.border}` }
     // "Indo para: Partida · 0.9 km · 2 min" no próprio card (no lugar do antigo "Indo até o ponto de partida" e da ilha que ficava no topo do mapa)
     const hora = (m: number) => new Date(Date.now() + m * 60000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
     // o horário de chegada muda com o trânsito e com as paradas: é recalculado a cada posição nova da rota
@@ -957,7 +997,7 @@ function AceitarCorridasMapaContent() {
                 className="relative flex-shrink-0 rounded-t-3xl px-4 pt-3 pb-6 overflow-y-auto"
                 style={{
                     zIndex: 50,
-                    background: colors.surface,
+                    background: v4 ? (claro4 ? '#ffffff' : '#0b0d10') : colors.surface,
                     boxShadow: '0 -8px 30px rgba(0,0,0,0.35)',
                     height: `${sheetHeightVh}vh`,
                     transform: sheetShown ? 'translateY(0)' : 'translateY(100%)',

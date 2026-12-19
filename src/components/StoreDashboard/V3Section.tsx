@@ -6,10 +6,12 @@
 // com o cartão de vidro de cada componente).
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useContext, type ReactNode } from 'react'
 import { ForceExpandedContext } from '@/hooks/usePersistedExpanded'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 
 /** dentro de uma folha/página do "Editar loja" da 3.0 a seção já vem ABERTA e sem a seta (a folha já é aquela coisa) */
 export const V3SectionForceOpen = ForceExpandedContext
@@ -35,7 +37,7 @@ export default function V3Section({
     className?: string
     children?: ReactNode
 }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const forced = useContext(V3SectionForceOpen)
     const collapsible = !!onToggle && !forced
     const open = !collapsible || !!expanded

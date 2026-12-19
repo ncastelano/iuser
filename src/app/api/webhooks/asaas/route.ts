@@ -25,6 +25,9 @@ interface AsaasWebhookPayload {
 
 const DRIVER_DEBT_REFERENCE_PREFIX = 'driver_debt:'
 
+// Eventos em que a cobrança deixa de valer (estorno, chargeback ou exclusão).
+const REVERSAL_EVENTS = ['PAYMENT_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_DELETED']
+
 // Compara o token em tempo constante (não vaza, pelo tempo de resposta, quantos caracteres batem).
 function tokenMatches(given: string | null): boolean {
     if (!ASAAS_WEBHOOK_TOKEN || !given) return false
@@ -40,6 +43,26 @@ export async function POST(req: Request) {
 
     const payload = (await req.json()) as AsaasWebhookPayload
     const payment = payload.payment
+
+    // Estorno, chargeback ou exclusão de pagamento: a cobrança não vale mais.
+    // Assinatura vira cancelada (não há mais cobrança recorrente). Estorno de dívida
+    // do Pós-pago e de compras ainda não tem tratamento automático (precisa de tipo
+    // próprio de lançamento no banco): fica registrado para ajuste manual.
+    if (REVERSAL_EVENTS.includes(payload.event) && payment) {
+        if (payment.subscription) {
+            const { error } = await supabaseAdmin
+                .from('subscriptions')
+                .update({ status: 'canceled', updated_at: new Date().toISOString() })
+                .eq('asaas_subscription_id', payment.subscription)
+            if (error) {
+                console.error('Erro ao cancelar assinatura após estorno:', error)
+                return NextResponse.json({ error: error.message }, { status: 500 })
+            }
+            return NextResponse.json({ ok: true })
+        }
+        console.error('[asaas] estorno sem tratamento automático:', payload.event, payment.id, payment.externalReference)
+        return NextResponse.json({ ok: true, manual: true })
+    }
 
     // Compra do Outdoor (pacote de pontos; multiplicadores antigos ainda pendentes): credita. purchase_fulfill é idempotente.
     if (!payment?.subscription && payment?.externalReference?.startsWith('purchase:')) {

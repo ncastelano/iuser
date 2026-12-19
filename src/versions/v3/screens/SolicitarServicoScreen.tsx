@@ -33,9 +33,12 @@ const STAGES: { id: RequestStage; label: string; empty: string }[] = [
     { id: 'concluido', label: 'Concluídos', empty: 'Os serviços que terminarem ficam guardados aqui, com a avaliação.' },
 ]
 
-export default function SolicitarServicoScreen() {
+export default function SolicitarServicoScreen({ v4 = false }: { v4?: boolean } = {}) {
     const router = useRouter()
     const { colors } = useTheme()
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; cartão no cinza v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const grad = v4 ? '#f97316' : GRADIENT
     const { userId, loading: profileLoading } = useProfile()
     const soft = `${colors.border}40`
 
@@ -155,10 +158,10 @@ export default function SolicitarServicoScreen() {
             <div
                 key={r.id}
                 className="w-full rounded-3xl overflow-hidden text-left"
-                style={{ background: colors.surface, border: `1.5px solid ${highlight ? '#f97316' : colors.border}`, boxShadow: highlight ? '0 4px 16px #f9731630' : colors.shadow }}
+                style={v4 ? { background: claro4 ? '#f4f5f7' : '#161a20', border: `1.5px solid ${highlight ? '#f97316' : 'transparent'}`, boxShadow: highlight ? '0 4px 16px #f9731630' : 'none' } : { background: colors.surface, border: `1.5px solid ${highlight ? '#f97316' : colors.border}`, boxShadow: highlight ? '0 4px 16px #f9731630' : colors.shadow }}
             >
                 <button onClick={() => setOpenId(r.id)} className="w-full p-3 flex gap-3 text-left transition active:opacity-80">
-                    <span className="w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 flex items-center justify-center text-white" style={{ background: GRADIENT }}>
+                    <span className="w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 flex items-center justify-center text-white" style={{ background: grad }}>
                         {r.photoUrl ? <img src={r.photoUrl} alt="" className="w-full h-full object-cover" /> : <Icon size={26} />}
                     </span>
                     <span className="flex-1 min-w-0">
@@ -187,7 +190,7 @@ export default function SolicitarServicoScreen() {
                                             <button onClick={() => c.slug && router.push(`/${c.slug}`)} disabled={!c.slug} className="w-full flex items-start gap-3 text-left">
                                                 {c.avatarUrl
                                                     ? <img src={c.avatarUrl} alt="" className="w-12 h-12 rounded-full object-cover flex-shrink-0" />
-                                                    : <span className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT }}><Users size={18} color="#fff" /></span>}
+                                                    : <span className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: grad }}><Users size={18} color="#fff" /></span>}
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-[15px] font-black leading-tight truncate" style={{ color: colors.textPrimary }}>{who}</span>
                                                     <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold" style={{ color: colors.textSecondary }}>
@@ -278,7 +281,7 @@ export default function SolicitarServicoScreen() {
             <button
                 onClick={() => openComposer()}
                 className="mt-4 w-full h-12 rounded-full font-black text-sm text-white flex items-center justify-center gap-2 transition active:scale-[0.98]"
-                style={{ background: GRADIENT, boxShadow: '0 6px 18px #f9731655' }}
+                style={{ background: grad, boxShadow: '0 6px 18px #f9731655' }}
             >
                 <Plus size={18} strokeWidth={3} /> Pedir um serviço
             </button>
@@ -294,7 +297,7 @@ export default function SolicitarServicoScreen() {
                             key={s.id}
                             onClick={() => setStage(s.id)}
                             className="relative h-10 px-2 rounded-full text-xs font-black whitespace-nowrap truncate transition active:scale-95"
-                            style={active ? { background: GRADIENT, color: '#fff', boxShadow: '0 4px 12px #f9731640' } : { background: soft, color: colors.textPrimary }}
+                            style={active ? { background: grad, color: '#fff', boxShadow: '0 4px 12px #f9731640' } : { background: soft, color: colors.textPrimary }}
                         >
                             {s.label}{n > 0 ? ` · ${n}` : ''}
                             {attention && !active && <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-red-500 border-2" style={{ borderColor: colors.background }} />}
@@ -310,7 +313,7 @@ export default function SolicitarServicoScreen() {
                 ) : !userId ? (
                     <div className="rounded-3xl p-6 text-center" style={{ background: soft }}>
                         <p className="text-sm font-black" style={{ color: colors.textPrimary }}>Entre na sua conta pra acompanhar seus pedidos</p>
-                        <button onClick={() => router.push(`/login?redirect=${encodeURIComponent('/solicitar-servico')}`)} className="mt-3 h-11 px-6 rounded-full text-sm font-black text-white" style={{ background: GRADIENT }}>Entrar</button>
+                        <button onClick={() => router.push(`/login?redirect=${encodeURIComponent('/solicitar-servico')}`)} className="mt-3 h-11 px-6 rounded-full text-sm font-black text-white" style={{ background: grad }}>Entrar</button>
                     </div>
                 ) : list.length === 0 ? (
                     <div className="rounded-3xl p-5 text-center flex flex-col items-center gap-3" style={{ background: soft }}>
@@ -323,7 +326,7 @@ export default function SolicitarServicoScreen() {
                                         const Icon = t.icon
                                         return (
                                             <button key={t.id} onClick={() => openComposer(t.id)} className="h-10 pl-2 pr-3.5 rounded-full flex items-center gap-2 text-[13px] font-black transition active:scale-95" style={{ background: colors.surface, color: colors.textPrimary }}>
-                                                <span className="w-6 h-6 rounded-full flex items-center justify-center text-white" style={{ background: GRADIENT }}><Icon size={13} /></span>
+                                                <span className="w-6 h-6 rounded-full flex items-center justify-center text-white" style={{ background: grad }}><Icon size={13} /></span>
                                                 {t.label}
                                             </button>
                                         )

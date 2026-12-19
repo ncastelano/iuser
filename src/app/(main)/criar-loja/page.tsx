@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Search,
+  ArrowLeft,
 } from "lucide-react";
 import { Spinner } from '@/components/Spinner'
 import { toast } from "@/lib/toast";
@@ -131,9 +132,11 @@ function extractStreetDisplay(fullAddress: string): string {
   return parts[0].trim();
 }
 
-export default function CriarLoja() {
+export default function CriarLoja({ v4 = false }: { v4?: boolean } = {}) {
   const router = useRouter();
   const { colors } = useTheme();
+  // v4: só o desenho muda (a lógica é a mesma)
+  const claro4 = useTheme((s) => s.current) === 'claro-v4';
   const { userId, loading: profileLoading, avatarUrl: contextAvatarUrl } = useProfile();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -618,7 +621,7 @@ export default function CriarLoja() {
   };
 
   // ===== v3 =====
-  const soft = `${colors.border}30`;
+  const soft = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : `${colors.border}30`;
     const field = "w-full h-12 rounded-2xl px-4 text-sm outline-none transition focus:ring-2";
     const fieldStyle = { background: soft, color: colors.textPrimary, ['--tw-ring-color' as any]: '#f97316' } as React.CSSProperties;
     const label = (text: string, hint?: string) => (
@@ -640,12 +643,21 @@ export default function CriarLoja() {
     ];
     return (
       <div className="w-full max-w-xl mx-auto px-4 pt-1 pb-6">
-        <Header
-          title="Criar loja"
-          showBack
-          onBack={() => router.back()}
-          showSearch={false}
-        />
+        {v4 ? (
+          <div className="flex items-center gap-3 pt-2 pb-1">
+            <button type="button" onClick={() => router.back()} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: soft, color: colors.textPrimary }}>
+              <ArrowLeft size={20} />
+            </button>
+            <p className="text-[18px] font-black" style={{ color: colors.textPrimary }}>Criar loja</p>
+          </div>
+        ) : (
+          <Header
+            title="Criar loja"
+            showBack
+            onBack={() => router.back()}
+            showSearch={false}
+          />
+        )}
 
         <div className="space-y-6">
           {/* logo */}
@@ -815,7 +827,7 @@ export default function CriarLoja() {
               Falta: {checklist.filter((c) => !c.ok).map((c) => c.text).join(', ')}
             </p>
           )}
-          <button onClick={handleCreate} disabled={loading} className="w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>
+          <button onClick={handleCreate} disabled={loading} className="w-full h-12 rounded-full text-[14px] font-black text-white flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-50" style={{ background: v4 ? '#f97316' : 'linear-gradient(135deg, #f97316, #dc2626)' }}>
             {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Criar loja'}
           </button>
         </div>

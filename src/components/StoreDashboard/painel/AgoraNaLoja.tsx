@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { Activity, Eye, Headphones, Radio } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { frase, resumir, STAGE_INFO, STAGES, useStorePresence } from '@/modules/store-presence'
 import { PaginaPainel } from './Casca'
 
@@ -16,7 +17,7 @@ type Presenca = ReturnType<typeof useStorePresence>
 
 /** o painel ouve o canal UMA vez (useStorePresence) e passa para cá: dois canais com o mesmo nome no mesmo cliente se atrapalham */
 export default function AgoraNaLoja({ storeName, presenca, onClose }: { storeName: string; presenca: Presenca; onClose: () => void }) {
-    const { colors: c } = useTheme()
+    const { colors: c } = useThemeV4()
     const card = { background: c.surface, border: `1px solid ${c.border}` }
     const { rows, feed } = presenca
     const [now, setNow] = useState(Date.now())

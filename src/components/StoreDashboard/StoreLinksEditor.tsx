@@ -8,11 +8,12 @@ import { useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import LinkListInput, { type LinkRow } from '@/components/v3/LinkListInput'
 import { linksFromRows, sanitizeStoreLinks } from '@/lib/storeLinks'
 
 export default function StoreLinksEditor({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [rows, setRows] = useState<LinkRow[] | null>(null)
     const [saved, setSaved] = useState('')
     const [saving, setSaving] = useState(false)

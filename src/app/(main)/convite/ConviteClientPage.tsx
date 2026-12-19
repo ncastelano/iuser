@@ -18,7 +18,7 @@ import { normalizeReferralSlug } from '@/lib/referralCapture'
 import { InviterAvatar, ConviteShell, V3Card } from '@/components/convite/ConviteParts'
 import { HOME_GRADIENT } from '@/app/(main)/inicio/sections/HomeSectionKit'
 
-function ConviteContent() {
+function ConviteContent({ v4 = false }: { v4?: boolean }) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const { colors } = useTheme()
@@ -263,7 +263,7 @@ function ConviteContent() {
     const ghostStyle: React.CSSProperties = { background: 'transparent', border: `1px solid ${borderColor}`, color: textPrimary }
 
     const shell = (children: React.ReactNode) => (
-        <ConviteShell>{children}</ConviteShell>
+        <ConviteShell v4={v4}>{children}</ConviteShell>
     )
 
     // Carregando
@@ -280,7 +280,7 @@ function ConviteContent() {
     if (!profileSlug) {
         return shell(
             <>
-                <V3Card className="text-center">
+                <V3Card v4={v4} className="text-center">
                     <h1 className="text-2xl font-black" style={{ color: textPrimary }}>Link de convite</h1>
                     <p className="text-sm mt-2" style={{ color: textSecondary }}>
                         Para aceitar um convite, você precisa de um link válido com o nome de quem te convidou.
@@ -299,7 +299,7 @@ function ConviteContent() {
     if (error || !inviter) {
         return shell(
             <>
-                <V3Card className="text-center">
+                <V3Card v4={v4} className="text-center">
                     <h1 className="text-2xl font-black" style={{ color: textPrimary }}>Convite inválido</h1>
                     <p className="text-sm mt-2" style={{ color: textSecondary }}>Este link de convite não existe ou expirou.</p>
                 </V3Card>
@@ -322,7 +322,7 @@ function ConviteContent() {
     return shell(
         <>
             {/* Quem convidou */}
-            <V3Card className="flex flex-col items-center text-center gap-4">
+            <V3Card v4={v4} className="flex flex-col items-center text-center gap-4">
                 <InviterAvatar id={inviter.id} url={inviter.avatar_url} name={inviter.name} />
                 <div>
                     <h1 className="text-2xl font-black leading-tight" style={{ color: textPrimary }}>{inviter.name}</h1>
@@ -348,7 +348,7 @@ function ConviteContent() {
             </V3Card>
 
             {/* O que fazer com o convite */}
-            <V3Card className="flex flex-col gap-3">
+            <V3Card v4={v4} className="flex flex-col gap-3">
                 <div className="text-center mb-1">
                     <h2 className="text-lg font-black" style={{ color: textPrimary }}>Convite exclusivo</h2>
                     <p className="text-xs mt-0.5" style={{ color: textSecondary }}>Entre e faça parte da rede de {inviter.name}</p>
@@ -405,7 +405,7 @@ function ConviteContent() {
 
             {/* Conhecer o iUser */}
             <button onClick={() => router.push('/')} className="text-left active:scale-[0.99] transition-transform">
-                <V3Card className="p-4 flex items-center gap-3">
+                <V3Card v4={v4} className="p-4 flex items-center gap-3">
                     <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT, boxShadow: '0 4px 12px #f9731650' }}>
                         <img src="/logotransparente.png" alt="" className="h-7 w-7 object-contain rounded-full" />
                     </span>
@@ -429,10 +429,10 @@ function ConviteContent() {
 
 /** Foto de quem convidou, sempre com borda: a que a pessoa usa (girando) ou, sem nenhuma, o degradê laranja→vermelho */
 // Página principal com Suspense
-export default function ConviteClientPage() {
+export default function ConviteClientPage({ v4 = false }: { v4?: boolean } = {}) {
     return (
-        <Suspense fallback={<ConviteShell><div className="flex justify-center py-16"><Spinner size={40} /></div></ConviteShell>}>
-            <ConviteContent />
+        <Suspense fallback={<ConviteShell v4={v4}><div className="flex justify-center py-16"><Spinner size={40} /></div></ConviteShell>}>
+            <ConviteContent v4={v4} />
         </Suspense>
     )
 }

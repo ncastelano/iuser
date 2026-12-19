@@ -79,10 +79,14 @@ interface CommunityMessage {
     } | null
 }
 
-export default function CommunityRoomClient() {
+export default function CommunityRoomClient({ v4 = false }: { v4?: boolean } = {}) {
     const params = useParams()
     const router = useRouter()
     const { colors } = useTheme()
+    // v4: só o desenho muda (laranja sólido no lugar do degradê; cartões no cinza v4)
+    const claro4 = useTheme((s) => s.current) === 'claro-v4'
+    const surf = v4 ? (claro4 ? '#f4f5f7' : '#161a20') : colors.surface
+    const grad = v4 ? '#f97316' : GRADIENT
     const { userId: currentUserId, avatarUrl, profileSlug, loading: profileLoading } = useProfile()
     const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -535,13 +539,13 @@ export default function CommunityRoomClient() {
                 <div className="px-4 md:px-6 mt-2">
                     <div
                         className="rounded-2xl p-4 border flex items-center gap-3"
-                        style={{ background: colors.surface, borderColor: colors.border, boxShadow: colors.shadow }}
+                        style={{ background: surf, borderColor: colors.border, boxShadow: colors.shadow }}
                     >
                         {/* Foto da comunidade, do lado esquerdo. Tocar nela abre a campanha de troca (nada muda na hora) */}
                         {(() => {
                             const canChange = community.kind === 'place' || community.creator_id === currentUserId
                             const thumb = (
-                                <span className="relative block w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0" style={{ background: GRADIENT }}>
+                                <span className="relative block w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0" style={{ background: grad }}>
                                     {community.image_url ? (
                                         <img src={community.image_url} alt={community.name} className="w-full h-full object-cover" />
                                     ) : (
@@ -603,7 +607,7 @@ export default function CommunityRoomClient() {
                                         style={
                                             isMember
                                                 ? { background: `${colors.accent}20`, color: colors.accent }
-                                                : { background: GRADIENT, color: '#fff' }
+                                                : { background: grad, color: '#fff' }
                                         }
                                     >
                                         {joining ? (
@@ -629,7 +633,7 @@ export default function CommunityRoomClient() {
                         >
                             <span className="flex -space-x-2 flex-shrink-0">
                                 {activity.photoThumbs.map((u, i) => (
-                                    <img key={u + i} src={u} alt="" className="w-9 h-9 rounded-lg object-cover border-2" style={{ borderColor: colors.surface }} />
+                                    <img key={u + i} src={u} alt="" className="w-9 h-9 rounded-lg object-cover border-2" style={{ borderColor: surf }} />
                                 ))}
                             </span>
                             <span className="min-w-0 flex-1">
@@ -644,7 +648,7 @@ export default function CommunityRoomClient() {
 
                     {/* Comunidade com senha: só entra quem sabe a senha (e só membro lê as mensagens) */}
                     {community.requires_password && !isMember && (
-                        <div className="mt-3 rounded-2xl p-4 border flex flex-col gap-2" style={{ background: colors.surface, borderColor: colors.border }}>
+                        <div className="mt-3 rounded-2xl p-4 border flex flex-col gap-2" style={{ background: surf, borderColor: colors.border }}>
                             <p className="text-sm font-black flex items-center gap-1.5" style={{ color: colors.textPrimary }}>
                                 <Lock size={14} /> Esta comunidade tem senha
                             </p>
@@ -662,7 +666,7 @@ export default function CommunityRoomClient() {
                                     onClick={handleJoin}
                                     disabled={joining || !password}
                                     className="px-4 py-2.5 rounded-xl text-sm font-black text-white disabled:opacity-60"
-                                    style={{ background: GRADIENT }}
+                                    style={{ background: grad }}
                                 >
                                     {joining ? <Spinner size={14} /> : 'Entrar'}
                                 </button>
@@ -726,7 +730,7 @@ export default function CommunityRoomClient() {
                                                             <div className="fixed inset-0 z-30" onClick={() => { setMenuId(null); setConfirmDeleteId(null) }} />
                                                             <div
                                                                 className="absolute z-40 top-8 right-0 min-w-[170px] rounded-xl p-1.5 shadow-xl"
-                                                                style={{ background: colors.surface, border: `1px solid ${colors.border}` }}
+                                                                style={{ background: surf, border: `1px solid ${colors.border}` }}
                                                             >
                                                                 {confirmDeleteId === message.id ? (
                                                                     <div className="p-1.5 flex flex-col gap-1.5">
@@ -773,7 +777,7 @@ export default function CommunityRoomClient() {
                                             )}
                                         </div>
                                         {editingId === message.id ? (
-                                            <div className="mt-1 w-full min-w-[220px] rounded-2xl p-2 flex flex-col gap-2" style={{ background: colors.surface, border: `1px solid ${colors.accent}` }}>
+                                            <div className="mt-1 w-full min-w-[220px] rounded-2xl p-2 flex flex-col gap-2" style={{ background: surf, border: `1px solid ${colors.accent}` }}>
                                                 <textarea
                                                     value={editText}
                                                     onChange={(e) => setEditText(e.target.value)}
@@ -792,7 +796,7 @@ export default function CommunityRoomClient() {
                                                     <button onClick={() => setEditingId(null)} disabled={savingEdit} className="px-3 py-1.5 rounded-full text-xs font-bold" style={{ color: colors.textSecondary, border: `1px solid ${colors.border}` }}>
                                                         Cancelar
                                                     </button>
-                                                    <button onClick={saveEdit} disabled={savingEdit || !editText.trim()} className="px-3 py-1.5 rounded-full text-xs font-black text-white disabled:opacity-60" style={{ background: GRADIENT }}>
+                                                    <button onClick={saveEdit} disabled={savingEdit || !editText.trim()} className="px-3 py-1.5 rounded-full text-xs font-black text-white disabled:opacity-60" style={{ background: grad }}>
                                                         {savingEdit ? '...' : 'Salvar'}
                                                     </button>
                                                 </div>
@@ -819,7 +823,7 @@ export default function CommunityRoomClient() {
                                                     const key = cardKeyOf(message)
                                                     const card = key ? shareCards[key] : null
                                                     return card ? (
-                                                        <div className="w-full max-w-[320px] rounded-2xl overflow-hidden pt-2 pl-0 pr-0 pb-0" style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                                        <div className="w-full max-w-[320px] rounded-2xl overflow-hidden pt-2 pl-0 pr-0 pb-0" style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                                             <ShareCardView card={card} colors={colors} />
                                                         </div>
                                                     ) : null
@@ -833,8 +837,8 @@ export default function CommunityRoomClient() {
                                                     })()}
                                                     style={
                                                         isMine
-                                                            ? { background: GRADIENT, color: '#fff' }
-                                                            : { background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }
+                                                            ? { background: grad, color: '#fff' }
+                                                            : { background: surf, color: colors.textPrimary, border: `1px solid ${colors.border}` }
                                                     }
                                                 >
                                                     {linkify(withoutPreviewedUrls(message.content) || message.content, { color: isMine ? '#fff' : colors.accent })}
@@ -862,7 +866,7 @@ export default function CommunityRoomClient() {
                                     </span>
                                 ))}
                             </span>
-                            <span className="rounded-2xl px-3 py-2.5 flex items-center gap-1" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                            <span className="rounded-2xl px-3 py-2.5 flex items-center gap-1" style={{ background: surf, border: `1px solid ${colors.border}` }}>
                                 <span className="typing-dot" /><span className="typing-dot" style={{ animationDelay: '.18s' }} /><span className="typing-dot" style={{ animationDelay: '.36s' }} />
                             </span>
                             <span className="text-[11px] font-bold truncate" style={{ color: colors.textSecondary }}>
@@ -897,18 +901,18 @@ export default function CommunityRoomClient() {
                                 onClick={() => router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)}
                                 placeholder="Entre para escrever uma mensagem..."
                                 className="flex-1 rounded-xl py-2.5 px-4 text-sm focus:outline-none cursor-pointer"
-                                style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                             />
                             <button
                                 onClick={() => router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)}
                                 className="px-4 py-2.5 rounded-xl transition-all hover:scale-105 flex items-center justify-center gap-1.5 text-sm font-black"
-                                style={{ background: GRADIENT, color: '#fff' }}
+                                style={{ background: grad, color: '#fff' }}
                             >
                                 <LogIn size={16} /> Entrar
                             </button>
                         </div>
                     ) : !isMember ? (
-                        <div className="rounded-xl p-3 text-center text-sm" style={{ background: colors.surface, border: `1px dashed ${colors.border}`, color: colors.textSecondary }}>
+                        <div className="rounded-xl p-3 text-center text-sm" style={{ background: surf, border: `1px dashed ${colors.border}`, color: colors.textSecondary }}>
                             Entre na comunidade pra poder mandar mensagem
                         </div>
                     ) : (
@@ -930,14 +934,14 @@ export default function CommunityRoomClient() {
                             )}
                             {pending && (
                                 <div className="flex items-start gap-2">
-                                    <div className="flex-1 min-w-0 max-w-[360px] rounded-xl overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+                                    <div className="flex-1 min-w-0 max-w-[360px] rounded-xl overflow-hidden" style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
                                         <ShareCardView card={{ ...pending, href: '#' }} colors={colors} compact />
                                     </div>
                                     <button onClick={() => setPending(null)} aria-label="Tirar o item" className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${colors.border}50`, color: colors.textPrimary }}>×</button>
                                 </div>
                             )}
                         <div className="flex gap-2">
-                            <button onClick={() => setShareOpen(true)} aria-label="Compartilhar loja, serviço, publicação ou perfil" className="w-11 rounded-xl flex items-center justify-center text-lg font-black transition active:scale-95" style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: '#f97316' }}>+</button>
+                            <button onClick={() => setShareOpen(true)} aria-label="Compartilhar loja, serviço, publicação ou perfil" className="w-11 rounded-xl flex items-center justify-center text-lg font-black transition active:scale-95" style={{ background: surf, border: `1px solid ${colors.border}`, color: '#f97316' }}>+</button>
                             <input
                                 type="text"
                                 value={messageInput}
@@ -952,13 +956,13 @@ export default function CommunityRoomClient() {
                                 placeholder="Escreva uma mensagem..."
                                 disabled={sending}
                                 className="flex-1 rounded-xl py-2.5 px-4 text-sm focus:outline-none"
-                                style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
+                                style={{ background: surf, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
                             />
                             <button
                                 onClick={handleSend}
                                 disabled={(!messageInput.trim() && !pending) || sending || !!firstDisallowedLink(messageInput)}
                                 className="px-4 py-2.5 rounded-xl transition-all hover:scale-105 disabled:opacity-50 flex items-center justify-center"
-                                style={{ background: GRADIENT, color: '#fff' }}
+                                style={{ background: grad, color: '#fff' }}
                             >
                                 {sending ? <Spinner size={18} /> : <Send size={18} />}
                             </button>

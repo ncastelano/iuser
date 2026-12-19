@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Star } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { useProfilesById } from '@/hooks/useProfilesById'
 import V3Section from './V3Section'
 import { usePersistedExpanded } from '@/hooks/usePersistedExpanded'
@@ -27,7 +28,7 @@ const ago = (iso: string) => {
 }
 
 export default function StoreFeedback({ storeId }: { storeId: string }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const [expanded, setExpanded] = usePersistedExpanded('storeFeedback', true)
     const [reviews, setReviews] = useState<Review[]>([])
     const [items, setItems] = useState<Map<string, Item>>(new Map())

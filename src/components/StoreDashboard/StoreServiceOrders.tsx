@@ -11,6 +11,7 @@ import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { notifyAppointmentUpdate } from '@/lib/notifyRideStatus'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useProfilesById } from '@/hooks/useProfilesById'
 import { isServiceBooking } from '@/lib/appointmentReviews'
@@ -53,7 +54,7 @@ export function useStoreServiceAppointments(storeId: string | null | undefined) 
 }
 
 export default function StoreServiceOrders({ pending, onChanged }: { pending: Appointment[]; onChanged: () => void }) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const people = useProfilesById(pending.map((a) => a.customer_id))
     const palette = { textPrimary: colors.textPrimary, textSecondary: colors.textSecondary, surface: colors.surface, border: colors.border, accent: colors.accent }
 

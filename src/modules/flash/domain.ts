@@ -1,3 +1,4 @@
+import { validateStickers, type Sticker } from '../stickers/domain.ts'  // extensão explícita: o teste node --test carrega o .ts direto
 // src/modules/flash/domain.ts — regras puras do Flash (o feed de pessoas): validação do que se posta, tipo de mídia, tempo, cores e tamanho do texto.
 // Sem React nem rede; testado em scripts/test-flash.mjs (npm run test:flash).
 
@@ -69,6 +70,8 @@ export interface FlashItem {
     hasVehicle: boolean
     /** só no filtro Perto de mim: a distância até o lugar do flash */
     distanceKm: number | null
+    /** figurinhas sobre a mídia (menção, loja, produto, texto...) */
+    stickers: Sticker[]
 }
 
 /** O local que a pessoa escolhe ao postar: a posição vai ao banco, que a ARREDONDA (~330 m) e tira o número do texto. */
@@ -94,6 +97,7 @@ export function rowToItem(r: Record<string, any>): FlashItem {
         liked: !!r.liked, following: !!r.following, link: r.link || null, placeLabel: r.place_label || null,
         authorKind: r.author_kind === 'store' ? 'store' : 'profile', storeSlug: r.store_slug || null, storeName: r.store_name || null,
         hasServices: !!r.has_services, hasVehicle: !!r.has_vehicle, distanceKm: r.distance_km != null ? Number(r.distance_km) : null,
+        stickers: validateStickers(r.stickers).ok ? (validateStickers(r.stickers) as { ok: true; stickers: Sticker[] }).stickers : [],
     }
 }
 

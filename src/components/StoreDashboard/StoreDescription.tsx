@@ -1,11 +1,13 @@
 // src/components/StoreDescription.tsx
 'use client'
 
+import { fillOf } from '@/components/AdminDashboard/adminFill'
 import { useRef, useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import LocationPicker from '@/components/LocationPicker'
 import { Camera, AlertCircle, CheckCircle2, MapPin, Phone } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
+import { useThemeV4 } from '@/lib/useThemeV4'
 import { toast } from '@/lib/toast'
 import { categorias } from '@/lib/categorias'
 import { hexToRgb } from '@/lib/color'
@@ -14,8 +16,7 @@ import V3Section from './V3Section'
 import StoreLinksEditor from './StoreLinksEditor'
 import StoreModelEditor from './StoreModelEditor'
 
-// ===== GRADIENTE FIXO LARANJA-VERMELHO =====
-const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
+// ===== fillOf(colors)E FIXO LARANJA-VERMELHO =====
 
 // ===== STYLE PARA BOTÕES PILL =====
 const pillButtonStyle = {
@@ -97,7 +98,7 @@ export function StoreDescription({
     onCancel,
     saving = false,
 }: StoreDescriptionProps) {
-    const { colors } = useTheme()
+    const { colors } = useThemeV4()
     const fileInputRef = useRef<HTMLInputElement>(null)
     const surfaceRgb = hexToRgb(colors.surface)
 
@@ -440,7 +441,7 @@ export function StoreDescription({
                                 style={{ background: `rgba(${surfaceRgb.r}, ${surfaceRgb.g}, ${surfaceRgb.b}, 0.2)`, border: `2px solid ${colors.border}` }}
                             >
                                 <div className="flex items-start gap-3">
-                                    <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: GRADIENT, color: '#fff' }}>
+                                    <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: fillOf(colors), color: '#fff' }}>
                                         <MapPin size={20} />
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -520,7 +521,7 @@ export function StoreDescription({
                                         href={`https://wa.me/${location.whatsapp.replace(/\D/g, '')}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        style={{ ...pillButtonStyle, background: GRADIENT, color: '#ffffff', boxShadow: '0 4px 12px #f9731640', width: 'fit-content' }}
+                                        style={{ ...pillButtonStyle, background: fillOf(colors), color: '#ffffff', boxShadow: '0 4px 12px #f9731640', width: 'fit-content' }}
                                         className="hover:scale-105 transition-transform"
                                     >
                                         <Phone size={14} />
@@ -530,7 +531,7 @@ export function StoreDescription({
                                 <button
                                     onClick={() => setShowLocationPicker(true)}
                                     disabled={savingLocation}
-                                    style={{ ...pillButtonStyle, background: GRADIENT, color: '#ffffff', boxShadow: '0 4px 12px #f9731640', width: '100%' }}
+                                    style={{ ...pillButtonStyle, background: fillOf(colors), color: '#ffffff', boxShadow: '0 4px 12px #f9731640', width: '100%' }}
                                     className="hover:scale-[1.02] transition-transform disabled:opacity-60"
                                 >
                                     <MapPin size={16} />
@@ -562,7 +563,7 @@ export function StoreDescription({
                             style={{
                                 ...pillButtonStyle,
                                 flex: 1,
-                                background: (saving || disabled || slugStatus === 'taken' || !name.trim() || !storeSlug.trim() || !selectedCategorySlug) ? colors.border : GRADIENT,
+                                background: (saving || disabled || slugStatus === 'taken' || !name.trim() || !storeSlug.trim() || !selectedCategorySlug) ? colors.border : fillOf(colors),
                                 color: (saving || disabled || slugStatus === 'taken' || !name.trim() || !storeSlug.trim() || !selectedCategorySlug) ? colors.textSecondary : '#ffffff',
                                 opacity: (saving || disabled || slugStatus === 'taken' || !name.trim() || !storeSlug.trim() || !selectedCategorySlug) ? 0.5 : 1,
                                 cursor: (saving || disabled || slugStatus === 'taken' || !name.trim() || !storeSlug.trim() || !selectedCategorySlug) ? 'not-allowed' : 'pointer',

@@ -53,6 +53,23 @@ function bboxDiag(pts: [number, number][]): number {
     for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y) }
     return Math.hypot(maxX - minX, maxY - minY)
 }
+/**
+ * Enquadramento da imagem: uma CAIXA (bbox) com tamanho MÍNIMO. O `auto` do Static API dá zoom máximo numa corrida
+ * curta (0,2 km): os pinos tomavam o quadro e a rota sumia. A API só aceita `padding` com `auto` ou com caixa.
+ */
+const MIN_VIEW_SPAN_DEG = 0.0045 // ~500 m de lado: uma corrida curta ocupa o quadro e a linha aparece
+/** abaixo disto (graus) a partida e a chegada são a mesma área: a corrida é mostrada como área aproximada */
+const APPROX_TRIP_DEG = 0.004
+const APPROX_RADIUS_DEG = 0.0027 // ~300 m
+function bboxFor(b: [number, number, number, number]): string {
+    const [minX, minY, maxX, maxY] = b
+    const cx = (minX + maxX) / 2
+    const cy = (minY + maxY) / 2
+    const sx = Math.max(maxX - minX, MIN_VIEW_SPAN_DEG)
+    const sy = Math.max(maxY - minY, MIN_VIEW_SPAN_DEG * 0.6)
+    return `[${(cx - sx / 2).toFixed(6)},${(cy - sy / 2).toFixed(6)},${(cx + sx / 2).toFixed(6)},${(cy + sy / 2).toFixed(6)}]`
+}
+
 /** o trecho do motorista só entra na imagem se não "afastar" o mapa a ponto de a corrida virar um risco */
 const DRIVER_FRAME_MAX_RATIO = 2.2
 
@@ -91,6 +108,8 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
     // tamanho real do quadro: a imagem é pedida NA MESMA proporção, senão o object-cover corta o trajeto
     const [box, setBox] = useState<{ w: number; h: number } | null>(null)
     const [failed, setFailed] = useState(false)
+    // caixa que a imagem tem de mostrar (partida, paradas, chegada e o trecho do motorista quando ele entra)
+    const [viewBounds, setViewBounds] = useState<[number, number, number, number] | null>(null)
     const [toPickupKm, setToPickupKm] = useState<number | null>(null)
     const [toPickupMin, setToPickupMin] = useState<number | null>(null)
     const [tripKm, setTripKm] = useState<number | null>(null)
@@ -125,8 +144,9 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
         const top = thumb ? Math.round(Math.min(14, h * 0.14)) : tight ? Math.round(Math.min(18, h * 0.2)) : Math.round(Math.min(46, h * 0.3))
         const bottom = thumb ? Math.round(Math.min(14, h * 0.14)) : tight ? Math.round(Math.min(14, h * 0.15)) : Math.round(Math.min(26, h * 0.16))
         const side = thumb ? Math.round(Math.min(16, w * 0.1)) : tight ? Math.round(Math.min(22, w * 0.08)) : Math.round(Math.min(40, w * 0.1))
-        return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${overlayStr}/auto/${w}x${h}@2x?padding=${top},${side},${bottom},${side}&access_token=${MAPBOX_TOKEN}`
-    }, [overlayStr, box, thumb, tight])
+        const view = viewBounds ? bboxFor(viewBounds) : 'auto'
+        return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${overlayStr}/${view}/${w}x${h}@2x?padding=${top},${side},${bottom},${side}&access_token=${MAPBOX_TOKEN}`
+    }, [overlayStr, box, thumb, tight, viewBounds])
 
     // "Ver no mapa": o mini mapa cresce até a tela cheia e só então navega — na
     // página do mapa o card sobe de baixo, parecendo que o mapa abriu pra trás.
@@ -163,10 +183,14 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
                 driverOverlay = `path-3+${TO_PICKUP_COLOR}-0.85(${encodeURIComponent(encodePolyline(offsetPolyline(leg.coords, 5)))})`
             }
 
+            // A CHEGADA no card vem arredondada (a oferta não mostra o endereço exato antes de o motorista aceitar). Quando partida
+            // e chegada caem na mesma área (corrida curta), a rota seria um traço falso: mostramos só a área aproximada.
+            const approx = bboxDiag([[originLng, originLat], [destLng, destLat]]) < APPROX_TRIP_DEG
+
             // Com paradas, soma cada perna (partida→parada1→parada2→chegada)
             // em um trajeto só, igual ao que a pessoa viu ao pedir a corrida.
             const waypoints: [number, number][] = [[originLng, originLat], ...stops.map((s) => [s.lng, s.lat] as [number, number]), [destLng, destLat]]
-            const legs = await Promise.all(waypoints.slice(0, -1).map((from, i) => fetchRoute(from, waypoints[i + 1])))
+            const legs = approx ? [] : await Promise.all(waypoints.slice(0, -1).map((from, i) => fetchRoute(from, waypoints[i + 1])))
             const trip = {
                 coords: legs.flatMap((leg) => leg.coords),
                 distanceKm: legs.reduce((sum, leg) => sum + leg.distanceKm, 0),
@@ -180,12 +204,18 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
             const showDriver = hasDriver && driverOverlay !== null && tripDiag > 0 && withDriverDiag <= tripDiag * DRIVER_FRAME_MAX_RATIO
 
             if (showDriver && driverOverlay) overlays.push(driverOverlay)
-            overlays.push(`path-4+${TRIP_COLOR}-0.9(${encodeURIComponent(encodePolyline(offsetPolyline(trip.coords, -5)))})`)
+            if (!approx) overlays.push(`path-4+${TRIP_COLOR}-0.9(${encodeURIComponent(encodePolyline(offsetPolyline(trip.coords, -5)))})`)
 
             // A MINIATURA (thumb) é pequena: os pinos cobriam a rota, então nela ficam só a linha do trajeto e duas BOLINHAS (partida verde, chegada vermelha, com contorno
             // branco) para saber onde começa e onde termina; o mapa maior mantém os pinos. O Static API não tem marcador menor que o pino, então a bolinha é um pequeno
             // CÍRCULO (anel de pontos preenchido) cujo raio é uma fração da rota (o mapa se enquadra pela rota, então a bolinha tem o mesmo tamanho na miniatura em qualquer distância).
-            if (thumb) {
+            if (approx) {
+                // área aproximada: um círculo de ~300 m em volta da partida (sem rota e sem chegada exata)
+                const pts: [number, number][] = []
+                for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push([originLng + (APPROX_RADIUS_DEG * Math.cos(a)) / Math.max(0.2, Math.cos((originLat * Math.PI) / 180)), originLat + APPROX_RADIUS_DEG * Math.sin(a)]) }
+                overlays.push(`path-2+f97316-0.9+f97316-0.22(${encodeURIComponent(encodePolyline(pts))})`)
+                if (!thumb) overlays.push(`pin-s-a+22c55e(${originLng},${originLat})`)
+            } else if (thumb) {
                 const r = Math.max(0.00005, tripDiag * 0.028)
                 const ring = (lng: number, lat: number): string => {
                     const pts: [number, number][] = []
@@ -203,14 +233,20 @@ export default function RideMiniMap({ originLng, originLat, destLng, destLat, st
                 overlays.push(`pin-s-b+dc2626(${destLng},${destLat})`)
             }
 
+            // a caixa da imagem: partida, paradas, chegada e (se entrar na imagem) o trecho do motorista
+            const pts: [number, number][] = [...trip.coords, [originLng, originLat], [destLng, destLat], ...stops.map((s) => [s.lng, s.lat] as [number, number])]
+            if (showDriver) pts.push(...driverCoords)
+            const bx = pts.reduce<[number, number, number, number]>((acc, [x, y]) => [Math.min(acc[0], x), Math.min(acc[1], y), Math.max(acc[2], x), Math.max(acc[3], y)], [Infinity, Infinity, -Infinity, -Infinity])
+
             if (!cancelled) {
+                setViewBounds(bx)
                 setOverlayStr(overlays.join(','))
                 setDriverShown(showDriver)
                 setToPickupKm(nextToPickupKm)
                 setToPickupMin(nextToPickupMin)
-                setTripKm(trip.distanceKm)
-                setTripMin(trip.durationMin)
-                onInfo?.({ toPickupKm: nextToPickupKm, toPickupMin: nextToPickupMin, tripKm: trip.distanceKm, tripMin: trip.durationMin })
+                setTripKm(approx ? null : trip.distanceKm)
+                setTripMin(approx ? null : trip.durationMin)
+                if (!approx) onInfo?.({ toPickupKm: nextToPickupKm, toPickupMin: nextToPickupMin, tripKm: trip.distanceKm, tripMin: trip.durationMin })
             }
         }
 
