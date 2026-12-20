@@ -75,6 +75,7 @@ function clampRect(r: Rect): Rect {
  * card ⇄ ícone roda (o card encolhe e vai para a barra, ou o ícone volta a ser card).
  */
 export function marcarCardVisivel(visivel: boolean, rect?: Rect) {
+    if (rect) ultimoRetangulo = rect
     if (estado.cardVisivel === visivel) return
     let voo: Voo | null = null
     if (cardJaObservado && estado.pedido && rect && !reduzMovimento()) {
@@ -85,6 +86,22 @@ export function marcarCardVisivel(visivel: boolean, rect?: Rect) {
 }
 
 /** A animação terminou: a barra passa a mostrar o ícone de verdade. */
+/** Voo de saída a partir de uma área da tela: a página (ex.: pedir motorista) encolhe no botão da corrida ao trocar de aba. */
+// sem `de` o voo sai do próprio card da home (quando ele está à vista)
+export function iniciarVooSaida(de?: Rect) {
+    ajusta({ voo: { tipo: 'saida', de } })
+}
+
+/** Onde o card estava por último (mesmo fora da tela): o voo de saída da home sai daí. */
+let ultimoRetangulo: Rect | null = null
+export function guardarRetangulo(r: Rect) { ultimoRetangulo = r }
+export function ultimoRetanguloDoCard(): Rect | null { return ultimoRetangulo }
+
+/** O card desmontou (a página mudou): só marca que ele não está mais na tela, sem mexer num voo em andamento. */
+export function cardSaiu() {
+    if (estado.cardVisivel) ajusta({ cardVisivel: false })
+}
+
 export function concluirVoo() {
     if (estado.voo) ajusta({ voo: null })
 }
@@ -108,6 +125,23 @@ export function faseDoPedido(p: Corrida): { titulo: string; progresso: number } 
     if (p.arrived) return { titulo: 'Motorista chegou', progresso: 0.85 }
     if (p.enRoute) return { titulo: 'Motorista a caminho', progresso: 0.7 }
     return { titulo: 'Motorista escolhido', progresso: 0.55 }
+}
+
+// as mesmas cores da tela de pedir motorista (estadoCor): laranja buscando/escolhendo, rosa quando aceito (cor única,
+// para não se confundir com os ícones laranja), lima a caminho, roxo no local e em viagem
+const COR_ACEITA = '#db2777'
+
+/** Cor do status da corrida: o card da home e o botão flutuante seguem a etapa, como na tela de pedir motorista. */
+export function corDaFase(p: Corrida): string {
+    if (p.status === 'pending') return '#f97316'
+    if (p.started || p.arrived) return '#7c3aed'
+    if (p.enRoute) return '#84cc16'
+    return COR_ACEITA
+}
+
+/** texto preto ou branco, o que lê melhor sobre a cor do status */
+export function textoSobre(cor: string): string {
+    return cor === '#7c3aed' || cor === '#2563eb' || cor === COR_ACEITA ? '#ffffff' : '#000000'
 }
 
 // Lê uma linha de ride_requests no formato do card

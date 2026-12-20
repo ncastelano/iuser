@@ -9,6 +9,16 @@ import { useTheme } from '@/app/contexts/theme'
 const DISMISS_KEY = 'pwaInstallDismissedAt'
 const DISMISS_DAYS = 7
 const SHOW_DELAY_MS = 2000
+// "já instalei" (ou o app foi instalado neste navegador): não mostra mais, em nenhuma página
+const INSTALADO_KEY = 'iuser_pwa_instalado'
+
+function marcarInstalado() {
+    try { localStorage.setItem(INSTALADO_KEY, '1') } catch { /* navegador sem armazenamento */ }
+}
+
+function jaInstalado() {
+    try { return localStorage.getItem(INSTALADO_KEY) === '1' } catch { return false }
+}
 
 function isStandalone() {
     if (typeof window === 'undefined') return false
@@ -44,26 +54,32 @@ export function PwaInstallPrompt() {
 
     useEffect(() => {
         if (Capacitor.isNativePlatform()) return
-        if (isStandalone()) return
-        if (wasRecentlyDismissed()) return
+        // rodando como app instalado: guarda que já está instalado, para o navegador não voltar a convidar
+        if (isStandalone()) { marcarInstalado(); return }
+        if (jaInstalado() || wasRecentlyDismissed()) return
 
         let timer: ReturnType<typeof setTimeout> | null = null
 
         const onBeforeInstallPrompt = (e: Event) => {
             e.preventDefault()
+            if (jaInstalado()) return
             setDeferredPrompt(e)
             timer = setTimeout(() => {
-                if (wasRecentlyDismissed()) return
+                if (jaInstalado() || wasRecentlyDismissed()) return
                 setPlatform('android')
                 setVisible(true)
             }, SHOW_DELAY_MS)
         }
         window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
 
+        // o navegador avisa quando o app é instalado: some e não volta mais
+        const onInstalled = () => { marcarInstalado(); setVisible(false) }
+        window.addEventListener('appinstalled', onInstalled)
+
         // iOS Safari nunca dispara beforeinstallprompt - mostra a instrução manual direto
         if (isIOS()) {
             timer = setTimeout(() => {
-                if (wasRecentlyDismissed()) return
+                if (jaInstalado() || wasRecentlyDismissed()) return
                 setPlatform('ios')
                 setVisible(true)
             }, SHOW_DELAY_MS)
@@ -71,6 +87,7 @@ export function PwaInstallPrompt() {
 
         return () => {
             window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+            window.removeEventListener('appinstalled', onInstalled)
             if (timer) clearTimeout(timer)
         }
     }, [])
@@ -134,6 +151,14 @@ export function PwaInstallPrompt() {
                     Instalar
                 </button>
             )}
+
+            <button
+                onClick={() => { marcarInstalado(); setVisible(false) }}
+                className="flex-shrink-0 px-2 py-1 rounded-lg text-[11px] font-bold"
+                style={{ color: colors.textSecondary }}
+            >
+                Já instalei
+            </button>
 
             <button
                 onClick={handleDismiss}
