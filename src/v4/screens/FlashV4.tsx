@@ -18,6 +18,7 @@ import { CommentsSheet, ComposeSheet } from '@/v4/telas/FlashScreen'
 import { StickerCanvas } from '@/components/stickers/Stickers'
 import ReportButton from '@/components/moderation/ReportButton'
 import { fetchStories, setStoryHidden, deleteStory, type StoryItem } from '@/modules/stories'
+import { fetchTimeline, summaryNames, timelineImageUrl, timelineText, type TimelineItem } from '@/modules/timeline'
 import { HistoriaCardV4 } from './HistoriaCardV4'
 import { PerguntasHistoriaV4 } from './PerguntasHistoriaV4'
 import {
@@ -76,6 +77,8 @@ export default function FlashV4() {
     const [postando, setPostando] = useState(false)
     const [pronto, setPronto] = useState(false)
     const [maisAberto, setMaisAberto] = useState(false)
+    // o Movimento (quem entrou, publicações e produtos/serviços novos) vem do banco já sem repetição; entra no feed "Para você"
+    const [movimento, setMovimento] = useState<TimelineItem[]>([])
     // cards de acontecimento (protótipo): promoções das lojas e quem chegou agora, misturados entre os flashes
     const [promos, setPromos] = useState<PromotionShowcaseItem[]>([])
     const [novos, setNovos] = useState<FlashItem[]>([])
@@ -85,21 +88,41 @@ export default function FlashV4() {
         void fetchUnseen('new', null, null).then((n) => { if (vivo) setNovos(n.items) }).catch(() => {})
         return () => { vivo = false }
     }, [])
-    // a ordem do feed: flashes, com uma promoção a cada 4 e alguém que chegou a cada 6 (só no "Para você")
+    useEffect(() => {
+        let vivo = true
+        void fetchTimeline(null).then((m) => { if (vivo) setMovimento(m) }).catch(() => {})
+        return () => { vivo = false }
+    }, [])
+    // a ordem do feed (só no "Para você"): flashes, com uma promoção a cada 4, alguém que chegou a cada 6, uma história a cada 5
+    // e um item do Movimento a cada 3 flashes. Nada repete nas últimas 10 entradas: a mesma publicação não aparece duas vezes
+    // (nem como flash, nem como movimento) e a mesma pessoa, loja ou produto também não.
     const feed = useMemo<Entrada[]>(() => {
         if (tab !== 'all') return items.map((item) => ({ tipo: 'flash' as const, item }))
         const out: Entrada[] = []
         let p = 0
         let n = 0
         let h = 0
+        let m = 0
+        const repetido = (chaves: string[]) => {
+            const ultimas = out.slice(-10).flatMap(chavesDe)
+            return chaves.some((c) => ultimas.includes(c))
+        }
         items.forEach((item, i) => {
-            out.push({ tipo: 'flash', item })
+            const flash: Entrada = { tipo: 'flash', item }
+            if (!repetido(chavesDe(flash))) out.push(flash)
+            if ((i + 1) % 3 === 0) {
+                // o próximo item do Movimento que ainda não apareceu nas últimas 10 entradas
+                while (m < movimento.length) {
+                    const cand: Entrada = { tipo: 'movimento', item: movimento[m++] }
+                    if (!repetido(chavesDe(cand))) { out.push(cand); break }
+                }
+            }
             if ((i + 1) % 4 === 0 && p < promos.length) out.push({ tipo: 'promo', promo: promos[p++] })
             if ((i + 1) % 6 === 0 && n < novos.length) out.push({ tipo: 'novo', item: novos[n++] })
             if ((i + 1) % 5 === 0 && h < historias.length) out.push({ tipo: 'historia', item: historias[h++] })
         })
         return out
-    }, [items, tab, promos, novos, historias])
+    }, [items, tab, promos, novos, historias, movimento])
     const scroller = useRef<HTMLDivElement>(null)
     const antes = useRef<string | null>(null)
     const fim = useRef(false)
@@ -332,6 +355,7 @@ export default function FlashV4() {
                 <div ref={scroller} onScroll={aoRolar}
                     style={{ height: '100%', overflowY: 'auto', scrollSnapType: 'y mandatory', scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
                     {feed.map((e, i) => {
+                        if (e.tipo === 'movimento') return <MovimentoCard key={`mov-${e.item.keys[0]}-${i}`} item={e.item} onAbrir={() => router.push(e.item.href)} />
                         if (e.tipo === 'promo') return <PromoCard key={`promo-${e.promo.id}`} promo={e.promo} onAbrir={() => router.push(`/${e.promo.store_slug}/${e.promo.slug}`)} />
                         if (e.tipo === 'historia') return <HistoriaCardV4 key={`historia-${e.item.id}`} item={e.item} onAbrir={(c) => router.push(c)} onEsconder={esconderHistoria} onApagar={apagarHistoria} />
                         if (e.tipo === 'novo') return <NovoCard key={`novo-${e.item.id}`} item={e.item} onSeguir={seguir} onPerfil={(s) => router.push(`/${s}`)} />
@@ -353,7 +377,21 @@ export default function FlashV4() {
     )
 }
 
-type Entrada = { tipo: 'flash'; item: FlashItem } | { tipo: 'promo'; promo: PromotionShowcaseItem } | { tipo: 'novo'; item: FlashItem } | { tipo: 'historia'; item: StoryItem }
+type Entrada = { tipo: 'flash'; item: FlashItem } | { tipo: 'promo'; promo: PromotionShowcaseItem } | { tipo: 'novo'; item: FlashItem } | { tipo: 'historia'; item: StoryItem } | { tipo: 'movimento'; item: TimelineItem }
+
+/** Chaves que identificam uma entrada do feed. Serve para não repetir a mesma coisa nas últimas 10 entradas. */
+function chavesDe(e: Entrada): string[] {
+    switch (e.tipo) {
+        case 'flash': return e.item.kind === 'publication' ? [`flash:${e.item.id}`, `href:/${e.item.authorSlug}/${e.item.link}`] : [`flash:${e.item.id}`]
+        case 'movimento': {
+            const [tipo, ref] = (e.item.keys[0] || '').split(':')
+            return [...e.item.keys, `href:${e.item.href}`, ...(tipo === 'joined' && ref ? [`pessoa:${ref}`] : [])]
+        }
+        case 'promo': return [`promo:${e.promo.id}`]
+        case 'novo': return [`pessoa:${e.item.id}`]
+        case 'historia': return [`hist:${e.item.id}`]
+    }
+}
 
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -379,6 +417,27 @@ function PromoCard({ promo, onAbrir }: { promo: PromotionShowcaseItem; onAbrir: 
 }
 
 /** Quem chegou agora no iUser: o nome em tamanho grande, com Seguir e Ver perfil */
+/** Um item do Movimento no desenho do Flash: tela cheia, foto de fundo (ou a cor do item), a frase grande e o que aconteceu. */
+function MovimentoCard({ item, onAbrir }: { item: TimelineItem; onAbrir: () => void }) {
+    const img = timelineImageUrl(item)
+    const [c1, c2] = useMemo(() => flashGradient(item.keys[0] || item.href), [item.keys, item.href])
+    const rotulo = item.kind === 'joined' ? 'CHEGOU AGORA' : item.kind === 'store_items' ? 'NOVIDADES DA LOJA' : item.kind === 'person_post' || item.kind === 'store_post' ? 'PUBLICAÇÃO' : 'NOVIDADE'
+    const nomes = item.kind === 'store_items' ? summaryNames(item) : ''
+    return (
+        <section style={{ position: 'relative', height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', overflow: 'hidden', background: `linear-gradient(160deg, ${c1}, ${c2})`, color: '#fff' }}>
+            {img && <img src={img} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.88) 8%, rgba(0,0,0,0.05) 62%)' }} />
+            <span style={{ position: 'absolute', top: 60, left: 16, height: 28, padding: '0 12px', borderRadius: 999, background: ORANGE, display: 'inline-flex', alignItems: 'center', fontSize: 12, fontWeight: 900 }}>{rotulo}</span>
+            <div style={{ position: 'absolute', left: 18, right: 18, bottom: 150 }}>
+                <p style={{ fontSize: 28, fontWeight: 900, lineHeight: 1.12, textShadow: '0 2px 10px rgba(0,0,0,0.4)' }}>{timelineText(item)}</p>
+                {item.title && item.kind !== 'joined' && item.kind !== 'store_items' && <p style={{ marginTop: 6, fontSize: 16, opacity: 0.9 }}>{item.title}</p>}
+                {nomes && <p style={{ marginTop: 6, fontSize: 14, opacity: 0.85 }}>{nomes}</p>}
+                <button type="button" onClick={onAbrir} style={{ marginTop: 16, height: 44, padding: '0 22px', borderRadius: 14, border: 'none', cursor: 'pointer', background: '#fff', color: '#111827', fontWeight: 900 }}>Ver</button>
+            </div>
+        </section>
+    )
+}
+
 function NovoCard({ item, onSeguir, onPerfil }: { item: FlashItem; onSeguir: (i: FlashItem) => void; onPerfil: (slug: string) => void }) {
     const [c1, c2] = useMemo(() => flashGradient(item.id), [item.id])
     return (
