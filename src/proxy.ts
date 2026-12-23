@@ -100,7 +100,7 @@ const IGNORED_PREFIXES = [
 // ===== EXTENSÕES IGNORADAS =====
 const IGNORED_EXTENSIONS = [
     '.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp',
-    '.css', '.js', '.json', '.ico', '.txt',
+    '.css', '.js', '.json', '.ico', '.txt', '.xml', '.webmanifest',
 ]
 
 // ===== CATEGORIAS VÁLIDAS =====

@@ -93,7 +93,7 @@ const organizationJsonLd = {
   '@type': 'Organization',
   name: 'iUser',
   url: 'https://www.iuser.com.br',
-  logo: 'https://www.iuser.com.br/logo.png',
+  logo: 'https://www.iuser.com.br/logo-512.png',
   description: 'iUser: Mostre o que você tem de melhor!',
 }
 
