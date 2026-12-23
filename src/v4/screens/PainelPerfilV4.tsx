@@ -5,7 +5,7 @@
 import { useRouter } from '@/v4/useRouterV4'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
-import { Bell, Crown, Heart, MessageCircle, Package, Paintbrush, Pencil, Radar, Settings, User, ChevronRight, Share2 } from 'lucide-react'
+import { Bell, Crown, Eye, Heart, MessageCircle, Package, Paintbrush, Pencil, Radar, Settings, User, ChevronRight, Share2 } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { toast } from '@/lib/toast'
@@ -27,6 +27,7 @@ export default function PainelPerfilV4() {
 
     const atalhos: Atalho[] = [
         { icone: <User size={18} />, t: 'Ver meu perfil', sub: 'Como os outros veem você', ir: profileSlug ? `/homepage/perfil/${profileSlug}` : '/homepage', cor: '#8b5cf6' },
+        { icone: <Eye size={18} />, t: 'Quem visitou', sub: 'Quem passou pelo seu perfil e quando', ir: '/homepage/painel-perfil/visitantes', cor: '#f97316' },
         { icone: <Pencil size={18} />, t: 'Editar informações', sub: 'Nome, foto, endereço e tipo de perfil', ir: '/homepage/painel-perfil/configurar', cor: LARANJA },
         { icone: <MessageCircle size={18} />, t: 'Conversas', sub: 'Pessoas e lojas que falam com você', ir: '/homepage/conversas', cor: '#16a34a' },
         { icone: <Package size={18} />, t: 'Itens', sub: 'Histórico de pedidos, carrinho e o que você comprou', ir: '/homepage/itens', cor: '#3b82f6' },
