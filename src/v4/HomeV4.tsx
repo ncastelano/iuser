@@ -28,6 +28,7 @@ import { loadRentalListings } from '@/modules/rentals'
 import { loadTopPeople, avatarOf } from '@/modules/people'
 import { categorias } from '@/lib/categorias'
 import NavbarV4 from './NavbarV4'
+import { useBarraV4 } from './useBarraV4'
 import { useCarregarPedidosVivos } from './pedidosVivosV4'
 import IlhaV4 from './IlhaV4'
 import PedidosAtivosV4 from './PedidosAtivosV4'
@@ -121,6 +122,8 @@ const cartoesEsqueleto = (n: number) => Array.from({ length: n }, (_, i) => (
 
 
 export default function HomeV4() {
+    // a barra de baixo (avisos, carrinho, música) reserva espaço embaixo da home: o fim da página nunca fica atrás dela
+    const barraH = useBarraV4()
     // a home monta a própria barra (sem FrameV4): carrega aqui as corridas vivas que a barra mostra
     useCarregarPedidosVivos()
     const [pedidoAberto, setPedidoAberto] = useState(false)
@@ -176,7 +179,7 @@ export default function HomeV4() {
     const go = (href: string) => router.push(href)
 
     return (
-        <main ref={paginaRef} className={`min-h-dvh flex flex-col ${claro ? 'v4-claro' : ''}`} style={{ background: '#0b0d10', color: '#f4f6f0', overflowX: 'clip' }}>
+        <main ref={paginaRef} className={`min-h-dvh flex flex-col ${claro ? 'v4-claro' : ''}`} style={{ background: '#0b0d10', color: '#f4f6f0', overflowX: 'clip', paddingBottom: `calc(${barraH + 16}px + env(safe-area-inset-bottom) + var(--staging-banner-h, 0px))` }}>
             {/* divisor entre os blocos da home: uma linha fina acima de cada bloco (a partir do segundo) */}
             <style>{`
                 .v4-home-col > * { position: relative; }
