@@ -31,7 +31,6 @@ import { startNavProgress } from '@/components/NavProgress'
 import { toastStyle } from '@/lib/toastStyle'
 import BottomNavBar, { BAR_SPACE, PLAYER_H, stripHeightFor, stripVisible, type BarExtra, type BarPlayer, type BarTab } from '@/components/BottomNavBar'
 import { MODE_COLOR as BAR_MODE_COLOR } from '@/components/BottomNavBar'
-import GlobalPlayerHost from '@/components/player/GlobalPlayerHost'
 import { usePlayerStore } from '@/store/usePlayerStore'
 import { miniHidden, subtitleOf } from '@/modules/player'
 import { HISTORY_PATH, NOTIFICATIONS_PATH, isActivityPath, smartPath, type AtividadeAba } from '@/versions/v3/atividade'
@@ -788,9 +787,6 @@ export default function ModeShell({ children }: {
                 onGo={(path) => { setDrawerOpen(false); go(path) }}
             />
         )}
-
-        {/* o ÚNICO <audio> do app: a música continua tocando quando a pessoa troca de página */}
-        <GlobalPlayerHost />
 
         {/* HUB: o menu de modos é a PRÓPRIA barra crescendo para cima (o conteúdo vive dentro dela, em BottomNavBar); aqui só fica o fundo escurecido, que fecha ao tocar */}
         <button aria-label="Fechar menu" aria-hidden={!drawerOpen} tabIndex={drawerOpen ? 0 : -1} onClick={() => { setDrawerOpen(false); setPlayerFull(false) }} className="fixed inset-0 z-[70] w-full h-full cursor-default" style={{ background: 'rgba(0,0,0,0.5)', opacity: drawerOpen || (playerFull && playerShown) ? 1 : 0, pointerEvents: drawerOpen || (playerFull && playerShown) ? 'auto' : 'none', visibility: drawerOpen || (playerFull && playerShown) ? 'visible' : 'hidden', transition: `opacity 350ms ease, visibility 0s linear ${drawerOpen || (playerFull && playerShown) ? 0 : 350}ms` }} />

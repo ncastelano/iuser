@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { aplicarTextoClaro, limparTextoClaro } from './claroTextos'
 import { useRouter } from '@/v4/useRouterV4'
-import { Car, Gift, Home as HomeIcon, ShoppingBag, Store, Wrench } from 'lucide-react'
+import { Car, Gift, Store, Wrench } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import HomeLocationChip from '@/components/location/HomeLocationChip'
@@ -12,16 +12,16 @@ import { OutdoorFaixaV4, TituloV4, type TipoBloco } from './BlocoV4'
 import Outdoor from '@/components/outdoor/Outdoor'
 import DriverChannelCardV4 from './DriverChannelCardV4'
 import RentalsPreviewCard from '@/components/v3/RentalsPreviewCard'
-import { BannerAluguelV4, BannerServicoV4, BannerVendaV4 } from './BannersV4'
+import { BannerAluguelV4, BannerProdutoV4, BannerServicoV4 } from './BannersV4'
 import type { StoreCardItem } from '@/components/StoreImageCard'
-import StoreCardV4 from './StoreCardV4'
+import OutdoorLojasCardsV4 from './OutdoorLojasCardsV4'
 import { Esqueleto, ImagemV4 } from './Esqueleto'
 import { PromoStripV4, DigitalStripV4 } from './FaixasV4'
 import { DesapegosV4 } from './DesapegosV4'
 import { FlashV4, PublicacoesPessoasV4, PublicacoesLojasV4 } from './SocialFeedV4'
 import { fetchStoreCards } from '@/lib/storeCards'
 import { loadServiceCards, type ServiceCard } from '@/lib/serviceCards'
-import { loadProductCards, type ProductCard } from '@/app/(main)/inicio/sections/ProductShowcase'
+import { loadProductCards, type ProductCard } from '@/v4/telas/ProductShowcase'
 import ForumHomeCard from '@/components/forum/ForumHomeCard'
 import { supabase } from '@/lib/supabase/client'
 import { loadRentalListings } from '@/modules/rentals'
@@ -119,15 +119,6 @@ const cartoesEsqueleto = (n: number) => Array.from({ length: n }, (_, i) => (
     <div key={i} className="snap-start flex-shrink-0" style={{ width: 172, height: 220 }}><Esqueleto className="w-full h-full" /></div>
 ))
 
-// Nuvens da fumaça do card Vender: posições, tamanhos e ritmos diferentes (sem padrão repetido)
-const FUMACA: { x: string; y: string; w: string; h: string; cor: string; o: number; t: number; d: number; f: [string, string, string, string] }[] = [
-    { x: '-12%', y: '-35%', w: '72%', h: '95%', cor: '#fb923c', o: 1.0, t: 11, d: 0, f: ['60px', '30px', '-40px', '50px'] },
-    { x: '42%', y: '5%', w: '62%', h: '85%', cor: '#fde047', o: 0.95, t: 14, d: -3, f: ['-50px', '40px', '30px', '-30px'] },
-    { x: '18%', y: '38%', w: '52%', h: '72%', cor: '#ea580c', o: 0.6, t: 17, d: -6, f: ['40px', '-40px', '-30px', '20px'] },
-    { x: '62%', y: '-22%', w: '56%', h: '72%', cor: '#fef08a', o: 0.85, t: 19, d: -9, f: ['-30px', '50px', '40px', '40px'] },
-    { x: '-22%', y: '48%', w: '50%', h: '62%', cor: '#fb923c', o: 0.75, t: 23, d: -2, f: ['50px', '-20px', '20px', '-40px'] },
-    { x: '30%', y: '-10%', w: '40%', h: '50%', cor: '#fdba74', o: 0.45, t: 29, d: -13, f: ['-25px', '35px', '45px', '-15px'] },
-];
 
 export default function HomeV4() {
     // a home monta a própria barra (sem FrameV4): carrega aqui as corridas vivas que a barra mostra
@@ -207,41 +198,35 @@ export default function HomeV4() {
                 {/* pedido em andamento: logo abaixo da busca, para a pessoa ver sem rolar */}
                 <PedidosAtivosV4 onPedidoAberto={setPedidoAberto} />
 
-                <div className="grid grid-cols-2 gap-2.5 v4-sem-divisor">
-                    <Atalho titulo="Comprar" desc="Lojas, produtos e serviços" icon={ShoppingBag} onClick={() => go('/comprar')} />
-                    {/* com uma corrida em andamento o cartão acima já é o pedido: o botão some (um só, sem repetir) */}
-                    {!pedidoAberto && <Atalho lima titulo="Pedir motorista" desc="Corrida rápida, preço combinado" icon={Car} onClick={() => go('/homepage/pedir-motorista')} />}
-                    <Atalho teal titulo="Serviços" desc="Profissionais, lojas e pedidos" icon={Wrench} onClick={() => go('/solicitar-servico')} />
-                    <Atalho roxo largo={pedidoAberto} titulo="Buscar imóvel" desc="Casa, apartamento, salas comerciais, kitnets, etc." icon={HomeIcon} onClick={() => go('/imoveis')} />
-                </div>
-                {/* Vender: borda colada no card e fundo de fumaça colorida (cada nuvem num ritmo próprio, para parecer aleatório) */}
-                <div className="v4-vender-borda v4-sem-divisor">
+                {/* Pedir motorista: logo abaixo da busca, sempre à vista no início. Com uma corrida em andamento o cartão acima já é o pedido: o botão some */}
+                {!pedidoAberto && (
                     <button
-                        onClick={() => setVendaAberta(true)}
-                        className="relative w-full min-h-[150px] max-h-[190px] rounded-2xl overflow-hidden flex items-center justify-center text-center text-white transition active:scale-[0.98]"
-                        style={{ color: '#ffffff', background: 'linear-gradient(135deg,#c2410c,#9a3412)' }}
+                        onClick={() => go('/homepage/pedir-motorista')}
+                        className="v4-sem-divisor relative w-full h-[104px] rounded-2xl overflow-hidden text-left flex flex-col justify-center gap-1 pl-4 pr-2 transition active:scale-[0.98]"
+                        style={{ background: '#bef264', color: '#000000', border: '2px solid #000000' }}
                     >
-                        {FUMACA.map((f, k) => (
-                            <span key={k} aria-hidden="true" className="v4-fumaca pointer-events-none absolute rounded-full" style={{
-                                left: f.x, top: f.y, width: f.w, height: f.h, opacity: f.o,
-                                background: `radial-gradient(circle, ${f.cor} 0%, transparent 70%)`, filter: 'blur(22px)',
-                                animation: `v4-fumaca ${f.t}s ease-in-out ${f.d}s infinite`,
-                                ['--fx1' as string]: f.f[0], ['--fy1' as string]: f.f[1], ['--fx2' as string]: f.f[2], ['--fy2' as string]: f.f[3],
-                            } as import('react').CSSProperties} />
-                        ))}
-                        <span className="relative z-10 flex flex-col items-center justify-center gap-1.5 sm:gap-2 px-5 py-3">
-                            <span className="text-[24px] sm:text-[28px] font-black leading-tight" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}>Vender</span>
-                            <span className="flex flex-col gap-0.5 text-[12px] sm:text-[13px] font-semibold leading-snug" style={{ opacity: 0.95 }}>
-                                <span>Produtos e serviços</span>
-                                <span>Desapego de coisas usadas</span>
-                            </span>
-                            <span className="mt-1 text-[12px] sm:text-[13px] font-black tracking-wide" style={{ opacity: 0.9 }}>Toque para anunciar →</span>
-                        </span>
+                        <span className="text-[18px] font-black leading-tight">Pedir motorista</span>
+                        <span className="text-[12px] font-semibold leading-snug">Buscar, entregar, valor combinado</span>
+                        <Car aria-hidden size={118} strokeWidth={1.6} color="#000000" className="absolute -right-4 -bottom-6" style={{ opacity: 0.22 }} />
                     </button>
-                    {/* borda colada no card, desenhada por cima das bordas arredondadas */}
-                    <span className="v4-vender-anel" aria-hidden="true" />
-                </div>
+                )}
 
+                {/* Lojas: outdoor + lista (sobe para cima do banner "Novo ou usado?"); some quando há busca, como as outras seções */}
+                {!busca.trim() && (
+                <section className="flex flex-col gap-6">
+                    <Titulo tipo="loja" sub="Quem vende perto de você" acao={{ label: 'Ver todas', onClick: () => go('/lojas') }}>Lojas para conhecer</Titulo>
+                    {/* só o outdoor de lojas, com o desenho dos cartões de loja (a lista de lojas saiu) */}
+                    <div className="mb-3"><OutdoorLojasCardsV4 /></div>
+                    <PromoStripV4 />
+                    <DesapegosV4 />
+                    <DigitalStripV4 />
+                </section>
+                )}
+
+                {/* o banner de venda (novo ou usado) no topo; Pedir motorista logo abaixo. Com uma corrida em andamento o cartão acima já é o pedido: o botão some */}
+                <div className="v4-sem-divisor">
+                    <BannerProdutoV4 onClick={() => setVendaAberta(true)} />
+                </div>
                 {/* Pedidos em andamento: corrida pedida e pedidos de serviço (como na v3) */}
                 {/* Ver ao redor e Social: os cartões da v3 com o desenho da v4 (o Flash completo fica mais abaixo) */}
                 <NearbyAroundCardV4 userId={userId} />
@@ -262,20 +247,6 @@ export default function HomeV4() {
                     <BannerAluguelV4 />
                     <OutdoorFaixaV4 kind="imoveis" />
                     <RentalsPreviewCard title="Buscar imóvel" desc="Casa, apartamento, salas comerciais, kitnets, etc." />
-                </section>
-
-                {/* Lojas: outdoor + lista */}
-                <section>
-                    <Titulo tipo="loja" sub="Quem vende perto de você" acao={{ label: 'Ver todas', onClick: () => go('/lojas') }}>Lojas para conhecer</Titulo>
-                    {/* o Outdoor de lojas fica em cima; os cards das lojas vêm embaixo dele */}
-                    <div className="mb-3"><OutdoorFaixaV4 kind="lojas" /></div>
-                    {stores === null && <Faixa>{cartoesEsqueleto(4)}</Faixa>}
-                    {stores && stores.length > 0 && (
-                        <Faixa>{stores.map((s) => <div key={s.id} className="snap-start flex-shrink-0" style={{ width: 172, height: 220 }}><StoreCardV4 s={s} onClick={() => go(`/${s.slug}`)} /></div>)}</Faixa>
-                    )}
-                    <PromoStripV4 />
-                    <DesapegosV4 />
-                    <DigitalStripV4 />
                 </section>
 
 
@@ -330,18 +301,9 @@ export default function HomeV4() {
                     </div>
                 </section>
 
-                <ForumHomeCard />
-
-                {/* Categorias: coloridas, uma fileira que anda sozinha (para quando a pessoa toca) */}
-                <section>
-                    <Titulo tipo="categoria" sub="Explore lojas por categoria">Categorias</Titulo>
-                    <CategoriasMarquee itens={categorias.map((c) => ({ slug: c.slug, nome: c.nome, color: c.color }))} onPick={(slug) => go(`/comprar?categoria=${slug}`)} />
-                </section>
-
                 {/* Produtos: banner de vender + outdoor + lista */}
                 <section className="flex flex-col gap-3">
-                    <BannerVendaV4 onClick={() => setVendaAberta(true)} />
-                    <Titulo tipo="produto" sub="Itens para você" acao={{ label: 'Ver todos', onClick: () => go('/produtos') }}>Produtos que você pode gostar</Titulo>
+                    <Titulo tipo="produto"sub="Itens para você" acao={{ label: 'Ver todos', onClick: () => go('/produtos') }}>Produtos que você pode gostar</Titulo>
                     <OutdoorFaixaV4 kind="produtos" />
                     {products === null && <Faixa>{cartoesEsqueleto(4)}</Faixa>}
                     {products && products.length > 0 && (
@@ -364,10 +326,17 @@ export default function HomeV4() {
                     )}
                 </section>
 
+                {/* Categorias: coloridas, uma fileira que anda sozinha (para quando a pessoa toca); logo abaixo de Produtos, em cima de Comunidades */}
+                <section>
+                    <Titulo tipo="categoria" sub="Explore lojas por categoria">Categorias</Titulo>
+                    <CategoriasMarquee itens={categorias.map((c) => ({ slug: c.slug, nome: c.nome, color: c.color }))} onPick={(slug) => go(`/comprar?categoria=${slug}`)} />
+                </section>
+
                 <ComunidadesV4 />
 
                 <PublicacoesPessoasV4 onOpen={(f: any) => go(`/flash?de=${f.id}`)} />
                 <PublicacoesLojasV4 />
+                <ForumHomeCard />
                 </>)}
                 {/* postar um flash: botão discreto, no FIM da home */}
                 <div className="flex justify-center pt-1">

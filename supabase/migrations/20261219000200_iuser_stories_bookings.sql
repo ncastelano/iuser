@@ -101,6 +101,10 @@ BEGIN
                                    'path', '/flash?historias=perguntas'));
     END IF;
     RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
+    RETURN NEW;
 END;
 $$;
 REVOKE ALL ON FUNCTION public._story_booking_created() FROM PUBLIC, anon, authenticated;
@@ -115,6 +119,10 @@ BEGIN
         DELETE FROM public.iuser_stories WHERE ref_id = NEW.id AND kind IN ('agendamento_loja', 'agendamento_pessoa');
         UPDATE public.story_booking_asks SET decided_at = now() WHERE appointment_id = NEW.id AND decided_at IS NULL;
     END IF;
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
     RETURN NEW;
 END;
 $$;

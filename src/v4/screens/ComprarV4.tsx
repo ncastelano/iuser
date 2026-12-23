@@ -3,7 +3,7 @@
 // Produto simples entra na sacola com um toque ("+"); com adicionais abre a página do produto. A regra (busca, ranking, o que é
 // "um toque") é a do módulo `modules/shopping`, a mesma da v3. Tudo em estilo inline (src/v4 não entra no Tailwind).
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Flame, Plus, RotateCcw, Search, Sparkles, Store as StoreIcon, Wrench, Check, Truck, Tag } from 'lucide-react'
 import FrameV4 from '@/v4/screens/FrameV4'
 import { OutdoorFaixaV4 } from '@/v4/BlocoV4'
@@ -37,6 +37,12 @@ export default function ComprarV4() {
     const [carregando, setCarregando] = useState(true)
     const [busca, setBusca] = useState('')
     const [categoria, setCategoria] = useState('todas')
+    // a categoria vem do endereço (?categoria=saude), como a home manda: reage também quando a tela já está aberta
+    const parametros = useSearchParams()
+    const categoriaDaUrl = parametros.get('categoria')
+    useEffect(() => {
+        setCategoria(categoriaDaUrl && catList.some((c) => c.slug === categoriaDaUrl) ? categoriaDaUrl : 'todas')
+    }, [categoriaDaUrl])
     const [soAbertas, setSoAbertas] = useState(false)
     const [entregaGratis, setEntregaGratis] = useState(false)
 

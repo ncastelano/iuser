@@ -62,7 +62,7 @@ export function DesapegosV4() {
     return (
         <section className="flex flex-col gap-3">
             <TituloV4 tipo="desapego" sub="Coisas usadas à venda · de lojas e de pessoas" acao={{ label: 'Desapegar', onClick: () => router.push('/criar-desapego') }}>Desapegando</TituloV4>
-            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pb-2">
+            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pt-3 pb-6 -mt-3 -mb-4">
                 {itens === null ? Array.from({ length: 3 }, (_, i) => (
                     <div key={i} className="snap-start flex-shrink-0" style={{ width: LARGURA, height: ALTURA }}><Esqueleto className="w-full h-full" /></div>
                 )) : itens.map((d) => (

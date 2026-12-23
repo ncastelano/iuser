@@ -2,7 +2,7 @@
 'use client'
 
 import FrameV4 from '@/v4/screens/FrameV4'
-import ComunidadePage from '@/app/(main)/comunidade/page'
+import ComunidadePage from '@/v4/telas/ComunidadePageV4'
 
 export default function V4ComunidadePage() {
     return <FrameV4><ComunidadePage v4 /></FrameV4>

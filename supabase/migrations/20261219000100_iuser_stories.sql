@@ -83,6 +83,10 @@ BEGIN
             COALESCE(NEW.name, 'Uma loja') || ' abriu no iUser');
     END IF;
     RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
+    RETURN NEW;
 END;
 $$;
 REVOKE ALL ON FUNCTION public._story_store_opened() FROM PUBLIC, anon, authenticated;
@@ -128,6 +132,10 @@ BEGIN
 
     PERFORM public._story_publish(v_kind, v_actor, NEW.store_id, NEW.id, v_text);
     RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
+    RETURN NEW;
 END;
 $$;
 REVOKE ALL ON FUNCTION public._story_product_live() FROM PUBLIC, anon, authenticated;
@@ -143,6 +151,10 @@ BEGIN
     PERFORM public._story_publish('veiculo_cadastrado', NEW.driver_id, NULL, NEW.id,
         COALESCE(v_name, 'Um motorista') || ' cadastrou um veículo'
         || COALESCE(': ' || NULLIF(btrim(COALESCE(NEW.car_brand, '') || ' ' || COALESCE(NEW.car_model, '')), ''), ''));
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
     RETURN NEW;
 END;
 $$;
@@ -160,6 +172,10 @@ BEGIN
     SELECT s.owner_id, s.name INTO v_owner, v_store FROM public.stores s WHERE s.id = NEW.store_id;
     PERFORM public._story_publish('venda_loja', v_owner, NEW.store_id, NEW.id,
         COALESCE(v_store, 'Uma loja') || ' fez uma venda');
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
     RETURN NEW;
 END;
 $$;
@@ -183,6 +199,10 @@ BEGIN
     END IF;
     PERFORM public._story_publish('servico_feito', v_actor, NEW.store_id, NEW.id,
         v_name || ' concluiu ' || COALESCE(NEW.service_name, 'um serviço'));
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- uma falha na história nunca pode derrubar a venda, o pedido, o agendamento ou o cadastro
+    RAISE WARNING 'historias (%): % %', TG_NAME, SQLSTATE, SQLERRM;
     RETURN NEW;
 END;
 $$;

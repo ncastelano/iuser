@@ -2,7 +2,7 @@
 // O miolo ainda tem o visual da v3: cada tela é redesenhada na v4 em seguida; a lógica é a mesma.
 import type { ReactNode } from 'react'
 import FrameV4 from '@/v4/screens/FrameV4'
-import Inner from '@/app/(main)/(shell)/entregas/page'
+import Inner from '@/v4/telas/EntregasPageV4'
 
 export default function V4Page(props: any) {
     const Tela = Inner as (p: any) => ReactNode

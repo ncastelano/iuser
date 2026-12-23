@@ -14,8 +14,9 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { supabase } from '@/lib/supabase/client'
 import { loadMyLocation } from '@/lib/myLocation'
 import { getCurrentPosition } from '@/lib/nativeGeolocation'
-import { CommentsSheet, ComposeSheet } from '@/versions/v3/screens/FlashScreen'
+import { CommentsSheet, ComposeSheet } from '@/v4/telas/FlashScreen'
 import { StickerCanvas } from '@/components/stickers/Stickers'
+import ReportButton from '@/components/moderation/ReportButton'
 import { fetchStories, setStoryHidden, deleteStory, type StoryItem } from '@/modules/stories'
 import { HistoriaCardV4 } from './HistoriaCardV4'
 import { PerguntasHistoriaV4 } from './PerguntasHistoriaV4'
@@ -433,6 +434,12 @@ function Cartao({ item, me, ativo, onCurtir, onSeguir, onComentar, onCompartilha
                 <Acao label="Comentários" onClick={() => onComentar(item)} texto={shortCount(item.commentCount)} icon={<MessageCircle size={22} color="#fff" />} />
                 <Acao label="Compartilhar" onClick={() => onCompartilhar(item)} texto={item.shareCount > 0 ? shortCount(item.shareCount) : ''} icon={<Share2 size={21} color="#fff" />} />
                 <Acao label="Mandar numa conversa" onClick={() => onEnviar(item)} texto="Enviar" icon={<Send size={19} color="#fff" />} />
+                {/* denúncia (flash ou publicação): o botão some sozinho quando a pessoa é a autora */}
+                {!minha && (
+                    <span style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <ReportButton type={item.kind === 'publication' ? 'publication' : 'flash'} id={item.id} authorId={item.authorId} size={18} style={{ color: '#fff' }} />
+                    </span>
+                )}
                 {minha && item.kind === 'flash' && <Acao label="Apagar" onClick={() => onApagar(item)} icon={<Trash2 size={19} color="#fff" />} />}
             </div>
 

@@ -103,6 +103,8 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
     const claroV4 = useTheme((st) => st.current) === 'claro-v4'
     const colors = v4 ? { ...themeColors, textPrimary: claroV4 ? '#0b0d10' : '#ffffff', textSecondary: claroV4 ? '#52525b' : '#a1a1aa', border: claroV4 ? '#e4e4e7' : '#3f3f46' } : themeColors
     const info = OUTDOOR_INFO[kind]
+    // home v4, outdoor de pessoas: o selo do canto mostra só o número de pontos (sem "pts") e a linha de baixo sai
+    const pontosNoSelo = v4 && kind === 'pessoas'
     // os outdoors da v4 ganham cartão atrás de cada item, EXCETO o de pessoas (topo da home) e o de motoristas (igual ao de pessoas)
     const cartao = false   // todos os outdoors seguem o padrão redondo das pessoas (sem cartão atrás)
     const [items, setItems] = useState<OutdoorItem[] | null | undefined>(undefined)   // undefined = carregando; null = falhou
@@ -165,11 +167,11 @@ export default function Outdoor({ kind, limit = OUTDOOR_TOP, className = '', tit
                                         className="absolute -bottom-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full flex items-center justify-center text-[10px] font-black"
                                         style={{ background: medal ? MEDAL[medal].ring : info.color, color: medal ? MEDAL[medal].text : '#fff', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}
                                     >
-                                        {item.rank}º
+                                        {pontosNoSelo ? Math.round(item.points).toLocaleString('pt-BR') : `${item.rank}º`}
                                     </span>
                                 </span>
                                 <span className="mt-2 w-full min-h-[2.6em] text-[11px] font-black leading-tight line-clamp-2" style={{ color: colors.textPrimary }}>{item.name}</span>
-                                {!semPontos && <span className="mt-1 text-[10.5px] font-black px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: `${colors.border}66`, color: colors.textPrimary }}>{pointsLabel(item.points)}</span>}
+                                {!semPontos && !pontosNoSelo && <span className="mt-1 text-[10.5px] font-black px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: `${colors.border}66`, color: colors.textPrimary }}>{pointsLabel(item.points)}</span>}
                             </Tag>
                         )
                     })}

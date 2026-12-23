@@ -88,6 +88,25 @@ export function BannerServicoV4() {
     )
 }
 
+/** Banner "Novo ou usado?": só texto e o botão "Quero vender" (abre a folha de venda). Fica embaixo da lista de produtos. */
+export function BannerProdutoV4({ onClick }: { onClick: () => void }) {
+    return (
+        <div className="col-span-2 md:col-span-4">
+            <button
+                onClick={onClick}
+                className="relative w-full min-h-[140px] max-h-[180px] rounded-2xl overflow-hidden flex items-stretch text-center text-white transition active:scale-[0.98]"
+                style={{ background: 'transparent', color: '#ffffff' }}
+            >
+                <span className="flex-1 min-w-0 p-4 sm:p-5 flex flex-col items-center justify-center gap-2 sm:gap-2.5">
+                    <span className="text-[24px] sm:text-[28px] font-black leading-tight">Novo ou usado?</span>
+                    <span className="text-[13px] sm:text-[15px] font-bold leading-snug opacity-95">Mostre o que você tem de melhor para oferecer!</span>
+                    <span className="mt-1 inline-flex items-center justify-center h-10 px-6 rounded-full text-[14px] font-black" style={{ background: 'linear-gradient(90deg,#f97316,#dc2626)', color: '#ffffff', boxShadow: '0 6px 16px -8px #dc2626' }}>Quero vender</span>
+                </span>
+            </button>
+        </div>
+    )
+}
+
 /** Banner "Quer vender um produto?": a moeda encaixa à direita. Toque abre a folha do "Vender" (a ação vem de quem monta a home). */
 // A borda animada (amarelo → laranja → vermelho) vem da classe v4-borda-animada (globals.css); o miolo fica transparente.
 export function BannerVendaV4({ onClick }: { onClick: () => void }) {
@@ -96,16 +115,13 @@ export function BannerVendaV4({ onClick }: { onClick: () => void }) {
             <div className="v4-borda-animada">
             <button
                 onClick={onClick}
-                className="relative w-full min-h-[150px] max-h-[190px] rounded-2xl overflow-hidden flex items-stretch text-left text-white transition active:scale-[0.98]"
-                style={{ background: 'transparent', color: '#ffffff' }}
+                className="relative w-full min-h-[150px] max-h-[190px] rounded-2xl overflow-hidden flex items-stretch text-left transition active:scale-[0.98]"
+                style={{ background: '#facc15', color: '#000000' }}
             >
-                <span className="flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col justify-center gap-1 sm:gap-1.5">
-                    <span className="text-[17px] sm:text-[20px] font-black leading-tight">Quer vender um produto?</span>
-                    <span className="flex flex-col gap-0.5 text-[11px] sm:text-[12px] font-bold leading-snug">
-                        <span className="flex items-center gap-1.5"><Check size={13} strokeWidth={3} className="flex-shrink-0" style={{ color: '#16a34a' }} />Sem taxa abusiva</span>
-                        <span className="flex items-center gap-1.5"><Check size={13} strokeWidth={3} className="flex-shrink-0" style={{ color: '#16a34a' }} />Apenas R$ 0,50 no plano pós-pago</span>
-                    </span>
-                    <span className="mt-1 self-start inline-flex items-center justify-center h-9 px-4 rounded-full text-[12px] font-black" style={{ background: 'linear-gradient(90deg,#f97316,#dc2626)', color: '#ffffff', boxShadow: '0 6px 16px -8px #dc2626' }}>Quero vender</span>
+                <span className="flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col justify-center gap-1">
+                    {/* duas linhas: a de cima tem o dobro do tamanho da de baixo */}
+                    <span className="text-[22px] sm:text-[26px] font-black leading-tight">Quer vender?</span>
+                    <span className="text-[11px] sm:text-[13px] font-bold leading-snug">Clique aqui, vamos tirar a moeda...</span>
                 </span>
                 <span className="relative flex-shrink-0 w-[42%]">
                     {/* a moeda e os dedos passam da borda de baixo e da direita: o próprio card recorta a imagem */}

@@ -1,10 +1,7 @@
-// /homepage/privacidade — Privacidade na v4, dentro da moldura da v4 (navegação e avisos ficam na v4).
-// O miolo ainda é a tela atual; cada uma ganha o desenho v4 em seguida. A lógica é a mesma.
-import type { ReactNode } from 'react'
+// /homepage/privacidade — Política de privacidade na v4: o mesmo texto compartilhado (src/legal/Privacidade), dentro da moldura da v4.
 import FrameV4 from '@/v4/screens/FrameV4'
-import Inner from '@/app/(main)/privacidade/page'
+import PrivacidadeConteudo from '@/legal/Privacidade'
 
-export default function V4PrivacidadePage(props: any) {
-    const Tela = Inner as (p: any) => ReactNode
-    return <FrameV4><Tela {...props} /></FrameV4>
+export default function V4PrivacidadePage() {
+    return <FrameV4><PrivacidadeConteudo /></FrameV4>
 }

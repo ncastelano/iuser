@@ -31,6 +31,7 @@ import ShareDialogHost from '@/components/ShareDialogHost'
 import LegalHost from '@/components/legal/LegalHost'
 import ReferralCapture from '@/components/credit/ReferralCapture'
 import ScreenDirector from '@/components/dev/ScreenDirector'
+import GlobalPlayerHost from '@/components/player/GlobalPlayerHost'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient())
@@ -74,6 +75,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <PwaCleanup />
         <PwaInstallPrompt />
         <ShareDialogHost />
+        {/* o ÚNICO <audio> do app (v3 e v4): a música continua tocando quando a pessoa troca de página */}
+        <GlobalPlayerHost />
         <ImpressionWatcher />
         <PresenceBeacon />
         {/* Termos de Uso (quem ainda não aceitou a versão em vigor) e as declarações do motorista e da loja (ensureLegal) */}

@@ -18,7 +18,7 @@ import { uploadToR2, r2Availability } from '@/lib/r2Upload'
 import { CHAT_LIMITS, CHAT_UPLOAD_KIND, PHOTO_ACCEPT, baseMime, fmtTime, type ChatMediaKind } from '@/lib/chatMedia'
 import { getAvatarUrl } from '@/lib/avatar'
 import { notifyChatMessage } from '@/lib/notifyRideStatus'
-import { useBarStore } from '@/versions/v3/bar/kind'
+import { useBarStore } from '@/v4/telas/kind'
 import FrameV4 from './FrameV4'
 import { Esqueleto } from '../Esqueleto'
 

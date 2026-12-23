@@ -457,7 +457,7 @@ html[data-iuser-theme="escuro-cinza"] [class*="text-orange-"]:not([data-keep-col
 /* borda animada do banner "Quer vender um produto?" (home v4): o degradê amarelo → laranja → vermelho anda em laço */
 @keyframes v4-borda {
     from { background-position: 0% 50%; }
-    to { background-position: 100% 50%; }
+    to { background-position: 200% 50%; }
 }
 /* o anel (2 px) é uma camada própria por trás do conteúdo: o miolo fica transparente e o conteúdo não é mascarado */
 .v4-borda-animada { position: relative; padding: 2px; border-radius: 18px; }
@@ -469,13 +469,15 @@ html[data-iuser-theme="escuro-cinza"] [class*="text-orange-"]:not([data-keep-col
     padding: 2px;
     /* o degradê se repete a cada metade do quadro (amarelo → laranja → vermelho → amarelo, duas vezes), e a animação
        anda exatamente uma repetição: quando termina, o quadro é igual ao do começo, sem pulo e sem começo ou fim visível */
-    background: linear-gradient(90deg, #facc15 0%, #f97316 16.66%, #dc2626 33.33%, #facc15 50%, #f97316 66.66%, #dc2626 83.33%, #facc15 100%);
+    /* faixas de larguras irregulares (amarelo, preto e branco); a 2ª metade é a 1ª repetida, então a animação emenda sem pulo */
+    background: linear-gradient(90deg,
+        #f97316 0%, #f97316 18%, #facc15 25%, #fef9c3 27%, #facc15 29%, #f97316 36%, #f97316 100%);
     background-size: 200% 100%;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     pointer-events: none;
-    animation: v4-borda 4s linear infinite;
+    animation: v4-borda 8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .v4-borda-animada::before { animation: none; } }
 

@@ -2,7 +2,7 @@
 'use client'
 
 import FrameV4 from '@/v4/screens/FrameV4'
-import TodasPublicacoesPage from '@/app/(main)/publicacoes/page'
+import TodasPublicacoesPage from '@/v4/telas/PublicacoesV4'
 
 export default function V4PublicacoesPage() {
     return <FrameV4><TodasPublicacoesPage v4 /></FrameV4>

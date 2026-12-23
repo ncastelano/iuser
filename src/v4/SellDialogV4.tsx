@@ -2,7 +2,7 @@
 // "O que você quer vender?" da v4: cópia do SellDialog da home v3, com as cores da v4 (mesma lógica de loja, produto e serviço).
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from '@/v4/useRouterV4'
-import { Briefcase, ChevronRight, MessageCircle, Package, Plus, Recycle, Store as StoreIcon, User, Users, Wrench, X, ShoppingBag, type LucideIcon } from 'lucide-react'
+import { Briefcase, ChevronRight, MessageCircle, Package, Plus, Tag, Store as StoreIcon, User, Users, Wrench, X, ShoppingBag, type LucideIcon } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useCoresV4 } from './paletaV4'
 
@@ -108,9 +108,8 @@ export default function SellDialogV4({ open, onClose, userId, mode = 'all' }: { 
                     )}
                     {view === 'root' && (
                         <>
-                            {option('produto', <Package size={20} />, TYPE.produto.color, 'Produto', hasStores ? 'Em uma loja sua ou em uma loja nova' : myStores === null ? 'Publique na sua loja' : 'Precisa de uma loja — a gente leva você pra criar', product)}
-                            {option('servico', <Wrench size={20} />, TYPE.servico.color, 'Serviço', 'Divulgue o que você faz e seja encontrado', () => setView('service'))}
-                            {option('desapego', <Recycle size={20} />, TYPE.pedido.color, 'Desapego', 'Venda algo usado: do seu perfil ou de uma loja', () => setView('desapego'))}
+                            {option('produto', <Package size={20} />, TYPE.produto.color, 'Produto novo', hasStores ? 'Em uma loja sua ou em uma loja nova' : myStores === null ? 'Publique na sua loja' : 'Precisa de uma loja — a gente leva você pra criar', product)}
+                            {option('desapego', <Tag size={20} />, TYPE.pedido.color, 'Produto usado', 'Do seu perfil ou de uma loja sua', () => setView('desapego'))}
                         </>
                     )}
                 </div>

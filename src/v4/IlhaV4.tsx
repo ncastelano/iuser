@@ -17,8 +17,10 @@ import { useLojasNovosV4, useLojaStatusV4 } from './useLojasNovosV4'
 import { useAvisosV4, useGravarStatusV4, COR_AVISO, caminhoV4, type AvisoV4 } from './avisosV4'
 
 // os status que a faixa está mostrando agora (texto, cor e destino de cada um)
-function statusDaFaixa(live: { title: string; color: string; path?: string; parts?: { text: string; color: string; path?: string }[] } | null, lojaStatus: { preparing: number; ready: number; path: string } | null) {
-    const base = live ? (live.parts && live.parts.length > 0 ? live.parts : [{ text: live.title, color: live.color, path: live.path }]) : []
+function statusDaFaixa(live: { title: string; color: string; path?: string; parts?: { key?: string; text: string; color: string; path?: string }[] } | null, lojaStatus: { preparing: number; ready: number; path: string } | null) {
+    // os pedidos da pessoa (enviado, em preparo, pronto) já aparecem na faixa de pedidos (PedidosFaixaV4): não repete aqui
+    const PEDIDOS_NA_FAIXA = new Set(['pending', 'preparing', 'ready'])
+    const base = live ? (live.parts && live.parts.length > 0 ? live.parts.filter((p) => !PEDIDOS_NA_FAIXA.has(p.key ?? '')) : [{ text: live.title, color: live.color, path: live.path }]) : []
     const extra: { text: string; color: string; path: string | null }[] = []
     if (lojaStatus?.preparing) extra.push({ text: lojaStatus.preparing === 1 ? '1 em preparo' : `${lojaStatus.preparing} em preparo`, color: '#eab308', path: lojaStatus.path })
     if (lojaStatus?.ready) extra.push({ text: lojaStatus.ready === 1 ? '1 pedido pronto' : `${lojaStatus.ready} pedidos prontos`, color: '#a855f7', path: lojaStatus.path })
@@ -100,7 +102,9 @@ function IlhaConteudoV4() {
     if (lojaStatus?.preparing) extras.push({ key: 'preparing', text: lojaStatus.preparing === 1 ? '1 em preparo' : `${lojaStatus.preparing} em preparo`, color: '#eab308', path: lojaStatus.path })
     if (lojaStatus?.ready) extras.push({ key: 'ready', text: lojaStatus.ready === 1 ? '1 pedido pronto' : `${lojaStatus.ready} pedidos prontos`, color: '#a855f7', path: lojaStatus.path })
     if (!live && extras.length === 0) return null
-    const base = live ? (live.parts && live.parts.length > 0 ? live.parts : [{ key: 'unico', text: live.title, color: live.color, path: live.path, hot: live.hot }]) : []
+    // os pedidos da pessoa (enviado, em preparo, pronto) já aparecem na faixa de pedidos (PedidosFaixaV4): não repete aqui
+    const PEDIDOS_NA_FAIXA = new Set(['pending', 'preparing', 'ready'])
+    const base = live ? (live.parts && live.parts.length > 0 ? live.parts.filter((p) => !PEDIDOS_NA_FAIXA.has(p.key ?? '')) : [{ key: 'unico', text: live.title, color: live.color, path: live.path, hot: live.hot }]) : []
     const partes = [...base, ...extras]
     // Duas colunas iguais, encostadas no meio: o "em preparo" fica à esquerda, os outros à direita, com um traço entre eles.
     // Sozinho, o "em preparo" fica no lado esquerdo e os outros no meio.
