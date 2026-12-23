@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { Check, Copy, MessageCircle, QrCode, Radio, Search, Share2, UserSquare2, Users, X } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import QRCode from 'qrcode'
 import { toast } from '@/lib/toast'
 import { useTheme } from '@/app/contexts/theme'
@@ -69,6 +70,8 @@ export async function copyText(text: string): Promise<boolean> {
 
 export default function ShareLinkDialog({ open, onClose, url, title, text, imageUrl, onShared, internal = true, startPanel = null }: ShareLinkDialogProps) {
     const { colors } = useTheme()
+    // v4 (/homepage): versão enxuta — sem o botão "Um perfil" (a busca já aparece aberta) e sem a linha de link repetida embaixo
+    const enxuto = (usePathname() || '').startsWith('/homepage')
     const [copied, setCopied] = useState(false)
     const [canNativeShare, setCanNativeShare] = useState(false)
     // PARA QUEM ESTÁ PERTO: o QR do link na tela (a pessoa aponta a câmera) e o envio pelo AirDrop (iPhone) / Quick Share (Android), que
@@ -99,7 +102,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
     const [communities, setCommunities] = useState<MyCommunity[] | null | undefined>(undefined)   // undefined = carregando, null = sem login
     const [chats, setChats] = useState<MyChat[]>([])
     const [recents, setRecents] = useState<RecentTarget[]>([])
-    const [panel, setPanel] = useState<null | 'community' | 'chat'>(null)
+    const [panel, setPanel] = useState<null | 'community' | 'chat'>(enxuto ? 'chat' : null)
     const [q, setQ] = useState('')
     // enviar pede confirmação: o 1º toque arma o destino, o 2º envia (sem isso, um toque sem querer mandava na hora)
     const [armed, setArmed] = useState<string | null>(null)
@@ -256,7 +259,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                style={{ width: '100%', maxWidth: 420, maxHeight: '92dvh', overflowY: 'auto', background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 24, padding: 20, boxShadow: colors.shadow }}
+                style={{ width: '100%', maxWidth: 420, maxHeight: enxuto ? '100dvh' : '92dvh', overflowY: enxuto ? 'hidden' : 'auto', background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}`, borderRadius: 24, padding: enxuto ? 14 : 20, boxShadow: colors.shadow }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                     <h2 style={{ fontSize: 18, fontWeight: 900 }}>Compartilhar</h2>
@@ -267,7 +270,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
 
                 {/* ===== O QUE ESTÁ SENDO COMPARTILHADO ===== */}
                 <div style={{ display: 'flex', gap: 12, padding: 10, marginBottom: 16, borderRadius: 18, border: `1px solid ${colors.border}`, background: `${colors.border}25` }}>
-                    <span style={{ width: 72, height: 72, borderRadius: 14, overflow: 'hidden', flexShrink: 0, background: '#f9731622', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ width: enxuto ? 48 : 72, height: enxuto ? 48 : 72, borderRadius: 14, overflow: 'hidden', flexShrink: 0, background: '#f9731622', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {imageUrl ? <img src={imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Share2 size={24} color="#f97316" />}
                     </span>
                     <span style={{ minWidth: 0, flex: 1 }}>
@@ -284,7 +287,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                         {label('Compartilhar no iUser')}
                         {suggestions.length > 0 && (
                             <div style={{ marginBottom: 12 }}>
-                                <p style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 6, fontWeight: 700 }}>Últimos lugares</p>
+                                {!enxuto && <p style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 6, fontWeight: 700 }}>Últimos lugares</p>}
                                 <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                                     {suggestions.map((t) => {
                                         const key = `${t.kind}:${t.id}`
@@ -317,11 +320,11 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                         <div style={{ display: 'grid', gridTemplateColumns: personal ? '1fr' : 'repeat(3, 1fr)', gap: 8 }}>
                             {!personal && bigBtn(panel === 'community', <Users size={20} color="#f97316" />, 'Comunidade', () => setPanel((v) => (v === 'community' ? null : 'community')))}
                             {!personal && bigBtn(false, <UserSquare2 size={20} color="#f97316" />, 'Meu perfil', () => sendTarget({ kind: 'profile', id: 'me', name: 'Meu perfil' }), state['profile:me'])}
-                            {bigBtn(panel === 'chat', <MessageCircle size={20} color="#f97316" />, personal ? 'Mandar numa conversa' : 'Um perfil', () => setPanel((v) => (v === 'chat' ? null : 'chat')))}
+                            {(!enxuto || personal) && bigBtn(panel === 'chat', <MessageCircle size={20} color="#f97316" />, personal ? 'Mandar numa conversa' : 'Um perfil', () => setPanel((v) => (v === 'chat' ? null : 'chat')))}
                         </div>
 
                         {panel === 'community' && (
-                            <div style={{ marginTop: 10, maxHeight: 190, overflowY: 'auto', borderRadius: 14, border: `1px solid ${colors.border}`, background: colors.surface }}>
+                            <div style={{ marginTop: 10, maxHeight: enxuto ? 110 : 190, overflowY: 'auto', borderRadius: 14, border: `1px solid ${colors.border}`, background: colors.surface }}>
                                 {communities === undefined && <p style={{ padding: 12, fontSize: 12, color: colors.textSecondary }}>Carregando suas comunidades…</p>}
                                 {communities && communities.length === 0 && (
                                     <p style={{ padding: 12, fontSize: 12, color: colors.textSecondary }}>
@@ -344,7 +347,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                                         style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: colors.textPrimary, fontSize: 13 }}
                                     />
                                 </div>
-                                <div style={{ marginTop: 8, maxHeight: 190, overflowY: 'auto', borderRadius: 14, border: `1px solid ${colors.border}`, background: colors.surface }}>
+                                <div style={{ marginTop: 8, maxHeight: enxuto ? 110 : 190, overflowY: 'auto', borderRadius: 14, border: `1px solid ${colors.border}`, background: colors.surface }}>
                                     {chatList.map((c) => row(`chat:${c.id}`, avatarBubble(c.avatar, c.name), c.name, c.sub, () => sendTarget({ kind: 'chat', id: c.id, name: c.name, sub: c.sub, avatar: c.avatar })))}
                                     {foundNew.map((c) => row(`found:${c.id}`, avatarBubble(c.imageUrl, c.title), c.title, c.subtitle || 'Abrir conversa', () => sendToProfile(c)))}
                                     {chatList.length === 0 && foundNew.length === 0 && (
@@ -373,7 +376,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                     <button
                         onClick={() => setShowQr((v) => !v)}
                         aria-pressed={showQr}
-                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, height: 64, borderRadius: 16, cursor: 'pointer', fontWeight: 900, fontSize: 12.5, border: `1.5px solid ${showQr ? '#f97316' : colors.border}`, background: showQr ? '#f97316' : colors.surface, color: showQr ? '#fff' : colors.textPrimary }}
+                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, height: enxuto ? 46 : 64, borderRadius: 16, cursor: 'pointer', fontWeight: 900, fontSize: 12.5, border: `1.5px solid ${showQr ? '#f97316' : colors.border}`, background: showQr ? '#f97316' : colors.surface, color: showQr ? '#fff' : colors.textPrimary }}
                     >
                         <QrCode size={20} />{showQr ? 'Esconder o QR' : 'Mostrar QR'}
                     </button>
@@ -382,14 +385,14 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                             if (!canNativeShare) { toast.info('Abra pelo celular', { description: `O envio por ${nearbyName === 'quem está perto' ? 'AirDrop ou Quick Share' : nearbyName} é do próprio celular. Aqui, use o QR.` }); return }
                             navigator.share({ title, text: msg, url }).then(() => onShared?.()).catch(() => {})
                         }}
-                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, height: 64, borderRadius: 16, cursor: 'pointer', fontWeight: 900, fontSize: 12.5, border: `1.5px solid ${colors.border}`, background: colors.surface, color: colors.textPrimary, opacity: canNativeShare ? 1 : 0.7 }}
+                        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, height: enxuto ? 46 : 64, borderRadius: 16, cursor: 'pointer', fontWeight: 900, fontSize: 12.5, border: `1.5px solid ${colors.border}`, background: colors.surface, color: colors.textPrimary, opacity: canNativeShare ? 1 : 0.7 }}
                     >
                         <Radio size={20} />{nearbyName === 'quem está perto' ? 'AirDrop / Quick Share' : `Enviar por ${nearbyName}`}
                     </button>
                 </div>
                 {showQr && (
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 14, marginBottom: 14, borderRadius: 18, background: '#ffffff', border: `1px solid ${colors.border}` }}>
-                        {qrData ? <img src={qrData} alt="QR Code do link" style={{ width: 220, height: 220 }} /> : <div style={{ width: 220, height: 220, borderRadius: 12, background: '#f3f4f6' }} />}
+                        {qrData ? <img src={qrData} alt="QR Code do link" style={{ width: enxuto ? 150 : 220, height: enxuto ? 150 : 220 }} /> : <div style={{ width: enxuto ? 150 : 220, height: enxuto ? 150 : 220, borderRadius: 12, background: '#f3f4f6' }} />}
                         <p style={{ margin: 0, fontSize: 12.5, fontWeight: 800, color: '#111827', textAlign: 'center' }}>Peça para a pessoa apontar a câmera do celular</p>
                         <p style={{ margin: 0, fontSize: 11, color: '#6b7280', textAlign: 'center' }}>O link abre na hora{/ref=/.test(url) ? ' e ela entra pela sua indicação' : ''}.</p>
                     </div>
@@ -401,12 +404,13 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                             onClick={t.onClick}
                             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, background: 'transparent', border: 'none', cursor: 'pointer', color: colors.textPrimary, padding: 0 }}
                         >
-                            <span style={{ width: 50, height: 50, borderRadius: 16, background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.18)' }}>{t.icon}</span>
+                            <span style={{ width: enxuto ? 40 : 50, height: enxuto ? 40 : 50, borderRadius: 16, background: t.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.18)' }}>{t.icon}</span>
                             <span style={{ fontSize: 12, fontWeight: 700 }}>{t.label}</span>
                         </button>
                     ))}
                 </div>
 
+                {!enxuto && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16, padding: 6, paddingLeft: 12, borderRadius: 14, border: `1px solid ${colors.border}`, background: `${colors.border}22` }}>
                     <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: colors.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{url}</span>
                     <button
@@ -416,6 +420,7 @@ export default function ShareLinkDialog({ open, onClose, url, title, text, image
                         {copied ? <><Check size={14} /> Copiado</> : <><Copy size={14} /> Copiar</>}
                     </button>
                 </div>
+                )}
 
                 </section>
             </div>
