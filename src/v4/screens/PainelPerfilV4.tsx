@@ -1,7 +1,7 @@
 'use client'
 // Painel do perfil (modo Pessoa) da v4 (/homepage/painel-perfil), remodelado no desenho v4.
 // Cabeçalho com a foto, o nome e o @; atalhos para o que a pessoa faz no iUser; e as configurações que mudam aqui na hora
-// (tema claro e escuro). As edições detalhadas (informações, conta, WhatsApp...) ainda abrem as telas da v3, por enquanto.
+// (tema claro e escuro). Informações, notificações, radar, apoios e conta abrem as telas da própria v4.
 import { useRouter } from '@/v4/useRouterV4'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
@@ -27,10 +27,10 @@ export default function PainelPerfilV4() {
 
     const atalhos: Atalho[] = [
         { icone: <User size={18} />, t: 'Ver meu perfil', sub: 'Como os outros veem você', ir: profileSlug ? `/homepage/perfil/${profileSlug}` : '/homepage', cor: '#8b5cf6' },
-        { icone: <Pencil size={18} />, t: 'Editar informações', sub: 'Nome, foto, endereço e tipo de perfil', ir: '/homepage/painel-perfil-completo?secao=informacoes', cor: LARANJA },
+        { icone: <Pencil size={18} />, t: 'Editar informações', sub: 'Nome, foto, endereço e tipo de perfil', ir: '/homepage/painel-perfil/configurar', cor: LARANJA },
         { icone: <MessageCircle size={18} />, t: 'Conversas', sub: 'Pessoas e lojas que falam com você', ir: '/homepage/conversas', cor: '#16a34a' },
         { icone: <Package size={18} />, t: 'Itens', sub: 'Histórico de pedidos, carrinho e o que você comprou', ir: '/homepage/itens', cor: '#3b82f6' },
-        { icone: <Bell size={18} />, t: 'Notificações', sub: 'Avisos do seu perfil', ir: '/homepage/painel-perfil-completo?secao=notificacoes', cor: '#ef4444' },
+        { icone: <Bell size={18} />, t: 'Notificações', sub: 'Avisos do seu perfil', ir: '/homepage/avisos', cor: '#ef4444' },
         { icone: <Radar size={18} />, t: 'Visível no Radar', sub: 'Quem está perto pode te achar', ir: '/homepage/radar-preferencias', cor: '#0891b2' },
         { icone: <Crown size={18} />, t: 'Indicar e ganhar', sub: 'Convide pessoas e acompanhe sua rede', ir: '/homepage/saldo', cor: '#eab308' },
         { icone: <Heart size={18} />, t: 'Apoios e clubes', sub: 'Apoie artistas e lojas que você gosta', ir: '/homepage/apoios', cor: '#ec4899' },

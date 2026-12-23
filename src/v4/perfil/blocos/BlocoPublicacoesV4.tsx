@@ -19,7 +19,7 @@ export function BlocoPublicacoesV4({ publicacoes, dono }: { publicacoes: ItemPer
         >
             <TrilhoV4>
                 {publicacoes.map((p) => (
-                    <TileV4 key={p.id} largura={132} imagem={p.imagem} nome={p.name} legenda onClick={() => router.push(`/publicacoes/${p.slug}`)} />
+                    <TileV4 key={p.id} largura={132} imagem={p.imagem} nome={p.name} legenda onClick={() => router.push(`/homepage/publicacoes/${p.slug}`)} />
                 ))}
                 {dono && <ConviteV4 texto="Publique a próxima novidade para quem segue você." acao={{ label: 'Nova publicação', href: '/publicacoes' }} />}
             </TrilhoV4>

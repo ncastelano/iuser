@@ -10,7 +10,7 @@ import { useRouter } from '@/v4/useRouterV4'
 import { ChevronRight, MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
-import { useEstadoPedidosV4, marcarCardVisivel, consumirRevelarPedido, type Corrida } from './pedidosVivosV4'
+import { useEstadoPedidosV4, marcarCardVisivel, cardSaiu, guardarRetangulo, consumirRevelarPedido, corDaFase, textoSobre, type Corrida } from './pedidosVivosV4'
 import { useCoresV4 } from './paletaV4'
 
 const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`
@@ -30,9 +30,20 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
     useEffect(() => { onPedidoAberto?.(!!pedido) }, [pedido, onPedidoAberto])
 
     // o card avisa a barra se está visível: quando sai da tela, a barra mostra o ícone da corrida
+    // enquanto a página rola, guarda onde o card está: se a pessoa sair da home, o voo parte dali
     useEffect(() => {
         const el = cardRef.current
-        if (!pedido || !el) { marcarCardVisivel(false); return }
+        if (!pedido || !el) return
+        const medir = () => { const r = el.getBoundingClientRect(); guardarRetangulo({ left: r.left, top: r.top, width: r.width, height: r.height }) }
+        medir()
+        window.addEventListener('scroll', medir, { passive: true, capture: true })
+        window.addEventListener('resize', medir)
+        return () => { window.removeEventListener('scroll', medir, true); window.removeEventListener('resize', medir) }
+    }, [!!pedido])
+
+    useEffect(() => {
+        const el = cardRef.current
+        if (!pedido || !el) { cardSaiu(); return }
         const io = new IntersectionObserver(([e]) => {
             const r = e.boundingClientRect
             marcarCardVisivel(e.isIntersecting, { left: r.left, top: r.top, width: r.width, height: r.height })
@@ -40,7 +51,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
         io.observe(el)
         // veio da barra: leva o card para a tela
         if (consumirRevelarPedido()) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        return () => { io.disconnect(); marcarCardVisivel(false) }
+        return () => { io.disconnect(); cardSaiu() }
     }, [!!pedido])
 
     // escolher um motorista para a corrida (o passageiro escolhe, pelo valor que ele quer)
@@ -90,25 +101,22 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
 
             {/* Cliente: a corrida que pedi, com quem se candidatou */}
             {pedido && (() => {
-                const cor = pedido.status === 'pending'
-                    ? (pedido.candidatos.length > 0 ? COR_STATUS.escolher : COR_STATUS.buscando)
-                    : pedido.started ? COR_STATUS.viagem : pedido.arrived ? COR_STATUS.chegou : COR_STATUS.caminho
                 const titulo = pedido.status === 'pending'
                     ? (pedido.candidatos.length > 0 ? 'Escolha um motorista' : 'Buscando motorista')
-                    : pedido.started ? 'Em viagem' : pedido.arrived ? 'Motorista chegou' : pedido.enRoute ? 'Motorista a caminho' : 'Motorista escolhido'
-                // o pedido é sempre lima: texto, ícones e borda pretos nos dois temas
-                // lima: texto, ícones e borda SEMPRE pretos (nos dois temas; branco não aparece sobre o lima)
-                const tp = '#000000'
-                const ts = '#000000'
+                    : pedido.started ? 'Em viagem' : pedido.arrived ? 'Motorista chegou' : pedido.enRoute ? 'Motorista a caminho' : 'Motorista aceito'
+                const cor = corDaFase(pedido)
+                const tp = textoSobre(cor)
+                const ts = tp
+                // o card inteiro abre a tela de pedir motorista (os botões de dentro não disparam essa abertura)
                 return (
-                    <div ref={cardRef} data-pedido-vivo="" className="w-full rounded-2xl p-3.5" style={{ background: '#bef264', border: '2px solid #000000', opacity: cardVisivel && !voo ? 1 : 0 }}>
-                        <button onClick={() => router.push('/homepage/pedir-motorista')} className="w-full flex items-center justify-between gap-3 text-left">
+                    <div ref={cardRef} data-pedido-vivo="" role="button" tabIndex={0} onClick={() => router.push('/homepage/pedir-motorista')} onKeyDown={(e) => { if (e.key === 'Enter') router.push('/homepage/pedir-motorista') }} className="w-full rounded-2xl p-3.5 cursor-pointer" style={{ background: cor, border: '2px solid #000000', opacity: cardVisivel && !voo ? 1 : 0 }}>
+                        <div className="w-full flex items-center justify-between gap-3 text-left">
                             <span className="flex items-center gap-2 min-w-0">
                                 <PontoVivoV4 cor="#000000" />
                                 <span className="text-[13.5px] font-black truncate" style={{ color: tp }}>{titulo}</span>
                             </span>
-                            <span className="text-[13px] font-black flex-shrink-0" style={{ color: '#000000' }}>{pedido.preco != null ? reais(pedido.preco) : ''}</span>
-                        </button>
+                            <span className="text-[13px] font-black flex-shrink-0" style={{ color: tp }}>{pedido.preco != null ? reais(pedido.preco) : ''}</span>
+                        </div>
                         <span className="block mt-1 text-[11.5px] font-bold truncate" style={{ color: ts }}>
                             {curto(pedido.origem)} → {curto(pedido.destino)}{pedido.km != null ? ` · ${pedido.km.toFixed(1).replace('.', ',')} km` : ''}
                         </span>
@@ -122,7 +130,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                                         </span>
                                         {c.precos.length === 0 && <span className="text-[11px] font-black" style={{ color: ts }}>sem valor</span>}
                                         {c.precos.map((v) => (
-                                            <button key={v} disabled={ocupado === c.appId} onClick={() => escolherMotorista(pedido.id, c.appId, v)}
+                                            <button key={v} disabled={ocupado === c.appId} onClick={(e) => { e.stopPropagation(); escolherMotorista(pedido.id, c.appId, v) }}
                                                 className="h-8 px-2.5 rounded-full text-[12px] font-black text-white disabled:opacity-50" style={{ background: COR_STATUS.escolher }}>
                                                 {reais(v)}
                                             </button>

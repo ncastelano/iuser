@@ -34,7 +34,7 @@ export function PromoStripV4() {
     return (
         <section className="flex flex-col gap-3">
             <TituloV4 tipo="promo" sub="Combos com desconto montados pelas lojas">Promoções das lojas</TituloV4>
-            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pb-2">
+            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pt-3 pb-6 -mt-3 -mb-4">
                 {itens === null ? fileira(3) : itens.map((p) => {
                     const desc = Math.round(p.discount_pct)
                     return (
@@ -79,7 +79,7 @@ export function DigitalStripV4() {
     return (
         <section className="flex flex-col gap-3">
             <TituloV4 tipo="digital" sub="Separados por tipo · cursos, músicas, e-books e programas" acao={{ label: 'Ver todos', onClick: () => router.push('/digitais') }}>Conteúdos digitais</TituloV4>
-            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pb-2">
+            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pt-3 pb-6 -mt-3 -mb-4">
                 {itens === null ? fileira(3) : itens.map((d) => (
                     <div key={d.id} className="snap-start flex-shrink-0" style={{ width: LARGURA, height: ALTURA }}>
                         <button onClick={() => router.push(`/${d.storeSlug}/${d.slug}`)} className="relative w-full h-full text-left rounded-2xl overflow-hidden transition active:scale-[0.98]" style={{ background: 'linear-gradient(135deg,#0ea5e9,#2563eb)', color: TEXTO }}>

@@ -19,6 +19,8 @@ import { DriverLiveLocationBroadcaster } from '@/components/DriverLiveLocationBr
 import { DriverRideAlertListener } from '@/components/DriverRideAlertListener'
 import { IslandToastFallback } from '@/components/IslandToastFallback'
 import { SystemEventsListener } from '@/components/SystemEventsListener'
+import CorridaFlutuanteV4 from '@/v4/CorridaFlutuanteV4'
+import { VooCorridaV4 } from '@/v4/VooCorridaV4'
 import CheckinPrompt from '@/components/checkin/CheckinPrompt'
 import NavProgress, { NavRouterBoost } from '@/components/NavProgress'
 import { Suspense } from 'react'
@@ -29,6 +31,7 @@ import ShareDialogHost from '@/components/ShareDialogHost'
 import LegalHost from '@/components/legal/LegalHost'
 import ReferralCapture from '@/components/credit/ReferralCapture'
 import ScreenDirector from '@/components/dev/ScreenDirector'
+import GlobalPlayerHost from '@/components/player/GlobalPlayerHost'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient())
@@ -72,6 +75,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <PwaCleanup />
         <PwaInstallPrompt />
         <ShareDialogHost />
+        {/* o ÚNICO <audio> do app (v3 e v4): a música continua tocando quando a pessoa troca de página */}
+        <GlobalPlayerHost />
         <ImpressionWatcher />
         <PresenceBeacon />
         {/* Termos de Uso (quem ainda não aceitou a versão em vigor) e as declarações do motorista e da loja (ensureLegal) */}
@@ -80,6 +85,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         {/* Avisos: a ilha da 3.0 os mostra (lib/toast); sem ilha (2.0) uma pílula no topo */}
         <IslandToastFallback />
         <SystemEventsListener />
+        {/* a corrida em andamento: botão flutuante, por cima de todas as telas da v4 */}
+        <CorridaFlutuanteV4 />
+        {/* o voo da corrida fica na aplicação inteira: continua enquanto a página nova já aparece */}
+        <VooCorridaV4 />
         <ReferralCapture />
         <CheckinPrompt />
         <Suspense fallback={null}><NavProgress /></Suspense>

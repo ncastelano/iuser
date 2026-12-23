@@ -1,10 +1,7 @@
-// /homepage/termos — Termos de uso na v4, dentro da moldura da v4 (navegação e avisos ficam na v4).
-// O miolo ainda é a tela atual; cada uma ganha o desenho v4 em seguida. A lógica é a mesma.
-import type { ReactNode } from 'react'
+// /homepage/termos — Termos de uso na v4: o mesmo texto compartilhado (src/legal/Termos), dentro da moldura da v4.
 import FrameV4 from '@/v4/screens/FrameV4'
-import Inner from '@/app/(main)/termos/page'
+import TermosConteudo from '@/legal/Termos'
 
-export default function V4TermosPage(props: any) {
-    const Tela = Inner as (p: any) => ReactNode
-    return <FrameV4><Tela {...props} /></FrameV4>
+export default function V4TermosPage() {
+    return <FrameV4><TermosConteudo /></FrameV4>
 }

@@ -10,6 +10,9 @@ export default {
     "./src/versions/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/modules/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/lib/**/*.{js,ts,jsx,tsx,mdx}",
+    // a v4 (/homepage) tinha as classes fora do escaneamento: tamanhos como h-[140px] não eram gerados e sumiam em silêncio
+    "./src/v4/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/hooks/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   // darkMode: "class",
   theme: {

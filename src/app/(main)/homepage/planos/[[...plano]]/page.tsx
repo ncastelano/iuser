@@ -1,8 +1,8 @@
 // /homepage/planos — Planos na v4. Mesma escolha de conteúdo da v3 (/planos, /planos/pre-pago, /planos/pos-pago), no desenho v4.
 import { notFound } from 'next/navigation'
 import FrameV4 from '@/v4/screens/FrameV4'
-import PlanosOverview from '@/app/(main)/planos/PlanosOverview'
-import PosPagoDetails from '@/app/(main)/planos/PosPagoDetails'
+import PlanosOverview from '@/v4/telas/PlanosOverviewV4'
+import PosPagoDetails from '@/v4/telas/PosPagoDetailsV4'
 
 export const dynamic = 'force-dynamic'
 

@@ -35,7 +35,12 @@ export default function FrameV4({ children }: { children: ReactNode }) {
     useEffect(() => {
         const barra = document.querySelector<HTMLElement>('[data-v4-barra]')
         if (!barra) return
-        const medir = () => setBarraH(Math.ceil(barra.getBoundingClientRect().height))
+        const medir = () => {
+            const h = Math.ceil(barra.getBoundingClientRect().height)
+            setBarraH(h)
+            // as telas de mapa cheio (pedir motorista) descontam essa altura para caber acima da barra
+            document.documentElement.style.setProperty('--v4-barra-h', `${h}px`)
+        }
         medir()
         const ro = new ResizeObserver(medir)
         ro.observe(barra)
@@ -84,7 +89,8 @@ export default function FrameV4({ children }: { children: ReactNode }) {
                 .v4-desloca { animation: v4-desloca 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both }
                 @media (prefers-reduced-motion: reduce) { .v4-desloca { animation: none } }
             `}</style>
-            {!semBarra && <NavbarV4 claro={claro} onModo={() => setModoAberto(true)} faixa={<IlhaV4 />} />}
+            {/* a barra aparece em todas as telas da v4, inclusive no pedir motorista (que é tela cheia, mas não esconde a barra) */}
+            <NavbarV4 claro={claro} onModo={() => setModoAberto(true)} faixa={<IlhaV4 />} />
             <ModoV4 aberto={modoAberto} onFechar={() => setModoAberto(false)} />
         </div>
     )

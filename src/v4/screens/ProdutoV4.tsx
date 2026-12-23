@@ -8,12 +8,21 @@ import { ChevronLeft, Store as StoreIcon, UserRound } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
+import ProdutoAvaliacoesV4 from '../ProdutoAvaliacoesV4'
+import { useCartStore, type CartAddon } from '@/store/useCartStore'
+import { toast } from '@/lib/toast'
+import { claimFree } from '@/modules/digital/load'
+import AddToCartModal from '@/components/AddToCartModal'
+import StoreSchedule from '@/components/StoreSchedule'
+import { createPortal } from 'react-dom'
+import { lockBodyScroll } from '@/lib/bodyScrollLock'
 
 const LARANJA = '#f97316'
 
 interface Item {
     id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number | null
     compare_at_price: number | null; store_id: string | null; owner_id: string | null; listing_type: string | null; type: string | null; is_active: boolean | null
+    has_addons?: boolean | null
 }
 interface Dono { nome: string; slug: string; imagem: string | null; loja: boolean }
 
@@ -36,11 +45,17 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
     const [item, setItem] = useState<Item | null | undefined>(undefined)
     const [dono, setDono] = useState<Dono | null>(null)
     const [erro, setErro] = useState<string | null>(null)
+    const addItem = useCartStore((s) => s.addItem)
+    const { colors } = useTheme()
+    const [addOpen, setAddOpen] = useState(false)
+    const [agendaOpen, setAgendaOpen] = useState(false)
+    const [combinando, setCombinando] = useState(false)
+    useEffect(() => (agendaOpen ? lockBodyScroll() : undefined), [agendaOpen])
 
     useEffect(() => {
         let vivo = true
         setItem(undefined); setErro(null)
-        const cols = 'id, name, slug, description, image_url, price, compare_at_price, store_id, owner_id, listing_type, type, is_active'
+        const cols = 'id, name, slug, description, image_url, price, compare_at_price, store_id, owner_id, listing_type, type, is_active, has_addons'
         const buscar = async () => {
             const { data: porSlug } = await supabase.from('products').select(cols).eq('slug', slug).maybeSingle()
             if (porSlug) return porSlug as Item
@@ -80,9 +95,50 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
     const tipo = tipoDe(item)
     const foto = publicUrl('product-images', item.image_url)
     const emPromo = item.compare_at_price != null && Number(item.compare_at_price) > Number(item.price)
-    const rotulo = tipo === 'servico' ? 'Contratar' : tipo === 'publicacao' ? 'Ver na página completa' : 'Comprar'
+    // digital grátis (preço 0): entra na biblioteca da pessoa e abre a sala, sem passar pela v3
+    const gratisDigital = item.type === 'digital' && (item.price == null || Number(item.price) === 0)
+    const rotulo = tipo === 'servico' ? (item.store_id ? 'Agendar' : 'Combinar') : tipo === 'publicacao' ? 'Ver na página completa' : gratisDigital ? 'Pegar grátis' : 'Comprar'
     // enquanto a compra não tem versão v4, o botão leva à tela atual do item
     const abrirV3 = () => { window.location.href = `/${ownerSlug}/${item.slug}` }
+
+    // Comprar: produto físico, de loja, com preço e SEM adicionais entra direto na sacola da v4.
+    // Serviço, digital, grátis e produto com adicionais seguem na página da v3 (até ganharem versão v4).
+    // produto físico ou digital PAGO de loja entra na sacola da v4 (digital: o checkout da v4 aceita só Pix)
+    const podeSacolaV4 = tipo === 'produto' && item.price != null && Number(item.price) > 0 && !!dono && dono.loja && !!item.store_id
+    const comprar = () => {
+        if (tipo === 'publicacao') { router.push(`/homepage/publicacoes/${item.slug}`); return }
+        if (tipo === 'servico') {
+            // serviço de loja: agenda pelo mesmo agendador da loja; serviço de pessoa: conversa para combinar (como a v3)
+            if (item.store_id) { if (!dono) { abrirV3(); return } setAgendaOpen(true); return }
+            combinar(); return
+        }
+        if (gratisDigital) {
+            claimFree(item.id)
+                .then(() => { toast.success(`${item.name} está na sua biblioteca`); router.push(`/homepage/minhas-compras-digitais/${item.id}`) })
+                .catch((e: Error) => toast.error(e.message || 'Não foi possível pegar agora.'))
+            return
+        }
+        if (!podeSacolaV4 || !dono) { abrirV3(); return }
+        // com adicionais, a pessoa escolhe antes (o diálogo chama confirmarNaSacola)
+        if (item.has_addons) { setAddOpen(true); return }
+        confirmarNaSacola(undefined, [])
+    }
+    const combinar = async () => {
+        setCombinando(true)
+        const { data: uid } = await supabase.auth.getUser()
+        if (!uid.user) { setCombinando(false); router.push(`/homepage/login?redirect=${encodeURIComponent(`/homepage/${ownerSlug}/${item.slug}`)}`); return }
+        const { data, error } = await supabase.rpc('start_conversation_about_product', { p_product: item.id })
+        setCombinando(false)
+        if (error || !data) { toast.message('Esse profissional não recebe conversas pelo iUser. Veja o contato na página do serviço.'); return }
+        router.push(`/homepage/conversas?c=${data}`)
+    }
+    const confirmarNaSacola = (comentario: string | undefined, adicionais: CartAddon[]) => {
+        if (!dono) return
+        setAddOpen(false)
+        addItem(dono.slug, { name: dono.nome, logo_url: dono.imagem }, { id: item.id, name: item.name, price: Number(item.price), image_url: foto, slug: item.slug, type: item.type ?? undefined }, comentario, adicionais)
+        toast.success(`${item.name} adicionado à sacola`)
+        router.push('/homepage/itens?aba=carrinho')
+    }
 
     return (
         <div className="flex flex-col gap-4 pb-6">
@@ -108,6 +164,9 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                 </div>
             </section>
 
+            {/* avaliações do produto (com denúncia por avaliação) */}
+            <ProdutoAvaliacoesV4 productId={item.id} />
+
             {dono && (
                 <button type="button" onClick={() => router.push(`/homepage/${dono.slug}`)} className="rounded-2xl p-3 flex items-center gap-3 text-left" style={{ background: cor.cinza }}>
                     <span className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: cor.borda }}>
@@ -120,9 +179,25 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                 </button>
             )}
 
-            <button type="button" onClick={abrirV3} className="h-12 rounded-full text-[14px] font-black text-white" style={{ background: LARANJA }}>
-                {rotulo}
+            <button type="button" onClick={comprar} className="h-12 rounded-full text-[14px] font-black text-white" style={{ background: LARANJA }}>
+                {combinando ? 'Abrindo…' : rotulo}
             </button>
+            {agendaOpen && dono && item.store_id && createPortal(
+                <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-3" style={{ background: 'rgba(0,0,0,0.5)' }} onClick={(e) => { if (e.target === e.currentTarget) setAgendaOpen(false) }}>
+                    <StoreSchedule storeId={item.store_id} storeName={dono.nome} storeSlug={dono.slug} preselectProductId={item.id} onClose={() => setAgendaOpen(false)} />
+                </div>,
+                document.body
+            )}
+            {addOpen && dono && (
+                <AddToCartModal
+                    product={{ id: item.id, name: item.name, price: Number(item.price), image_url: foto, has_addons: true }}
+                    onClose={() => setAddOpen(false)}
+                    onConfirm={(c, ad) => confirmarNaSacola(c, ad)}
+                    colors={colors}
+                    storeImageUrl={dono.imagem}
+                    storeName={dono.nome}
+                />
+            )}
         </div>
     )
 }

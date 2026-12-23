@@ -1,6 +1,3 @@
-// app/(main)/(shell)/entregas/page.tsx — Central de entregas do motorista: entregas de loja, mochila, rota guiada (interface 3.0)
-import DriverDeliveriesScreen from '@/versions/v3/screens/DriverDeliveriesScreen'
-
-export default function EntregasPage({ v4 = false }: { v4?: boolean } = {}) {
-    return <DriverDeliveriesScreen v4={v4} />
-}
+// Reexporta a tela da v4. Quem ainda usa este caminho recebe o mesmo código.
+export * from '@/v4/telas/EntregasPageV4'
+export { default } from '@/v4/telas/EntregasPageV4'

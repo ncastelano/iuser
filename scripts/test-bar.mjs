@@ -1,7 +1,7 @@
 // Testes das regras puras da barra de baixo por modo (src/versions/v3/bar/domain.ts). Rodar: npm run test:bar
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activeBarKey, barKindOf, barPathOf, barTabsFor, isOwnVehiclePage } from '../src/versions/v3/bar/domain.ts'
+import { activeBarKey, barKindOf, barPathOf, barTabsFor, isOwnVehiclePage } from '../src/v4/telas/domain.ts'
 
 test('o modo vira o tipo da barra; loja que não existe cai na barra de pessoa', () => {
     assert.deepEqual(barKindOf('perfil'), { kind: 'pessoa', storeSlug: null })

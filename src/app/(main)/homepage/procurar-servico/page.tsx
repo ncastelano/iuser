@@ -2,7 +2,7 @@
 'use client'
 
 import FrameV4 from '@/v4/screens/FrameV4'
-import ProcurarServicoPage from '@/app/(main)/procurar-servico/page'
+import ProcurarServicoPage from '@/v4/telas/ProcurarServicoV4'
 
 export default function V4ProcurarServicoPage() {
     return <FrameV4><ProcurarServicoPage v4 /></FrameV4>

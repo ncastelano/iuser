@@ -2,7 +2,7 @@
 // O miolo ainda é a tela atual; cada uma ganha o desenho v4 em seguida. A lógica é a mesma.
 import type { ReactNode } from 'react'
 import FrameV4 from '@/v4/screens/FrameV4'
-import Inner from '@/app/(main)/[ownerSlug]/criar-produto/page'
+import Inner from '@/v4/telas/CriarProdutoPageV4'
 
 export default function V4OwnerslugCriarProdutoPage(props: any) {
     const Tela = Inner as (p: any) => ReactNode
