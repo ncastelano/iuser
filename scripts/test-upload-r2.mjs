@@ -197,7 +197,7 @@ test('cliente: disponibilidade do R2 vale 30 s, falha = não disponível; remove
 })
 
 test('flash: as rotas e a tela usam o caminho certo', () => {
-    const load = read('src/modules/flash/load.ts'), screen = read('src/versions/v3/screens/FlashScreen.tsx'), media = read('src/app/api/media/r2/route.ts'), rm = read('src/app/api/uploads/r2/remove/route.ts')
+    const load = read('src/modules/flash/load.ts'), screen = read('src/v4/telas/FlashScreen.tsx'), media = read('src/app/api/media/r2/route.ts'), rm = read('src/app/api/uploads/r2/remove/route.ts')
     assert.match(load, /uploadToR2\(file, 'media_r2'/); assert.match(load, /r2FallbackAllowed\(up\.code\) \|\| file\.size > FLASH_MAX_BYTES\) throw/, 'regra recusou: mostra o motivo, não cai no Supabase')
     assert.match(load, /isR2Key\(mediaUrl\)\) void removeFromR2/, 'apagar o flash libera o vídeo no R2'); assert.match(screen, /deleteFlash\(item\.id, item\.mediaUrl\)/); assert.match(screen, /Enviando \$\{progress\}%/)
     assert.ok(media.indexOf("from('flashes')") < media.indexOf('r2PresignGet('), 'só abre se existe um flash visível com esta chave'); assert.match(media, /createServerSupabase/); assert.ok(!/supabaseAdmin/.test(media), 'a leitura segue a visibilidade do banco (sem serviço)')

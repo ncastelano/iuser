@@ -21,9 +21,9 @@ const files = walk(root)
 const read = (f) => fs.readFileSync(f, 'utf8')
 const callers = files.filter((f) => /\bcreateStoreOrder\(/.test(read(f)) && !f.endsWith('lib/createStoreOrder.ts'))
 
-test('existem exatamente os três pontos de criação de pedido da loja', () => {
+test('existem exatamente os quatro pontos de criação de pedido da loja (o checkout da v4 é o quarto)', () => {
     const names = callers.map((f) => path.basename(f)).sort()
-    assert.deepEqual(names, ['CarrinhoScreen.tsx', 'CatalogoClientPage.tsx', 'useStoreCheckout.ts'])
+    assert.deepEqual(names, ['CarrinhoScreen.tsx', 'CatalogoClientPage.tsx', 'CheckoutV4.tsx', 'useStoreCheckout.ts'])
 })
 
 test('todo ponto de criação consulta o servidor (useCheckoutFlow) e usa a revisão compartilhada', () => {

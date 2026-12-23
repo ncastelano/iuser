@@ -26,12 +26,20 @@ const diff = git(['diff', '-U0', BASE, '--', 'src']) + novosNaoRastreados.map((f
 const linhasNovas = diff.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 const chamadas = new Map() // "função x" / "tabela y" -> primeiro arquivo que chama
 let arquivoAtual = ''
+let anterior = ''
 for (const l of diff.split('\n')) {
     if (l.startsWith('+++ b/')) arquivoAtual = l.slice(6)
     if (!l.startsWith('+') || l.startsWith('+++')) continue
     for (const m of l.matchAll(/\.rpc\(\s*['"`]([a-z_][a-z0-9_]*)['"`]/gi)) if (!chamadas.has(`função ${m[1]}`)) chamadas.set(`função ${m[1]}`, arquivoAtual)
-    // storage.from('bucket') é bucket, não tabela (a regra abaixo ignora essa chamada)
-    for (const m of l.matchAll(/(?<!storage)\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/gi)) if (!chamadas.has(`tabela ${m[1]}`)) chamadas.set(`tabela ${m[1]}`, arquivoAtual)
+    // storage.from('bucket') é bucket, não tabela. A chamada pode vir numa linha e o .from em outra
+    // (supabase.storage\n  .from('avatars')): por isso junta com a linha de cima e conta só o que está na linha atual.
+    const texto = l.slice(1)
+    const junto = anterior.replace(/\s+$/, '') + '\n' + texto
+    for (const m of junto.matchAll(/(?<!storage\s*)\.from\(\s*['"`]([a-z_][a-z0-9_]*)['"`]\s*\)/gi)) {
+        if (m.index <= anterior.replace(/\s+$/, '').length) continue
+        if (!chamadas.has(`tabela ${m[1]}`)) chamadas.set(`tabela ${m[1]}`, arquivoAtual)
+    }
+    anterior = texto
 }
 
 // 2) o que o banco DEFINE: migrações + linha de base (o esquema de produção)
