@@ -6,6 +6,7 @@ import { useRouter } from '@/v4/useRouterV4'
 import { loadOutdoor, outdoorImageUrl } from '@/modules/outdoor'
 import type { OutdoorItem } from '@/modules/outdoor'
 import { ImagemV4 } from './Esqueleto'
+import LojaIlustracaoV4 from './LojaIlustracaoV4'
 
 const LIMITE = 12
 const TEXTO = '#ffffff'
@@ -50,7 +51,7 @@ export default function OutdoorLojasCardsV4() {
                         >
                             {foto
                                 ? <ImagemV4 src={foto} alt="" className="absolute inset-0" />
-                                : <span className="absolute inset-0" style={{ background: 'linear-gradient(135deg,#f97316,#dc2626)' }} />}
+                                : <span className="absolute inset-0 flex items-center justify-center pt-0 pb-[58px] px-0"><LojaIlustracaoV4 nome={item.name} /></span>}
                             {/* degradê escuro de baixo para cima: o texto fica legível sobre a imagem */}
                             <span className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(11,13,16,0.92) 0%, rgba(11,13,16,0.55) 38%, rgba(11,13,16,0) 62%)' }} />
                             {/* colocação no canto de cima */}

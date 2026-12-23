@@ -34,7 +34,7 @@ export function TituloV4({ tipo, children, sub, acao }: { tipo?: TipoBloco; chil
     const claro = useTheme((s) => s.current) === 'claro-v4'
     const t = tipo ? TIPOS[tipo] : null
     return (
-        <div className="px-1 mb-2 flex items-center gap-3 min-w-0">
+        <div className="px-1 mb-2 flex items-center gap-3 min-w-0 select-none">
             {t && (
                 <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: t.cor }}>
                     <t.Icon size={16} color="#ffffff" />

@@ -146,6 +146,8 @@ async function loadProductCardsFresh(): Promise<ProductCard[]> {
         .from('products')
         .select('*')
         .eq('listing_type', 'sale')
+        // serviço de loja também é listing_type 'sale'; aqui só entram produtos (físicos e digitais)
+        .neq('type', 'service')
         .order('view_count', { ascending: false })
 
     if (prodErr) {

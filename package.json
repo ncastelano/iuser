@@ -106,7 +106,8 @@
     "check:publicacao": "node scripts/checar-publicacao.mjs",
     "test:items": "node --test scripts/test-items.mjs",
     "test:json-ld": "node --test scripts/test-json-ld.mjs",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test:timeline": "node --test scripts/test-timeline.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.5.0",

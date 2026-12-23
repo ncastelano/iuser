@@ -69,7 +69,8 @@ export default function StoreBlock({ store, ownerSlug, colors }: { store: Profil
                                 {produtos.map((p) => (
                                     <button key={p.id} onClick={() => router.push(`/${store.slug}/${p.slug}`)} className="snap-start flex-shrink-0 w-[124px] rounded-2xl overflow-hidden text-left active:scale-95" style={{ background: soft }}>
                                         <span className="block w-full h-[104px] flex items-center justify-center" style={{ background: `${colors.border}55` }}>
-                                            {p.image_url ? <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" loading="lazy" /> : <Store size={22} style={{ color: colors.textSecondary }} />}
+                                            {/* image_url guarda só o nome do arquivo no bucket product-images: a URL pública sai daí */}
+                                            {p.image_url ? <img src={supabase.storage.from('product-images').getPublicUrl(p.image_url).data.publicUrl} alt={p.name} className="w-full h-full object-cover" loading="lazy" /> : <Store size={22} style={{ color: colors.textSecondary }} />}
                                         </span>
                                         <span className="block p-2">
                                             <span className="block text-[12px] font-black leading-tight line-clamp-2" style={{ color: colors.textPrimary }}>{p.name}</span>
