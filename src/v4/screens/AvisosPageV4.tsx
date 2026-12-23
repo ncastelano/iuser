@@ -1,19 +1,29 @@
 'use client'
-// Página de AVISOS da v4 (/homepage/avisos): todos os avisos recentes da pessoa, para não perder nenhum.
-// Abrir a página marca tudo como lido (o sininho apaga); os avisos continuam listados.
-import { useEffect } from 'react'
+// Página de AVISOS da v4 (/homepage/avisos): os avisos da pessoa, para não perder nenhum.
+// Cada aviso mostra quem fez a ação (foto e @) e leva a ela: quem entrou pelo convite abre o perfil dela;
+// quem visitou abre a lista de visitantes com a visita destacada. Dá para apagar um aviso ou só os lidos.
+// Abrir a página marca tudo como lido (o sininho apaga); os avisos continuam listados até você apagar.
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from '@/v4/useRouterV4'
-import { ChevronRight, ArrowLeft, CheckCheck } from 'lucide-react'
+import { ChevronRight, ArrowLeft, CheckCheck, Trash2 } from 'lucide-react'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useCoresV4 } from '../paletaV4'
-import { useAvisosV4, COR_AVISO, caminhoV4 } from '../avisosV4'
+import { useAvisosV4, COR_AVISO, caminhoV4, destinoDoAviso, type AvisoV4 } from '../avisosV4'
 import { goWithFocus } from '@/lib/urlFocus'
 import { useShellLive } from '@/hooks/useShellLive'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useOrderStatusCounts } from '@/hooks/useOrderStatusCounts'
 import { useLojasNovosV4 } from '../useLojasNovosV4'
 import { usePathname } from 'next/navigation'
+import { toast } from '@/lib/toast'
 import FrameV4 from './FrameV4'
+
+type Filtro = 'todos' | 'nao-lidos' | 'pessoas'
+const FILTROS: { id: Filtro; rotulo: string }[] = [
+    { id: 'todos', rotulo: 'Todos' },
+    { id: 'nao-lidos', rotulo: 'Não lidos' },
+    { id: 'pessoas', rotulo: 'Pessoas' },
+]
 
 function quando(iso: string) {
     const d = new Date(iso)
@@ -25,11 +35,23 @@ function quando(iso: string) {
     return hoje ? `hoje, ${hora}` : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hora}`
 }
 
+// cabeçalho de grupo: Hoje, Ontem ou a data
+function diaDe(iso: string) {
+    const d = new Date(iso)
+    const hoje = new Date()
+    const ontem = new Date(); ontem.setDate(hoje.getDate() - 1)
+    if (d.toDateString() === hoje.toDateString()) return 'Hoje'
+    if (d.toDateString() === ontem.toDateString()) return 'Ontem'
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })
+}
+
 export default function AvisosPageV4() {
     const router = useRouter()
     const { colors } = useCoresV4()
     const { userId } = useProfile()
-    const { itens, naoLidos, marcarLidos } = useAvisosV4(userId)
+    const { itens, pessoas, naoLidos, marcarLidos, apagar } = useAvisosV4(userId)
+    const [filtro, setFiltro] = useState<Filtro>('todos')
+    const [apagando, setApagando] = useState(false)
     // status ao vivo: os mesmos da faixa da navbar (pedidos, viagem, mensagens), para ficarem registrados aqui também
     const pathname = usePathname()
     const unread = useChatUnread(userId)
@@ -44,6 +66,45 @@ export default function AvisosPageV4() {
         const t = setTimeout(() => { marcarLidos() }, 800)
         return () => clearTimeout(t)
     }, [userId, naoLidos, marcarLidos])
+
+    const visiveis = useMemo(() => {
+        if (filtro === 'nao-lidos') return itens.filter((a) => !a.lido)
+        if (filtro === 'pessoas') return itens.filter((a) => a.pessoaId)
+        return itens
+    }, [itens, filtro])
+
+    // agrupa por dia, mantendo a ordem (mais novo primeiro)
+    const grupos = useMemo(() => {
+        const mapa = new Map<string, AvisoV4[]>()
+        for (const a of visiveis) {
+            const k = diaDe(a.criadoEm)
+            mapa.set(k, [...(mapa.get(k) ?? []), a])
+        }
+        return Array.from(mapa.entries())
+    }, [visiveis])
+
+    const lidos = itens.filter((a) => a.lido).map((a) => a.id)
+
+    async function apagarUm(id: string) {
+        const n = await apagar([id])
+        if (n < 0) toast.error('Não foi possível apagar o aviso. Tente de novo.')
+    }
+    async function apagarLidos() {
+        if (!lidos.length || apagando) return
+        setApagando(true)
+        const n = await apagar(lidos)
+        setApagando(false)
+        if (n < 0) toast.error('Não foi possível apagar os avisos lidos.')
+        else toast.success(n === 1 ? '1 aviso apagado' : `${n} avisos apagados`)
+    }
+
+    function abre(a: AvisoV4) {
+        const dest = destinoDoAviso(a, a.pessoaId ? pessoas[a.pessoaId] ?? null : null, a.criadoEm)
+        if (!dest) return
+        // caminhos antigos (v3) passam pelo mapeamento da v4; os da v4 já vêm prontos
+        if (dest.startsWith('/homepage')) router.push(dest)
+        else { const v4 = caminhoV4(dest); if (v4) goWithFocus(router, v4) }
+    }
 
     return (
         <FrameV4>
@@ -60,6 +121,19 @@ export default function AvisosPageV4() {
                     )}
                 </div>
 
+                {/* filtros: o que está novo, e só as ações de pessoas */}
+                <div className="flex gap-2 mb-3 overflow-x-auto no-scrollbar">
+                    {FILTROS.map((f) => {
+                        const ativo = filtro === f.id
+                        return (
+                            <button key={f.id} onClick={() => setFiltro(f.id)} className="flex-shrink-0 h-8 px-3 rounded-full text-[12px] font-black transition active:scale-[0.98]"
+                                style={{ background: ativo ? '#f97316' : colors.surface, color: ativo ? '#ffffff' : colors.textPrimary, border: `1px solid ${ativo ? '#f97316' : colors.border}` }}>
+                                {f.rotulo}{f.id === 'nao-lidos' && naoLidos > 0 ? ` · ${naoLidos}` : ''}
+                            </button>
+                        )
+                    })}
+                </div>
+
                 {itens.length === 0 && (
                     <div className="rounded-2xl p-6 text-center" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                         <p className="text-[14px] font-black" style={{ color: colors.textPrimary }}>Nenhum aviso por enquanto</p>
@@ -67,8 +141,16 @@ export default function AvisosPageV4() {
                     </div>
                 )}
 
-                {agora.length > 0 && (
-                    <div className="mb-3">
+                {itens.length > 0 && visiveis.length === 0 && (
+                    <div className="rounded-2xl p-5 text-center" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                        <p className="text-[13px] font-black" style={{ color: colors.textPrimary }}>
+                            {filtro === 'nao-lidos' ? 'Você está em dia: nenhum aviso novo.' : 'Nenhum aviso de pessoas por enquanto.'}
+                        </p>
+                    </div>
+                )}
+
+                {agora.length > 0 && filtro === 'todos' && (
+                    <div className="mb-4">
                         <p className="text-[11px] font-black uppercase tracking-wide mb-1.5" style={{ color: colors.textSecondary }}>Agora</p>
                         <div className="flex flex-col gap-1.5">
                             {agora.map((p) => (
@@ -83,30 +165,59 @@ export default function AvisosPageV4() {
                     </div>
                 )}
 
-                <div className="flex flex-col gap-2">
-                    {itens.map((a) => {
-                        const cor = COR_AVISO[a.nivel]
-                        const Icone = a.icone
-                        const abre = () => { const dest = caminhoV4(a.path); if (dest) goWithFocus(router, dest) }
-                        return (
-                            <button key={a.id} onClick={abre} disabled={!a.path}
-                                className="w-full text-left rounded-2xl p-3 flex items-start gap-3 transition active:scale-[0.99] disabled:cursor-default"
-                                style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: a.lido ? 'none' : `inset 3px 0 0 ${cor}` }}>
-                                <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${cor}1f`, color: cor }}><Icone size={17} strokeWidth={2} /></span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="flex items-center gap-2">
-                                        <span className="text-[13.5px] font-black flex-1" style={{ color: colors.textPrimary }}>{a.texto}</span>
-                                        {!a.lido && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: cor }} />}
-                                    </span>
-                                    <span className="flex items-center justify-between gap-2 mt-1.5">
-                                        <span className="text-[11px]" style={{ color: colors.textSecondary }}>{quando(a.criadoEm)}</span>
-                                        {a.path && <span className="flex items-center gap-0.5 text-[11.5px] font-black" style={{ color: cor }}>{a.acao || 'Ver'}<ChevronRight size={13} /></span>}
-                                    </span>
-                                </span>
-                            </button>
-                        )
-                    })}
+                <div className="flex flex-col gap-4">
+                    {grupos.map(([dia, lista]) => (
+                        <section key={dia}>
+                            <p className="text-[11px] font-black uppercase tracking-wide mb-1.5 px-1" style={{ color: colors.textSecondary }}>{dia}</p>
+                            <div className="flex flex-col gap-2">
+                                {lista.map((a) => {
+                                    const cor = COR_AVISO[a.nivel]
+                                    const Icone = a.icone
+                                    const pessoa = a.pessoaId ? pessoas[a.pessoaId] ?? null : null
+                                    const temDestino = !!destinoDoAviso(a, pessoa, a.criadoEm)
+                                    return (
+                                        <div key={a.id} className="rounded-2xl flex items-stretch overflow-hidden" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+                                            <button onClick={() => abre(a)} disabled={!temDestino} className="flex-1 min-w-0 text-left p-3 flex items-start gap-3 transition active:scale-[0.995] disabled:cursor-default"
+                                                style={{ boxShadow: a.lido ? 'none' : `inset 3px 0 0 ${cor}` }}>
+                                                {pessoa ? (
+                                                    <span className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 font-black text-white text-[13px]" style={{ background: pessoa.avatar ? colors.border : 'linear-gradient(135deg,#f97316,#dc2626)' }}>
+                                                        {pessoa.avatar ? <img src={pessoa.avatar} alt="" className="w-full h-full object-cover" /> : (pessoa.name || pessoa.slug || '?').charAt(0).toUpperCase()}
+                                                    </span>
+                                                ) : (
+                                                    <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${cor}1f`, color: cor }}><Icone size={17} strokeWidth={2} /></span>
+                                                )}
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="flex items-center gap-2">
+                                                        <span className="text-[13.5px] font-black flex-1 min-w-0" style={{ color: colors.textPrimary }}>{a.texto}</span>
+                                                        {!a.lido && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: cor }} />}
+                                                    </span>
+                                                    {pessoa?.slug && <span className="block text-[11.5px] truncate mt-0.5" style={{ color: colors.textSecondary }}>@{pessoa.slug}</span>}
+                                                    <span className="flex items-center justify-between gap-2 mt-1.5">
+                                                        <span className="text-[11px]" style={{ color: colors.textSecondary }}>{quando(a.criadoEm)}</span>
+                                                        {temDestino && <span className="flex items-center gap-0.5 text-[11.5px] font-black" style={{ color: cor }}>{a.acao || 'Ver'}<ChevronRight size={13} /></span>}
+                                                    </span>
+                                                </span>
+                                            </button>
+                                            <button onClick={() => apagarUm(a.id)} aria-label="Apagar aviso" className="w-11 flex-shrink-0 flex items-center justify-center border-l transition active:scale-95"
+                                                style={{ borderColor: colors.border, color: colors.textSecondary }}>
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        </section>
+                    ))}
                 </div>
+
+                {lidos.length > 0 && (
+                    <div className="mt-5 flex justify-center">
+                        <button onClick={apagarLidos} disabled={apagando} className="h-10 px-4 rounded-full text-[12.5px] font-black transition active:scale-[0.98] disabled:opacity-60"
+                            style={{ color: colors.textPrimary, border: `1px solid ${colors.border}`, background: colors.surface }}>
+                            {apagando ? 'Apagando…' : `Apagar os ${lidos.length} lidos`}
+                        </button>
+                    </div>
+                )}
             </div>
         </FrameV4>
     )

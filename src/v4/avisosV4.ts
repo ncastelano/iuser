@@ -19,7 +19,12 @@ export type AvisoV4 = {
     nivel: NivelAviso
     path: string | null
     acao: string | null
+    /** quem fez a ação (ex.: quem entrou pelo convite ou visitou o perfil); null quando não há ou é anônimo */
+    pessoaId: string | null
 }
+
+/** Pessoa que aparece no aviso (nome, @ e foto públicos) */
+export type PessoaAviso = { id: string; name: string | null; slug: string | null; avatar: string | null }
 
 export const COR_AVISO: Record<NivelAviso, string> = {
     success: '#16a34a',
@@ -140,10 +145,10 @@ function iconeDoTipo(kind: string): LucideIcon {
 
 const ICONE_TOM: Record<NivelAviso, LucideIcon> = { success: Check, error: AlertCircle, info: Bell, message: MessageCircle }
 
-type LinhaNotificacao = { id: string; kind: string; created_at: string; read_at: string | null; ref_id: string | null; meta: Record<string, any> | null }
+type LinhaNotificacao = { id: string; kind: string; created_at: string; read_at: string | null; ref_id: string | null; actor_id: string | null; meta: Record<string, any> | null }
 
 function descreve(n: LinhaNotificacao): AvisoV4 {
-    const base = { id: n.id, kind: n.kind, criadoEm: n.created_at, lido: !!n.read_at }
+    const base = { id: n.id, kind: n.kind, criadoEm: n.created_at, lido: !!n.read_at, pessoaId: n.actor_id ?? null }
     // status da navbar gravado pelo app: o texto e o destino vêm do próprio aviso
     if (n.kind === 'status_notice') {
         const tom = n.meta?.tone
@@ -159,13 +164,25 @@ function descreve(n: LinhaNotificacao): AvisoV4 {
 
 export function useAvisosV4(userId: string | null | undefined) {
     const [itens, setItens] = useState<AvisoV4[]>([])
+    const [pessoas, setPessoas] = useState<Record<string, PessoaAviso>>({})
 
     const carregar = useCallback(async () => {
-        if (!userId) { setItens([]); return }
+        if (!userId) { setItens([]); setPessoas({}); return }
         const { data } = await supabase.from('profile_notifications')
-            .select('id, kind, created_at, read_at, ref_id, meta')
-            .eq('profile_id', userId).order('created_at', { ascending: false }).limit(80)
-        setItens(((data as LinhaNotificacao[] | null) ?? []).map(descreve))
+            .select('id, kind, created_at, read_at, ref_id, actor_id, meta')
+            .eq('profile_id', userId).order('created_at', { ascending: false }).limit(120)
+        const linhas = (data as LinhaNotificacao[] | null) ?? []
+        // quem fez a ação: nome, @ e foto (só o que é público) para mostrar no aviso e abrir o perfil dela
+        const ids = Array.from(new Set(linhas.map((l) => l.actor_id).filter((x): x is string => !!x)))
+        const mapa: Record<string, PessoaAviso> = {}
+        if (ids.length) {
+            const { data: gente } = await supabase.from('profiles').select('id, name, profileSlug, avatar_url').in('id', ids)
+            for (const g of (gente as { id: string; name: string | null; profileSlug: string | null; avatar_url: string | null }[] | null) ?? []) {
+                mapa[g.id] = { id: g.id, name: g.name, slug: g.profileSlug, avatar: g.avatar_url }
+            }
+        }
+        setPessoas(mapa)
+        setItens(linhas.map(descreve))
     }, [userId])
 
     useEffect(() => {
@@ -189,10 +206,35 @@ export function useAvisosV4(userId: string | null | undefined) {
         setItens((prev) => prev.map((a) => (a.id === id ? { ...a, lido: true } : a)))
     }, [])
 
+    // apaga avisos da lista (o botão de lixeira e "Apagar lidos"); devolve quantos o banco apagou
+    const apagar = useCallback(async (ids: string[]) => {
+        if (!ids.length) return 0
+        const { data, error } = await supabase.rpc('delete_my_notifications', { p_ids: ids })
+        if (error) return -1
+        setItens((prev) => prev.filter((a) => !ids.includes(a.id)))
+        return Number(data ?? 0)
+    }, [])
+
     const naoLidos = itens.filter((a) => !a.lido)
     // a cor do sininho é a do aviso não lido mais recente (verde = deu certo, vermelho = problema, laranja = o resto)
     const cor = naoLidos.length ? COR_AVISO[naoLidos[0].nivel] : '#f97316'
-    return { itens, naoLidos: naoLidos.length, naoLidosLista: naoLidos, cor, marcarLidos, marcarLido, recarregar: carregar }
+    return { itens, pessoas, naoLidos: naoLidos.length, naoLidosLista: naoLidos, cor, marcarLidos, marcarLido, apagar, recarregar: carregar }
+}
+
+/**
+ * Para onde leva o aviso, pensando em quem fez a ação:
+ * - entrou pelo convite → o perfil de quem entrou;
+ * - visitou o perfil → a lista de visitantes do painel, com a visita destacada (anônimo cai na lista sem destaque).
+ */
+export function destinoDoAviso(a: AvisoV4, pessoa: PessoaAviso | null, quando: string): string | null {
+    if (a.kind === 'invite_signup') return pessoa?.slug ? `/homepage/perfil/${pessoa.slug}` : null
+    if (a.kind === 'profile_view') {
+        const q = new URLSearchParams()
+        if (a.pessoaId) q.set('quem', a.pessoaId)
+        q.set('quando', quando)
+        return `/homepage/painel-perfil/visitantes?${q.toString()}`
+    }
+    return a.path
 }
 
 /** Grava os status da faixa (pedidos, viagem, mensagens) como avisos da pessoa. O banco não repete o mesmo texto no mesmo dia. */

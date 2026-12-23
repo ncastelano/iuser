@@ -242,14 +242,6 @@ export default function HomeV4() {
                     <DriverChannelCardV4 />
                 </section>
 
-                {/* Imóveis: banner + outdoor + lista */}
-                <section className="flex flex-col gap-3">
-                    <BannerAluguelV4 />
-                    <OutdoorFaixaV4 kind="imoveis" />
-                    <RentalsPreviewCard title="Buscar imóvel" desc="Casa, apartamento, salas comerciais, kitnets, etc." />
-                </section>
-
-
                 {/* Serviços: banner + outdoor + lista */}
                 <section className="flex flex-col gap-3">
                     <BannerServicoV4 />
@@ -276,6 +268,15 @@ export default function HomeV4() {
                         </Faixa>
                     )}
                 </section>
+
+
+                {/* Imóveis: banner + outdoor + lista */}
+                <section className="flex flex-col gap-3">
+                    <BannerAluguelV4 />
+                    <OutdoorFaixaV4 kind="imoveis" />
+                    <RentalsPreviewCard title="Buscar imóvel" desc="Casa, apartamento, salas comerciais, kitnets, etc." />
+                </section>
+
 
                 {/* Quem está procurando serviço (como na v3) */}
                 <ProcuraServicoV4 />
