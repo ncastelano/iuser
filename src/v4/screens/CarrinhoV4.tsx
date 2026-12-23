@@ -1,8 +1,9 @@
 'use client'
 // Carrinho da v4 (aba Carrinho de /homepage/itens), remodelado a partir da sacola da v3 (CarrinhoScreen).
 // Mostra a sacola por loja (foto, nome, preço, quantidade, remover, subtotal e total) usando a mesma loja de sacola (useCartStore).
-// Finalizar a compra (endereço, pagamento, pedido) ainda usa o checkout da v3 — esse fluxo é grande e fica para a próxima etapa.
+// Finalizar a compra é POR LOJA: cada loja tem o seu botão e abre o checkout da v4 (CheckoutV4) só com os itens dela.
 import Link from 'next/link'
+import CheckoutV4 from '../CheckoutV4'
 import { useEffect, useMemo, useState } from 'react'
 import { Minus, Plus, ShoppingCart, Store as StoreIcon, Trash2, ChevronRight } from 'lucide-react'
 import { useCartStore, cartItemUnitPrice, cartItemLineTotal } from '@/store/useCartStore'
@@ -27,6 +28,8 @@ export default function CarrinhoV4() {
     const lojas = useMemo(() => Object.keys(itemsByStore).filter((slug) => (itemsByStore[slug] || []).length > 0), [itemsByStore])
     const total = useMemo(() => lojas.reduce((acc, slug) => acc + (itemsByStore[slug] || []).reduce((t, it) => t + cartItemLineTotal(it), 0), 0), [lojas, itemsByStore])
     const quantidade = useMemo(() => lojas.reduce((acc, slug) => acc + (itemsByStore[slug] || []).reduce((t, it) => t + it.quantity, 0), 0), [lojas, itemsByStore])
+    // loja cujo checkout está aberto (a folha de finalizar mostra só os itens dela)
+    const [checkoutLoja, setCheckoutLoja] = useState<string | null>(null)
 
     if (!pronto) {
         return <div className="flex flex-col gap-3 mt-4"><Esqueleto className="h-[72px] w-full rounded-3xl" /><Esqueleto className="h-[120px] w-full rounded-3xl" /></div>
@@ -51,7 +54,6 @@ export default function CarrinhoV4() {
                     <p className="text-[12px] font-black uppercase tracking-wider" style={{ color: cor.sub }}>{lojas.length} {lojas.length === 1 ? 'loja' : 'lojas'} · {quantidade} {quantidade === 1 ? 'item' : 'itens'}</p>
                     <p className="text-[24px] font-black leading-none mt-1">{brl(total)}</p>
                 </div>
-                <Link href="/carrinho" className="h-11 px-5 rounded-full text-[13px] font-black flex items-center justify-center text-white flex-shrink-0" style={{ background: GRADIENT }}>Finalizar</Link>
             </div>
 
             {lojas.map((slug) => {
@@ -99,11 +101,25 @@ export default function CarrinhoV4() {
                             <span className="text-[12.5px] font-semibold" style={{ color: cor.sub }}>Subtotal da loja</span>
                             <span className="text-[15px] font-black">{brl(subtotal)}</span>
                         </div>
+
+                        <button onClick={() => setCheckoutLoja(slug)} className="h-12 rounded-full text-[14px] font-black text-white transition active:scale-[0.98]" style={{ background: GRADIENT }}>
+                            Finalizar compra da loja
+                        </button>
                     </section>
                 )
             })}
 
             <p className="text-[11.5px] text-center px-2" style={{ color: cor.sub }}>Entrega, endereço e pagamento são escolhidos na hora de finalizar.</p>
+
+            {checkoutLoja && (lojas.includes(checkoutLoja)) && (
+                <CheckoutV4
+                    slug={checkoutLoja}
+                    itens={itemsByStore[checkoutLoja] || []}
+                    nomeLoja={storeDetails[checkoutLoja]?.name || checkoutLoja}
+                    onClose={() => setCheckoutLoja(null)}
+                    onDone={() => setCheckoutLoja(null)}
+                />
+            )}
         </div>
     )
 }

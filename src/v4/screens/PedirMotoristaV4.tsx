@@ -7,7 +7,7 @@ import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { iconeImagemHtml } from '@/lib/vehicleMarkerIcon'
 import { rumoEntre, transformDoIcone } from '@/lib/radarDrivers'
-import { ChevronLeft, Car, Bike, Clock, MapPin, Search, X, Banknote, CreditCard, QrCode, Check, Pencil } from 'lucide-react'
+import { ChevronLeft, Car, Bike, Clock, MapPin, Search, X, Banknote, CreditCard, QrCode, Check, Pencil, MessageCircle, Share2 } from 'lucide-react'
 import FrameV4 from '@/v4/screens/FrameV4'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
@@ -66,6 +66,7 @@ const COR_A_CAMINHO = '#84cc16'   // lima: o motorista saiu para buscar
 const COR_NO_LOCAL = '#7c3aed'    // roxo: chegou no local de partida
 const COR_DESTINO = '#06b6d4'     // ciano: chegou no local de chegada
 const COR_PENDENTE = '#f97316'    // laranja: ainda escolhendo o carro
+const COR_ACEITA = '#db2777'      // rosa: motorista aceito (cor única, para não confundir com os ícones laranja)
 
 // bandeira xadrez: haste preta com base na ponta de baixo; o fundo é transparente
 function BandeiraChegada() {
@@ -717,7 +718,7 @@ export default function PedirMotoristaV4() {
         if (ativa.ride_started_at) return { titulo: 'Em viagem', sub: 'Aproveite a viagem!', cor: COR_NO_LOCAL }
         if (ativa.driver_arrived_at) return { titulo: 'Motorista chegou!', sub: 'Confira a placa e a cor do carro antes de entrar', cor: COR_NO_LOCAL }
         if (ativa.driver_en_route) return { titulo: 'Motorista a caminho', sub: 'Ele já saiu para te buscar', cor: COR_A_CAMINHO }
-        return { titulo: 'Motorista aceito', sub: 'Aguardando ele sair para te buscar', cor: corTipo }
+        return { titulo: 'Motorista aceito', sub: 'Aguardando ele sair para te buscar', cor: COR_ACEITA }
     })()
     // quanto falta para o motorista chegar na partida (linha reta x 1,3, a 30 km/h, como na estimativa do app)
     const etaTexto = (() => {
@@ -734,7 +735,7 @@ export default function PedirMotoristaV4() {
     return (
         <FrameV4>
             {/* o mapa ocupa a tela toda (de ponta a ponta); o voltar flutua sobre ele; as perguntas sobem como uma folha por baixo */}
-            <div className="relative -mx-4 -mt-4 overflow-hidden" style={{ height: 'calc(100dvh - 4px)' }}>
+            <div className="relative -mx-4 -mt-4 overflow-hidden" style={{ height: 'calc(100dvh - 4px - var(--v4-barra-h, 0px))' }}>
                 {/* o CSS do Mapbox põe position: relative no contêiner do mapa; por isso a posição vai inline */}
                 <div ref={mapaRef} className="overflow-hidden" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
                 {pinos.map((p) => p.k === 'c' ? (
@@ -749,6 +750,12 @@ export default function PedirMotoristaV4() {
                     <div key={p.k} className="absolute z-[5] pointer-events-none rounded-full" style={{ left: p.x - 9, top: p.y - 9, width: 18, height: 18, background: p.cor, border: '3px solid #ffffff' }} />
                 ))}
 
+                {/* voltar para a home, sempre visível em cima do mapa (a corrida aceita não tem o voltar da folha) */}
+                <button type="button" onClick={() => router.push('/homepage')} aria-label="Voltar para a página inicial"
+                    className="absolute z-20 h-10 w-10 rounded-full flex items-center justify-center active:scale-95 transition"
+                    style={{ top: 12, left: 60, background: 'rgba(255,255,255,0.94)', color: '#0b0d10', boxShadow: '0 4px 14px -4px rgba(0,0,0,0.35)' }}>
+                    <ChevronLeft size={22} />
+                </button>
                 {/* só os botões flutuando em cima do mapa, sem cartão atrás: o voltar à esquerda e, numa faixa própria embaixo dele, o Outdoor de motoristas (só as fotos) */}
                 {/* a faixa de motoristas (só as fotos) flutua em cima do mapa */}
                 {outdoorVisivel && (
@@ -856,25 +863,33 @@ export default function PedirMotoristaV4() {
                                 </span>
                             </div>
                             )}
-                            {corridaAceita && ativa.driver_id && (
-                                <button onClick={conversarMotorista} disabled={conversando} className="h-14 rounded-full text-[15px] font-black text-white disabled:opacity-60" style={{ background: estadoCor.cor }}>
-                                    {conversando ? 'Abrindo…' : 'Conversar com o motorista'}
+                            {/* conversar e compartilhar lado a lado, em ícones, para ocupar menos espaço */}
+                            {(corridaAceita && ativa.driver_id || ativa.status !== 'pending') && (
+                            <div className="flex gap-2">
+                                {corridaAceita && ativa.driver_id && (
+                                    <button onClick={conversarMotorista} disabled={conversando} aria-label="Falar com o motorista" className="flex-1 h-14 rounded-full flex items-center justify-center gap-2 text-[15px] font-black text-white disabled:opacity-60" style={{ background: estadoCor.cor }}>
+                                        <MessageCircle size={20} strokeWidth={2.4} />
+                                        {conversando ? 'Abrindo…' : 'Falar com motorista'}
+                                    </button>
+                                )}
+                                {ativa.status !== 'pending' && (
+                                <button
+                                    onClick={() => {
+                                        const token = (ativa as { share_token?: string | null }).share_token
+                                        void handleShareLink({
+                                            title: 'Minha corrida no iUser',
+                                            text: 'Acompanhe minha corrida pelo iUser',
+                                            url: token ? `${window.location.origin}/acompanhar-corrida/${token}` : undefined,
+                                        })
+                                    }}
+                                    aria-label="Compartilhar corrida"
+                                    className={`${corridaAceita && ativa.driver_id ? 'w-14' : 'flex-1'} h-14 rounded-full flex items-center justify-center gap-2 text-[14px] font-black`}
+                                    style={{ background: 'transparent', color: cor.texto, border: `1px solid ${cor.borda}` }}>
+                                    <Share2 size={20} strokeWidth={2.2} />
+                                    {!(corridaAceita && ativa.driver_id) && 'Compartilhar corrida'}
                                 </button>
-                            )}
-                            {ativa.status !== 'pending' && (
-                            <button
-                                onClick={() => {
-                                    const token = (ativa as { share_token?: string | null }).share_token
-                                    void handleShareLink({
-                                        title: 'Minha corrida no iUser',
-                                        text: 'Acompanhe minha corrida pelo iUser',
-                                        url: token ? `${window.location.origin}/acompanhar-corrida/${token}` : undefined,
-                                    })
-                                }}
-                                className="h-12 rounded-full text-[14px] font-black"
-                                style={{ background: 'transparent', color: cor.texto, border: `1px solid ${cor.borda}` }}>
-                                Compartilhar corrida
-                            </button>
+                                )}
+                            </div>
                             )}
                             {/* enquanto ninguém é escolhido: os carros que se candidataram, com o valor de cada um */}
                             {ativa.status === 'pending' && (
@@ -941,7 +956,7 @@ export default function PedirMotoristaV4() {
                 <div className="p-4 flex flex-col gap-3">
                     {/* cabeçalho: voltar; de onde sai e para onde vai em texto; e, na mesma linha, os ícones já escolhidos */}
                     <div className="flex items-center gap-3">
-                        <button type="button" onClick={() => { const i = ORDEM.indexOf(etapa); if (i > 0) irPara(ORDEM[i - 1]); else router.back() }}
+                        <button type="button" onClick={() => { const i = ORDEM.indexOf(etapa); if (i > 0) irPara(ORDEM[i - 1]); else router.push('/homepage') }}
                             aria-label="Voltar" className="h-10 w-10 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: LARANJA }}>
                             <ChevronLeft size={22} color="#ffffff" />
                         </button>

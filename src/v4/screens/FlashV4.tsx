@@ -14,8 +14,12 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { supabase } from '@/lib/supabase/client'
 import { loadMyLocation } from '@/lib/myLocation'
 import { getCurrentPosition } from '@/lib/nativeGeolocation'
-import { CommentsSheet, ComposeSheet } from '@/versions/v3/screens/FlashScreen'
+import { CommentsSheet, ComposeSheet } from '@/v4/telas/FlashScreen'
 import { StickerCanvas } from '@/components/stickers/Stickers'
+import ReportButton from '@/components/moderation/ReportButton'
+import { fetchStories, setStoryHidden, deleteStory, type StoryItem } from '@/modules/stories'
+import { HistoriaCardV4 } from './HistoriaCardV4'
+import { PerguntasHistoriaV4 } from './PerguntasHistoriaV4'
 import {
     authorImage, countShare, deleteFlash, distanceText, fetchUnseen, markFlashSeen, FLASH_FILTERS, filterFromParam, flashGradient, mediaSrc, PAGE_SIZE,
     setFollowing, setLiked, shortCount, timeAgo, type FlashFilter, type FlashItem,
@@ -60,6 +64,12 @@ export default function FlashV4() {
     const { userId } = useProfile()
     const [tab, setTab] = useState<FlashFilter>('all')
     const [items, setItems] = useState<FlashItem[]>([])
+    // histórias do iUser: entram no feed do Para você, uma a cada 5 flashes; só dessas tem mais páginas
+    const [historias, setHistorias] = useState<StoryItem[]>([])
+    const histAntes = useRef<string | null>(null)
+    const histFim = useRef(false)
+    const historiasRef = useRef(0)
+    historiasRef.current = historias.length
     const [loading, setLoading] = useState(true)
     const [active, setActive] = useState(0)
     const [comentando, setComentando] = useState<FlashItem | null>(null)
@@ -81,13 +91,15 @@ export default function FlashV4() {
         const out: Entrada[] = []
         let p = 0
         let n = 0
+        let h = 0
         items.forEach((item, i) => {
             out.push({ tipo: 'flash', item })
             if ((i + 1) % 4 === 0 && p < promos.length) out.push({ tipo: 'promo', promo: promos[p++] })
             if ((i + 1) % 6 === 0 && n < novos.length) out.push({ tipo: 'novo', item: novos[n++] })
+            if ((i + 1) % 5 === 0 && h < historias.length) out.push({ tipo: 'historia', item: historias[h++] })
         })
         return out
-    }, [items, tab, promos, novos])
+    }, [items, tab, promos, novos, historias])
     const scroller = useRef<HTMLDivElement>(null)
     const antes = useRef<string | null>(null)
     const fim = useRef(false)
@@ -136,6 +148,16 @@ export default function FlashV4() {
             if (r.next) antes.current = r.next
             itensRef.current = lista
             setItems(lista)
+            if (tab === 'all' && !histFim.current) {
+                // uma história a cada 5 flashes: busca a página seguinte quando a que temos não cobre o feed
+                const precisa = Math.floor(lista.length / 5)
+                if (historiasRef.current < precisa) {
+                    const r = await fetchStories(histAntes.current)
+                    histAntes.current = r.next
+                    if (r.done) histFim.current = true
+                    if (r.items.length) setHistorias((prev) => [...prev, ...r.items.filter((x) => !prev.some((y) => y.id === x.id))])
+                }
+            }
         } catch {
             fim.current = true
         } finally {
@@ -151,6 +173,9 @@ export default function FlashV4() {
         fim.current = false
         itensRef.current = []
         setItems([])
+        histAntes.current = null
+        histFim.current = false
+        setHistorias([])
         setActive(0)
         setLoading(true)
         scroller.current?.scrollTo({ top: 0 })
@@ -233,6 +258,18 @@ export default function FlashV4() {
         if (ok) { countShare(item); atualizar(item, (i) => ({ ...i, shareCount: i.shareCount + 1 })) }
     }
 
+    // histórias: o autor esconde de todos (sai do feed) ou apaga
+    const esconderHistoria = async (item: StoryItem) => {
+        if (!(await setStoryHidden(item.id, true))) { toast.error('Não deu para esconder a história.'); return }
+        setHistorias((prev) => prev.filter((x) => x.id !== item.id))
+        toast.success('História escondida de todos.')
+    }
+    const apagarHistoria = async (item: StoryItem) => {
+        if (!(await deleteStory(item.id))) { toast.error('Não deu para apagar a história.'); return }
+        setHistorias((prev) => prev.filter((x) => x.id !== item.id))
+        toast.success('História apagada.')
+    }
+
     const apagar = async (item: FlashItem) => {
         if (!confirm('Apagar este flash?')) return
         try {
@@ -277,6 +314,7 @@ export default function FlashV4() {
                     <Plus size={20} />
                 </button>
 
+                <PerguntasHistoriaV4 logado={!!userId} />
                 {loading && !items.length && (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 14, fontWeight: 700 }}>Carregando…</div>
                 )}
@@ -295,6 +333,7 @@ export default function FlashV4() {
                     style={{ height: '100%', overflowY: 'auto', scrollSnapType: 'y mandatory', scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
                     {feed.map((e, i) => {
                         if (e.tipo === 'promo') return <PromoCard key={`promo-${e.promo.id}`} promo={e.promo} onAbrir={() => router.push(`/${e.promo.store_slug}/${e.promo.slug}`)} />
+                        if (e.tipo === 'historia') return <HistoriaCardV4 key={`historia-${e.item.id}`} item={e.item} onAbrir={(c) => router.push(c)} onEsconder={esconderHistoria} onApagar={apagarHistoria} />
                         if (e.tipo === 'novo') return <NovoCard key={`novo-${e.item.id}`} item={e.item} onSeguir={seguir} onPerfil={(s) => router.push(`/${s}`)} />
                         return (
                             <Cartao key={`${e.item.kind}-${e.item.id}`} item={e.item} me={userId || null} ativo={i === active}
@@ -314,7 +353,7 @@ export default function FlashV4() {
     )
 }
 
-type Entrada = { tipo: 'flash'; item: FlashItem } | { tipo: 'promo'; promo: PromotionShowcaseItem } | { tipo: 'novo'; item: FlashItem }
+type Entrada = { tipo: 'flash'; item: FlashItem } | { tipo: 'promo'; promo: PromotionShowcaseItem } | { tipo: 'novo'; item: FlashItem } | { tipo: 'historia'; item: StoryItem }
 
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -395,6 +434,12 @@ function Cartao({ item, me, ativo, onCurtir, onSeguir, onComentar, onCompartilha
                 <Acao label="Comentários" onClick={() => onComentar(item)} texto={shortCount(item.commentCount)} icon={<MessageCircle size={22} color="#fff" />} />
                 <Acao label="Compartilhar" onClick={() => onCompartilhar(item)} texto={item.shareCount > 0 ? shortCount(item.shareCount) : ''} icon={<Share2 size={21} color="#fff" />} />
                 <Acao label="Mandar numa conversa" onClick={() => onEnviar(item)} texto="Enviar" icon={<Send size={19} color="#fff" />} />
+                {/* denúncia (flash ou publicação): o botão some sozinho quando a pessoa é a autora */}
+                {!minha && (
+                    <span style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <ReportButton type={item.kind === 'publication' ? 'publication' : 'flash'} id={item.id} authorId={item.authorId} size={18} style={{ color: '#fff' }} />
+                    </span>
+                )}
                 {minha && item.kind === 'flash' && <Acao label="Apagar" onClick={() => onApagar(item)} icon={<Trash2 size={19} color="#fff" />} />}
             </div>
 

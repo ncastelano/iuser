@@ -1900,7 +1900,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
                         <div className="flex items-center gap-2 mb-4">
                             <MessageCircle size={16} style={{ color: '#f97316' }} />
                             <h3 className="text-xs font-black uppercase tracking-widest" style={{ color: colors.textPrimary }}>
-                                Comentários do Perfil
+                                O que falam de mim!
                             </h3>
                             <span className="text-xs font-bold ml-auto px-3 py-1 rounded-full" style={{ background: '#f9731620', color: '#f97316' }}>
                                 {profileComments.length}

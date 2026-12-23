@@ -2,7 +2,7 @@
 'use client'
 
 import FrameV4 from '@/v4/screens/FrameV4'
-import CriarLojaPage from '@/app/(main)/criar-loja/page'
+import CriarLojaPage from '@/v4/telas/CriarLojaV4'
 
 export default function V4CriarLojaPage() {
     return <FrameV4><CriarLojaPage v4 /></FrameV4>

@@ -3,12 +3,14 @@
 // o alvo enquanto a página rola. Três fases:
 //  saída:  o card encolhe no lugar até virar bolinha; a bolinha viaja em curva até o ícone da barra.
 //  volta:  a bolinha sai do ícone, viaja até o card e se expande até virar o card de novo.
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useEstadoPedidosV4, concluirVoo, faseDoPedido } from './pedidosVivosV4'
+import { useEstadoPedidosV4, concluirVoo, faseDoPedido, corDaFase, textoSobre } from './pedidosVivosV4'
 import { IconeCorridaV4 } from './IconeCorridaV4'
+import { ALTURA_DO_BOTAO } from './CorridaFlutuanteV4'
 
 const TAM = 40        // tamanho da bolinha (= ícone da barra)
+const MARGEM_BOTAO = 12 // margem do botão flutuante até a borda (igual ao CorridaFlutuanteV4)
 const MARGEM = 28     // a bolinha não sai da tela enquanto voa
 const T_ENCOLHER = 240
 const T_VIAGEM = 600
@@ -39,14 +41,15 @@ function curva(a: Ponto, b: Ponto, u: number): Ponto {
     return { x: v * v * a.x + 2 * v * u * cx + u * u * b.x, y: v * v * a.y + 2 * v * u * cy + u * u * b.y }
 }
 
-export function VooCorridaV4({ linhaRef: _linhaRef }: { linhaRef: React.RefObject<HTMLDivElement | null> }) {
+export function VooCorridaV4() {
     const { voo, pedido } = useEstadoPedidosV4()
     const boxRef = useRef<HTMLDivElement>(null)
     const textoRef = useRef<HTMLDivElement>(null)
     const bordaRef = useRef<HTMLDivElement>(null)
     const iconeRef = useRef<HTMLDivElement>(null)
 
-    useEffect(() => {
+    // layout effect: o voo já está na posição de partida antes de a tela ser pintada (sem um quadro no canto)
+    useLayoutEffect(() => {
         const box = boxRef.current
         if (!voo || !box) return
         const saida = voo.tipo === 'saida'
@@ -55,10 +58,13 @@ export function VooCorridaV4({ linhaRef: _linhaRef }: { linhaRef: React.RefObjec
         const texto = textoRef.current
         const borda = bordaRef.current
         const icone = iconeRef.current
-        const larg = card?.getBoundingClientRect().width ?? 320
+        const larg = voo.de?.width ?? card?.getBoundingClientRect().width ?? 320
         if (texto) texto.style.width = `${larg}px`
 
-        const ini = centroDe(card)
+        // a saída pode vir de uma área da tela (a página inteira), não só do card da home
+        const ini = voo.de
+            ? { x: voo.de.left + voo.de.width / 2, y: voo.de.top + voo.de.height / 2, w: voo.de.width, h: voo.de.height }
+            : centroDe(card)
         const origemSaida = naTela(ini ? { x: ini.x, y: ini.y } : { x: window.innerWidth / 2, y: window.innerHeight - 60 })
         const cw0 = ini?.w ?? larg
         const ch0 = ini?.h ?? 80
@@ -69,9 +75,15 @@ export function VooCorridaV4({ linhaRef: _linhaRef }: { linhaRef: React.RefObjec
             box.style.borderRadius = `${raio}px`
             box.style.transform = `translate3d(${cx - w / 2}px, ${cy - h / 2}px, 0)`
         }
+        // onde o botão flutuante vai nascer: no botão (se já está na tela) ou no canto salvo, acima da barra
         const alvoSlot = (): Ponto => {
             const c = centroDe(document.querySelector('[data-slot-corrida]'))
-            return c ? { x: c.x, y: c.y } : { x: window.innerWidth / 2, y: window.innerHeight - 60 }
+            if (c) return { x: c.x, y: c.y }
+            const canto = window.localStorage.getItem('iuser_corrida_canto') || 'br'
+            const faixa = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--staging-banner-h')) || 0
+            const x = canto.endsWith('l') ? MARGEM_BOTAO + TAM / 2 : window.innerWidth - MARGEM_BOTAO - TAM / 2
+            const y = canto.startsWith('t') ? MARGEM_BOTAO + TAM / 2 : window.innerHeight - faixa - ALTURA_DO_BOTAO - TAM / 2
+            return { x, y }
         }
         const alvoCard = (): Ponto & { w: number; h: number } => {
             const c = centroDe(document.querySelector('[data-pedido-vivo]'))
@@ -170,6 +182,7 @@ export function VooCorridaV4({ linhaRef: _linhaRef }: { linhaRef: React.RefObjec
 
     if (!voo || !pedido) return null
     const fase = faseDoPedido(pedido)
+    const corVoo = corDaFase(pedido)
     const curto = (t: string | null) => (t ? t.split(',')[0].trim() : '—')
     const rota = `${curto(pedido.origem)} → ${curto(pedido.destino)}${pedido.km != null ? ` · ${pedido.km.toFixed(1).replace('.', ',')} km` : ''}`
 
@@ -179,16 +192,16 @@ export function VooCorridaV4({ linhaRef: _linhaRef }: { linhaRef: React.RefObjec
             aria-hidden
             style={{
                 position: 'fixed', left: 0, top: 0, zIndex: 70, pointerEvents: 'none', overflow: 'hidden',
-                background: '#bef264', boxSizing: 'border-box', willChange: 'transform, width, height, opacity',
+                background: corVoo, boxSizing: 'border-box', willChange: 'transform, width, height, opacity',
             }}
         >
-            <div ref={textoRef} style={{ position: 'absolute', left: 0, top: 0, padding: 14, boxSizing: 'border-box', color: '#000000' }}>
+            <div ref={textoRef} style={{ position: 'absolute', left: 0, top: 0, padding: 14, boxSizing: 'border-box', color: textoSobre(corVoo) }}>
                 <div style={{ fontSize: 16, fontWeight: 900, lineHeight: 1.2 }}>{fase.titulo}</div>
                 <div style={{ fontSize: 12, fontWeight: 700, marginTop: 6 }}>{rota}</div>
             </div>
             <div ref={bordaRef} style={{ position: 'absolute', inset: 0, border: '2px solid #000000', borderRadius: 'inherit', boxSizing: 'border-box' }} />
             <div ref={iconeRef} style={{ position: 'absolute', left: '50%', top: '50%', width: TAM, height: TAM, marginLeft: -TAM / 2, marginTop: -TAM / 2 }}>
-                <IconeCorridaV4 progresso={fase.progresso} />
+                <IconeCorridaV4 progresso={fase.progresso} cor={corVoo} />
             </div>
         </div>,
         document.body,

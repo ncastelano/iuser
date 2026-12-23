@@ -10,9 +10,9 @@ import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
 import type { ReactNode } from 'react'
-import { IconeCorridaV4 } from './IconeCorridaV4'
-import { VooCorridaV4 } from './VooCorridaV4'
-import { useEstadoPedidosV4, faseDoPedido, pedirRevelarPedido } from './pedidosVivosV4'
+import MiniPlayerV4 from './MiniPlayerV4'
+import PedidosFaixaV4 from './PedidosFaixaV4'
+import SacolaFaixaV4 from './SacolaFaixaV4'
 
 // Ordem da barra: Procurar, Conversas, Flash (no meio), Itens e, por último, o AVATAR (abre o menu de modos, como o "Eu" da v3).
 const ITENS = [
@@ -49,6 +49,7 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
             }
             ultimoProcurar.current = agora
         }
+        // o voo de saída (da home ou da pedir motorista) é disparado pelo botão flutuante, ao trocar de rota
         router.push(href)
     }
     // selo de conversas: quantas conversas (da pessoa e das lojas dela) têm mensagem não lida; ao vivo e a cada 20 s
@@ -75,34 +76,19 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
         const id = setInterval(() => { if (document.visibilityState === 'visible') void carregar() }, 20000)
         return () => { vivo = false; clearInterval(id); supabase.removeChannel(canal) }
     }, [userId])
-    // a corrida pedida vira um ícone lima na barra (primeira coluna) quando o card da home sai da tela
-    const { pedido, cardVisivel, voo } = useEstadoPedidosV4()
-    const aberto = !!pedido && !cardVisivel
-    const fase = pedido ? faseDoPedido(pedido) : null
+    // a corrida em andamento agora é o botão flutuante (CorridaFlutuanteV4); a barra só guarda onde o voo pousa
     const linhaRef = useRef<HTMLDivElement>(null)
-    const irAoPedido = () => {
-        const el = document.querySelector('[data-pedido-vivo]')
-        if (el && pathname === '/homepage') { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
-        pedirRevelarPedido()
-        router.push('/homepage')
-    }
     const linkAtivo = (href: string, key: string) => pathname === href || (key === 'procurar' && pathname === '/homepage')
     const estilo = (ativo: boolean) => ({ color: ativo ? c.ativoTexto : c.inativo, fontWeight: ativo ? 700 : 500 })
     return (
         <nav data-claro-skip data-v4-barra="" className={`${fixed ? 'fixed bottom-[var(--staging-banner-h,0px)] inset-x-0' : 'sticky bottom-[var(--staging-banner-h,0px)]'} z-40 border-t flex flex-col pb-[env(safe-area-inset-bottom)]`} style={{ background: c.fundo, borderColor: c.borda }}>
             {faixa}
+            {/* a música tocando (ou pausada): barra fina logo abaixo da faixa de avisos (NavbarV4 é usado pela home e pelas páginas da v4) */}
+            <MiniPlayerV4 claro={claro} />
+            {/* sacola (itens e total) e pedidos em andamento: as mesmas faixas da barra da v3 */}
+            <SacolaFaixaV4 claro={claro} />
+            <PedidosFaixaV4 claro={claro} />
             <div ref={linhaRef} className="flex items-stretch justify-around">
-            {/* a coluna da corrida: cresce (empurrando os ícones) quando o card sai da tela, e encolhe quando ele volta */}
-            {pedido && fase && (
-                <div style={{ flexGrow: aberto ? 1 : 0, flexBasis: 0, minWidth: 0, overflow: 'hidden', transition: 'flex-grow 0.26s ease' }}>
-                    <button onClick={irAoPedido} aria-label={`Ver a corrida: ${fase.titulo}`} className="w-full h-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold" style={{ color: '#000000' }}>
-                        <span data-slot-corrida className="flex items-center justify-center" style={{ opacity: voo ? 0 : 1 }}>
-                            <IconeCorridaV4 progresso={fase.progresso} />
-                        </span>
-                        <span className="whitespace-nowrap">Corrida</span>
-                    </button>
-                </div>
-            )}
             {ITENS.map((it) => {
                 const ativo = linkAtivo(it.href, it.key)
                 const Icon = it.icon
@@ -142,7 +128,6 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
                 Eu
             </button>
             </div>
-            <VooCorridaV4 linhaRef={linhaRef} />
         </nav>
     )
 }

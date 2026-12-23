@@ -2,7 +2,7 @@
 'use client'
 
 import FrameV4 from '@/v4/screens/FrameV4'
-import AnunciarImovelScreen from '@/versions/v3/screens/AnunciarImovelScreen'
+import AnunciarImovelScreen from '@/v4/telas/AnunciarImovelV4'
 
 export default function V4AnunciarImovelPage() {
     return <FrameV4><AnunciarImovelScreen v4 /></FrameV4>

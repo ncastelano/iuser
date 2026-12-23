@@ -2,7 +2,7 @@
 'use client'
 
 import FrameV4 from '@/v4/screens/FrameV4'
-import AcompanharCorridaPage from '@/app/(main)/acompanhar-corrida/[token]/page'
+import AcompanharCorridaPage from '@/v4/telas/AcompanharCorridaV4'
 
 export default function V4AcompanharCorridaPage() {
     return <FrameV4><AcompanharCorridaPage v4 /></FrameV4>
