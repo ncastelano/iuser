@@ -3,6 +3,7 @@
 
 /** Tipos de aviso "ao vivo" que também viram push (a MESMA lista do gatilho `trg_ping_live_push`). `urgent` = fica na tela e vibra mais. */
 export const LIVE_PUSH_KINDS: Record<string, { urgent: boolean }> = {
+    flash_new: { urgent: false },                // flash novo no iUser (no máximo 1 por autor por hora; quem desligou não recebe)
     store_client_request: { urgent: false },     // loja privada: alguém pediu para ser cliente
     store_client_approved: { urgent: false },    // a loja privada aceitou você
     store_visit: { urgent: false },              // alguém visitou a loja (dono; no máximo 1 a cada 10 min)

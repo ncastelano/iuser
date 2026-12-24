@@ -4,7 +4,7 @@
 // (get_flash_cycle_items; "mais perto" usa fetchNearest). Cada card tem curtir/comentar/enviar (ou seguir, no caso de pessoa).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Heart, MapPin, MessageCircle, Send } from 'lucide-react'
+import { Heart, History, MapPin, MessageCircle, Plus, Send } from 'lucide-react'
 import FrameV4 from '@/v4/screens/FrameV4'
 import { toast } from '@/lib/toast'
 import { handleShareLink } from '@/lib/share'
@@ -14,8 +14,9 @@ import ReportButton from '@/components/moderation/ReportButton'
 import { addComment, fetchComments, setFollowing, setLiked, shortCount, timeAgo, type FlashItem } from '@/modules/flash'
 import {
     escolherProximo, fetchCycleConfig, fetchOrigem, fetchSlotItems, posicoesParaBuscar,
-    type CycleEntry, type CycleItem, type CycleSettings, type CycleSlot,
+    type CycleEntry, type CycleItem, type CycleSettings, type CycleSlot, type Escolha,
 } from '@/modules/flashCycle'
+import { anotarVisto, lerVistos, type VistoFlash } from '@/v4/flashHistorico'
 
 const ORANGE = '#f97316'
 
@@ -24,6 +25,7 @@ type Modo = 'produto' | 'pessoa' | 'loja' | 'flash'
 type Acoes = {
     onCurtir: (a: FlashItem) => void; onSeguir: (a: FlashItem) => void; onComentar: (a: FlashItem) => void
     onEnviar: (a: FlashItem) => void; onAbrir: () => void
+    onPerfil: (slug: string) => void; onConversar: () => void
 }
 
 /** Modo do card: pessoa (seguir), loja (visitar) ou produto/publicação (curtir e comentar). */
@@ -82,6 +84,7 @@ function TrilhoAcoes({ alvo, modo, acoes, denuncia }: { alvo: FlashItem; modo: M
                 <>
                     <Acao label="Seguir" onClick={() => acoes.onSeguir(alvo)} texto="Seguir" icon={<Heart size={22} color="#fff" />} />
                     <Acao label="Ver perfil" onClick={acoes.onAbrir} texto="Perfil" icon={<MessageCircle size={22} color="#fff" />} />
+                    <Acao label="Conversar" onClick={acoes.onConversar} texto="Conversar" icon={<Send size={19} color="#fff" />} />
                 </>
             )}
             {modo === 'loja' && (
@@ -132,8 +135,11 @@ function CicloCard({ entry, contagem, acoes, logado }: { entry: CycleEntry; cont
                     {item.at && <span style={{ opacity: 0.8 }}>{timeAgo(item.at)}</span>}
                 </div>
                 <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    {item.who.avatarUrl && <img src={item.who.avatarUrl} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />}
-                    <span style={{ fontSize: 13, fontWeight: 800 }}>{item.store ? item.store.name : item.who.name}</span>
+                    <button type="button" onClick={() => { const slug = item.store?.slug || item.who.slug; if (slug) acoes.onPerfil(slug) }} aria-label="Abrir o perfil"
+                        style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer' }}>
+                        {item.who.avatarUrl && <img src={item.who.avatarUrl} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />}
+                        <span style={{ fontSize: 13, fontWeight: 800 }}>{item.store ? item.store.name : item.who.name}</span>
+                    </button>
                 </div>
                 <button type="button" onClick={acoes.onAbrir} style={{ marginTop: 14, height: 44, padding: '0 22px', borderRadius: 14, border: 'none', cursor: 'pointer', background: '#fff', color: '#111827', fontWeight: 900 }}>Ver</button>
             </div>
@@ -223,6 +229,165 @@ function ComentariosCiclo({ alvo, me, onClose, onCounted }: { alvo: FlashItem; m
     )
 }
 
+const botaoTopo: React.CSSProperties = {
+    width: 38, height: 38, borderRadius: '50%', border: 'none', cursor: 'pointer',
+    background: 'rgba(0,0,0,0.42)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    backdropFilter: 'blur(6px)',
+}
+
+/** Conversar com a pessoa: escolhe antes entre o recado público (o que falam de mim) e a conversa privada. */
+function ConversarPessoa({ item, me, onClose }: { item: CycleItem; me: string | null; onClose: () => void }) {
+    const router = useRouter()
+    const [modo, setModo] = useState<'escolha' | 'mural' | 'privada'>('escolha')
+    const [aceitaChat, setAceitaChat] = useState<boolean | null>(null)
+    const [texto, setTexto] = useState('')
+    const [enviando, setEnviando] = useState(false)
+    const nome = item.who.name || item.title
+
+    useEffect(() => {
+        let vivo = true
+        void (async () => {
+            const { data } = await supabase.from('profiles').select('chat_enabled').eq('id', item.id || '').maybeSingle()
+            if (vivo) setAceitaChat(!!(data as { chat_enabled?: boolean } | null)?.chat_enabled)
+        })()
+        return () => { vivo = false }
+    }, [item.id])
+
+    const publicarRecado = async () => {
+        const t = texto.trim()
+        if (!t || !me || !item.id || enviando) return
+        setEnviando(true)
+        try {
+            // o mesmo recado que o bloco "O que falam de mim!" do perfil mostra (comments, comment_type 'profile')
+            const { error } = await supabase.from('comments').insert({ content: t, profile_id: me, comment_type: 'profile', profile_target_id: item.id })
+            if (error) throw error
+            toast.success('Recado publicado no perfil')
+            onClose()
+        } catch (e: any) {
+            toast.error(e?.message || 'Não foi possível publicar o recado.')
+        } finally {
+            setEnviando(false)
+        }
+    }
+
+    const abrirConversa = async () => {
+        if (!item.id) return
+        const { data, error } = await supabase.rpc('start_conversation', { p_owner_profile: item.id, p_store: null })
+        if (error || !data) { toast.error(error?.message || 'Não foi possível abrir a conversa'); return }
+        router.push(`/conversas?c=${data}`)
+    }
+
+    const botao = (principal: boolean): React.CSSProperties => ({
+        height: 48, borderRadius: 14, border: principal ? 'none' : '1px solid #e5e7eb', cursor: 'pointer',
+        background: principal ? ORANGE : '#fff', color: principal ? '#fff' : '#111827', fontWeight: 800, fontSize: 15, width: '100%',
+    })
+
+    return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'flex-end' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', background: '#fff', color: '#111827', borderRadius: '20px 20px 0 0', padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <b style={{ fontSize: 16 }}>Conversar com {nome}</b>
+                    <button type="button" onClick={onClose} aria-label="Fechar" style={{ border: 'none', background: 'none', fontSize: 22, cursor: 'pointer', color: '#111827' }}>×</button>
+                </div>
+
+                {modo === 'escolha' && (
+                    <>
+                        <button type="button" onClick={() => setModo('mural')} style={botao(false)}>O que falam de mim</button>
+                        <button type="button" onClick={() => setModo('privada')} style={botao(false)}>Conversa privada</button>
+                        <p style={{ fontSize: 12, opacity: 0.7, margin: 0 }}>
+                            O recado aparece no perfil de {nome} e todo mundo que acessar o perfil vai ver. A conversa privada só fica aberta com quem deixou o chat ligado.
+                        </p>
+                    </>
+                )}
+
+                {modo === 'mural' && (
+                    <>
+                        <p style={{ fontSize: 13, margin: 0, lineHeight: 1.4 }}>
+                            Tudo que você escrever aqui vai aparecer no perfil de <b>{nome}</b>, e todo mundo que acessar esse perfil vai ver.
+                        </p>
+                        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={300} rows={3} placeholder="O que você quer dizer?"
+                            style={{ borderRadius: 12, border: '1px solid #e5e7eb', padding: 12, fontSize: 14, resize: 'none' }} />
+                        <button type="button" onClick={publicarRecado} disabled={!texto.trim() || enviando} style={{ ...botao(true), opacity: !texto.trim() || enviando ? 0.5 : 1 }}>
+                            Publicar no perfil
+                        </button>
+                        <button type="button" onClick={() => setModo('escolha')} style={{ ...botao(false), height: 40, fontSize: 13 }}>Voltar</button>
+                    </>
+                )}
+
+                {modo === 'privada' && (
+                    <>
+                        {aceitaChat === null && <span style={{ fontSize: 13, opacity: 0.7 }}>Verificando…</span>}
+                        {aceitaChat === false && (
+                            <p style={{ fontSize: 13, margin: 0, lineHeight: 1.4 }}>
+                                {nome} não está com o chat aberto, então não pode receber mensagens privadas. Use <b>O que falam de mim</b>.
+                            </p>
+                        )}
+                        {aceitaChat === true && (
+                            <button type="button" onClick={abrirConversa} style={botao(true)}>Abrir a conversa</button>
+                        )}
+                        <button type="button" onClick={() => setModo('escolha')} style={{ ...botao(false), height: 40, fontSize: 13 }}>Voltar</button>
+                    </>
+                )}
+            </div>
+        </div>
+    )
+}
+
+/** A lista das últimas coisas que a pessoa viu no Flash (neste aparelho), do mais recente ao mais antigo. */
+/** Interruptor "Avisar quando sair um flash novo": desligado = a pessoa não recebe o aviso no celular. */
+function AvisoFlashNovo({ uid }: { uid: string }) {
+    const [ligado, setLigado] = useState<boolean | null>(null)
+    useEffect(() => {
+        let vivo = true
+        void (async () => {
+            const { data } = await supabase.from('flash_push_optout').select('profile_id').eq('profile_id', uid).maybeSingle()
+            if (vivo) setLigado(!data)
+        })()
+        return () => { vivo = false }
+    }, [uid])
+    const alternar = async () => {
+        if (ligado === null) return
+        const proximo = !ligado
+        setLigado(proximo)
+        const { error } = proximo
+            ? await supabase.from('flash_push_optout').delete().eq('profile_id', uid)
+            : await supabase.from('flash_push_optout').insert({ profile_id: uid })
+        if (error) { setLigado(!proximo); toast.error('Não foi possível mudar o aviso.') }
+    }
+    return (
+        <button type="button" onClick={alternar} disabled={ligado === null}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #e5e7eb', borderRadius: 12, padding: '10px 12px', background: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700, color: '#111827' }}>
+            <span>Avisar quando sair um flash novo</span>
+            <span style={{ fontSize: 12, fontWeight: 900, color: ligado ? '#16a34a' : '#6b7280' }}>{ligado === null ? '…' : ligado ? 'Ligado' : 'Desligado'}</span>
+        </button>
+    )
+}
+
+function VistosFolha({ uid, onClose, onAbrir }: { uid: string | null; onClose: () => void; onAbrir: (href: string) => void }) {
+    const [lista] = useState<VistoFlash[]>(() => lerVistos(uid))
+    return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'flex-end' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '72vh', background: '#fff', color: '#111827', borderRadius: '20px 20px 0 0', padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <b style={{ fontSize: 15 }}>Vistos recentemente</b>
+                    <button type="button" onClick={onClose} aria-label="Fechar" style={{ border: 'none', background: 'none', fontSize: 20, cursor: 'pointer', color: '#111827' }}>×</button>
+                </div>
+                {uid && <AvisoFlashNovo uid={uid} />}
+                <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {lista.length === 0 && <span style={{ fontSize: 13, opacity: 0.7 }}>Ainda não há nada visto neste aparelho.</span>}
+                    {lista.map((v) => (
+                        <button key={v.key} type="button" onClick={() => onAbrir(v.href)}
+                            style={{ textAlign: 'left', border: '1px solid #e5e7eb', borderRadius: 12, padding: '10px 12px', background: '#fff', cursor: 'pointer' }}>
+                            <span style={{ display: 'block', fontSize: 14, fontWeight: 800 }}>{v.title}</span>
+                            <span style={{ display: 'block', fontSize: 12, opacity: 0.65 }}>{v.who} · {timeAgo(new Date(v.at).toISOString())}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+    )
+}
+
 type Estado = {
     slots: CycleSlot[]
     settings: CycleSettings | null
@@ -238,6 +403,34 @@ type Estado = {
     fim: boolean
 }
 
+/** Escolhe a próxima posição; busca os itens das posições vazias quando preciso. */
+async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
+    const decide = () => escolherProximo({
+        slots: e.slots, buffers: e.buffers, feitas: e.feitas, cursor: e.cursor, ultimo: e.ultimo,
+        recentes: e.recentes, settings: e.settings!, mostrados: e.mostrados,
+    })
+    let escolha = decide()
+    for (let tent = 0; !escolha && tent < 3; tent++) {
+        const faltam = posicoesParaBuscar(e.slots, e.buffers, e.feitas)
+        if (!faltam.length) break
+        const mostrados = Array.from(e.mostrados).slice(-400)
+        await Promise.all(faltam.map(async (s) => {
+            const r = await fetchSlotItems(s, mostrados, e.lojaAnterior, e.origem, userId)
+            if (!r.length) e.feitas.add(s.key)
+            e.buffers[s.key] = r
+        }))
+        escolha = decide()
+    }
+    return escolha
+}
+
+/** Nova volta do ciclo: os itens podem voltar a aparecer, mas o que acabou de passar continua fora (recentes). */
+function zerarVolta(e: Estado) {
+    e.feitas = new Set()
+    e.buffers = {}
+    e.mostrados = new Set()
+}
+
 export default function FlashCicloV4() {
     const router = useRouter()
     const { userId } = useProfile()
@@ -246,6 +439,11 @@ export default function FlashCicloV4() {
     const [fimDoCiclo, setFimDoCiclo] = useState(false)
     const [contagens, setContagens] = useState<Record<string, Contagem>>({})
     const [comentando, setComentando] = useState<FlashItem | null>(null)
+    const [conversando, setConversando] = useState<CycleItem | null>(null)
+    const [vendo, setVendo] = useState(false)
+    const entradas = useRef<CycleEntry[]>([])
+    entradas.current = entries
+    const ultimoVisto = useRef<string | null>(null)
     const estado = useRef<Estado>({
         slots: [], settings: null, buffers: {}, feitas: new Set(), mostrados: new Set(), cursor: 0, ultimo: null,
         lojaAnterior: null, recentes: [], origem: null, ocupado: false, fim: false,
@@ -275,23 +473,11 @@ export default function FlashCicloV4() {
         const novos: CycleEntry[] = []
         try {
             for (let i = 0; i < qtd; i++) {
-                let escolha = escolherProximo({
-                    slots: e.slots, buffers: e.buffers, feitas: e.feitas, cursor: e.cursor, ultimo: e.ultimo,
-                    recentes: e.recentes, settings: e.settings, mostrados: e.mostrados,
-                })
-                for (let tent = 0; !escolha && tent < 3; tent++) {
-                    const faltam = posicoesParaBuscar(e.slots, e.buffers, e.feitas)
-                    if (!faltam.length) break
-                    const mostrados = Array.from(e.mostrados).slice(-400)
-                    await Promise.all(faltam.map(async (s) => {
-                        const r = await fetchSlotItems(s, mostrados, e.lojaAnterior, e.origem, userId || null)
-                        if (!r.length) e.feitas.add(s.key)
-                        e.buffers[s.key] = r
-                    }))
-                    escolha = escolherProximo({
-                        slots: e.slots, buffers: e.buffers, feitas: e.feitas, cursor: e.cursor, ultimo: e.ultimo,
-                        recentes: e.recentes, settings: e.settings, mostrados: e.mostrados,
-                    })
+                let escolha = await procurar(e, userId || null)
+                if (!escolha) {
+                    // a volta acabou: começa outra volta do ciclo, sem parar (infinito enquanto houver conteúdo)
+                    zerarVolta(e)
+                    escolha = await procurar(e, userId || null)
                 }
                 if (!escolha) { e.fim = true; setFimDoCiclo(true); break }
                 let entrada: CycleEntry
@@ -405,19 +591,39 @@ export default function FlashCicloV4() {
         return { ...p, [a.id]: { ...ant, comments: Math.max(0, ant.comments + d) } }
     })
 
+    const marcarVisto = () => {
+        const el = scroller.current
+        if (!el || !el.clientHeight) return
+        const idx = Math.round(el.scrollTop / el.clientHeight)
+        const item = entradas.current[idx]?.item
+        if (!item || item.key === ultimoVisto.current) return
+        ultimoVisto.current = item.key
+        anotarVisto(userId || null, { key: item.key, title: item.title, href: item.href, who: item.store?.name || item.who.name || '' })
+    }
+
     const aoRolar = () => {
         const el = scroller.current
         if (!el) return
+        marcarVisto()
         if (el.scrollTop + el.clientHeight > el.scrollHeight - el.clientHeight * 3) void maisUm(6)
     }
+
+    // o primeiro card já conta como visto quando o feed chega
+    useEffect(() => { if (entries.length) marcarVisto() }, [entries.length]) // eslint-disable-line react-hooks/exhaustive-deps
+
+    const abrirPerfil = (slug: string) => router.push(`/${slug}`)
 
     const alturaArea = 'calc(100dvh - 118px - env(safe-area-inset-bottom) - var(--staging-banner-h, 0px))'
 
     return (
         <FrameV4>
             <div style={{ position: 'relative', margin: '-16px -16px 0', height: alturaArea, background: '#000', overflow: 'hidden', borderRadius: 4 }}>
-                <div style={{ position: 'absolute', zIndex: 20, top: 10, left: 14, right: 64, pointerEvents: 'none' }}>
+                <div style={{ position: 'absolute', zIndex: 20, top: 10, left: 14, right: 110, pointerEvents: 'none' }}>
                     <span style={{ color: '#fff', fontSize: 16, fontWeight: 900, textShadow: '0 1px 8px rgba(0,0,0,0.5)' }}>Agora no iUser</span>
+                </div>
+                <div style={{ position: 'absolute', zIndex: 21, top: 8, right: 10, display: 'flex', gap: 8 }}>
+                    <button type="button" aria-label="Adicionar um flash" onClick={() => router.push('/flash?novo=1')} style={botaoTopo}><Plus size={20} /></button>
+                    <button type="button" aria-label="Vistos recentemente" onClick={() => setVendo(true)} style={botaoTopo}><History size={18} /></button>
                 </div>
                 {!pronto && (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 14, fontWeight: 700 }}>Carregando…</div>
@@ -434,6 +640,8 @@ export default function FlashCicloV4() {
                         const acoes: Acoes = {
                             onCurtir: curtir, onSeguir: seguir, onComentar: comentar, onEnviar: enviar,
                             onAbrir: () => { if (e.item) router.push(e.item.href) },
+                            onPerfil: abrirPerfil,
+                            onConversar: () => { if (!userId) return entrar(); if (e.item) setConversando(e.item) },
                         }
                         return (
                             <CicloCard key={`${i}-${e.slot.key}-${e.item?.key || 'vazia'}`} entry={e}
@@ -447,6 +655,10 @@ export default function FlashCicloV4() {
                 <ComentariosCiclo alvo={comentando} me={userId || null} onClose={() => setComentando(null)}
                     onCounted={(d) => contarComentario(comentando, d)} />
             )}
+            {conversando && (
+                <ConversarPessoa item={conversando} me={userId || null} onClose={() => setConversando(null)} />
+            )}
+            {vendo && <VistosFolha uid={userId || null} onClose={() => setVendo(false)} onAbrir={(href) => { setVendo(false); router.push(href) }} />}
         </FrameV4>
     )
 }

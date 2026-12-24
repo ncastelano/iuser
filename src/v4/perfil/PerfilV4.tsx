@@ -14,6 +14,7 @@ import { BlocoAgendaV4 } from './blocos/BlocoAgendaV4'
 import { BlocoPublicacoesV4 } from './blocos/BlocoPublicacoesV4'
 import { BlocoComentariosV4 } from './blocos/BlocoComentariosV4'
 import { BlocoConquistasV4 } from './blocos/BlocoConquistasV4'
+import { BlocoFlashV4 } from './blocos/BlocoFlashV4'
 
 export default function PerfilV4({ slug }: { slug: string }) {
     const { colors } = useCoresV4()
@@ -48,6 +49,7 @@ export default function PerfilV4({ slug }: { slug: string }) {
                 { chave: 'loja', ativo: (d.lojas?.length ?? 0) > 0, node: <BlocoLojasV4 key="lojas" lojas={d.lojas} dono={dono} blocos={d.blocos} alternarBloco={d.alternarBloco} /> },
                 { chave: 'agenda', ativo: !!perfil.allow_scheduling, node: <BlocoAgendaV4 key="agenda" ativa={!!perfil.allow_scheduling} dono={dono} userId={userId} recarregar={d.recarregar} /> },
                 { chave: 'publicacoes', ativo: (d.publicacoes?.length ?? 0) > 0, node: <BlocoPublicacoesV4 key="publicacoes" publicacoes={d.publicacoes} dono={dono} /> },
+                { chave: 'flash', ativo: true, node: <BlocoFlashV4 key="flash" ownerId={perfil.id} dono={dono} /> },
             ]
                 .map((b, i) => ({ ...b, i }))
                 .sort((a, b) => (Number(b.ativo) - Number(a.ativo)) || (a.i - b.i))

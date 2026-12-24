@@ -19,6 +19,13 @@ type Veiculo = { slug: string; kind: string | null; model: string | null; photo:
 
 const ROTULO_VEICULO: Record<string, string> = { carro: 'Carro', moto: 'Moto', bicicleta: 'Bicicleta' }
 
+/** O banco guarda a foto como caminho dentro do bucket (ou já como endereço completo). Devolve o endereço para mostrar. */
+function arquivoPublico(bucket: string, valor: string | null | undefined): string | null {
+    if (!valor) return null
+    if (/^https?:\/\//.test(valor)) return valor
+    return supabase.storage.from(bucket).getPublicUrl(valor).data.publicUrl || null
+}
+
 export const MODO_DESTINO_KEY = 'iuser_v4_modo_destino'
 
 export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
@@ -40,8 +47,8 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
             supabase.from('driver_vehicles').select('vehicle_kind, vehicle_slug, car_model, car_photo_url').eq('driver_id', userId),
         ]).then(([{ data: sts }, { data: veh }]) => {
             if (!vivo) return
-            setLojas((sts || []).map((s: any) => ({ id: s.id, name: s.name, slug: s.storeSlug, logo: s.logo_url ?? null })))
-            setVeiculos((veh || []).map((v: any) => ({ slug: v.vehicle_slug, kind: v.vehicle_kind, model: v.car_model, photo: v.car_photo_url ?? null })))
+            setLojas((sts || []).map((s: any) => ({ id: s.id, name: s.name, slug: s.storeSlug, logo: arquivoPublico('store-logos', s.logo_url) })))
+            setVeiculos((veh || []).map((v: any) => ({ slug: v.vehicle_slug, kind: v.vehicle_kind, model: v.car_model, photo: arquivoPublico('driver-car-photos', v.car_photo_url) })))
             setCarregou(true)
         })
         return () => { vivo = false }

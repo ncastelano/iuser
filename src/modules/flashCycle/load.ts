@@ -63,7 +63,12 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
         p_exclude_store: slot.kind === 'product_other_store' ? lojaAnterior : null,
     })
     if (error || !Array.isArray(data)) return []
-    return (data as Linha[]).map((l) => ({ ...daLinha(l), key: l.key }))
+    return (data as Linha[]).map((l) => {
+        const item = { ...daLinha(l), key: l.key }
+        // o "Ver" do flash abre o próprio flash (no feed do Flash), não o perfil de quem postou
+        if (slot.kind === 'flash' && l.id) item.href = `/flash?de=${l.id}`
+        return item
+    })
 }
 
 function chaveDoPerto(n: NearestItem): string {

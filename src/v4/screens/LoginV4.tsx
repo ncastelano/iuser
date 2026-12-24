@@ -10,6 +10,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { safeInternalPath } from '@/lib/safeRedirect'
+import { traduzirErroAuth } from '@/lib/authErrors'
 import { useTheme } from '@/app/contexts/theme'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
@@ -35,7 +36,7 @@ function LoginV4Conteudo() {
         setEnviando(true)
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha })
         setEnviando(false)
-        if (error) { setErro(error.message); return }
+        if (error) { setErro(traduzirErroAuth(error.message)); return }
         toast.success('Login realizado com sucesso!')
         router.push(safeInternalPath(searchParams.get('redirect')))
     }

@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useRouter } from '@/v4/useRouterV4'
-import { Bell, BellRing, Car, ChefHat, ClipboardList, MessageCircle, PackageCheck, Send, ShoppingBag, Store, X, type LucideIcon } from 'lucide-react'
+import { Bell, BellRing, Car, Check, ChefHat, ClipboardList, MessageCircle, PackageCheck, Send, ShoppingBag, Store, type LucideIcon } from 'lucide-react'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useShellLive } from '@/hooks/useShellLive'
 import { useChatUnread } from '@/hooks/useChatUnread'
@@ -198,7 +198,7 @@ function AvisoGirandoV4({ itens }: { itens: ItemFaixa[] }) {
                     className="w-[15px] h-[15px] flex-shrink-0 flex items-center justify-center rounded-full opacity-60 hover:opacity-100 transition"
                     style={{ color: colors.textSecondary }}
                 >
-                    <X size={11} strokeWidth={2.4} />
+                    <Check size={12} strokeWidth={2.6} />
                 </button>
             </div>
         </div>
