@@ -8,6 +8,7 @@ import { useRouter } from '@/v4/useRouterV4'
 import { useTheme } from '@/app/contexts/theme'
 import { useFontStore } from '@/store/useFontStore'
 import NavbarV4 from '@/v4/NavbarV4'
+import { useBarraV4 } from '@/v4/useBarraV4'
 import IlhaV4 from '@/v4/IlhaV4'
 import ModoV4, { MODO_DESTINO_KEY } from '@/v4/ModoV4'
 import { caminhoV4 } from '@/v4/avisosV4'
@@ -31,21 +32,7 @@ export default function FrameV4({ children }: { children: ReactNode }) {
     // direção do deslocamento: 1 = entra pela direita, -1 = entra pela esquerda; null = sem animação
     const [dir, setDir] = useState<number | null>(null)
     // altura real da barra de baixo (com a faixa de avisos): a página reserva esse espaço, para o último cartão nunca ficar escondido atrás dela
-    const [barraH, setBarraH] = useState(88)
-    useEffect(() => {
-        const barra = document.querySelector<HTMLElement>('[data-v4-barra]')
-        if (!barra) return
-        const medir = () => {
-            const h = Math.ceil(barra.getBoundingClientRect().height)
-            setBarraH(h)
-            // as telas de mapa cheio (pedir motorista) descontam essa altura para caber acima da barra
-            document.documentElement.style.setProperty('--v4-barra-h', `${h}px`)
-        }
-        medir()
-        const ro = new ResizeObserver(medir)
-        ro.observe(barra)
-        return () => ro.disconnect()
-    }, [caminho])
+    const barraH = useBarraV4(caminho)
 
     useEffect(() => {
         // o clique no menu de modos guardou o modo de destino e de onde a pessoa veio
