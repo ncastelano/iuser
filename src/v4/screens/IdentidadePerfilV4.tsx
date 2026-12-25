@@ -149,15 +149,6 @@ export default function IdentidadePerfilV4() {
                 <p className="text-[11px] font-semibold text-right" style={{ color: descricao.length > MAX_DESCRICAO ? '#dc2626' : cor.sub }}>{descricao.length}/{MAX_DESCRICAO}</p>
             </section>
 
-            <button type="button" onClick={() => router.push('/homepage/painel-perfil/agenda')} className="h-12 rounded-full text-[13.5px] font-black" style={{ background: cor.cinza, color: cor.texto }}>Horário de atendimento</button>
-
-            <button type="button" onClick={() => router.push('/homepage/painel-perfil/bordas')} className="h-12 rounded-full text-[13.5px] font-black" style={{ background: cor.cinza, color: cor.texto }}>Bordas da foto</button>
-
-            <button type="button" onClick={() => router.push('/homepage/painel-perfil/servicos')} className="h-12 rounded-full text-[13.5px] font-black" style={{ background: cor.cinza, color: cor.texto }}>Meus serviços</button>
-
-            <button type="button" onClick={() => router.push('/homepage/painel-perfil/publicacoes')} className="h-12 rounded-full text-[13.5px] font-black" style={{ background: cor.cinza, color: cor.texto }}>Minhas publicações</button>
-
-            <button type="button" onClick={() => router.push('/homepage/painel-perfil/localizacao')} className="h-12 rounded-full text-[13.5px] font-black" style={{ background: cor.cinza, color: cor.texto }}>Localização e visibilidade</button>
 
             <button type="button" disabled={!podeSalvar} onClick={salvar} className="h-12 rounded-full text-[14px] font-black text-white disabled:opacity-40" style={{ background: `linear-gradient(135deg, ${LARANJA}, #dc2626)` }}>
                 {salvando ? 'Salvando…' : 'Salvar informações'}

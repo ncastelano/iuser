@@ -11,7 +11,6 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
 import type { ReactNode } from 'react'
 import MiniPlayerV4 from './MiniPlayerV4'
-import PedidosFaixaV4 from './PedidosFaixaV4'
 import SacolaFaixaV4 from './SacolaFaixaV4'
 
 // Ordem da barra: Procurar, Conversas, Flash (no meio), Itens e, por último, o AVATAR (abre o menu de modos, como o "Eu" da v3).
@@ -87,7 +86,6 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
             <MiniPlayerV4 claro={claro} />
             {/* sacola (itens e total) e pedidos em andamento: as mesmas faixas da barra da v3 */}
             <SacolaFaixaV4 claro={claro} />
-            <PedidosFaixaV4 claro={claro} />
             <div ref={linhaRef} className="flex items-stretch justify-around">
             {ITENS.map((it) => {
                 const ativo = linkAtivo(it.href, it.key)

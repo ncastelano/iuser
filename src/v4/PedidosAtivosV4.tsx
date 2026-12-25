@@ -72,19 +72,21 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                 const porKm = aceita.preco != null && aceita.km ? aceita.preco / aceita.km : null
                 const porHora = aceita.preco != null && minutos ? aceita.preco / (minutos / 60) : null
                 const pagamento = aceita.pagamento ? PAGAMENTO[aceita.pagamento.toLowerCase()] ?? aceita.pagamento : null
+                const corAceita = corDaFase(aceita)
+                const tpAceita = textoSobre(corAceita)
                 const estado = aceita.started ? 'Corrida em andamento' : aceita.arrived ? 'Você chegou na partida' : aceita.enRoute ? 'Indo buscar o passageiro' : 'Corrida aceita, vá até a partida'
                 return (
-                    <button onClick={() => router.push('/aceitar-corridas/mapa')} className="w-full rounded-2xl p-3.5 text-left border transition active:scale-[0.99]"
-                        style={{ background: colors.surface, borderColor: COR_STATUS.caminho }}>
+                    <div className="w-full rounded-2xl p-3.5"
+                        style={{ background: corAceita, color: tpAceita }}>
                         <span className="flex items-center justify-between gap-3">
-                            <span className="text-[13.5px] font-black" style={{ color: colors.textPrimary }}>{estado}</span>
-                            <span className="text-[12px] font-black flex items-center gap-0.5" style={{ color: COR_STATUS.caminho }}>Abrir<ChevronRight size={14} /></span>
+                            <span className="text-[13.5px] font-black">{estado}</span>
+                            <button type="button" onClick={() => router.push('/aceitar-corridas/mapa')} className="h-8 px-3 rounded-full text-[12px] font-black flex items-center gap-1" style={{ background: 'rgba(0,0,0,0.12)', color: tpAceita }}>Abrir o mapa<ChevronRight size={14} /></button>
                         </span>
                         <span className="flex items-end justify-between gap-3 mt-2">
-                            <span className="text-[22px] font-black leading-none" style={{ color: colors.textPrimary }}>{aceita.preco != null ? reais(aceita.preco) : 'A combinar'}</span>
+                            <span className="text-[22px] font-black leading-none" style={{ color: tpAceita }}>{aceita.preco != null ? reais(aceita.preco) : 'A combinar'}</span>
                             <span className="flex items-center gap-1 flex-wrap justify-end">
-                                {porKm != null && <span className="px-2 h-6 inline-flex items-center rounded-full text-[11px] font-black" style={{ background: `${colors.border}66`, color: colors.textPrimary }}>{reais(porKm)}/km</span>}
-                                {porHora != null && <span className="px-2 h-6 inline-flex items-center rounded-full text-[11px] font-black" style={{ background: `${colors.border}66`, color: colors.textPrimary }}>{reais(porHora)}/h</span>}
+                                {porKm != null && <span className="px-2 h-6 inline-flex items-center rounded-full text-[11px] font-black" style={{ background: 'rgba(0,0,0,0.12)', color: tpAceita }}>{reais(porKm)}/km</span>}
+                                {porHora != null && <span className="px-2 h-6 inline-flex items-center rounded-full text-[11px] font-black" style={{ background: 'rgba(0,0,0,0.12)', color: tpAceita }}>{reais(porHora)}/h</span>}
                             </span>
                         </span>
                         <span className="flex items-center gap-1.5 mt-2 min-w-0 text-[12px] font-bold" style={{ color: colors.textPrimary }}>
@@ -95,7 +97,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                         <span className="block mt-1.5 text-[11px] font-bold" style={{ color: colors.textSecondary }}>
                             {aceita.km != null ? `${aceita.km.toFixed(1).replace('.', ',')} km` : ''}{aceita.km != null && pagamento ? ' · ' : ''}{pagamento ?? ''}
                         </span>
-                    </button>
+                    </div>
                 )
             })()}
 
@@ -109,7 +111,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                 const ts = tp
                 // o card inteiro abre a tela de pedir motorista (os botões de dentro não disparam essa abertura)
                 return (
-                    <div ref={cardRef} data-pedido-vivo="" role="button" tabIndex={0} onClick={() => router.push('/homepage/pedir-motorista')} onKeyDown={(e) => { if (e.key === 'Enter') router.push('/homepage/pedir-motorista') }} className="w-full rounded-2xl p-3.5 cursor-pointer" style={{ background: cor, border: '2px solid #000000', opacity: cardVisivel && !voo ? 1 : 0 }}>
+                    <div ref={cardRef} data-pedido-vivo="" className="w-full rounded-2xl p-3.5" style={{ background: cor, border: '2px solid #000000', opacity: cardVisivel && !voo ? 1 : 0 }}>
                         <div className="w-full flex items-center justify-between gap-3 text-left">
                             <span className="flex items-center gap-2 min-w-0">
                                 <PontoVivoV4 cor="#000000" />
@@ -120,6 +122,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                         <span className="block mt-1 text-[11.5px] font-bold truncate" style={{ color: ts }}>
                             {curto(pedido.origem)} → {curto(pedido.destino)}{pedido.km != null ? ` · ${pedido.km.toFixed(1).replace('.', ',')} km` : ''}
                         </span>
+                        {/* o card é o acompanhamento em tempo real (não abre outra tela sozinho): o mapa fica num atalho */}
                         {pedido.candidatos.length > 0 && (
                             <div className="mt-2.5 flex flex-col gap-1.5">
                                 {pedido.candidatos.map((c) => (
@@ -131,7 +134,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                                         {c.precos.length === 0 && <span className="text-[11px] font-black" style={{ color: ts }}>sem valor</span>}
                                         {c.precos.map((v) => (
                                             <button key={v} disabled={ocupado === c.appId} onClick={(e) => { e.stopPropagation(); escolherMotorista(pedido.id, c.appId, v) }}
-                                                className="h-8 px-2.5 rounded-full text-[12px] font-black text-white disabled:opacity-50" style={{ background: COR_STATUS.escolher }}>
+                                                className="h-8 px-2.5 rounded-full text-[12px] font-black disabled:opacity-50" style={{ background: '#84cc16', color: '#000000' }}>
                                                 {reais(v)}
                                             </button>
                                         ))}
@@ -139,6 +142,9 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                                 ))}
                             </div>
                         )}
+                        <button type="button" onClick={() => router.push('/homepage/pedir-motorista')} className="mt-2.5 h-8 px-3 rounded-full text-[12px] font-black flex items-center gap-1" style={{ background: 'rgba(0,0,0,0.12)', color: tp }}>
+                            Abrir o mapa <ChevronRight size={14} />
+                        </button>
                     </div>
                 )
             })()}

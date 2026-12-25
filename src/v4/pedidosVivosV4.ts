@@ -34,6 +34,8 @@ interface Estado {
     pedido: Corrida | null
     /** a corrida que eu aceitei como motorista e ainda não concluí */
     aceita: Corrida | null
+    /** quando a corrida pedida mudou pela última vez (status, motorista, candidatos): o aviso da barra segue o mais recente */
+    pedidoEm: number | null
     /** o card da corrida pedida está visível na tela da home */
     cardVisivel: boolean
     /** animação em andamento entre o card e o ícone (null quando não há) */
@@ -43,7 +45,8 @@ interface Estado {
 const COLUNAS = 'id, status, origin_address, destination_address, agreed_price, offered_price, distance_km, duration_min, payment_method, driver_en_route, driver_arrived_at, ride_started_at'
 const CHAVE_REVELAR = 'v4-revelar-pedido'
 
-let estado: Estado = { pedido: null, aceita: null, cardVisivel: false, voo: null }
+let estado: Estado = { pedido: null, aceita: null, pedidoEm: null, cardVisivel: false, voo: null }
+let assinaturaPedido = ''
 // o card já foi observado nesta sessão: só a partir daí as mudanças de visibilidade viram voo (evita voo ao carregar a página)
 let cardJaObservado = false
 const ouvintes = new Set<() => void>()
@@ -133,7 +136,8 @@ const COR_ACEITA = '#db2777'
 
 /** Cor do status da corrida: o card da home e o botão flutuante seguem a etapa, como na tela de pedir motorista. */
 export function corDaFase(p: Corrida): string {
-    if (p.status === 'pending') return '#f97316'
+    // escolhendo motorista (já tem candidatos): lima com preto; buscando ainda sem candidatos: laranja
+    if (p.status === 'pending') return p.candidatos.length > 0 ? '#84cc16' : '#f97316'
     if (p.started || p.arrived) return '#7c3aed'
     if (p.enRoute) return '#84cc16'
     return COR_ACEITA
@@ -196,7 +200,7 @@ export function useCarregarPedidosVivos() {
 
     // A corrida que eu pedi e ainda está aberta (cliente), com os motoristas que se candidataram
     useEffect(() => {
-        if (!userId) { ajusta({ pedido: null }); return }
+        if (!userId) { ajusta({ pedido: null, pedidoEm: null }); return }
         let cancelado = false
         const load = async () => {
             if (document.hidden) return
@@ -204,10 +208,15 @@ export function useCarregarPedidosVivos() {
                 .eq('requester_id', userId).is('order_id', null).in('status', ['pending', 'accepted'])
                 .order('created_at', { ascending: false }).limit(1).maybeSingle()
             if (cancelado) return
-            if (!data) { ajusta({ pedido: null }); return }
+            if (!data) { assinaturaPedido = ''; ajusta({ pedido: null, pedidoEm: null }); return }
             const candidatos = data.status === 'pending' ? await candidatosDaCorrida(data.id) : []
             if (cancelado) return
-            ajusta({ pedido: monta(data, candidatos) })
+            const nova = monta(data, candidatos)
+            // a hora só muda quando algo da corrida muda (status, a caminho, chegou, iniciou, número de candidatos)
+            const sig = [nova.id, nova.status, nova.enRoute, nova.arrived, nova.started, nova.candidatos.length].join('|')
+            const mudou = sig !== assinaturaPedido
+            assinaturaPedido = sig
+            ajusta({ pedido: nova, pedidoEm: mudou || estado.pedidoEm == null ? Date.now() : estado.pedidoEm })
         }
         load()
         const t = setInterval(load, 15_000)

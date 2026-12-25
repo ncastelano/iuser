@@ -4,6 +4,7 @@
 // quem oferece serviços e comunidade —, cada tile alternando entre os (até) 3 mais recentes a cada 5 s. Tocar em um tile abre o item; tocar no título abre a página Social.
 // Cada fonte carrega sozinha (as mesmas da página /social, `modules/people`); a que falhar ou vier vazia só some do card.
 'use client'
+import { origemSeItem } from '@/lib/itemVisit'
 import { TituloV4 } from './BlocoV4'
 
 import { useEffect, useState } from 'react'
@@ -89,7 +90,7 @@ export default function SocialAroundCardV4() {
                         const ultimo = i === tiles.length - 1
                         const colunas = ultimo && sobra === 1 ? 3 : ultimo && sobra === 2 ? 2 : 1
                         return (
-                            <button key={t.key} data-imp={t.userId ?? t.key.slice(t.key.indexOf('-') + 1)} onClick={() => router.push(t.href)}
+                            <button key={t.key} data-imp={t.userId ?? t.key.slice(t.key.indexOf('-') + 1)} onClick={() => router.push(origemSeItem(t.href, 'social'))}
                                 className="social-in relative overflow-hidden text-left text-white min-w-0" style={{ gridColumn: colunas > 1 ? `span ${colunas}` : undefined, aspectRatio: `${colunas} / 1`, background: t.color }}>
                                 {t.image
                                     ? <img src={t.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />

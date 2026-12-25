@@ -107,7 +107,7 @@ export default function CatalogoLojaV4({ slug }: { slug: string }) {
                         const foto = publicUrl('product-images', p.image_url)
                         const promo = p.compare_at_price != null && Number(p.compare_at_price) > Number(p.price)
                         return (
-                            <button key={p.id} type="button" onClick={() => router.push(`/homepage/${slug}/${p.slug}`)} className="rounded-2xl overflow-hidden text-left flex flex-col" style={{ background: cor.cinza }}>
+                            <button key={p.id} type="button" onClick={() => router.push(`/homepage/${slug}/${p.slug}?src=catalogo`)} className="rounded-2xl overflow-hidden text-left flex flex-col" style={{ background: cor.cinza }}>
                                 <span className="w-full flex items-center justify-center" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
                                     {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={24} style={{ color: cor.sub }} />}
                                 </span>

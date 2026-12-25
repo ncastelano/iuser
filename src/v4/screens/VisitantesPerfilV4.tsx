@@ -11,6 +11,8 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { useCoresV4 } from '../paletaV4'
 import { Esqueleto } from '../Esqueleto'
 import FrameV4 from './FrameV4'
+import QuemVisitouV4 from '../QuemVisitouV4'
+import { avatarPublico } from '@/lib/avatarPublico'
 
 type Visita = { viewer_id: string | null; anonymous_id: string | null; created_at: string }
 type Gente = { id: string; name: string | null; profileSlug: string | null; avatar_url: string | null }
@@ -111,6 +113,12 @@ export default function VisitantesPerfilV4() {
                             </span>
                         </div>
 
+                        {/* produtos, flash e sacola do que é seu (o painel do perfil junta tudo) */}
+                        <p className="text-[12px] font-black uppercase tracking-wider mt-5 mb-2" style={{ color: colors.textSecondary }}>Produtos, flash e sacola</p>
+                        <div className="mb-4">
+                            <QuemVisitouV4 semPerfil texto={colors.textPrimary} sub={colors.textSecondary} cartao={{ background: colors.surface, border: `1px solid ${colors.border}` }} />
+                        </div>
+
                         {grupos.length === 0 && (
                             <div className="rounded-2xl p-6 text-center" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                                 <p className="text-[14px] font-black" style={{ color: colors.textPrimary }}>Ninguém visitou seu perfil ainda</p>
@@ -126,8 +134,8 @@ export default function VisitantesPerfilV4() {
                                 return (
                                     <div key={g.chave} ref={destacado ? destaque : undefined} className="rounded-2xl p-3" style={{ background: colors.surface, border: `1px solid ${destacado ? '#f97316' : colors.border}`, boxShadow: destacado ? '0 0 0 3px #f9731633' : 'none' }}>
                                         <button onClick={abre} disabled={!podeAbrir} className="w-full flex items-center gap-3 text-left disabled:cursor-default">
-                                            <span className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 font-black text-white" style={{ background: g.gente?.avatar_url ? colors.border : 'linear-gradient(135deg,#f97316,#dc2626)' }}>
-                                                {g.gente?.avatar_url ? <img src={g.gente.avatar_url} alt="" className="w-full h-full object-cover" /> : g.gente ? (g.gente.name || '?').charAt(0).toUpperCase() : <UserRound size={18} />}
+                                            <span className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 font-black text-white" style={{ background: avatarPublico(g.gente?.avatar_url) ? colors.border : 'linear-gradient(135deg,#f97316,#dc2626)' }}>
+                                                {avatarPublico(g.gente?.avatar_url) ? <img src={avatarPublico(g.gente?.avatar_url)!} alt="" className="w-full h-full object-cover" /> : g.gente ? (g.gente.name || '?').charAt(0).toUpperCase() : <UserRound size={18} />}
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block text-[14px] font-black truncate" style={{ color: colors.textPrimary }}>{nomeDe(g)}</span>

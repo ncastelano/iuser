@@ -1,10 +1,10 @@
 // Figurinhas das publicações (flash e publicações das lojas/pessoas): a pessoa coloca na imagem o que quiser e onde quiser.
 // Tipos: menção (uma pessoa), perfil, loja, produto, local, horário e TEXTO livre. A regra fica aqui (testável) e o banco confere de novo.
-export const STICKER_KINDS = ['mencao', 'perfil', 'loja', 'produto', 'local', 'horario', 'texto'] as const
+export const STICKER_KINDS = ['mencao', 'perfil', 'loja', 'produto', 'musica', 'local', 'horario', 'texto'] as const
 export type StickerKind = (typeof STICKER_KINDS)[number]
 
 /** Quem é referenciado (perfil, loja, produto). Texto, local e horário não têm referência. */
-export const STICKER_REF_KINDS: StickerKind[] = ['mencao', 'perfil', 'loja', 'produto']
+export const STICKER_REF_KINDS: StickerKind[] = ['mencao', 'perfil', 'loja', 'produto', 'musica']
 
 export const MAX_STICKERS = 10
 export const MAX_STICKER_TEXT = 60
@@ -71,6 +71,7 @@ export const STICKER_KIND_INFO: Record<StickerKind, { label: string; cor: string
     perfil: { label: 'Perfil', cor: '#7c3aed' },
     loja: { label: 'Loja', cor: '#f97316' },
     produto: { label: 'Produto', cor: '#14b8a6' },
+    musica: { label: 'Música', cor: '#db2777' },
     local: { label: 'Local', cor: '#16a34a' },
     horario: { label: 'Horário', cor: '#eab308' },
     texto: { label: 'Texto', cor: '#ffffff' },
@@ -78,6 +79,6 @@ export const STICKER_KIND_INFO: Record<StickerKind, { label: string; cor: string
 
 /** Para onde a figurinha leva ao tocar (none = não leva a lugar nenhum) */
 export function stickerHref(s: Sticker): string | null {
-    if ((s.tipo === 'mencao' || s.tipo === 'perfil' || s.tipo === 'loja' || s.tipo === 'produto') && s.slug) return `/${s.slug}`
+    if ((s.tipo === 'mencao' || s.tipo === 'perfil' || s.tipo === 'loja' || s.tipo === 'produto' || s.tipo === 'musica') && s.slug) return `/${s.slug}`
     return null
 }

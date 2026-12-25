@@ -30,6 +30,7 @@ import { usePlayerStore } from '@/store/usePlayerStore'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 import type { Sticker } from '@/modules/stickers/domain'
 import { StickerCanvas, StickerTray } from '@/components/stickers/Stickers'
+import CameraFlashV4 from '@/v4/telas/CameraFlashV4'
 import {
     addComment, authorAvatarUrl, authorImage, countShare, deleteComment, deleteFlash, distanceText, fetchComments, fetchFiltered, filterFromParam, filterSlug, fitFontSize, FLASH_FILTERS, flashGradient, mediaSrc, PAGE_SIZE, postFlash,
     setFollowing, setLiked, shortCount, timeAgo, FLASH_COMMENT_MAX_CHARS, FLASH_MAX_CHARS, validateFlash, placeLabelOf, type FlashPlace,
@@ -245,13 +246,14 @@ export function CommentsSheet({ item, me, onClose, onCounted }: { item: FlashIte
 }
 
 /** Postar um flash: texto e/ou foto ou vídeo e, se a pessoa quiser, o LOCAL (o flash aparece no Radar; o banco guarda só a posição aproximada e rua + bairro) */
-export function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => void; onPosted: () => void }) {
+export function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: () => void; onPosted: (id: string) => void }) {
     const { colors } = useTheme()
     const [text, setText] = useState('')
     const [file, setFile] = useState<File | null>(null)
     const [preview, setPreview] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [progress, setProgress] = useState<number | null>(null)
+    const [etapa, setEtapa] = useState<string | null>(null)
     const [place, setPlace] = useState<FlashPlace | null>(null)
     const [pickingPlace, setPickingPlace] = useState(false)
     const [videoMax, setVideoMax] = useState<number | undefined>(undefined)   // limite do vídeo quando o envio pesado (R2) está ligado
@@ -266,7 +268,16 @@ export function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: (
     const post = async () => {
         if (problem || busy) { if (problem) toast.error(problem); return }
         setBusy(true)
-        try { await postFlash(me, text, file, { onProgress: setProgress, place, stickers }); toast.success('Flash no ar!'); onPosted(); onClose() } catch (e: any) { toast.error(e.message || 'Não foi possível postar.') } finally { setBusy(false); setProgress(null) }
+        setEtapa(file ? 'Enviando a foto' : 'Preparando o flash')
+        try {
+            const id = await postFlash(me, text, file, { onProgress: (p) => { setProgress(p); setEtapa(`Enviando a foto · ${p}%`) }, onStage: setEtapa, place, stickers })
+            setEtapa('No ar! Abrindo o seu flash')
+            toast.success('Flash no ar!')
+            onPosted(id)
+        } catch (e: any) {
+            setEtapa(null)
+            toast.error(e.message || 'Não foi possível postar.')
+        } finally { setBusy(false); setProgress(null) }
     }
     return createPortal(
         <div className="fixed left-0 right-0 bottom-0 z-[80] flex items-end justify-center" style={{ top: 'calc(var(--shell-top, 74px) + 60px)', background: 'rgba(0,0,0,0.5)' }} onClick={onClose}>
@@ -304,7 +315,7 @@ export function ComposeSheet({ me, onClose, onPosted }: { me: string; onClose: (
                         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => { pick(e.target.files?.[0] || null); e.target.value = '' }} />
                     </label>
                     <span className="text-[11px] ml-auto" style={{ color: colors.textSecondary }}>{text.length}/{FLASH_MAX_CHARS}</span>
-                    <button onClick={post} disabled={busy || !!problem} className="h-11 px-6 rounded-full text-[14px] font-black text-white disabled:opacity-50 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? (progress != null && progress < 100 ? `Enviando ${progress}%` : 'Postando…') : 'Postar'}</button>
+                    <button onClick={post} disabled={busy || !!problem} className="h-11 px-6 rounded-full text-[14px] font-black text-white disabled:opacity-50 transition active:scale-95" style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)' }}>{busy ? (etapa || 'Postando…') : 'Postar'}</button>
                 </div>
             </div>
             {pickingPlace && (
@@ -642,7 +653,7 @@ export default function FlashScreen() {
             </div>
 
             {commentsOf && <CommentsSheet item={commentsOf} me={userId || null} onClose={() => setCommentsOf(null)} onCounted={(d) => { patch(commentsOf, (i) => ({ ...i, commentCount: Math.max(0, i.commentCount + d) })); setCommentsOf((c) => (c ? { ...c, commentCount: Math.max(0, c.commentCount + d) } : c)) }} />}
-            {composing && userId && <ComposeSheet me={userId} onClose={() => setComposing(false)} onPosted={loadFirst} />}
+            {composing && userId && <CameraFlashV4 me={userId} onClose={() => setComposing(false)} onPosted={(id) => { window.location.assign(`/flash?de=${id}`) }} />}
         </div>
     )
 }

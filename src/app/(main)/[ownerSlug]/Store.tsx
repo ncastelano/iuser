@@ -1,6 +1,7 @@
 // src/components/owner/Store.tsx
 'use client'
 
+import { registrarVisita } from '@/lib/itemVisit'
 import StoreHere from '@/components/checkin/StoreHere'
 import { useReportStorePresence } from '@/modules/store-presence'
 import { profileLabel } from '@/lib/profileDisplay'
@@ -303,6 +304,7 @@ export function Store({
                 anonymousId = null
             }
         }
+        void registrarVisita('store', owner.id)
         fetch('/api/store/visit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

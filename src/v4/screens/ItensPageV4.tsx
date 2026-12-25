@@ -2,6 +2,7 @@
 // Página ITENS da v4 (/homepage/itens): três abas — Histórico (pedidos), Carrinho e Itens (o que a pessoa já tem).
 // Endereço: ?aba=historico|carrinho|itens (&ver= para as partes de Itens). Endereços antigos da v3 (?aba=pedidos|avaliacoes|biblioteca|digital)
 // continuam valendo e caem na aba certa.
+import PedidosEmAndamentoV4 from '../PedidosEmAndamentoV4'
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useRouter } from '@/v4/useRouterV4'
@@ -58,7 +59,7 @@ function Inner() {
                 })}
             </div>
 
-            {aba === 'historico' && <CarrinhoScreen hideTabs tab={sp.get('aba') === 'avaliacoes' ? 'avaliacoes' : 'pedidos'} />}
+            {aba === 'historico' && (<><PedidosEmAndamentoV4 /><CarrinhoScreen hideTabs tab={sp.get('aba') === 'avaliacoes' ? 'avaliacoes' : 'pedidos'} /></>)}
             {aba === 'carrinho' && <CarrinhoV4 />}
             {aba === 'itens' && <ItensV4 ver={isItemsView(ver) ? ver : 'tudo'} />}
         </div>
