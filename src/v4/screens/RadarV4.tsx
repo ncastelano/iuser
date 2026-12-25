@@ -1,4 +1,5 @@
 'use client'
+import { origemSeItem } from '@/lib/itemVisit'
 // Radar da v4 (/homepage/radar), remodelado a partir do Radar da v3 (RadarScreen).
 // Tudo junto: lojas, produtos, pessoas, motoristas e flashes no mesmo mapa e na mesma fileira, do mais perto ao mais longe.
 // Cada marcador tem a borda na cor do seu tipo (laranja loja, azul produto, roxo pessoa, verde motorista, rosa flash).
@@ -223,7 +224,7 @@ export default function RadarV4() {
                     ) : ordenados.slice(0, 60).map((it) => {
                         const tipo = TIPOS[it.modo]
                         return (
-                            <Link key={`${it.modo}-${it.id}`} href={it.href} className="flex flex-col gap-2 rounded-2xl p-3 w-[200px] flex-shrink-0 transition active:scale-[0.98]" style={{ background: cor.cinza, scrollSnapAlign: 'start' }}>
+                            <Link key={`${it.modo}-${it.id}`} href={origemSeItem(it.href, 'radar')} className="flex flex-col gap-2 rounded-2xl p-3 w-[200px] flex-shrink-0 transition active:scale-[0.98]" style={{ background: cor.cinza, scrollSnapAlign: 'start' }}>
                                 <span className="flex items-center gap-2.5">
                                     <span className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-white font-black" style={{ background: GRADIENT, border: `2px solid ${tipo.cor}` }}>
                                         {it.foto ? <img src={it.foto} alt="" className="w-full h-full object-cover" loading="lazy" /> : it.titulo.charAt(0).toUpperCase()}

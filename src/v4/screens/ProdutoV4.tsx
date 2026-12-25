@@ -16,6 +16,21 @@ import AddToCartModal from '@/components/AddToCartModal'
 import StoreSchedule from '@/components/StoreSchedule'
 import { createPortal } from 'react-dom'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
+import { useProfile } from '@/app/contexts/ProfileContext'
+import { handleShareLink } from '@/lib/share'
+import { trackProductView } from '@/lib/trackProductView'
+import { registrarVisita } from '@/lib/itemVisit'
+import { recordViews } from '@/lib/recordView'
+import ReportButton from '@/components/moderation/ReportButton'
+import DigitalCurriculum from '@/components/digital/DigitalCurriculum'
+import AppDownloads from '@/components/digital/AppDownloads'
+import { Share2, Pencil } from 'lucide-react'
+import { useDigitalHidden } from '@/lib/iosDigital'
+import { useReportStorePresence } from '@/modules/store-presence'
+import DigitalGetV4 from '@/v4/digital/DigitalGetV4'
+import type { CurriculumItem } from '@/modules/digital'
+
+type Cartao = { id: string; name: string; slug: string; image_url: string | null; price: number | null; buyers?: number }
 
 const LARANJA = '#f97316'
 
@@ -23,6 +38,8 @@ interface Item {
     id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number | null
     compare_at_price: number | null; store_id: string | null; owner_id: string | null; listing_type: string | null; type: string | null; is_active: boolean | null
     has_addons?: boolean | null
+    view_count?: number | null
+    created_at?: string | null
 }
 interface Dono { nome: string; slug: string; imagem: string | null; loja: boolean }
 
@@ -50,12 +67,50 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
     const [addOpen, setAddOpen] = useState(false)
     const [agendaOpen, setAgendaOpen] = useState(false)
     const [combinando, setCombinando] = useState(false)
+    const { userId, profileSlug } = useProfile()
+    const [maisDaLoja, setMaisDaLoja] = useState<Cartao[]>([])
+    const [pediram, setPediram] = useState<Cartao[]>([])
+    const [curriculo, setCurriculo] = useState<CurriculumItem[] | null>(null)
+    const [qtd, setQtd] = useState(1)
+    const digitalHidden = useDigitalHidden() // iPhone: conteúdo digital não é vendido no app (App Store)
+    // "Agora na sua loja": alguém está vendo este item (a dona olhando não conta)
+    useReportStorePresence(item?.store_id, 'produto', item?.name, !!profileSlug && profileSlug === ownerSlug)
     useEffect(() => (agendaOpen ? lockBodyScroll() : undefined), [agendaOpen])
+
+    // visita contada (o dono olhando o próprio item não conta) e digital grátis/sumário
+    useEffect(() => {
+        if (!item) return
+        if (profileSlug && profileSlug === ownerSlug) return
+        if (item.type === 'digital') void recordViews('digital_page', [item.id])
+        void trackProductView(item.id)
+        void registrarVisita('product', item.id)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [item?.id])
+
+    // "Mais da loja" e "Outras pessoas pediram" (a mesma consulta da página atual)
+    useEffect(() => {
+        if (!item?.store_id) { setMaisDaLoja([]); setPediram([]); return }
+        let vivo = true
+        void (async () => {
+            const { data: outros } = await supabase.from('products').select('id, name, slug, image_url, price')
+                .eq('store_id', item.store_id!).eq('listing_type', 'sale').neq('id', item.id)
+                .order('created_at', { ascending: false }).limit(12)
+            if (vivo) setMaisDaLoja((outros || []) as Cartao[])
+            const { data: contagens } = await supabase.rpc('get_store_ordered_products', { p_store_id: item.store_id!, p_exclude_product: item.id })
+            const linhas = (contagens || []) as { product_id: string; buyers: number }[]
+            if (!linhas.length) { if (vivo) setPediram([]); return }
+            const { data: prods } = await supabase.from('products').select('id, name, slug, image_url, price').in('id', linhas.map((r) => r.product_id))
+            const porId = new Map(((prods || []) as Cartao[]).map((p) => [p.id, p]))
+            const lista = linhas.filter((r) => porId.has(r.product_id)).map((r) => ({ ...porId.get(r.product_id)!, buyers: Number(r.buyers) }))
+            if (vivo) setPediram(lista)
+        })()
+        return () => { vivo = false }
+    }, [item?.id, item?.store_id])
 
     useEffect(() => {
         let vivo = true
         setItem(undefined); setErro(null)
-        const cols = 'id, name, slug, description, image_url, price, compare_at_price, store_id, owner_id, listing_type, type, is_active, has_addons'
+        const cols = 'id, name, slug, description, image_url, price, compare_at_price, store_id, owner_id, listing_type, type, is_active, has_addons, view_count, created_at'
         const buscar = async () => {
             const { data: porSlug } = await supabase.from('products').select(cols).eq('slug', slug).maybeSingle()
             if (porSlug) return porSlug as Item
@@ -135,17 +190,35 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
     const confirmarNaSacola = (comentario: string | undefined, adicionais: CartAddon[]) => {
         if (!dono) return
         setAddOpen(false)
-        addItem(dono.slug, { name: dono.nome, logo_url: dono.imagem }, { id: item.id, name: item.name, price: Number(item.price), image_url: foto, slug: item.slug, type: item.type ?? undefined }, comentario, adicionais)
-        toast.success(`${item.name} adicionado à sacola`)
+        // a quantidade vira uma linha por unidade, como na página atual (cada uma com a mesma observação e adicionais)
+        for (let i = 0; i < qtd; i++) {
+            addItem(dono.slug, { name: dono.nome, logo_url: dono.imagem }, { id: item.id, name: item.name, price: Number(item.price), image_url: foto, slug: item.slug, type: item.type ?? undefined }, comentario, adicionais)
+        }
+        toast.success(qtd > 1 ? `${qtd} × ${item.name} adicionados à sacola` : `${item.name} adicionado à sacola`)
         router.push('/homepage/itens?aba=carrinho')
     }
 
     return (
         <div className="flex flex-col gap-4 pb-6">
-            <div className="flex items-center gap-3 pt-2">
+            <div className="sticky top-0 z-30 flex items-center gap-2 pt-2 pb-2" style={{ background: colors.background }}>
                 <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push(`/homepage/${ownerSlug}`))} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: cor.cinza }}>
                     <ChevronLeft size={20} />
                 </button>
+            {!(item.type === 'digital' && (gratisDigital || digitalHidden)) && (
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                {/* quantidade só onde a compra é de produto de loja (como na página atual) */}
+                {podeSacolaV4 && tipo === 'produto' && item.type !== 'digital' && (
+                    <div className="flex items-center gap-1 rounded-full p-1 flex-shrink-0" style={{ background: cor.cinza }}>
+                        <button type="button" onClick={() => setQtd((q) => Math.max(1, q - 1))} aria-label="Diminuir quantidade" className="w-9 h-9 rounded-full flex items-center justify-center font-black">−</button>
+                        <span className="w-6 text-center font-black">{qtd}</span>
+                        <button type="button" onClick={() => setQtd((q) => q + 1)} aria-label="Aumentar quantidade" className="w-9 h-9 rounded-full flex items-center justify-center font-black">+</button>
+                    </div>
+                )}
+                <button type="button" onClick={comprar} className="h-12 flex-1 min-w-0 rounded-full text-[14px] font-black text-white" style={{ background: LARANJA }}>
+                    {combinando ? 'Abrindo…' : podeSacolaV4 && tipo === 'produto' && item.type !== 'digital' && qtd > 1 ? `${rotulo} · ${reais(Number(item.price) * qtd)}` : rotulo}
+                </button>
+                </div>
+            )}
             </div>
 
             <section className="rounded-3xl overflow-hidden" style={{ background: cor.cinza }}>
@@ -154,34 +227,105 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                 </span>
                 <div className="p-4 flex flex-col gap-2">
                     <p className="text-[20px] font-black leading-tight">{item.name}</p>
+                    {/* quem vende, a data e as visitas (como na página atual) */}
+                    {dono && (
+                        <button type="button" onClick={() => router.push(`/homepage/${dono.slug}`)} className="flex items-center gap-2 text-left self-start">
+                            <span className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: cor.borda }}>
+                                {dono.imagem ? <img src={dono.imagem} alt="" className="w-full h-full object-cover" /> : dono.loja ? <StoreIcon size={14} style={{ color: cor.sub }} /> : <UserRound size={14} style={{ color: cor.sub }} />}
+                            </span>
+                            <span className="text-[13px] font-black">{dono.nome}</span>
+                        </button>
+                    )}
+                    <p className="text-[12px] font-semibold flex items-center gap-3" style={{ color: cor.sub }}>
+                        {item.created_at && <span>{new Date(item.created_at).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
+                        {item.view_count != null && <span>{item.view_count} visitas</span>}
+                    </p>
                     <div className="flex items-baseline gap-2">
                         {item.price != null && Number(item.price) > 0
                             ? <span className="text-[22px] font-black" style={{ color: LARANJA }}>{reais(item.price)}</span>
                             : <span className="text-[15px] font-black" style={{ color: cor.sub }}>{tipo === 'servico' ? 'Valor a combinar' : 'Grátis'}</span>}
                         {emPromo && <span className="text-[13px] font-bold line-through" style={{ color: cor.sub }}>{reais(item.compare_at_price)}</span>}
                     </div>
-                    {item.description && <p className="text-[13.5px] font-semibold leading-snug whitespace-pre-line" style={{ color: cor.texto }}>{item.description}</p>}
+                    {item.description && (
+                        <>
+                            <p className="text-[11px] font-black uppercase tracking-wider mt-1" style={{ color: cor.sub }}>Sobre o produto</p>
+                            <p className="text-[13.5px] font-semibold leading-snug whitespace-pre-line" style={{ color: cor.texto }}>{item.description}</p>
+                        </>
+                    )}
                 </div>
             </section>
+
+            {/* ações: compartilhar, denunciar, editar (só o dono) */}
+            <div className="flex items-center gap-2">
+                <button type="button" onClick={() => handleShareLink({ title: item.name, text: item.name, url: `${window.location.origin}/homepage/${ownerSlug}/${item.slug}`, startPanel: 'chat' })}
+                    className="h-10 px-4 rounded-full text-[13px] font-black flex items-center gap-2" style={{ background: cor.cinza }}>
+                    <Share2 size={15} /> Compartilhar
+                </button>
+                <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: cor.cinza }}>
+                    <ReportButton type="product" id={item.id} authorId={item.owner_id} size={16} />
+                </span>
+                {profileSlug === ownerSlug && (
+                    <button type="button" onClick={() => router.push(`/homepage/${ownerSlug}/${item.slug}/editar`)}
+                        className="h-10 px-4 rounded-full text-[13px] font-black flex items-center gap-2 ml-auto" style={{ background: cor.cinza }}>
+                        <Pencil size={14} /> Editar
+                    </button>
+                )}
+            </div>
+
+            {/* conteúdo digital: o que a pessoa recebe e, nos programas, as versões para baixar */}
+            {item.type === 'digital' && !digitalHidden && (
+                <section className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: cor.cinza }}>
+                    <p className="text-[12px] font-black uppercase tracking-wider" style={{ color: cor.sub }}>O que você recebe</p>
+                    <DigitalCurriculum productId={item.id} onLoaded={setCurriculo} />
+                    <DigitalGetV4 productId={item.id} productName={item.name} price={item.price == null ? null : Number(item.price)} items={curriculo} storeId={item.store_id} storeName={dono?.nome} />
+                    <AppDownloads productId={item.id} free={gratisDigital} />
+                    <button type="button" onClick={() => router.push('/homepage/minhas-compras-digitais')} className="text-[12px] font-bold self-start" style={{ color: LARANJA }}>Já comprou? Abrir minhas compras digitais</button>
+                </section>
+            )}
 
             {/* avaliações do produto (com denúncia por avaliação) */}
             <ProdutoAvaliacoesV4 productId={item.id} />
 
-            {dono && (
-                <button type="button" onClick={() => router.push(`/homepage/${dono.slug}`)} className="rounded-2xl p-3 flex items-center gap-3 text-left" style={{ background: cor.cinza }}>
-                    <span className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: cor.borda }}>
-                        {dono.imagem ? <img src={dono.imagem} alt="" className="w-full h-full object-cover" /> : dono.loja ? <StoreIcon size={18} style={{ color: cor.sub }} /> : <UserRound size={18} style={{ color: cor.sub }} />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-black truncate">{dono.nome}</span>
-                        <span className="block text-[12px] font-semibold truncate" style={{ color: cor.sub }}>@{dono.slug}</span>
-                    </span>
-                </button>
+            {maisDaLoja.length > 0 && (
+                <section>
+                    <p className="text-[13px] font-black mb-2">Mais da loja</p>
+                    <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
+                        {maisDaLoja.map((p) => (
+                            <button key={p.id} type="button" onClick={() => router.push(`/homepage/${ownerSlug}/${p.slug}`)}
+                                className="flex-shrink-0 w-[132px] rounded-2xl overflow-hidden text-left" style={{ background: cor.cinza }}>
+                                <span className="block w-full" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
+                                    {p.image_url && <img src={publicUrl('product-images', p.image_url) || ''} alt="" className="w-full h-full object-cover" />}
+                                </span>
+                                <span className="block p-2">
+                                    <span className="block text-[12.5px] font-black leading-tight line-clamp-2">{p.name}</span>
+                                    {p.price != null && Number(p.price) > 0 && <span className="block text-[12px] font-black mt-1" style={{ color: LARANJA }}>{reais(p.price)}</span>}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </section>
             )}
 
-            <button type="button" onClick={comprar} className="h-12 rounded-full text-[14px] font-black text-white" style={{ background: LARANJA }}>
-                {combinando ? 'Abrindo…' : rotulo}
-            </button>
+            {pediram.length > 0 && (
+                <section>
+                    <p className="text-[13px] font-black mb-2">Outras pessoas pediram</p>
+                    <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
+                        {pediram.map((p) => (
+                            <button key={p.id} type="button" onClick={() => router.push(`/homepage/${ownerSlug}/${p.slug}`)}
+                                className="flex-shrink-0 w-[132px] rounded-2xl overflow-hidden text-left" style={{ background: cor.cinza }}>
+                                <span className="block w-full" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
+                                    {p.image_url && <img src={publicUrl('product-images', p.image_url) || ''} alt="" className="w-full h-full object-cover" />}
+                                </span>
+                                <span className="block p-2">
+                                    <span className="block text-[12.5px] font-black leading-tight line-clamp-2">{p.name}</span>
+                                    <span className="block text-[11px] font-semibold mt-1" style={{ color: cor.sub }}>{p.buyers} {p.buyers === 1 ? 'pessoa pediu' : 'pessoas pediram'}</span>
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </section>
+            )}
+
             {agendaOpen && dono && item.store_id && createPortal(
                 <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-3" style={{ background: 'rgba(0,0,0,0.5)' }} onClick={(e) => { if (e.target === e.currentTarget) setAgendaOpen(false) }}>
                     <StoreSchedule storeId={item.store_id} storeName={dono.nome} storeSlug={dono.slug} preselectProductId={item.id} onClose={() => setAgendaOpen(false)} />

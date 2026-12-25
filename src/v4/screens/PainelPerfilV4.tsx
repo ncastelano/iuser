@@ -5,7 +5,8 @@
 import { useRouter } from '@/v4/useRouterV4'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
-import { Bell, Crown, Eye, Heart, MessageCircle, Package, Paintbrush, Pencil, Radar, Settings, User, ChevronRight, Share2 } from 'lucide-react'
+import { Award, Bell, Briefcase, Clock, Crown, Eye, Heart, MapPin, MessageCircle, Newspaper, Package, Paintbrush, Pencil, Radar, Settings, User, ChevronRight, Share2 } from 'lucide-react'
+import AtalhoPerfilV4 from '../perfil/AtalhoPerfilV4'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { toast } from '@/lib/toast'
@@ -29,6 +30,11 @@ export default function PainelPerfilV4() {
         { icone: <User size={18} />, t: 'Ver meu perfil', sub: 'Como os outros veem você', ir: profileSlug ? `/homepage/perfil/${profileSlug}` : '/homepage', cor: '#8b5cf6' },
         { icone: <Eye size={18} />, t: 'Quem visitou', sub: 'Quem passou pelo seu perfil e quando', ir: '/homepage/painel-perfil/visitantes', cor: '#f97316' },
         { icone: <Pencil size={18} />, t: 'Editar informações', sub: 'Nome, foto, endereço e tipo de perfil', ir: '/homepage/painel-perfil/configurar', cor: LARANJA },
+        { icone: <Clock size={18} />, t: 'Horário de atendimento', sub: 'Dias e horários em que você atende', ir: '/homepage/painel-perfil/agenda', cor: '#0ea5e9' },
+        { icone: <Briefcase size={18} />, t: 'Meus serviços', sub: 'Serviços que você oferece e aparecem para quem procura', ir: '/homepage/painel-perfil/servicos', cor: '#14b8a6' },
+        { icone: <Newspaper size={18} />, t: 'Minhas publicações', sub: 'Fotos e textos que você publica no seu perfil', ir: '/homepage/painel-perfil/publicacoes', cor: '#a855f7' },
+        { icone: <Award size={18} />, t: 'Bordas da foto', sub: 'Molduras que você conquistou para a sua foto', ir: '/homepage/painel-perfil/bordas', cor: '#eab308' },
+        { icone: <MapPin size={18} />, t: 'Localização e visibilidade', sub: 'Onde você está e quem pode te achar no mapa', ir: '/homepage/painel-perfil/localizacao', cor: '#0891b2' },
         { icone: <MessageCircle size={18} />, t: 'Conversas', sub: 'Pessoas e lojas que falam com você', ir: '/homepage/conversas', cor: '#16a34a' },
         { icone: <Package size={18} />, t: 'Itens', sub: 'Histórico de pedidos, carrinho e o que você comprou', ir: '/homepage/itens', cor: '#3b82f6' },
         { icone: <Bell size={18} />, t: 'Notificações', sub: 'Avisos do seu perfil', ir: '/homepage/avisos', cor: '#ef4444' },
@@ -74,14 +80,7 @@ export default function PainelPerfilV4() {
                     </div>
                     <div className="flex flex-col gap-2">
                         {atalhos.map((a) => (
-                            <Link key={a.t} href={a.ir} className="flex items-center gap-3 rounded-2xl p-3 transition active:scale-[0.99]" style={{ background: cor.cinza }}>
-                                <span className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: `${a.cor}26`, color: a.cor }}>{a.icone}</span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-[14px] font-black leading-tight" style={{ color: cor.texto }}>{a.t}</span>
-                                    <span className="block text-[11.5px] font-semibold mt-0.5 truncate" style={{ color: cor.sub }}>{a.sub}</span>
-                                </span>
-                                <ChevronRight size={16} style={{ color: cor.sub }} />
-                            </Link>
+                            <AtalhoPerfilV4 key={a.t} icone={a.icone} t={a.t} sub={a.sub} ir={a.ir} cor={a.cor} cinza={cor.cinza} texto={cor.texto} subCor={cor.sub} />
                         ))}
                     </div>
 

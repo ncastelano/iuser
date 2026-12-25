@@ -1,4 +1,5 @@
 'use client'
+import { origemSeItem } from '@/lib/itemVisit'
 // Campo "Buscar" da v4. Parado e vazio: escreve e apaga exemplos reais em loop.
 // Ao focar, a busca ocupa a tela toda: últimas buscas, em alta e, por tipo, uma fileira horizontal com a imagem de cada coisa
 // (logo da loja, foto do produto ou do serviço, foto do imóvel, avatar da pessoa).
@@ -157,7 +158,7 @@ export default function SearchV4({ value, onChange, exemplos }: { value: string;
 
     const abrirItem = (item: Item) => {
         recordSearch(item.nome, !!userId)
-        router.push(item.href)
+        router.push(origemSeItem(item.href, 'busca'))
     }
 
     const enviar = () => {
@@ -235,7 +236,7 @@ export default function SearchV4({ value, onChange, exemplos }: { value: string;
                                 {resultados && resultados.length > 0 && (
                                     <Fileira>
                                         {resultados.map((h) => (
-                                            <button key={`${h.kind}-${h.id}`} onClick={() => { recordSearch(termo, !!userId); router.push(h.href) }} className="snap-start flex-shrink-0 w-[118px] flex flex-col items-center gap-2 text-center">
+                                            <button key={`${h.kind}-${h.id}`} onClick={() => { recordSearch(termo, !!userId); router.push(origemSeItem(h.href, 'busca')) }} className="snap-start flex-shrink-0 w-[118px] flex flex-col items-center gap-2 text-center">
                                                 <Miniatura item={{ nome: h.title, img: h.image, href: h.href }} cor={LARANJA} redonda={h.kind === 'loja' || h.kind === 'pessoa'} />
                                                 <span className="text-[12px] font-bold leading-tight line-clamp-2" style={{ color: P.texto }}>{h.title}</span>
                                             </button>

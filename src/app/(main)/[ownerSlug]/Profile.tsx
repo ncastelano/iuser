@@ -70,6 +70,7 @@ import { getAvatarUrl } from '@/lib/avatar'
 import PlanAvatarRing, { usePlanRing } from '@/components/PlanAvatarRing'
 import ImageZoomDialog from '@/components/ImageZoomDialog'
 import { trackProfileVisit } from '@/lib/trackProfileVisit'
+import { registrarVisita } from '@/lib/itemVisit'
 import { usePublicationsStore } from '@/store/usePublicationStore'
 import { handleShareLink } from '@/lib/share'
 import { Follows } from './Follows'
@@ -539,6 +540,7 @@ export function Profile({ ownerSlug, colors, bgMode, customBgUrl, loggedUserSlug
         if (!owner?.id || profileCtxLoading || visitCountedFor.current === owner.id) return
         visitCountedFor.current = owner.id
         if (currentUserId === owner.id) return
+        void registrarVisita('profile', owner.id)
         trackProfileVisit(owner.id, currentUserId).then((counted) => {
             if (counted) setTotalVisitors((v) => v + 1)
         })

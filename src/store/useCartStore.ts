@@ -3,6 +3,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { registrarVisita } from '@/lib/itemVisit'
 import { supabase } from '@/lib/supabase/client'
 
 export interface CartProduct {
@@ -130,6 +131,7 @@ const useCartStore = create<CartState>()(
             addItem: (storeSlug, store, product, comment, addons) => {
                 // aviso ao DONO da loja (celular): alguém colocou o item na sacola. Sem esperar, sem erro para a pessoa.
                 void supabase.rpc('notify_store_cart_add', { p_store_slug: storeSlug, p_product_id: product.id }).then(() => {}, () => {})
+                void registrarVisita('product', product.id, 'cart_add')
                 return set((state) => {
                     const storeItems = state.itemsByStore[storeSlug] || []
                     const existingIndex = storeItems.findIndex(

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { LIVE_PUSH_KINDS, livePushFor } from '../src/lib/livePushPayload.ts'
 
-test('a lista de tipos do código é a MESMA do gatilho do banco (a definição mais recente: migration 20261130000133)', () => {
-    const sql = readFileSync(new URL('../supabase/migrations/20261130000133_store_owner_push.sql', import.meta.url), 'utf8')
-    const at = sql.indexOf('trg_ping_live_push')
+test('a lista de tipos do código é a MESMA do gatilho do banco (a definição mais recente: migration 20261230000205)', () => {
+    const sql = readFileSync(new URL('../supabase/migrations/20261230000205_flash_push.sql', import.meta.url), 'utf8')
+    const at = sql.indexOf('FUNCTION public.trg_ping_live_push')
     const block = sql.slice(sql.indexOf('ARRAY[', at), sql.indexOf(']) THEN', at))
     const inDb = [...block.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()
     assert.deepEqual(inDb, Object.keys(LIVE_PUSH_KINDS).sort())

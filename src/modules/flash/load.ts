@@ -80,7 +80,7 @@ export function mediaSrc(item: Pick<FlashItem, 'kind' | 'mediaUrl' | 'mediaType'
 
 export const authorAvatarUrl = (path: string | null): string | null => getAvatarUrl(supabase, path) ?? null
 
-export async function postFlash(userId: string, content: string, file: File | null, opts: { onProgress?: (percent: number) => void; place?: FlashPlace | null; stickers?: Sticker[] } = {}): Promise<void> {
+export async function postFlash(userId: string, content: string, file: File | null, opts: { onProgress?: (percent: number) => void; onStage?: (texto: string) => void; place?: FlashPlace | null; stickers?: Sticker[] } = {}): Promise<string> {
     // vídeo: se o R2 está pronto, o limite é o dele; senão, os 15 MB do Supabase
     const isVideo = !!file && mediaKindOf(file.type) === 'video'
     const r2 = isVideo ? await r2Availability('media_r2') : ({ available: false } as const)
@@ -102,11 +102,18 @@ export async function postFlash(userId: string, content: string, file: File | nu
         }
     }
     const place = opts.place ? { place_lat: opts.place.lat, place_lng: opts.place.lng, place_label: placeLabelOf(opts.place.label) || null } : {}
-    const { error } = await supabase.from('flashes').insert({ author_id: userId, content: content.trim(), media_url, media_type, ...place, stickers: opts.stickers ?? [] })
-    if (error) {
+    opts.onStage?.('Publicando o flash')
+    const { data, error } = await supabase.from('flashes').insert({ author_id: userId, content: content.trim(), media_url, media_type, ...place, stickers: opts.stickers ?? [] }).select('id').single()
+    if (error || !data) {
         if (isR2Key(media_url)) void removeFromR2(media_url!)   // o flash não entrou: não deixa o vídeo sobrando no R2
-        throw new Error(error.message || 'Não foi possível postar.')
+        throw new Error(error?.message || 'Não foi possível postar.')
     }
+    // só diz que está no ar depois de conferir que o flash já pode ser lido (o feed lê do mesmo jeito)
+    opts.onStage?.('Conferindo no feed')
+    const id = (data as { id: string }).id
+    const { data: lido } = await supabase.from('flashes').select('id').eq('id', id).maybeSingle()
+    if (!lido) throw new Error('O flash foi salvo, mas ainda não apareceu. Tente abrir de novo.')
+    return id
 }
 
 export async function deleteFlash(id: string, mediaUrl?: string | null): Promise<void> {

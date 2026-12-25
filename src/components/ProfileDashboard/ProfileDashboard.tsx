@@ -54,6 +54,7 @@ import SaldoPanelCard from './SaldoPanelCard'
 import ProfileVisitors from './ProfileVisitors'
 import PublicationProfile from './ProfilePublication'
 import ProfileServiceListing from './ProfileServiceListing'
+import ProfileFlashes from './ProfileFlashes'
 import LastSeenSettings from './LastSeenSettings'
 import ProfileNotification from './ProfileNotification'
 import MyComments from './MyComments'
@@ -1357,6 +1358,7 @@ export default function ProfileDashboard({
                 profileSlug={profileSlug || ''}
                 onLatestUpdate={onPublicacoesUpdate}
             />
+            <ProfileFlashes profileId={profile.id} />
             <ProfileServiceListing profileId={profile.id} profileSlug={profileSlug || ''} />
         </>
     )

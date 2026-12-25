@@ -4,12 +4,12 @@
 // e para o feed (só toca). A regra e os limites estão em src/modules/stickers/domain.ts.
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AtSign, Clock, MapPin, Package, Store, Type, UserRound, X, ZoomIn, ZoomOut, RotateCw } from 'lucide-react'
+import { AtSign, Clock, MapPin, Music, Package, Store, Type, UserRound, X, ZoomIn, ZoomOut, RotateCw } from 'lucide-react'
 import { STICKER_KIND_INFO, MAX_STICKERS, MAX_STICKER_TEXT, stickerHref, type Sticker, type StickerKind } from '@/modules/stickers/domain'
 import { searchEverything, hitImageUrl } from '@/modules/search'
 import type { SearchHit } from '@/modules/search/domain'
 
-const ICON: Record<StickerKind, typeof AtSign> = { mencao: AtSign, perfil: UserRound, loja: Store, produto: Package, local: MapPin, horario: Clock, texto: Type }
+const ICON: Record<StickerKind, typeof AtSign> = { mencao: AtSign, perfil: UserRound, loja: Store, produto: Package, musica: Music, local: MapPin, horario: Clock, texto: Type }
 
 function iconFor(tipo: StickerKind) {
     const Icon = ICON[tipo]
@@ -106,14 +106,15 @@ export function StickerCanvas({ stickers, onChange, className = '', style }: {
 }
 
 /** Bandeja para acrescentar figurinhas. Referências (menção, perfil, loja, produto) são escolhidas pela busca do iUser. */
-export function StickerTray({ stickers, onAdd, disabled = false }: { stickers: Sticker[]; onAdd: (s: Sticker) => void; disabled?: boolean }) {
-    const [mode, setMode] = useState<StickerKind | null>(null)
+export function StickerTray({ stickers, onAdd, disabled = false, inicial = null }: { stickers: Sticker[]; onAdd: (s: Sticker) => void; disabled?: boolean; inicial?: StickerKind | null }) {
+    // inicial: a bandeja já abre no tipo que a pessoa tocou (ex.: "Menção" ou "Música" na câmera)
+    const [mode, setMode] = useState<StickerKind | null>(inicial)
     const [text, setText] = useState('')
     const [term, setTerm] = useState('')
     const [hits, setHits] = useState<SearchHit[]>([])
     const full = stickers.length >= MAX_STICKERS
-    const refKinds: StickerKind[] = ['mencao', 'perfil', 'loja', 'produto']
-    const kinds: StickerKind[] = ['mencao', 'loja', 'produto', 'perfil', 'local', 'horario', 'texto']
+    const refKinds: StickerKind[] = ['mencao', 'perfil', 'loja', 'produto', 'musica']
+    const kinds: StickerKind[] = ['mencao', 'musica', 'loja', 'produto', 'perfil', 'local', 'horario', 'texto']
 
     const pick = (kind: StickerKind) => { setMode(mode === kind ? null : kind); setTerm(''); setHits([]); setText('') }
 
@@ -121,7 +122,8 @@ export function StickerTray({ stickers, onAdd, disabled = false }: { stickers: S
         setTerm(t)
         if (t.trim().length < 2) { setHits([]); return }
         const r = await searchEverything(t.trim(), 6)
-        setHits(r ?? [])
+        // música: só os digitais (a regra do banco confere se é música ou álbum)
+        setHits(mode === 'musica' ? (r ?? []).filter((h) => h.kind === 'digital') : (r ?? []))
     }
 
     const addPlain = (tipo: 'local' | 'horario' | 'texto') => {
@@ -132,7 +134,7 @@ export function StickerTray({ stickers, onAdd, disabled = false }: { stickers: S
     }
 
     const addRef = (h: SearchHit) => {
-        const tipo: StickerKind = mode === 'mencao' ? 'mencao' : mode === 'produto' ? 'produto' : mode === 'loja' ? 'loja' : 'perfil'
+        const tipo: StickerKind = mode === 'mencao' ? 'mencao' : mode === 'produto' ? 'produto' : mode === 'loja' ? 'loja' : mode === 'musica' ? 'musica' : 'perfil'
         const slug = h.href.replace(/^\//, '')
         onAdd({ tipo, ref: h.id, slug, rotulo: h.title.slice(0, 80), x: 50, y: 50, escala: 1, rot: 0 })
         setMode(null); setTerm(''); setHits([])
