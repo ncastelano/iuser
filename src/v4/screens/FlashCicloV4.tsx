@@ -565,15 +565,16 @@ type Estado = {
 
 /** Escolhe a próxima posição; busca os itens das posições vazias quando preciso. */
 async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
-    const decide = () => escolherProximo({
+    const decide = (ignorarJanelas = false) => escolherProximo({
         slots: e.slots, buffers: e.buffers, feitas: e.feitas, cursor: e.cursor, ultimo: e.ultimo,
-        recentes: e.recentes, settings: e.settings!, mostrados: e.mostrados,
+        recentes: e.recentes, settings: e.settings!, mostrados: e.mostrados, ignorarJanelas,
     })
     let escolha = decide()
     for (let tent = 0; !escolha && tent < 3; tent++) {
         const faltam = posicoesParaBuscar(e.slots, e.buffers, e.feitas)
         if (!faltam.length) break
-        const mostrados = Array.from(e.mostrados).slice(-400)
+        // TODO o que já foi mostrado nesta volta vai ao banco (antes só os últimos 400: o banco devolvia coisa antiga de novo)
+        const mostrados = Array.from(e.mostrados).slice(-5000)
         await Promise.all(faltam.map(async (s) => {
             const r = await fetchSlotItems(s, mostrados, e.lojaAnterior, e.origem, userId)
             if (!r.length) e.feitas.add(s.key)
@@ -581,6 +582,9 @@ async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
         }))
         escolha = decide()
     }
+    // nada que passe nas janelas: ainda há coisa NÃO vista? então mostra a próxima (a mesma pessoa pode voltar, o item não)
+    // só quando não sobra nada não visto é que o ciclo recomeça (zerarVolta, em maisUm)
+    if (!escolha) escolha = decide(true)
     return escolha
 }
 

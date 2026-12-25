@@ -70,3 +70,20 @@ test('posicionar buscas: só o que está vazio e não foi esgotado', () => {
     const buffers = { a: [item('a1')], b: [], c: [] }
     assert.deepEqual(posicoesParaBuscar(slots, buffers, new Set(['c'])).map((s) => s.key), ['b'])
 })
+
+test('passada de socorro: quem passou há pouco pode voltar, o que já foi mostrado não volta', () => {
+    const s = (id, key, autor) => ({ key, id, title: key, text: null, at: null, price: null, href: '/x/' + key, who: { name: autor, slug: autor, avatarUrl: null }, store: null, imageUrl: null, distanceKm: null })
+    const slots = [{ position: 1, key: 'joined', title: 'Chegou agora', reason: '', kind: 'joined' }]
+    const recente = { slot: slots[0], item: s('p1', 'profile:p1', 'ana') }
+    const buffers = { joined: [s('p1', 'profile:p1', 'ana'), s('p2', 'profile:p2', 'ana')] }
+    const settings = { author_window: 5, item_window: 10, no_same_kind_in_row: true, skip_empty_silently: true }
+    const base = { slots, buffers, feitas: new Set(), cursor: 0, ultimo: null, recentes: [recente], settings, mostrados: new Set(['profile:p1']) }
+    // a janela do autor bloqueia a Ana (p2 é dela), mas a passada de socorro acha a p2 (ainda não vista)
+    assert.equal(escolherProximo(base), null)
+    const socorro = escolherProximo({ ...base, ignorarJanelas: true })
+    assert.equal(socorro?.tipo, 'item')
+    assert.equal(buffers.joined[socorro.indice].key, 'profile:p2')
+    // a p1, já mostrada nesta volta, nunca volta, nem na socorro
+    const soVista = escolherProximo({ ...base, buffers: { joined: [s('p1', 'profile:p1', 'ana')] }, ignorarJanelas: true })
+    assert.equal(soVista, null)
+})
