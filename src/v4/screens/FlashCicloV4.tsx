@@ -841,7 +841,7 @@ export default function FlashCicloV4() {
             {vendo && <VistosFolha uid={userId || null} onClose={() => setVendo(false)} onAbrir={(href) => { setVendo(false); router.push(href) }} />}
             {/* o "+" abre a câmera: foto, vídeo, galeria, figurinhas e local, tudo na mesma tela */}
             {criando && userId && (
-                <CameraFlashV4 me={userId} onClose={() => setCriando(false)} onPosted={(id) => { window.location.assign(`/flash?de=${id}`) }} />
+                <CameraFlashV4 me={userId} onClose={() => setCriando(false)} onPosted={(id) => { window.location.assign('/flash') }} />
             )}
         </FrameV4>
     )
