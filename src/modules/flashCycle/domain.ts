@@ -7,6 +7,7 @@ export type CycleKind =
     | 'flash' | 'store_last_item' | 'product_other_store' | 'person_post' | 'store_post'
     | 'new_store_first_product' | 'desapegando' | 'digital'
     | 'near_person' | 'near_store' | 'near_service' | 'near_product'
+    | 'new_store' | 'new_product' | 'new_agenda'
 
 export const NEAR_KINDS: CycleKind[] = ['near_person', 'near_store', 'near_service', 'near_product']
 
