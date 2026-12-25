@@ -65,6 +65,8 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
     if (error || !Array.isArray(data)) return []
     const itens = (data as Linha[]).map((l) => {
         const item = { ...daLinha(l), key: l.key }
+        // "Acabou de entrar no iUser" não mostra o tempo: a pessoa entrou há dias e a frase já diz o que importa
+        if (slot.kind === 'joined') item.at = null
         // o "Ver" do flash abre o próprio flash (no feed do Flash), não o perfil de quem postou
         if (slot.kind === 'flash' && l.id) item.href = `/flash?de=${l.id}`
         // produto, serviço e publicação: a página v4 (/homepage/<dono>/<item>), não a antiga

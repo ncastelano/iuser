@@ -50,8 +50,10 @@ export function chavesDoItem(i: CycleItem): string[] {
 }
 
 /** O item já apareceu? Olha o que foi mostrado nos últimos `item_window` cards (mesmo item) e `author_window` (mesma pessoa ou loja). */
-export function repetido(i: CycleItem, recentes: CycleEntry[], settings: CycleSettings, mostrados: Set<string>): boolean {
+export function repetido(i: CycleItem, recentes: CycleEntry[], settings: CycleSettings, mostrados: Set<string>, ignorarJanelas = false): boolean {
+    // o que já foi mostrado nesta volta nunca volta (nem na passada que ignora as janelas)
     if (mostrados.has(i.key) || (i.id !== null && mostrados.has(i.id))) return true
+    if (ignorarJanelas) return false
     const ultimos = recentes.slice(-settings.item_window)
     const chaves = new Set(ultimos.flatMap((e) => (e.item ? chavesDoItem(e.item) : [])))
     if (chavesDoItem(i).some((c) => chaves.has(c))) return true
@@ -79,6 +81,8 @@ export function escolherProximo(args: {
     recentes: CycleEntry[]
     settings: CycleSettings
     mostrados: Set<string>
+    /** passada de socorro: ignora as janelas de autor e de item (quem acabou de passar pode voltar), mas nunca o que já foi mostrado */
+    ignorarJanelas?: boolean
 }): Escolha {
     const { slots, buffers, feitas, recentes, settings, mostrados } = args
     const n = slots.length
@@ -88,7 +92,7 @@ export function escolherProximo(args: {
         const slot = slots[idx]
         if (settings.no_same_kind_in_row && args.ultimo && slot.key === args.ultimo.key && n > 1) continue
         const fila = buffers[slot.key] || []
-        const indice = fila.findIndex((i) => !repetido(i, recentes, settings, mostrados))
+        const indice = fila.findIndex((i) => !repetido(i, recentes, settings, mostrados, !!args.ignorarJanelas))
         if (indice >= 0) return { tipo: 'item', slot, indice, cursor: (idx + 1) % n }
         // sem item: se a posição já foi esgotada e o banco não quer silêncio, mostra o aviso da posição
         if (feitas.has(slot.key) && !settings.skip_empty_silently) return { tipo: 'vazia', slot, cursor: (idx + 1) % n }
