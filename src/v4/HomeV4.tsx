@@ -7,16 +7,14 @@ import { useRouter } from '@/v4/useRouterV4'
 import { Car, Gift, Store, Wrench } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
-import HomeLocationChip from '@/components/location/HomeLocationChip'
 import { OutdoorFaixaV4, TituloV4, type TipoBloco } from './BlocoV4'
 import Outdoor from '@/components/outdoor/Outdoor'
 import DriverChannelCardV4 from './DriverChannelCardV4'
-import RentalsPreviewCard from '@/components/v3/RentalsPreviewCard'
 import { BannerAluguelV4, BannerProdutoV4, BannerServicoV4 } from './BannersV4'
 import type { StoreCardItem } from '@/components/StoreImageCard'
 import OutdoorLojasCardsV4 from './OutdoorLojasCardsV4'
 import { Esqueleto, ImagemV4 } from './Esqueleto'
-import { PromoStripV4, DigitalStripV4 } from './FaixasV4'
+import { PromoStripV4, DigitalStripV4, RentalsStripV4 } from './FaixasV4'
 import { DesapegosV4 } from './DesapegosV4'
 import { FlashV4, PublicacoesPessoasV4, PublicacoesLojasV4 } from './SocialFeedV4'
 import { fetchStoreCards } from '@/lib/storeCards'
@@ -190,11 +188,6 @@ export default function HomeV4() {
             `}</style>
             <div className="v4-home-col mx-auto w-full max-w-[720px] px-4 pt-2 pb-28 flex flex-col gap-5">
                 <div className="flex flex-col gap-1">
-                <HomeLocationChip userId={userId} />
-                <div className="-mb-4 pt-2">
-                    <Outdoor kind="pessoas" v4 />
-                </div>
-
                 <SearchV4 value={busca} onChange={setBusca} exemplos={{ lojas: (stores ?? []).map((s) => ({ nome: s.name, img: s.logo, href: `/${s.slug}` })), produtos: (products ?? []).map((p) => ({ nome: p.name, img: p.imageUrl, href: `/${p.isProfileProduct ? p.profileSlug : p.storeSlug}/${p.slug}` })), servicos: (services ?? []).map((s) => ({ nome: s.name, img: s.imageUrl, href: s.href })), imoveis, pessoas }} />
                 </div>
 
@@ -226,14 +219,17 @@ export default function HomeV4() {
                 </section>
                 )}
 
-                {/* o banner de venda (novo ou usado) no topo; Pedir motorista logo abaixo. Com uma corrida em andamento o cartão acima já é o pedido: o botão some */}
-                <div className="v4-sem-divisor">
-                    <BannerProdutoV4 onClick={() => setVendaAberta(true)} />
-                </div>
                 {/* Pedidos em andamento: corrida pedida e pedidos de serviço (como na v3) */}
                 {/* Ver ao redor e Social: os cartões da v3 com o desenho da v4 (o Flash completo fica mais abaixo) */}
                 <NearbyAroundCardV4 userId={userId} />
+                <div className="v4-sem-divisor">
+                    <BannerProdutoV4 onClick={() => setVendaAberta(true)} />
+                </div>
                 <SocialAroundCardV4 />
+                {/* Outdoor de pessoas: logo abaixo do bloco Flash (o local de cada modo agora mora no menu de modos) */}
+                <div className="-mt-3">
+                    <Outdoor kind="pessoas" v4 />
+                </div>
 
                 {/* Com texto na busca, a home mostra os resultados (como na v3) no lugar das seções */}
                 {busca.trim() ? <SearchResultsV4 searchQuery={busca} /> : (<>
@@ -247,9 +243,9 @@ export default function HomeV4() {
 
                 {/* Serviços: banner + outdoor + lista */}
                 <section className="flex flex-col gap-3">
-                    <BannerServicoV4 />
                     <Titulo tipo="servico" sub="Profissionais divulgando os melhores serviços" acao={{ label: 'Ver todos', onClick: () => go('/servicos-disponiveis') }}>Serviços que você pode gostar</Titulo>
                     <OutdoorFaixaV4 kind="servicos" />
+                    <BannerServicoV4 />
                     {services === null && <Faixa>{cartoesEsqueleto(4)}</Faixa>}
                     {services && services.length > 0 && (
                         <Faixa>
@@ -275,9 +271,9 @@ export default function HomeV4() {
 
                 {/* Imóveis: banner + outdoor + lista */}
                 <section className="flex flex-col gap-3">
+                    <RentalsStripV4 />
                     <BannerAluguelV4 />
                     <OutdoorFaixaV4 kind="imoveis" />
-                    <RentalsPreviewCard title="Buscar imóvel" desc="Casa, apartamento, salas comerciais, kitnets, etc." />
                 </section>
 
 

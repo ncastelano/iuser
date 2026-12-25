@@ -37,7 +37,7 @@ export const GUIDE: GuideGroup[] = [
                 steps: [
                     'Crie a conta com seu nome, e-mail e CPF, e aceite os Termos de Uso.',
                     'Seu perfil mostra o que você faz: com veículo aparece "Chamar", com a agenda ligada aparece a agenda com os dias e horários livres, e com serviços publicados aparecem os seus serviços (com o valor ou "a combinar"). Ponha uma capa tocando em "Pôr capa", no alto do seu perfil.',
-                    'Defina o seu local ("Perto de..." na home) para ver o que tem perto de você.',
+                    'Defina o seu local no menu de modos (toque no botão de modo da barra): cada modo tem o seu. O da pessoa mostra o que tem perto de você; cada loja tem o endereço dela, que você troca em Editar loja, em Dados da loja.',
                     'Toque no último botão da barra (o seu nome, a loja ou o veículo) para trocar de modo ou abrir o painel do modo em que você está.',
                 ],
                 rules: [
@@ -55,7 +55,7 @@ export const GUIDE: GuideGroup[] = [
                     'Explorar: procure lojas, serviços, pessoas e produtos, ou use os atalhos "Preciso de" e "Quero ganhar".',
                     'Itens: tem duas partes. Carrinho, com o que você vai comprar, e Itens, com tudo o que já é seu, nas abas Tudo, Histórico, Produtos, Serviços e Digitais. No Histórico dá para repetir um pedido inteiro e marcar pedidos favoritos (estrela), que ficam no alto para pedir com um toque.',
                     'Conversas: fale com lojas, profissionais e motoristas sem passar seu telefone. No botão + ao lado da mensagem dá para escolher foto, vídeo (até 1 minuto) ou áudio gravado pelo microfone: a mídia fica em um cartão acima da caixa, com a legenda que você quiser, e só é enviada quando você toca em enviar. sua localização ao vivo (15 minutos, 1 hora ou até desligar) e, com o botão "Ver uma vez" ligado, foto, vídeo ou áudio que só abre uma vez. Toque e segure uma mensagem para responder (a resposta cita a mensagem), reagir com 👍 ❤️ 😂 😮 😢 🙏, editar (até 15 minutos depois de enviar), apagar para você ou apagar para todos (até 48 horas). Você vê ✓ quando a mensagem foi enviada e ✓✓ azul quando a outra pessoa leu, e "digitando…" aparece no topo. O ícone de lupa busca dentro da conversa.',
-                    'A faixa em cima da barra mostra avisos e o que está acontecendo agora (pedido, corrida, carrinho).',
+                    'O sininho ao lado da barra mostra os avisos. Ao lado dele, a faixa mostra em tempo real o que está acontecendo com a sua corrida ou o seu pedido, na cor do status; tocar leva ao lugar certo. Na tela de pedir motorista a corrida não se repete na faixa.',
                 ],
             },
         ],
@@ -120,7 +120,7 @@ export const GUIDE: GuideGroup[] = [
                     'Em "Pedir motorista", escolha a partida e a chegada (e paradas, se tiver).',
                     'Escolha o veículo e a forma de pagamento. Se quiser, ofereça um valor.',
                     'Os motoristas se candidatam com até 3 valores. Você vê o carro, a nota e em quanto tempo ele chega, e escolhe.',
-                    'Acompanhe o motorista no mapa. Converse com ele pelo botão de chat ("Falar com motorista") e compartilhe a corrida pelo botão de compartilhar, lado a lado. Precisa que ele espere? Peça uma espera pelo app.',
+                    'Acompanhe a corrida no próprio cartão de status, que muda sozinho conforme o motorista avança. O botão "Abrir o mapa" leva ao mapa com o trajeto. Converse com ele pelo botão de chat ("Falar com motorista") e compartilhe a corrida pelo botão de compartilhar, lado a lado. Precisa que ele espere? Peça uma espera pelo app.',
                     'No fim, pague direto ao motorista e avalie.',
                 ],
                 rules: [
@@ -145,6 +145,7 @@ export const GUIDE: GuideGroup[] = [
                     'Cadastre produtos e serviços. Ao tocar em "Vender produto", o iUser pergunta em qual loja ele vai (ou se é uma loja nova). Dá para montar combos com desconto em Promoções.',
                     'No Painel, acompanhe os pedidos: aceitar, preparar, pronto. Confirme os Pix que chegarem.',
                     'Imprima o QR do cardápio para as mesas e o balcão em "QR na mesa".',
+                    'Em "Quem visitou" no Painel você vê quem passou pela loja, os produtos e os flashes, de onde chegou cada visita (flash, catálogo, link direto, busca, radar, social) e quem colocou produto na sacola.',
                 ],
                 rules: [
                     'Cada pessoa pode ter até 3 lojas sem pagar. A partir da 4ª, cada loja custa R$ 50.',
@@ -225,9 +226,12 @@ export const GUIDE: GuideGroup[] = [
                 summary: 'O iUser também é para conhecer gente do seu bairro: publique flashes (fotos, vídeos e textos curtos), siga perfis, entre em comunidades e converse.',
                 steps: [
                     'Em Social, veja os flashes, as publicações e as pessoas em destaque.',
-                    'Toque no "+" do Flash para postar. Dá para marcar o local (só a rua e o bairro).',
+                    'Toque no "+" do Flash e a câmera abre na hora: toque para tirar foto, segure para gravar vídeo (até 1 minuto), escolha da galeria ou poste só texto ("Aa"). Na própria câmera dá para pôr uma menção, uma música (de um produto digital de música ou álbum) ou o local (só a rua e o bairro). Antes de postar dá para pôr mais figurinhas (lojas, produtos, horário, texto) e escrever a legenda.',
                     'No alto do Flash, escolha o filtro: Para você, Seguindo, Me seguem, Perto de mim, Novos por aqui, Em alta, Serviços, Lojas ou Publicações. Cada seção do Social tem "No Flash", que já abre filtrado.',
                     'Em cada flash dá para Contratar quem oferece serviço, Ver loja, Chamar o motorista e "Enviar" para alguém numa conversa.',
+                    'O Flash tem um ciclo: publicações, promoções, novidades das lojas e pessoas que você segue, o que chegou agora e o que está perto de você, sempre aparecendo algo novo. Não para de rolar.',
+                    'Em cada pessoa do Flash dá para Conversar: escolha "O que falam de mim" (o recado aparece no perfil dela) ou "Conversa privada" (só se ela deixou o chat aberto). Em "Vistos recentemente" (relógio no alto) você vê o que já passou por você.',
+                    'Quando sai um flash novo, você recebe um aviso no celular. Para desligar, abra "Vistos recentemente" e desligue "Avisar quando sair um flash novo". Cada pessoa posta no máximo um aviso por hora.',
                     'O Flash também conta a história do iUser: quando alguém entra (botão "Contar que entrei" no seu perfil), uma loja abre, um produto ou serviço vai ao ar, uma publicação ou um veículo é cadastrado, uma venda ou um serviço é feito. A cada 5 flashes aparece uma história.',
                     'Agendamento numa loja só vira história se a loja deixar os agendamentos públicos. Agendamento com uma pessoa: ela decide se mostra, tira do público ou decide depois. Quem publicou a história pode esconder de todos ou apagar.',
                     'Entre numa comunidade para conversar sobre um assunto ou um lugar.',

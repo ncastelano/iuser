@@ -3,6 +3,7 @@
 // mesma ordem do comando do dia (Sua loja → Precisa de você agora → Como está o dia → Gerenciar), no desenho v4.
 // Mesmas consultas da v3 (pedidos novos, pedidos de serviço, vendas pagas de hoje, semana e mês, conversas sem resposta).
 // As telas pesadas (extrato, repasses, apoios, pedidos completos) abrem as páginas que já existem, por enquanto.
+import QuemVisitouV4 from '../QuemVisitouV4'
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
 import { useRouter } from '@/v4/useRouterV4'
@@ -293,6 +294,10 @@ export default function PainelLojaV4() {
                             </div>
                         )}
                     </div>
+
+                    {/* ===== QUEM VISITOU (loja, produtos e flash; de onde chegaram e quem colocou na sacola) ===== */}
+                    {secao('Quem visitou', 'De onde chegaram e quem colocou na sacola')}
+                    <QuemVisitouV4 storeId={loja.id} texto={cor.texto} sub={cor.sub} cartao={cartao} />
 
                     {/* ===== MISSÕES DA LOJA (pontos de hoje e cadastro) ===== */}
                     <MissoesLojaV4 storeId={loja.id} storeSlug={loja.storeSlug} cor={cor} cartao={cartao} />

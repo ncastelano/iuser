@@ -24,23 +24,22 @@ export default function SacolaFaixaV4({ claro }: { claro?: boolean }) {
     }, [itemsByStore])
 
     // na própria sacola não repete (a página já mostra tudo)
-    if (!pronto || quantidade === 0 || caminho.startsWith('/homepage/itens')) return null
+    if (!pronto || quantidade === 0 || caminho.startsWith('/homepage/itens') || caminho.startsWith('/homepage/pedir-motorista')) return null
 
-    const cor = claro
-        ? { fundo: '#f4f5f7', texto: '#0b0d10', sub: '#71717a', borda: '#e4e4e7' }
-        : { fundo: '#161a20', texto: '#ffffff', sub: '#9ca3af', borda: '#1f242c' }
+    // faixa laranja→vermelho com ícone e texto brancos: a sacola se distingue da barra pela cor (igual em claro e escuro)
+    const cor = { texto: '#ffffff', sub: 'rgba(255,255,255,0.85)' }
 
     return (
         <button
             type="button"
             onClick={() => router.push('/homepage/itens?aba=carrinho')}
             aria-label={`Ver sacola, ${quantidade} ${quantidade === 1 ? 'item' : 'itens'}, ${brl(total)}`}
-            className="flex items-center gap-2 w-full h-11 px-3 text-left border-b"
-            style={{ background: cor.fundo, color: cor.texto, borderColor: cor.borda }}
+            className="flex items-center gap-2 w-full h-11 px-3 text-left"
+            style={{ background: 'linear-gradient(90deg, #f97316, #dc2626)', color: cor.texto }}
         >
-            <ShoppingCart size={15} className="flex-shrink-0" style={{ color: '#f97316' }} />
+            <ShoppingCart size={15} className="flex-shrink-0" style={{ color: '#ffffff' }} />
             <span className="text-[12.5px] font-black truncate">{quantidade} {quantidade === 1 ? 'item' : 'itens'} · {brl(total)}</span>
-            <ChevronRight size={14} className="ml-auto flex-shrink-0" style={{ color: cor.sub }} />
+            <ChevronRight size={14} className="ml-auto flex-shrink-0" style={{ color: '#ffffff' }} />
         </button>
     )
 }

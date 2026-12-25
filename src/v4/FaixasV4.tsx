@@ -7,6 +7,9 @@ import { useRouter } from '@/v4/useRouterV4'
 import { fetchHomePromotions, type PromotionShowcaseItem } from '@/modules/promotions'
 import { loadDigitalShowcase, type ShowcaseItem } from '@/modules/digital'
 import { Esqueleto, ImagemV4 } from './Esqueleto'
+import { supabase } from '@/lib/supabase/client'
+import { loadRentalPreview, type RentalCard } from '@/modules/rentals/load'
+import { priceLabel, propertyLabel, specsLine } from '@/modules/rentals/domain'
 
 const TEXTO = '#ffffff'
 const LARGURA = 172
@@ -92,6 +95,59 @@ export function DigitalStripV4() {
                                 <Pilula>{d.price > 0 ? `R$ ${d.price.toFixed(2).replace('.', ',')}` : 'Grátis'}</Pilula>
                             </span>
                         </button>
+                    </div>
+                ))}
+            </div>
+        </section>
+    )
+}
+
+/** "Buscar imóvel" na home v4: a mesma faixa das "Promoções das lojas", com o tipo do imóvel (casa, apartamento, kitnet...),
+ *  e, quando há mais fotos, até 3 miniaturas embaixo e o + se houver mais. */
+export function RentalsStripV4() {
+    const router = useRouter()
+    const [itens, setItens] = useState<RentalCard[] | null>(null)
+    useEffect(() => {
+        let vivo = true
+        loadRentalPreview(supabase, 10).then((r) => vivo && setItens(r)).catch(() => vivo && setItens([]))
+        return () => { vivo = false }
+    }, [])
+    if (itens !== null && itens.length === 0) return null
+    return (
+        <section className="flex flex-col gap-3">
+            <TituloV4 tipo="imovel" sub="Casa, apartamento, salas comerciais, kitnets, etc." acao={{ label: 'Ver todos', onClick: () => router.push('/imoveis') }}>Buscar imóvel</TituloV4>
+            <div className="-mx-4 px-4 flex gap-2.5 overflow-x-auto scrollbar-hide snap-x pt-3 pb-6 -mt-3 -mb-4">
+                {itens === null ? fileira(3) : itens.map((l) => (
+                    <div key={l.id} className="snap-start flex-shrink-0 rounded-2xl overflow-hidden" style={{ width: 300, background: '#15803d' }}>
+                        <button onClick={() => router.push(`/imoveis/${l.slug}`)} className="relative w-full flex text-left transition active:scale-[0.98]" style={{ height: 128 }}>
+                            <span className="relative flex-shrink-0 m-2 rounded-xl overflow-hidden" style={{ width: 112 }}>
+                                {l.photos[0] ? <ImagemV4 src={l.photos[0]} alt={l.title} className="absolute inset-0" /> : null}
+                                <span className="absolute left-1.5 top-1.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-black tracking-wide uppercase" style={{ background: '#ffffff', color: '#15803d' }}>{propertyLabel(l.propertyType)}</span>
+                            </span>
+                            <span className="flex-1 min-w-0 flex flex-col justify-center gap-0.5 pl-1 pr-12 py-2.5">
+                                <span className="text-[13.5px] font-black leading-tight line-clamp-2" style={{ color: TEXTO }}>{l.title}</span>
+                                <span className="text-[10.5px] font-bold truncate" style={{ color: 'rgba(255,255,255,0.85)' }}>{l.neighborhood}</span>
+                                <span className="text-[16px] font-black mt-0.5" style={{ color: TEXTO }}>{priceLabel(l)}</span>
+                                {specsLine(l) && <span className="text-[10.5px] truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>{specsLine(l)}</span>}
+                            </span>
+                            <span className="absolute right-2 top-2 w-11 h-11 rounded-full flex flex-col items-center justify-center" style={{ background: '#facc15', color: '#0b0d10', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }}>
+                                <span className="text-[13px] font-black leading-none">{l.bedrooms ?? '—'}</span>
+                                <span className="text-[7px] font-black leading-none mt-0.5">QUARTOS</span>
+                            </span>
+                        </button>
+                        {/* mais fotos do local: até 3 miniaturas e o + quando há mais */}
+                        {l.photos.length > 1 && (
+                            <div className="flex items-center gap-1.5 px-2 pb-2">
+                                {l.photos.slice(0, 3).map((f, i) => (
+                                    <button key={i} onClick={() => router.push(`/imoveis/${l.slug}`)} aria-label="Ver fotos do imóvel" className="w-10 h-10 rounded-md overflow-hidden flex-shrink-0 relative">
+                                        <ImagemV4 src={f} alt="" className="absolute inset-0" />
+                                    </button>
+                                ))}
+                                {l.photos.length > 3 && (
+                                    <button onClick={() => router.push(`/imoveis/${l.slug}`)} aria-label={`Mais ${l.photos.length - 3} fotos`} className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 text-[18px] font-black" style={{ background: 'rgba(255,255,255,0.2)', color: '#ffffff' }}>+</button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 ))}
             </div>

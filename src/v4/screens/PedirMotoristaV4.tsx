@@ -307,14 +307,24 @@ export default function PedirMotoristaV4() {
         trajetoRef.current?.forEach((c) => b.extend(c))
         // o motorista entra no enquadramento quando já está no mapa (a câmera não o persegue a cada 4 s)
         if (motoristaPosRef.current) b.extend([motoristaPosRef.current.lng, motoristaPosRef.current.lat])
-        const folha = Math.min(folhaRef.current?.offsetHeight ?? 320, map.getContainer().clientHeight * (ativa ? 0.66 : 0.5))
+        // a altura de verdade da folha (sem limite): o trajeto cabe no que sobra acima dela
+        const folha = folhaRef.current?.offsetHeight ?? 320
         // sem o Outdoor o topo fica livre: o trajeto sobe e cresce; a folha embaixo continua reservada
         // com uma corrida não há Outdoor: o topo fica mais livre e o trajeto ocupa o que sobrou do mapa
         const topo = ativa ? 56 : ORDEM.indexOf(etapaRef.current) < ORDEM.indexOf('chegada') ? 130 : 72
-        map.fitBounds(b, { padding: { top: topo, bottom: folha + 12, left: 24, right: 24 }, maxZoom: 17, duration: 600 })
+        map.fitBounds(b, { padding: { top: topo, bottom: folha + 64, left: 24, right: 24 }, maxZoom: 17, duration: 600 })
     }
     const enquadrarRef = useRef(enquadrar)
     enquadrarRef.current = enquadrar
+
+    // a barra de baixo muda de altura (avisos, a faixa de pedidos): quando muda, o trajeto se reencaixa na parte que sobra
+    useEffect(() => {
+        const barra = document.querySelector<HTMLElement>('[data-v4-barra]')
+        if (!barra || typeof ResizeObserver === 'undefined') return
+        const ro = new ResizeObserver(() => { if (mapaPronto) enquadrarRef.current() })
+        ro.observe(barra)
+        return () => ro.disconnect()
+    }, [mapaPronto])
 
     // rota entre os dois pontos; quando ela chega, enquadra o trajeto completo
     useEffect(() => {
@@ -735,7 +745,7 @@ export default function PedirMotoristaV4() {
     return (
         <FrameV4>
             {/* o mapa ocupa a tela toda (de ponta a ponta); o voltar flutua sobre ele; as perguntas sobem como uma folha por baixo */}
-            <div className="relative -mx-4 -mt-4 overflow-hidden" style={{ height: 'calc(100dvh - 4px - var(--v4-barra-h, 0px))' }}>
+            <div className="relative -mx-4 -mt-4 overflow-hidden" style={{ height: 'calc(100dvh - 4px - var(--v4-barra-h, 0px) - var(--staging-banner-h, 0px))' }}>
                 {/* o CSS do Mapbox põe position: relative no contêiner do mapa; por isso a posição vai inline */}
                 <div ref={mapaRef} className="overflow-hidden" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
                 {pinos.map((p) => p.k === 'c' ? (
@@ -765,8 +775,8 @@ export default function PedirMotoristaV4() {
                 )}
 
                 {/* a folha de perguntas, colada embaixo: o Outdoor de motoristas, as etapas e o input de busca */}
-                <div ref={folhaRef} className={`absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-hidden ${ativa ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
-                    style={{ background: cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
+                <div ref={folhaRef} className={`absolute inset-x-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-hidden ${ativa ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
+                    style={{ bottom: 0, background: cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
 
                 {/* corrida pedida: o acompanhamento fica no próprio card de baixo, com o mapa por trás (não abre outra página) */}
                 {ativa ? (

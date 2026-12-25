@@ -31,6 +31,7 @@ import { getDeviceId } from '@/lib/deviceId'
 
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
 import { signUpWithDevice, DEVICE_SIGNUP_NOTE } from '@/lib/signupDevice'
+import { traduzirErroAuth } from '@/lib/authErrors'
 interface LoginAndRegisterProps {
     onLoginSuccess?: () => void
     // Abre direto na tela de cadastro (ex.: "Ser motorista")
@@ -105,7 +106,7 @@ function LoginAndRegisterContent({ onLoginSuccess, initialMode = 'login' }: Logi
                 window.location.href = '/'
             }
         } catch (err: any) {
-            setLoginError(err.message)
+            setLoginError(traduzirErroAuth(err.message))
         } finally {
             setLoginLoading(false)
         }
@@ -282,7 +283,7 @@ function LoginAndRegisterContent({ onLoginSuccess, initialMode = 'login' }: Logi
 
         } catch (err: any) {
             console.error('❌ Erro no registro:', err)
-            setRegisterError(err.message || 'Erro ao criar conta. Tente novamente.')
+            setRegisterError(traduzirErroAuth(err.message, 'Erro ao criar conta. Tente novamente.'))
         } finally {
             setRegisterLoading(false)
         }

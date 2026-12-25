@@ -63,7 +63,35 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
         p_exclude_store: slot.kind === 'product_other_store' ? lojaAnterior : null,
     })
     if (error || !Array.isArray(data)) return []
-    return (data as Linha[]).map((l) => ({ ...daLinha(l), key: l.key }))
+    const itens = (data as Linha[]).map((l) => {
+        const item = { ...daLinha(l), key: l.key }
+        // o "Ver" do flash abre o próprio flash (no feed do Flash), não o perfil de quem postou
+        if (slot.kind === 'flash' && l.id) item.href = `/flash?de=${l.id}`
+        // produto, serviço e publicação: a página v4 (/homepage/<dono>/<item>), não a antiga
+        else item.href = paginaV4(item.href)
+        return item
+    })
+    if (slot.kind === 'flash') await fotosDosFlashes(itens)
+    return itens
+}
+
+/** A foto do flash fica na tabela de flashes (o ciclo só traz o texto). Vídeo não entra aqui: o cartão mostra o texto. */
+async function fotosDosFlashes(itens: CycleItem[]): Promise<void> {
+    const ids = itens.map((i) => i.id).filter((x): x is string => !!x)
+    if (!ids.length) return
+    const { data } = await supabase.from('flashes').select('id, media_url, media_type').in('id', ids)
+    const porId = new Map(((data || []) as { id: string; media_url: string | null; media_type: string | null }[]).map((f) => [f.id, f]))
+    for (const item of itens) {
+        const f = item.id ? porId.get(item.id) : undefined
+        if (!f || !f.media_url || f.media_type === 'video') continue
+        item.imageUrl = /^https?:\/\//.test(f.media_url) ? f.media_url : supabase.storage.from('flash-media').getPublicUrl(f.media_url).data.publicUrl
+    }
+}
+
+/** /<dono>/<item> (dois segmentos) é uma página de item: passa para a versão v4. Perfis e lojas (um segmento) ficam como estão. */
+function paginaV4(href: string): string {
+    if (/^\/[^/]+\/[^/]+$/.test(href) && !href.startsWith('/flash')) return `/homepage${href}`
+    return href
 }
 
 function chaveDoPerto(n: NearestItem): string {
@@ -81,7 +109,7 @@ function doPerto(n: NearestItem): CycleItem {
         text: n.subtitle,
         at: null,
         price: n.price,
-        href: n.href,
+        href: paginaV4(n.href),
         who: { name: pessoa ? n.name : (n.subtitle || ''), slug: pessoa ? (n.href.replace(/^\//, '').split('/')[0] || null) : null, avatarUrl: n.imageUrl },
         store: null,
         imageUrl: n.imageUrl,
