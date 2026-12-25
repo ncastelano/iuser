@@ -194,15 +194,15 @@ function CicloCard({ entry, contagem, acoes, logado }: { entry: CycleEntry; cont
         return (
             <section style={{ position: 'relative', height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', overflow: 'hidden', background: '#0b0d10', color: '#fff' }}>
                 {fundo}
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.92) 14%, rgba(0,0,0,0.05) 62%)' }} />
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(255,255,255,0.96) 14%, rgba(255,255,255,0.05) 62%)' }} />
                 {trilho(false)}
                 {etiqueta}
-                <div style={{ position: 'absolute', left: 18, right: 80, bottom: 118, zIndex: 1 }}>
+                <div style={{ position: 'absolute', left: 18, right: 80, bottom: 118, zIndex: 1, color: '#111' }}>
                     <p style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.05, textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>{item.title}</p>
                     {preco && <p style={{ marginTop: 6, display: 'inline-block', fontSize: 24, fontWeight: 900, color: '#fff', background: ORANGE, borderRadius: 10, padding: '2px 10px' }}>{preco}</p>}
                     {item.text && <p style={{ marginTop: 6, fontSize: 13, opacity: 0.85, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.text}</p>}
                     <button type="button" onClick={() => acoes.onPerfil(item.store!.slug)} aria-label="Ver a loja"
-                        style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer' }}>
+                        style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, color: '#111', cursor: 'pointer' }}>
                         <span style={{ width: 26, height: 26, borderRadius: 8, overflow: 'hidden', background: '#fff', flexShrink: 0 }}>
                             {item.store.logoUrl && <img src={item.store.logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                         </span>
@@ -225,7 +225,7 @@ function CicloCard({ entry, contagem, acoes, logado }: { entry: CycleEntry; cont
             <section style={{ position: 'relative', height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', overflow: 'hidden', background: 'linear-gradient(160deg, #3f2a1e, #0b0d10)', color: '#fff' }}>
                 {/* a foto do produto ocupa o card inteiro (no fundo); sem foto, a logo da loja fica no centro */}
                 {fundo}
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.92) 14%, rgba(0,0,0,0.05) 60%)' }} />
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(255,255,255,0.96) 14%, rgba(255,255,255,0.05) 60%)' }} />
                 {trilho(logado)}
                 {etiqueta}
                 {!imagemDeFundo && item.store?.logoUrl && (
@@ -234,16 +234,16 @@ function CicloCard({ entry, contagem, acoes, logado }: { entry: CycleEntry; cont
                         <img src={item.store.logoUrl} alt="" style={{ width: 170, height: 170, borderRadius: 36, objectFit: 'cover', border: '4px solid #fff', boxShadow: '0 14px 40px rgba(0,0,0,0.5)' }} />
                     </div>
                 )}
-                <div style={{ position: 'absolute', left: 18, right: 80, bottom: 150 }}>
+                <div style={{ position: 'absolute', left: 18, right: 80, bottom: 150, color: '#111' }}>
                     <p style={{ fontSize: 26, fontWeight: 900, lineHeight: 1.12, textShadow: '0 2px 10px rgba(0,0,0,0.4)' }}>{item.title}</p>
                     {preco && <p style={{ marginTop: 4, fontSize: 20, fontWeight: 900, color: ORANGE }}>{preco}</p>}
                     {item.text && <p style={{ marginTop: 6, fontSize: 13, opacity: 0.88, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.text}</p>}
                     <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700 }}>
-                        {item.store && <button type="button" onClick={() => acoes.onPerfil(item.store!.slug)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer' }}>
+                        {item.store && <button type="button" onClick={() => acoes.onPerfil(item.store!.slug)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#111', cursor: 'pointer' }}>
                             {item.store.logoUrl && <img src={item.store.logoUrl} alt="" style={{ width: 20, height: 20, borderRadius: 6, objectFit: 'cover' }} />}
                             <span>{item.store.name}</span>
                         </button>}
-                        {!item.store && item.who.slug && <button type="button" onClick={() => acoes.onPerfil(item.who.slug!)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer' }}>
+                        {!item.store && item.who.slug && <button type="button" onClick={() => acoes.onPerfil(item.who.slug!)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#111', cursor: 'pointer' }}>
                             {item.who.avatarUrl && <img src={item.who.avatarUrl} alt="" style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }} />}
                             <span>{item.who.name}</span>
                         </button>}
@@ -278,10 +278,10 @@ function CicloCard({ entry, contagem, acoes, logado }: { entry: CycleEntry; cont
     return (
         <section style={{ position: 'relative', height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', overflow: 'hidden', background: 'linear-gradient(160deg, #3f2a1e, #0b0d10)', color: '#fff' }}>
             {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
-            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.88) 8%, rgba(0,0,0,0.05) 62%)' }} />
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(255,255,255,0.96) 8%, rgba(255,255,255,0.05) 62%)' }} />
             {trilho(logado)}
             {etiqueta}
-            <div style={{ position: 'absolute', left: 18, right: 80, bottom: 150 }}>
+            <div style={{ position: 'absolute', left: 18, right: 80, bottom: 150, color: '#111' }}>
                 {layout === 'flash' && !item.imageUrl ? (
                     <p style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.18, textShadow: '0 2px 10px rgba(0,0,0,0.4)' }}>{item.text || item.title}</p>
                 ) : (
