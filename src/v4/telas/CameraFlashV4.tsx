@@ -61,9 +61,16 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
             try { streamRef.current = await navigator.mediaDevices.getUserMedia({ video }) }   // sem microfone: segue só com a imagem
             catch { setCamera('sem'); return }
         }
-        if (videoRef.current) { videoRef.current.srcObject = streamRef.current; void videoRef.current.play().catch(() => {}) }
         setCamera('ligada')
     }
+
+    // o <video> só existe quando a câmera está 'ligada': o stream entra nele DEPOIS da renderização (antes ficava preto)
+    useEffect(() => {
+        if (camera !== 'ligada') return
+        const v = videoRef.current
+        const s = streamRef.current
+        if (v && s) { v.srcObject = s; void v.play().catch(() => {}) }
+    }, [camera])
 
     // a câmera liga ao abrir e enquanto não há foto/vídeo capturado; ao capturar ela desliga
     useEffect(() => {
