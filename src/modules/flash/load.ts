@@ -75,12 +75,14 @@ export function mediaSrc(item: Pick<FlashItem, 'kind' | 'mediaUrl' | 'mediaType'
         return base ? `${base}/${m}` : `/api/media/r2?key=${encodeURIComponent(m)}`   // sem o domínio de mídia, o servidor abre o vídeo por link assinado
     }
     if (item.kind === 'flash' && item.mediaType === 'video') return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/flash-media/${m}`
+    // foto de publicação copiada para flash: continua no bucket de produtos (ver publications_to_flash)
+    if (item.kind === 'flash' && m.startsWith('product-images:')) return supabase.storage.from('product-images').getPublicUrl(m.slice('product-images:'.length)).data.publicUrl
     return supabase.storage.from(item.kind === 'flash' ? 'flash-media' : 'product-images').getPublicUrl(m).data.publicUrl
 }
 
 export const authorAvatarUrl = (path: string | null): string | null => getAvatarUrl(supabase, path) ?? null
 
-export async function postFlash(userId: string, content: string, file: File | null, opts: { onProgress?: (percent: number) => void; onStage?: (texto: string) => void; place?: FlashPlace | null; stickers?: Sticker[] } = {}): Promise<string> {
+export async function postFlash(userId: string, content: string, file: File | null, opts: { onProgress?: (percent: number) => void; onStage?: (texto: string) => void; place?: FlashPlace | null; privateChat?: boolean; stickers?: Sticker[]; storeId?: string | null } = {}): Promise<string> {
     // vídeo: se o R2 está pronto, o limite é o dele; senão, os 15 MB do Supabase
     const isVideo = !!file && mediaKindOf(file.type) === 'video'
     const r2 = isVideo ? await r2Availability('media_r2') : ({ available: false } as const)
@@ -103,7 +105,7 @@ export async function postFlash(userId: string, content: string, file: File | nu
     }
     const place = opts.place ? { place_lat: opts.place.lat, place_lng: opts.place.lng, place_label: placeLabelOf(opts.place.label) || null } : {}
     opts.onStage?.('Publicando o flash')
-    const { data, error } = await supabase.from('flashes').insert({ author_id: userId, content: content.trim(), media_url, media_type, ...place, stickers: opts.stickers ?? [] }).select('id').single()
+    const { data, error } = await supabase.from('flashes').insert({ author_id: userId, store_id: opts.storeId ?? null, content: content.trim(), media_url, media_type, ...place, stickers: opts.stickers ?? [], private_chat: opts.privateChat ?? true }).select('id').single()
     if (error || !data) {
         if (isR2Key(media_url)) void removeFromR2(media_url!)   // o flash não entrou: não deixa o vídeo sobrando no R2
         throw new Error(error?.message || 'Não foi possível postar.')
@@ -155,7 +157,7 @@ export async function fetchComments(flashId: string): Promise<FlashComment[]> {
     const by = new Map((people || []).map((p: any) => [p.id, p]))
     return rows.map((r) => {
         const p: any = by.get(r.author_id)
-        return { id: r.id, authorId: r.author_id, authorName: p?.name || 'Pessoa', authorSlug: p?.profileSlug || '', authorAvatar: p?.avatar_url || null, content: r.content, createdAt: r.created_at }
+        return { id: r.id, authorId: r.author_id, authorName: p?.name || 'Pessoa', authorSlug: p?.profileSlug || '', authorAvatar: authorAvatarUrl(p?.avatar_url ?? null), content: r.content, createdAt: r.created_at }
     })
 }
 

@@ -3,8 +3,9 @@
 // O áudio mora no GlobalPlayerHost (providers), então a música continua ao trocar de página.
 // Tocar no título abre a página da faixa (o endereço é traduzido para a v4 pelo caminhoV4).
 import { Pause, Play, X } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import { usePlayerStore } from '@/store/usePlayerStore'
-import { isInternalHref } from '@/modules/player'
+import { isInternalHref, miniHidden } from '@/modules/player'
 import { useRouter } from './useRouterV4'
 import { caminhoV4 } from './avisosV4'
 
@@ -14,7 +15,9 @@ export default function MiniPlayerV4({ claro }: { claro?: boolean }) {
     const playing = usePlayerStore((s) => s.playing)
     const toggle = usePlayerStore((s) => s.toggle)
     const close = usePlayerStore((s) => s.close)
-    if (!item) return null
+    const pathname = usePathname() || '/'
+    // a faixa some onde ela seria repetição (o flash no próprio feed do Flash), como na casca 3.0
+    if (!item || miniHidden(item, pathname)) return null
 
     const musica = item.kind === 'musica'
     const cor = claro

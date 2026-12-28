@@ -5,11 +5,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 import ShareCardView from './ShareCardView'
 import { fetchRequestCard, fetchShareCards, type ShareCard } from '@/lib/shareCards'
 import { isImageUrl, iuserTarget, resolveIuserLink, urlsIn } from '@/lib/chatLinks'
 
-function IuserCard({ path, request, colors, compact }: { path: string; request: string | null; colors: any; compact: boolean }) {
+function IuserCard({ path, request, url, laranja, cheio, onRemover }: { path: string; request: string | null; url: string; laranja?: boolean; cheio?: boolean; onRemover?: (url: string) => void; colors?: any; compact?: boolean }) {
     const [card, setCard] = useState<ShareCard | null>(null)
     useEffect(() => {
         let alive = true
@@ -26,11 +27,7 @@ function IuserCard({ path, request, colors, compact }: { path: string; request: 
         return () => { alive = false }
     }, [path, request])
     if (!card) return null
-    return (
-        <div className="w-full max-w-[320px] rounded-2xl overflow-hidden pt-2" style={{ background: colors.surface, border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
-            <ShareCardView card={card} colors={colors} compact={compact} />
-        </div>
-    )
+    return <LinkCartao host="iuser.com.br" titulo={card.title || null} imagem={card.imageUrl || null} url={url} doIuser laranja={laranja} cheio={cheio} onRemover={onRemover} />
 }
 
 // Link de convite (/criar-loja-com-cadastro?ref=<perfil> ou /convite?ref=<perfil>): não é loja, perfil nem item, então o cartão
@@ -71,12 +68,54 @@ function InviteCard({ url, slug, kind, colors, compact }: { url: string; slug: s
     )
 }
 
-export default function ChatLinkPreviews({ content, colors, compact = false, max = 3 }: { content: string; colors: any; compact?: boolean; max?: number }) {
+// Cartão de link: o MESMO desenho das figurinhas de link do Flash (escuro e translúcido, imagem à esquerda, site e título).
+function LinkCartao({ host, titulo, imagem, url, doIuser, laranja, cheio, onRemover }: { host: string; titulo: string | null; imagem: string | null; url: string; doIuser: boolean; laranja?: boolean; cheio?: boolean; onRemover?: (url: string) => void }) {
+    const cartao = (
+        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className={`inline-flex items-center w-full ${cheio ? '' : 'max-w-[260px]'}`}
+            style={{ position: 'relative', padding: '6px 12px 6px 6px', borderRadius: 14, background: laranja ? '#f97316' : 'rgba(0,0,0,0.42)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', color: '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)', textDecoration: 'none' }}>
+            <span style={{ position: 'relative', width: 46, height: 46, borderRadius: 8, overflow: 'hidden', background: '#2563eb', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                {imagem ? <img src={imagem} alt="" referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+            </span>
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: 900, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{host}</span>
+                {titulo && <span style={{ marginTop: 2, fontSize: 11, fontWeight: 700, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 170 }}>{titulo}</span>}
+            </span>
+            {doIuser && <img src="/favicon-32x32.png" alt="iUser" width={14} height={14} style={{ position: 'absolute', right: 6, bottom: 6, borderRadius: 3 }} />}
+        </a>
+    )
+    if (!onRemover) return cartao
+    // o botão de fechar fica ao lado do cartão (não dentro do link)
+    return (
+        <div className="relative w-full">
+            {cartao}
+            <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRemover(url) }} aria-label="Tirar este link" className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white" style={{ background: '#dc2626' }}>
+                <X size={11} strokeWidth={3} />
+            </button>
+        </div>
+    )
+}
+
+// Link de fora do iUser: pega a imagem, o título e o domínio que a própria página informa.
+function ExternalCard({ url, laranja, cheio, onRemover }: { url: string; laranja?: boolean; cheio?: boolean; onRemover?: (url: string) => void }) {
+    const [p, setP] = useState<{ title: string | null; image: string | null; domain: string } | null>(null)
+    useEffect(() => {
+        let alive = true
+        fetch(`/api/link-preview?url=${encodeURIComponent(url)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => { if (alive && j?.preview) setP({ title: j.preview.title ?? null, image: j.preview.image ?? null, domain: j.preview.domain || '' }) })
+            .catch(() => undefined)
+        return () => { alive = false }
+    }, [url])
+    const host = (() => { try { return new URL(url).host } catch { return url } })()
+    return <LinkCartao host={p?.domain || host} titulo={p?.title ?? null} imagem={p?.image && /^https:\/\//.test(p.image) ? p.image : null} url={url} doIuser={false} laranja={laranja} cheio={cheio} onRemover={onRemover} />
+}
+
+export default function ChatLinkPreviews({ content, colors, compact = false, max = 3, laranja = false, cheio = false, onRemover }: { content: string; colors: any; compact?: boolean; max?: number; laranja?: boolean; cheio?: boolean; onRemover?: (url: string) => void }) {
     const urls = urlsIn(content).slice(0, max)
     const [broken, setBroken] = useState<Record<string, boolean>>({})
     if (urls.length === 0) return null
     return (
-        <>
+        <div className="flex flex-col gap-2">
             {urls.map((u) => {
                 if (isImageUrl(u)) {
                     if (broken[u]) return null
@@ -91,8 +130,8 @@ export default function ChatLinkPreviews({ content, colors, compact = false, max
                 const inviteRef = t && (t.path === '/criar-loja-com-cadastro' || t.path === '/convite') ? t.search.get('ref') : null
                 if (inviteRef) return <InviteCard key={u} url={u} slug={inviteRef} kind={t!.path === '/convite' ? 'pessoa' : 'loja'} colors={colors} compact={compact} />
                 const request = t && t.path === '/procurar-servico' ? (t.search.get('ver') || t.search.get('pedido')) : null
-                return t ? <IuserCard key={u} path={t.path} request={request} colors={colors} compact={compact} /> : null
+                return t ? <IuserCard key={u} path={t.path} request={request} url={u} laranja={laranja} cheio={cheio} onRemover={onRemover} /> : <ExternalCard key={u} url={u} laranja={laranja} cheio={cheio} onRemover={onRemover} />
             })}
-        </>
+        </div>
     )
 }

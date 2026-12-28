@@ -9,7 +9,7 @@ import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
-import { PlanRingFrame } from '@/components/PlanAvatarRing'
+import PlanRingFrameV4 from '@/v4/perfil/PlanRingFrameV4'
 import { resetPlanRingCache } from '@/lib/planRing'
 import { Esqueleto } from '@/v4/Esqueleto'
 
@@ -92,7 +92,7 @@ export default function BordasPerfilV4() {
         const pode = motivo === null
         return (
             <div key={b.id} className="rounded-2xl p-3 flex items-center gap-3" style={{ background: cor.cinza, border: `1px solid ${ativa ? '#22c55e' : cor.borda}` }}>
-                <div className="flex-shrink-0 p-1.5"><PlanRingFrame colors={b.colors} width={3}>{avatar}</PlanRingFrame></div>
+                <div className="flex-shrink-0 p-1.5"><PlanRingFrameV4 colors={b.colors} width={3}>{avatar}</PlanRingFrameV4></div>
                 <div className="min-w-0 flex-1">
                     <p className="text-[13.5px] font-black truncate">
                         {b.name}

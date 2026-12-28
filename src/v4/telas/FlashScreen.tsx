@@ -11,6 +11,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { TextoComLinks } from '@/components/flash/TextoComLinks'
 import { r2Availability } from '@/lib/r2Upload'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -174,7 +175,7 @@ function FlashCard({ item, me, active, onLike, onFollow, onComments, onShare, on
                         {item.kind === 'publication' && item.title && <p className="text-[13px] font-black leading-snug">{item.title}</p>}
                         {body && body !== item.title && (
                             <p className={`text-[13px] leading-snug ${more ? '' : 'line-clamp-3'}`} style={{ textShadow: '0 1px 6px rgba(0,0,0,0.5)' }}>
-                                {body}
+                                <TextoComLinks texto={body} denunciar={{ tipo: 'flash', id: item.id }} />
                                 {long && <button onClick={() => setMore((v) => !v)} className="ml-1 font-black opacity-90">{more ? 'menos' : 'mais'}</button>}
                             </p>
                         )}
@@ -228,7 +229,7 @@ export function CommentsSheet({ item, me, onClose, onCounted }: { item: FlashIte
                                 </button>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[12px]" style={{ color: colors.textSecondary }}><b style={{ color: colors.textPrimary }}>{c.authorName}</b> · {timeAgo(c.createdAt)}</p>
-                                    <p className="text-[13px] leading-snug break-words" style={{ color: colors.textPrimary }}>{c.content}</p>
+                                    <p className="text-[13px] leading-snug break-words" style={{ color: colors.textPrimary }}><TextoComLinks texto={c.content} denunciar={{ tipo: 'flash_comment', id: c.id }} /></p>
                                 </div>
                                 {(me === c.authorId || me === item.authorId) && <button onClick={() => remove(c)} aria-label="Apagar comentário" className="self-start p-1" style={{ color: colors.textSecondary }}><Trash2 size={14} /></button>}
                                 <ReportButton type="flash_comment" id={c.id} authorId={c.authorId} size={13} className="self-start p-1" />

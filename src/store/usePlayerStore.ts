@@ -43,11 +43,21 @@ interface PlayerState {
     /** o host conta o que o <audio> está fazendo */
     audioState: (p: Partial<Pick<PlayerState, 'playing' | 'pos' | 'dur' | 'error' | 'resumeAt'>>) => void
     trackEnded: () => void
+    /** mudo do <audio> (a figurinha de música do flash mostra o botão) */
+    muted: boolean
+    setMuted: (m: boolean) => void
+    /** produto de música → id da faixa no player (a figurinha de música usa para saber se é a dela que toca) */
+    faixas: Record<string, string>
+    registrarFaixa: (produto: string, faixa: string) => void
 }
 
 const musicItem = (t: QueueTrack, m: Meta): PlayerItem => ({ kind: 'musica', id: t.itemId, title: t.title, sub: `${m.artist || 'iUser'} · Música`, cover: m.cover, href: m.href })
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
+    muted: false,
+    setMuted: (m) => set({ muted: m }),
+    faixas: {},
+    registrarFaixa: (produto, faixa) => set((st) => ({ faixas: { ...st.faixas, [produto]: faixa } })),
     item: null, queue: [], qIndex: 0, meta: { artist: null, cover: null, href: '/' },
     playing: false, pos: 0, dur: 0, loadToken: 0, resumeAt: 0, error: null, ended: null,
 

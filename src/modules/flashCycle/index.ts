@@ -1,2 +1,2 @@
 export * from './domain'
-export { fetchCycleConfig, fetchSlotItems, fetchOrigem } from './load'
+export { fetchCycleConfig, fetchSlotItems, fetchOrigem, fetchFlashById } from './load'

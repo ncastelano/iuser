@@ -4,13 +4,13 @@
 //   MOTORISTAS que se candidataram com carro, nota e valor, e o botão para escolher. Resumido, sem título repetido.
 // - MOTORISTA que aceitou a corrida: o card com valor, R$/km, R$/hora, trajeto, distância e pagamento.
 // Pedidos de SERVIÇO ficam na página /homepage/solicitar-servico (não na home).
-import { PontoVivoV4 } from './PontoVivoV4'
+import { IconeCorridaV4 } from './IconeCorridaV4'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from '@/v4/useRouterV4'
 import { ChevronRight, MapPin } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
-import { useEstadoPedidosV4, marcarCardVisivel, cardSaiu, guardarRetangulo, consumirRevelarPedido, corDaFase, textoSobre, type Corrida } from './pedidosVivosV4'
+import { useEstadoPedidosV4, marcarCardVisivel, cardSaiu, guardarRetangulo, consumirRevelarPedido, corDaFase, faseDoPedido, textoSobre, type Corrida } from './pedidosVivosV4'
 import { useCoresV4 } from './paletaV4'
 
 const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`
@@ -111,10 +111,10 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                 const ts = tp
                 // o card inteiro abre a tela de pedir motorista (os botões de dentro não disparam essa abertura)
                 return (
-                    <div ref={cardRef} data-pedido-vivo="" className="w-full rounded-2xl p-3.5" style={{ background: cor, border: '2px solid #000000', opacity: cardVisivel && !voo ? 1 : 0 }}>
+                    <div ref={cardRef} data-pedido-vivo="" onClick={() => router.push('/homepage/pedir-motorista')} className="w-full rounded-2xl p-3.5 cursor-pointer transition active:scale-[0.99]" style={{ background: cor, border: '2px solid #000000', opacity: cardVisivel && !voo ? 1 : 0 }}>
                         <div className="w-full flex items-center justify-between gap-3 text-left">
                             <span className="flex items-center gap-2 min-w-0">
-                                <PontoVivoV4 cor="#000000" />
+                                <IconeCorridaV4 progresso={faseDoPedido(pedido).progresso} cor={cor} />
                                 <span className="text-[13.5px] font-black truncate" style={{ color: tp }}>{titulo}</span>
                             </span>
                             <span className="text-[13px] font-black flex-shrink-0" style={{ color: tp }}>{pedido.preco != null ? reais(pedido.preco) : ''}</span>
@@ -142,9 +142,6 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
                                 ))}
                             </div>
                         )}
-                        <button type="button" onClick={() => router.push('/homepage/pedir-motorista')} className="mt-2.5 h-8 px-3 rounded-full text-[12px] font-black flex items-center gap-1" style={{ background: 'rgba(0,0,0,0.12)', color: tp }}>
-                            Abrir o mapa <ChevronRight size={14} />
-                        </button>
                     </div>
                 )
             })()}

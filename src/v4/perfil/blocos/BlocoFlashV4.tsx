@@ -11,6 +11,7 @@ type FlashPerfil = { id: string; content: string; media_url: string | null; medi
 function urlDaMidia(m: string | null, tipo: string | null): string | null {
     if (!m || tipo === 'video') return null
     if (/^https?:\/\//.test(m)) return m
+    if (m.startsWith('product-images:')) return supabase.storage.from('product-images').getPublicUrl(m.slice('product-images:'.length)).data.publicUrl || null
     return supabase.storage.from('flash-media').getPublicUrl(m).data.publicUrl || null
 }
 

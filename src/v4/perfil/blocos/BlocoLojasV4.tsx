@@ -4,7 +4,7 @@
 // → promoções, produtos e serviços (até 3 de cada; com mais, um botão para visitar a loja) → avaliação recente → ação.
 import { ShoppingBag, MessageCircle, LayoutDashboard, Star, Wrench, Package, ArrowRight, Flame, Truck, Clock, Tag } from 'lucide-react'
 import { useRouter } from '@/v4/useRouterV4'
-import { BlocoPerfilV4, LARANJA } from '../BlocoPerfilV4'
+import { BlocoPerfilV4, LARANJA, ChaveMostrar, ControleBlocoProvider } from '../BlocoPerfilV4'
 import { useCoresV4 } from '@/v4/paletaV4'
 import type { LojaPerfil, ItemLoja, PromocaoLoja } from '../useDadosPerfil'
 
@@ -39,10 +39,11 @@ export function BlocoLojasV4({ lojas, dono, blocos, alternarBloco }: { lojas: Lo
             ativo={temConteudo}
             temConteudo={temConteudo}
             dono={dono}
+            semChave
             convite="Tem um negócio? Crie uma loja para vender produtos, atender serviços ou receber pedidos."
             acao={{ label: 'Criar minha loja', href: '/homepage/criar-loja' }}
         >
-            <div className="iu-loja-anima -mx-4 flex flex-col">
+            <div className="iu-loja-anima flex flex-col gap-4">
                 <style>{ANIMA}</style>
                 {visiveis.map((l, i) => (
                     <VitrineLoja key={l.id} loja={l} dono={dono} atraso={i * 120} onAbrir={() => router.push(`/${l.storeSlug}`)}
@@ -71,7 +72,18 @@ function VitrineLoja({ loja, dono, atraso, onAbrir, oculta, onAlternar }: { loja
     const temCapa = !!loja.capa
 
     return (
-        <article className="pb-6" style={{ borderBottom: `1px solid ${colors.border}`, animation: `iuLojaSubir .6s cubic-bezier(.2,.7,.2,1) ${atraso}ms both` }}>
+        // cada loja é o seu próprio cartão dentro do bloco
+        <article className="rounded-3xl overflow-hidden pb-5" style={{ background: colors.background, border: `1px solid ${colors.border}`, animation: `iuLojaSubir .6s cubic-bezier(.2,.7,.2,1) ${atraso}ms both` }}>
+
+            {/* o interruptor de visibilidade desta loja, como o de um bloco: só o dono vê */}
+            {dono && (
+                <div className="px-4 pt-4 flex items-center justify-between gap-3">
+                    <span className="text-[12px] font-bold" style={{ color: loja.ativa ? colors.textSecondary : '#dc2626' }}>{loja.ativa ? 'Loja no ar' : 'Loja pausada'}</span>
+                    <ControleBlocoProvider value={{ chave: `loja:${loja.id}`, oculto: oculta, alternar: onAlternar }} dono={dono}>
+                        <ChaveMostrar />
+                    </ControleBlocoProvider>
+                </div>
+            )}
 
             {/* capa: só quando a loja tem uma. Sem capa, não há faixa nenhuma no topo */}
             {temCapa && (
@@ -163,10 +175,6 @@ function VitrineLoja({ loja, dono, atraso, onAbrir, oculta, onAlternar }: { loja
                         <button onClick={() => router.push(`/homepage/painel-loja/${loja.storeSlug}`)} className="h-11 px-5 rounded-full text-[13px] font-black text-white inline-flex items-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.98]" style={{ background: LARANJA }}>
                             <LayoutDashboard size={15} /> Painel
                         </button>
-                        <button onClick={onAlternar} className="h-11 px-4 rounded-full text-[13px] font-black inline-flex items-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.98]"
-                            style={{ border: `1px solid ${colors.border}`, color: oculta ? '#dc2626' : colors.textPrimary }}>
-                            {oculta ? 'Mostrar loja' : 'Não mostrar loja'}
-                        </button>
                         {loja.pedidos > 0 && <BotaoSelo icone={<ShoppingBag size={15} />} rotulo="Pedidos" n={loja.pedidos} cor={COR_GRATIS} onClick={() => router.push(`/homepage/painel-loja/${loja.storeSlug}/pedidos`)} />}
                         {loja.conversas > 0 && <BotaoSelo icone={<MessageCircle size={15} />} rotulo="Conversas" n={loja.conversas} cor={COR_ENTREGA} onClick={() => router.push(`/homepage/conversas?sala=${loja.storeSlug}`)} />}
                     </div>
@@ -201,7 +209,7 @@ function Secao({ titulo, total, onVerMais, rotuloMais, children }: { titulo: str
             </div>
             {children}
             {mais && (
-                <button onClick={onVerMais} className="self-start inline-flex items-center gap-1.5 text-[13px] font-black transition hover:translate-x-0.5" style={{ color: LARANJA }}>
+                <button onClick={onVerMais} className="self-start h-9 px-4 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-black text-white transition active:scale-[0.98]" style={{ background: LARANJA }}>
                     Visitar loja para ver mais {rotuloMais} <ArrowRight size={14} />
                 </button>
             )}
@@ -260,9 +268,9 @@ function BotaoSelo({ icone, rotulo, n, cor, onClick }: { icone: React.ReactNode;
     const { colors } = useCoresV4()
     return (
         <button onClick={onClick} className="h-11 px-4 rounded-full text-[13px] font-black inline-flex items-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.98]"
-            style={{ border: `1px solid ${colors.border}`, color: colors.textPrimary }}>
+            style={{ background: LARANJA, color: '#ffffff' }}>
             <span className="inline-flex items-center gap-1.5">{icone}{rotulo}</span>
-            <span className="min-w-[26px] h-6 px-2 rounded-full text-[11.5px] font-black text-white inline-flex items-center justify-center" style={{ background: cor }}>{n}</span>
+            <span className="min-w-[26px] h-6 px-2 rounded-full text-[11.5px] font-black inline-flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.25)' }}>{n}</span>
         </button>
     )
 }

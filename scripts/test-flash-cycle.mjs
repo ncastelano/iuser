@@ -87,3 +87,24 @@ test('passada de socorro: quem passou há pouco pode voltar, o que já foi mostr
     const soVista = escolherProximo({ ...base, buffers: { joined: [s('p1', 'profile:p1', 'ana')] }, ignorarJanelas: true })
     assert.equal(soVista, null)
 })
+
+// Preferência de rodada: uma pessoa aparece no máximo uma vez por rodada das posições, mas não trava o ciclo.
+import { jaNaRodada } from '../src/modules/flashCycle/domain.ts'
+test('rodada: prefere o item que ainda não apareceu na rodada', () => {
+    const s = [S(1, 'a', 'joined'), S(2, 'b', 'joined')]
+    const buffers = { a: [item('x'), item('y')], b: [] }
+    const esc = escolherProximo({ slots: s, buffers, feitas: new Set(['b']), cursor: 0, ultimo: null, recentes: [], settings: SET, mostrados: new Set(), rodada: new Set(['x']) })
+    assert.equal(esc.tipo, 'item')
+    assert.equal(esc.indice, 1)   // pula o x, que já apareceu nesta rodada
+})
+test('rodada: se só sobrou item da rodada, mostra mesmo assim (não trava)', () => {
+    const s = [S(1, 'a', 'joined')]
+    const buffers = { a: [item('x')] }
+    const esc = escolherProximo({ slots: s, buffers, feitas: new Set(), cursor: 0, ultimo: null, recentes: [], settings: SET, mostrados: new Set(), rodada: new Set(['x']) })
+    assert.equal(esc.tipo, 'item')
+    assert.equal(esc.indice, 0)
+})
+test('rodada: jaNaRodada confere o item e o destino', () => {
+    assert.equal(jaNaRodada(item('z'), new Set(['href:/z'])), true)
+    assert.equal(jaNaRodada(item('z'), new Set(['q'])), false)
+})

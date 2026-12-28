@@ -7,7 +7,7 @@
 import { origemSeItem } from '@/lib/itemVisit'
 import { TituloV4 } from './BlocoV4'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { HOME_ICON_BG } from '@/components/v3/homeIcon'
 import { useRouter } from '@/v4/useRouterV4'
 import { ChevronRight, Newspaper, Sparkles, Trophy, UserPlus, Users, Wrench, Zap } from 'lucide-react'
@@ -39,7 +39,8 @@ const fromItem = (kind: 'flash' | 'publication', f: FlashItem): Tile => ({
     href: kind === 'publication' && f.link ? `/${f.authorSlug}/${f.link}` : `/flash?de=${f.id}`,
 })
 
-export default function SocialAroundCardV4() {
+/** `abaixoDoTitulo`: um bloco que fica entre o título do Flash e os cards (o Outdoor de pessoas) */
+export default function SocialAroundCardV4({ abaixoDoTitulo }: { abaixoDoTitulo?: ReactNode } = {}) {
     const router = useRouter()
     const { colors } = useTheme()
     const [lists, setLists] = useState<Partial<Record<Kind, Tile[]>> | null>(null)
@@ -76,6 +77,7 @@ export default function SocialAroundCardV4() {
     return (
         <div className="col-span-2 md:col-span-4">
             <TituloV4 tipo="flash" sub="O que está rolando no iUser..." acao={{ label: 'Abrir', onClick: () => router.push('/homepage/flash') }}>Flash</TituloV4>
+            {abaixoDoTitulo}
 
             {tiles === null ? (
                 <div className="pb-3.5" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>

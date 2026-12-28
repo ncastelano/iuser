@@ -1,2 +1,6 @@
-// Reexporta a tela da v4 (src/v4/telas/PublicacoesV4.tsx). A versão antiga usa o mesmo código.
-export { default } from '@/v4/telas/PublicacoesV4'
+// /publicacoes — as publicações agora são flash: o endereço leva para o Flash.
+import { redirect } from 'next/navigation'
+
+export default function PublicacoesRedirect() {
+    redirect('/flash')
+}

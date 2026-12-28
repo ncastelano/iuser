@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, AtSign, ImagePlus, MapPin, Music, RefreshCw, Smile, X } from 'lucide-react'
 import { toast } from '@/lib/toast'
+import { supabase } from '@/lib/supabase/client'
 import LocationPicker from '@/components/LocationPicker'
 import { StickerCanvas, StickerTray } from '@/components/stickers/Stickers'
 import type { Sticker, StickerKind } from '@/modules/stickers/domain'
@@ -24,7 +25,10 @@ function formatoVideo(): string | undefined {
     return opcoes.find((o) => MediaRecorder.isTypeSupported(o))
 }
 
-export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; onClose: () => void; onPosted: (id: string) => void }) {
+/** Editar um flash que já existe: o mesmo desenho de criar, com o texto preenchido e sem câmera nem figurinhas (só o texto muda). */
+export type FlashParaEditar = { id: string; texto: string; midia: string | null; stickers: Sticker[] }
+
+export default function CameraFlashV4({ me, onClose, onPosted, editar }: { me: string; onClose: () => void; onPosted: (id: string) => void; editar?: FlashParaEditar }) {
     const videoRef = useRef<HTMLVideoElement | null>(null)
     const streamRef = useRef<MediaStream | null>(null)
     const gravador = useRef<MediaRecorder | null>(null)
@@ -38,15 +42,28 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
     const [gravando, setGravando] = useState(false)
     const [segundos, setSegundos] = useState(0)
     const [captura, setCaptura] = useState<Captura | null>(null)
-    const [texto, setTexto] = useState('')
-    const [stickers, setStickers] = useState<Sticker[]>([])
+    const [texto, setTexto] = useState(editar?.texto ?? '')
+    const [stickers, setStickers] = useState<Sticker[]>(editar?.stickers ?? [])
     // bandeja de figurinhas: aberta a partir da câmera (menção, música) ou da revisão (Figurinhas)
     const [bandeja, setBandeja] = useState<{ inicial: StickerKind | null } | null>(null)
+    const [privateChat, setPrivateChat] = useState(true)
     const [place, setPlace] = useState<FlashPlace | null>(null)
     const [pickingPlace, setPickingPlace] = useState(false)
     const [busy, setBusy] = useState(false)
     const [etapa, setEtapa] = useState<string | null>(null)
-    const [semMidia, setSemMidia] = useState(false)   // "só texto": post sem foto nem vídeo
+    // postar como: a pessoa, ou uma das lojas dela (?loja=<id> já escolhe a loja)
+    const [lojas, setLojas] = useState<{ id: string; name: string; storeSlug: string | null; logo_url: string | null }[]>([])
+    const [postarComo, setPostarComo] = useState<string | null>(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('loja')))
+    useEffect(() => {
+        let vivo = true
+        void (async () => {
+            const { data } = await supabase.from('my_stores').select('id, name, storeSlug, logo_url, is_active').eq('owner_id', me)
+            if (!vivo) return
+            setLojas(((data || []) as any[]).filter((l) => l.is_active !== false))
+        })()
+        return () => { vivo = false }
+    }, [me])
+    const [semMidia, setSemMidia] = useState(!!editar)   // "só texto": post sem foto nem vídeo (no editar, a tela de revisão já abre)
 
     const pararCamera = () => { streamRef.current?.getTracks().forEach((t) => t.stop()); streamRef.current = null }
 
@@ -164,6 +181,20 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
     const problema = validateFlash({ content: texto, file: captura?.file ?? null })
     const postar = async () => {
         if (busy) return
+        if (editar) {
+            const t = texto.trim()
+            if (!t) return
+            setBusy(true)
+            try {
+                const { error } = await supabase.from('flashes').update({ content: t, stickers }).eq('id', editar.id)
+                if (error) throw error
+                toast.success('Flash atualizado')
+                onPosted(editar.id)
+            } catch (e: any) {
+                toast.error(e?.message || 'Não foi possível salvar.')
+            } finally { setBusy(false) }
+            return
+        }
         if (problema) { toast.error(problema); return }
         setBusy(true)
         setEtapa(captura ? 'Enviando' : 'Preparando')
@@ -173,6 +204,8 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
                 onStage: setEtapa,
                 place,
                 stickers,
+                privateChat,
+                storeId: postarComo,
             })
             toast.success('Flash no ar!')
             onPosted(id)
@@ -214,6 +247,15 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
 
             {/* base: galeria · obturador · só texto */}
             <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center gap-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + var(--staging-banner-h, 0px) + 22px)' }}>
+                {!gravando && lojas.length > 0 && (
+                    <div className="flex items-center gap-2 overflow-x-auto px-4" style={{ scrollbarWidth: 'none' }}>
+                        <span className="text-[12px] font-black text-white/85 flex-shrink-0">Postar como</span>
+                        <button type="button" onClick={() => setPostarComo(null)} className="h-9 px-3.5 rounded-full text-[13px] font-black flex-shrink-0" style={postarComo === null ? { background: '#f97316', color: '#fff' } : botao}>Eu</button>
+                        {lojas.map((l) => (
+                            <button key={l.id} type="button" onClick={() => setPostarComo(l.id)} className="h-9 px-3.5 rounded-full text-[13px] font-black flex-shrink-0" style={postarComo === l.id ? { background: '#f97316', color: '#fff' } : botao}>{l.name}</button>
+                        ))}
+                    </div>
+                )}
                 {/* figurinhas já na câmera: menção, música e local entram na foto quando ela sair */}
                 {!gravando && (
                     <div className="flex items-center gap-2 overflow-x-auto px-4" style={{ scrollbarWidth: 'none' }}>
@@ -254,34 +296,59 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
                 captura.tipo === 'video'
                     ? <video src={captura.url} autoPlay loop muted playsInline className="absolute inset-0 w-full h-full object-contain" style={{ background: '#000' }} />
                     : <img src={captura.url} alt="" className="absolute inset-0 w-full h-full object-contain" style={{ background: '#000' }} />
+            ) : editar?.midia ? (
+                <img src={editar.midia} alt="" className="absolute inset-0 w-full h-full object-contain" style={{ background: '#000' }} />
             ) : (
                 <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${flashGradient(me)[0]}, ${flashGradient(me)[1]})` }} />
             )}
-            {/* figurinhas aparecem em cima da foto, onde a pessoa arrastar */}
+            {/* figurinhas aparecem em cima da foto, onde a pessoa arrastar (no editar, as figurinhas não mudam) */}
             <StickerCanvas stickers={stickers} onChange={setStickers} className="absolute inset-0" />
 
             <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
-                <button type="button" onClick={captura ? recomecar : () => setSemMidia(false)} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center" style={botao}><ArrowLeft size={22} /></button>
+                <button type="button" onClick={editar ? onClose : captura ? recomecar : () => setSemMidia(false)} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center" style={botao}><ArrowLeft size={22} /></button>
                 <div className="flex gap-2">
-                    <button type="button" onClick={() => setBandeja({ inicial: null })} aria-label="Figurinhas" className="h-11 px-3.5 rounded-full flex items-center gap-1.5 text-[13px] font-black" style={botao}><Smile size={17} /> Figurinhas</button>
-                    <button type="button" onClick={() => setPickingPlace(true)} aria-label="Adicionar o local" className="h-11 px-3.5 rounded-full flex items-center gap-1.5 text-[13px] font-black" style={botao}><MapPin size={17} /> {place ? (placeLabelOf(place.label) || 'Local') : 'Local'}</button>
                 </div>
             </div>
 
             {/* legenda e Postar */}
             <div className="absolute bottom-0 left-0 right-0 px-3 pt-3 flex flex-col gap-2" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + var(--staging-banner-h, 0px) + 12px)', background: 'linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0))' }}>
-                <textarea
-                    value={texto}
-                    onChange={(e) => setTexto(e.target.value.slice(0, FLASH_MAX_CHARS))}
-                    rows={2}
-                    placeholder={captura ? 'Escreva uma legenda…' : 'O que está acontecendo?'}
-                    className="w-full rounded-2xl px-3 py-2 text-[15px] resize-none focus:outline-none"
-                    style={{ background: 'rgba(0,0,0,0.5)', color: '#fff' }}
-                />
+                {!editar && <div className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2" style={{ background: 'rgba(0,0,0,0.5)', color: '#fff' }}>
+                    <div className="min-w-0">
+                        <p className="text-[13px] font-black">Chat privado</p>
+                        <p className="text-[11px] font-bold text-white/75 truncate">{privateChat ? 'Aberto: quem quiser pode conversar com você' : 'Fechado: só os comentários'}</p>
+                    </div>
+                    <button type="button" role="switch" aria-checked={privateChat} aria-label="Chat privado aberto"
+                        onClick={() => setPrivateChat((v) => !v)}
+                        className="relative inline-block w-12 h-7 rounded-full flex-shrink-0 transition-colors" style={{ background: privateChat ? '#16a34a' : 'rgba(255,255,255,0.3)' }}>
+                        <span className="absolute top-[3px] w-[22px] h-[22px] rounded-full bg-white shadow transition-all" style={{ left: privateChat ? 23 : 3 }} />
+                    </button>
+                </div>}
+                {!editar && <div className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2" style={{ background: 'rgba(0,0,0,0.5)', color: '#fff' }}>
+                    <div className="min-w-0">
+                        <p className="text-[13px] font-black">Mostrar no mapa</p>
+                        <p className="text-[11px] font-bold text-white/75 truncate">{place ? (place.label || 'Local escolhido') : 'Desligado: o flash não aparece no mapa'}</p>
+                    </div>
+                    <button type="button" role="switch" aria-checked={!!place} aria-label="Mostrar no mapa"
+                        onClick={() => { if (place) setPlace(null); else setPickingPlace(true) }}
+                        className="relative inline-block w-12 h-7 rounded-full flex-shrink-0 transition-colors" style={{ background: place ? '#16a34a' : 'rgba(255,255,255,0.3)' }}>
+                        <span className="absolute top-[3px] w-[22px] h-[22px] rounded-full bg-white shadow transition-all" style={{ left: place ? 23 : 3 }} />
+                    </button>
+                </div>}
+                <div className="relative">
+                    <textarea
+                        value={texto}
+                        onChange={(e) => setTexto(e.target.value.slice(0, FLASH_MAX_CHARS))}
+                        rows={2}
+                        placeholder={captura ? 'Escreva uma legenda…' : 'O que está acontecendo?'}
+                        className="w-full rounded-2xl px-3 py-2 pr-16 text-[15px] resize-none focus:outline-none"
+                        style={{ background: 'rgba(0,0,0,0.5)', color: '#fff' }}
+                    />
+                    <span className="pointer-events-none absolute top-2 right-3 text-[11px] font-bold text-white/80">{texto.length}/{FLASH_MAX_CHARS}</span>
+                </div>
                 <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-white/80">{texto.length}/{FLASH_MAX_CHARS}</span>
+                    <button type="button" onClick={() => setBandeja({ inicial: null })} aria-label="Figurinhas" className="h-12 px-4 rounded-full flex items-center gap-1.5 text-[13px] font-black" style={botao}><Smile size={17} /> Figurinhas</button>
                     <button type="button" onClick={postar} disabled={busy || !!problema} className="ml-auto h-12 px-7 rounded-full text-[15px] font-black text-white disabled:opacity-50 transition active:scale-95" style={{ background: `linear-gradient(135deg, ${LARANJA}, #dc2626)` }}>
-                        {busy ? (etapa || 'Postando…') : 'Postar'}
+                        {busy ? (editar ? 'Salvando…' : (etapa || 'Postando…')) : (editar ? 'Salvar' : 'Postar')}
                     </button>
                 </div>
             </div>
@@ -291,7 +358,7 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
 
     // bandeja de figurinhas: painel de baixo com menção, música, loja, produto, local, horário e texto
     const painelFigurinhas = bandeja && (
-        <div className="absolute left-0 right-0 bottom-0 z-[5] px-3 pt-3 rounded-t-3xl" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + var(--staging-banner-h, 0px) + 12px)', background: 'rgba(11,13,16,0.94)', color: '#fff', maxHeight: '62%', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <div className="absolute left-0 right-0 top-0 z-[5] px-3 pt-3 rounded-b-3xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)', paddingBottom: 16, background: 'rgba(11,13,16,0.94)', color: '#fff', maxHeight: '62%', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2">
                 <p className="text-[14px] font-black">Figurinhas</p>
                 <button type="button" onClick={() => setBandeja(null)} aria-label="Fechar as figurinhas" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.12)' }}><X size={17} /></button>
@@ -301,7 +368,7 @@ export default function CameraFlashV4({ me, onClose, onPosted }: { me: string; o
     )
 
     return createPortal(
-        <div className="fixed inset-0 z-[120] bg-black overflow-hidden" role="dialog" aria-modal="true" aria-label="Postar um flash">
+        <div className="fixed inset-0 bg-black overflow-hidden" style={{ zIndex: pickingPlace ? 90 : 120 }} role="dialog" aria-modal="true" aria-label="Postar um flash">
             {captura || semMidia ? telaRevisao : telaCamera}
             {painelFigurinhas}
             {pickingPlace && (
