@@ -77,6 +77,7 @@ export const GUIDE: GuideGroup[] = [
                 ],
                 rules: [
                     'Os preços, o frete e o total são calculados pelo iUser, não dá para alterar no app.',
+                    'Produto precisa de valor: ao criar, o preço é obrigatório, a não ser que você marque Gratuito. Produto sem valor não vai para o carrinho; quem vê tem o botão Entrar em contato.',
                     'Enquanto a loja não aceitou, você pode mudar ou cancelar o pedido. O Pix só aparece depois do aceite: ninguém paga um valor que ainda pode mudar.',
                     'Pedido pago por Pix só fica pronto depois que a loja confirma que recebeu.',
                     'Loja fechada não recebe pedido de entrega.',
@@ -229,6 +230,7 @@ export const GUIDE: GuideGroup[] = [
                     'Toque no "+" do Flash e a câmera abre na hora: toque para tirar foto, segure para gravar vídeo (até 1 minuto), escolha da galeria ou poste só texto ("Aa"). Na própria câmera dá para pôr uma menção, uma música (de um produto digital de música ou álbum) ou o local (só a rua e o bairro). Antes de postar dá para pôr mais figurinhas (lojas, produtos, horário, texto) e escrever a legenda.',
                     'No alto do Flash, escolha o filtro: Para você, Seguindo, Me seguem, Perto de mim, Novos por aqui, Em alta, Serviços, Lojas ou Publicações. Cada seção do Social tem "No Flash", que já abre filtrado.',
                     'Em cada flash dá para Contratar quem oferece serviço, Ver loja, Chamar o motorista e "Enviar" para alguém numa conversa.',
+                    'As publicações de pessoas e de lojas são flashes: tocar numa publicação abre o flash dela, com curtidas e comentários no mesmo lugar (em Social, no perfil e na loja).',
                     'O Flash passa por todo o iUser, um por vez: quem acabou de entrar, lojas criadas, produtos adicionados, agendas abertas, publicações, promoções, novidades das lojas e pessoas que você segue, conteúdos digitais e o que está perto de você. Não repete a mesma pessoa, loja ou publicação até ter visto tudo; depois recomeça.',
                     'Em cada pessoa do Flash dá para Conversar: escolha "O que falam de mim" (o recado aparece no perfil dela) ou "Conversa privada" (só se ela deixou o chat aberto). Em "Vistos recentemente" (relógio no alto) você vê o que já passou por você.',
                     'Quando sai um flash novo, você recebe um aviso no celular. Para desligar, abra "Vistos recentemente" e desligue "Avisar quando sair um flash novo". Cada pessoa posta no máximo um aviso por hora.',

@@ -70,6 +70,12 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
     const [price, setPrice] = useState('')
     const [deliveryUnits, setDeliveryUnits] = useState('1')
     const [priceType, setPriceType] = useState('fixed')
+    // produto precisa de valor, ou ser gratuito; sem nada, a pessoa é avisada antes de criar
+    const [gratuito, setGratuito] = useState(false)
+    // aparece no Flash (ações que disparam no feed): a pessoa escolhe ao publicar; padrão ligado
+    const [mostrarNoFlash, setMostrarNoFlash] = useState(true)
+    const [pulsaPreco, setPulsaPreco] = useState(false)
+    const [perguntaSemValor, setPerguntaSemValor] = useState(false)
     const [category, setCategory] = useState('')
     // Desapego: item USADO que a loja vende (continua 'sale', marcado is_used); vem de ?desapego=1 no diálogo de vender
     const desapego = searchParams.get('desapego') === '1'
@@ -84,12 +90,28 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
         return () => URL.revokeObjectURL(url)
     }, [imageFile])
 
-    const handleSave = async () => {
+    const precoNumero = price ? parseFloat(price.replace(',', '.')) : 0
+    // produto (não serviço) sem valor e não gratuito: não se compra; a loja só recebe contato
+    const semValor = productType !== 'service' && !gratuito && !(precoNumero > 0)
+
+    const irParaPreco = () => {
+        setPulsaPreco(true)
+        document.getElementById('campo-preco')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        setTimeout(() => setPulsaPreco(false), 2500)
+    }
+
+    const handleSave = async (semValorConfirmado = false) => {
         if (!name.trim()) {
             toast.error('Nome do produto é obrigatório')
             return
         }
         if (!storeId) return
+        if (semValor && !semValorConfirmado) {
+            irParaPreco()
+            setPerguntaSemValor(true)
+            return
+        }
+        setPerguntaSemValor(false)
         if (!hasStore) {
             toast.error('Assine o plano Loja pra poder vender.')
             router.push('/planos?plan=loja')
@@ -119,7 +141,9 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
                     name: name.trim(),
                     slug,
                     description: description.trim() || null,
-                    price: price ? parseFloat(price.replace(',', '.')) : 0,
+                    price: gratuito ? 0 : (precoNumero > 0 ? precoNumero : 0),
+                    price_unset: semValor,
+                    is_free: gratuito,
                     category: category.trim() || null,
                     type: productType,
                     price_type: priceType,
@@ -130,6 +154,7 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
                     has_addons: hasAddons,
                     delivery_units: parseFloat(deliveryUnits) || 1,
                     digital_kind: productType === 'digital' ? digitalKind : null,
+                    flash_visible: mostrarNoFlash,
                 })
                 .select('slug')
                 .single()
@@ -218,7 +243,7 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
                                     Cancelar
                                 </button>
                                 <button
-                                    onClick={handleSave}
+                                    onClick={() => handleSave()}
                                     disabled={saving}
                                     className="px-6 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition-all hover:scale-105 disabled:opacity-50"
                                     style={{
@@ -328,19 +353,31 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <label className="text-sm font-bold" style={{ color: colors.textPrimary }}>
-                                        {productType === 'service' ? 'Valor (R$) — opcional, vazio = a combinar' : 'Preço (R$)'}
+                                        {productType === 'service' ? 'Valor (R$) — opcional, vazio = a combinar' : <>Preço (R$) <span style={{ color: '#dc2626' }}>*</span></>}
                                     </label>
-                                    <MoneyInput
-                                        value={price}
-                                        onChange={setPrice}
-                                        className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
-                                        style={{
-                                            background: surf,
-                                            borderColor: colors.border,
-                                            color: colors.textPrimary,
-                                            '--tw-ring-color': '#f97316',
-                                        } as React.CSSProperties}
-                                    />
+                                    <div id="campo-preco" className={`rounded-xl ${pulsaPreco ? 'animate-pulse ring-2 ring-red-500' : ''} ${gratuito ? 'opacity-50 pointer-events-none' : ''}`}>
+                                        <MoneyInput
+                                            value={price}
+                                            onChange={setPrice}
+                                            className="w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 transition-all"
+                                            style={{
+                                                background: surf,
+                                                borderColor: pulsaPreco ? '#dc2626' : colors.border,
+                                                color: colors.textPrimary,
+                                                '--tw-ring-color': '#f97316',
+                                            } as React.CSSProperties}
+                                        />
+                                    </div>
+                                    {productType !== 'service' && (
+                                        <label className="flex items-center gap-2 text-sm font-semibold pt-1" style={{ color: colors.textPrimary }}>
+                                            <input type="checkbox" checked={gratuito} onChange={(e) => { setGratuito(e.target.checked); if (e.target.checked) setPrice('') }} />
+                                            Gratuito (sem cobrança)
+                                        </label>
+                                    )}
+                                    <label className="flex items-start gap-2 text-sm font-semibold pt-1" style={{ color: colors.textPrimary }}>
+                                        <input type="checkbox" className="mt-1" checked={mostrarNoFlash} onChange={(e) => setMostrarNoFlash(e.target.checked)} />
+                                        <span>Mostrar no Flash<span className="block text-xs font-medium opacity-70">Pode aparecer para as pessoas no feed do Flash. Desmarque para ficar fora.</span></span>
+                                    </label>
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-sm font-bold" style={{ color: colors.textPrimary }}>
@@ -463,6 +500,21 @@ export function CriarProdutoClient({ v4 = false }: { v4?: boolean } = {}) {
                     </div>
                 </div>
             </main>
+
+            {perguntaSemValor && (
+                <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }} onClick={() => setPerguntaSemValor(false)}>
+                    <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl p-5 space-y-3" style={{ background: colors.surface ?? '#fff', color: colors.textPrimary }}>
+                        <p className="text-lg font-black">Você não definiu valor</p>
+                        <p className="text-sm" style={{ color: colors.textSecondary }}>
+                            Sem valor, este produto não pode ser comprado: quem ver vai ter só o botão <strong>Entrar em contato</strong>. Para vender, defina o preço ou marque <strong>Gratuito</strong>.
+                        </p>
+                        <div className="flex gap-2 pt-1">
+                            <button type="button" onClick={() => setPerguntaSemValor(false)} className="flex-1 h-11 rounded-xl font-bold border" style={{ borderColor: colors.border, color: colors.textPrimary }}>Definir valor</button>
+                            <button type="button" onClick={() => handleSave(true)} className="flex-1 h-11 rounded-xl font-bold text-white" style={{ background: '#f97316' }}>Criar sem valor</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

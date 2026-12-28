@@ -9,7 +9,7 @@ import { Spinner } from '@/components/Spinner'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import AnimatedBackgroundiUser from '@/components/AnimatedBackground'
 import { ProductClientPage } from './ProductClientPage'
-import { PublicationClientPage } from './PublicationClientePage'
+import AbrirFlashDaPublicacao from '@/components/flash/AbrirFlashDaPublicacao'
 import { ServiceClientPage } from './ServiceClientPage'
 import { DesapegoPage } from './DesapegoPage'
 import { captureReferral } from '@/lib/referralCapture'
@@ -45,7 +45,7 @@ export default function SlugClientPage() {
             try {
                 // Busca já com todos os campos que o ProductClientPage precisa,
                 // pra não ter que refazer essa mesma query lá.
-                const columns = 'id, name, slug, description, image_url, price, view_count, created_at, store_id, owner_id, listing_type, type, has_addons, service_type, address, lat, lng, show_whatsapp, show_chat, is_used'
+                const columns = 'id, name, slug, description, image_url, price, view_count, created_at, store_id, owner_id, listing_type, type, has_addons, service_type, address, lat, lng, show_whatsapp, show_chat, is_used, price_unset, is_free'
 
                 // Primeiro, tenta buscar pelo slug
                 let { data: item, error: itemError } = await supabase
@@ -63,6 +63,12 @@ export default function SlugClientPage() {
                         .maybeSingle()
 
                     if (byIdErr || !itemById) {
+                        // Publicação antiga (virou flash): o endereço leva ao flash que a substituiu
+                        const { data: flashId } = await supabase.rpc('flash_da_publicacao', { p_owner: ownerSlug, p_slug: slug })
+                        if (flashId) {
+                            window.location.replace(`/flash?de=${flashId}`)
+                            return
+                        }
                         throw new Error('Item não encontrado')
                     }
                     item = itemById
@@ -163,28 +169,8 @@ export default function SlugClientPage() {
 
     // Renderiza o componente correto baseado no tipo
     if (itemType === 'publication') {
-        return (
-            <div className="relative min-h-dvh" style={{ background: colors.background }}>
-                {/* Background animado - igual ao OwnerClientPage */}
-                <div className="fixed inset-0 z-0">
-                    <AnimatedBackgroundiUser bgMode={bgMode} customBgUrl={customBgUrl} />
-                </div>
-
-                {/* Conteúdo com z-index */}
-                <div className="relative z-10 min-h-dvh">
-                    <PublicationClientPage
-                        ownerSlug={ownerSlug}
-                        slug={slug}
-                        colors={colors}
-                        bgMode={bgMode}
-                        customBgUrl={customBgUrl}
-                        profileSlug={profileSlug}
-                        avatarUrl={avatarUrl}
-                        profileLoading={profileLoading}
-                    />
-                </div>
-            </div>
-        )
+        // Publicações agora são flashes: o link abre o flash da publicação.
+        return <AbrirFlashDaPublicacao productId={itemData.id} />
     }
 
     // Desapego do perfil (usado, sem loja): página própria, combina-se pela conversa

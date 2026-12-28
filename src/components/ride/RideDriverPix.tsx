@@ -11,7 +11,7 @@ import { PIX_TYPE_LABEL } from '@/modules/delivery-search'
 
 interface DriverPix { registered: boolean; type?: string; key?: string }
 
-export default function RideDriverPix({ rideId, driverName, amount }: { rideId: string; driverName: string | null; amount: number | null }) {
+export default function RideDriverPix({ rideId, driverName, amount, concluida = false }: { rideId: string; driverName: string | null; amount: number | null; concluida?: boolean }) {
     const { colors } = useTheme()
     const [pix, setPix] = useState<DriverPix | null>(null)
     const [copied, setCopied] = useState(false)
@@ -44,10 +44,10 @@ export default function RideDriverPix({ rideId, driverName, amount }: { rideId: 
             <div className="min-w-0 flex-1">
                 {/* 23/11/2026 (decisão do dono): a corrida só é paga NO FIM — paradas e esperas pedidas no caminho entram no valor */}
                 <p className="text-[12px] font-black" style={{ color: colors.textPrimary }}>
-                    Pague no Pix de {first} só no fim da corrida
+                    {concluida ? `Pague no Pix de ${first}` : `Pague no Pix de ${first} só no fim da corrida`}
                 </p>
                 <p className="text-[11px]" style={{ color: colors.textSecondary }}>
-                    {amount != null ? `R$ ${amount.toFixed(2).replace('.', ',')}` : 'O valor combinado'} + paradas e esperas que você pedir no caminho
+                    {concluida ? `Valor da corrida: ${amount != null ? `R$ ${amount.toFixed(2).replace('.', ',')}` : 'o combinado'}` : <>{amount != null ? `R$ ${amount.toFixed(2).replace('.', ',')}` : 'O valor combinado'} + paradas e esperas que você pedir no caminho</>}
                 </p>
                 <p className="text-[11px] font-bold truncate select-all" style={{ color: colors.textSecondary }}>
                     {PIX_TYPE_LABEL[pix.type || ''] || 'Chave'}: {pix.key}

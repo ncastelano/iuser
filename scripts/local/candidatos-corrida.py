@@ -17,6 +17,17 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(__file__))
 from _common import psql, q_local  # noqa: E402
 
+
+SPEED_FILE = os.path.join(os.path.expanduser('~'), '.iuser-sim', 'speed')
+
+
+def speed_factor():
+    """Velocidade da simulação escolhida no botão flutuante da tela (1, 2, 5, 10 ou 20). Lida a cada passo, sem reiniciar."""
+    try:
+        return max(1.0, min(20.0, float(open(SPEED_FILE).read().strip())))
+    except Exception:
+        return 1.0
+
 R = random.Random()
 RESERVED = ('28e08603-96b0-49fc-867e-efc3d8e7d63b', 'e72ff0cd-7a15-4177-b615-a035d3ef569c')   # Ana Silva e Felipe Costa
 
@@ -120,14 +131,14 @@ def main():
         for ride in rides:
             rid = ride['id']
             if rid not in plan:
-                plan[rid] = now + R.uniform(2, 5)
+                plan[rid] = now + R.uniform(2, 5) / speed_factor()
                 log(f"🚗 corrida nova {rid[:8]} ({ride['vehicle_type']}, {ride['distance_km']} km, mínimo {brl(float(ride['floor']))})")
             if int(ride['n']) >= a.max or now < plan[rid]:
                 continue
             already = {x['applicant_id'] for x in q_local(f"select applicant_id from ride_applications where ride_request_id = {esc(rid)}::uuid")} | failed.setdefault(rid, set())
             pick = candidates(ride, already, 1)
             if not pick:
-                plan[rid] = now + 8
+                plan[rid] = now + 8 / speed_factor()
                 continue
             d = pick[0]
             tariff = tariffs.get(d['vehicle_kind']) or tariffs['carro']

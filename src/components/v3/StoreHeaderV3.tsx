@@ -78,7 +78,8 @@ export interface StoreHeaderV3Props {
     /** "Denunciar loja" (quem não é o dono) */
     reportSlot?: ReactNode
     /** Quem vende (Decreto 7.962/2013): nome/razão social, CNPJ ou CPF mascarado e endereço */
-    seller?: { name: string; doc: string | null; address: string | null } | null
+    /** quem vende: só o perfil público de quem responde pela loja (nome, CPF/CNPJ e endereço não aparecem na página) */
+    seller?: { profileSlug: string | null } | null
 }
 
 /** Endereço curto no cabeçalho: rua, número e cidade (sem bairro, CEP e país) */
@@ -251,14 +252,10 @@ export default function StoreHeaderV3(p: StoreHeaderV3Props) {
 
                 {p.ownerToolsSlot && <div className="mt-2">{p.ownerToolsSlot}</div>}
 
-                {p.seller && (
-                    <div className="mt-2 flex items-start justify-between gap-3">
-                        {p.seller ? (
-                            <details className="text-[11.5px] min-w-0" style={{ color: colors.textSecondary }}>
-                                <summary className="cursor-pointer font-bold select-none">Quem vende</summary>
-                                <p className="mt-1 leading-snug">{p.seller.name}{p.seller.doc ? ` · ${p.seller.doc}` : ''}{p.seller.address ? <><br />{p.seller.address}</> : null}</p>
-                            </details>
-                        ) : <span />}
+                {p.seller?.profileSlug && (
+                    <div className="mt-2 text-[11.5px]" style={{ color: colors.textSecondary }}>
+                        Vendido por{' '}
+                        <a href={`/${p.seller.profileSlug}`} className="font-bold underline underline-offset-2">ver o perfil de quem vende</a>
                     </div>
                 )}
             </div>

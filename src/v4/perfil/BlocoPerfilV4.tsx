@@ -27,16 +27,15 @@ export function ControleBlocoProvider({ value, dono, children }: { value: Contro
 /** O interruptor do dono: "Visível para visitantes" / "Oculto para visitantes". Sem controle no contexto, não aparece. */
 export function ChaveMostrar() {
     const ctrl = useContext(ControleBlocoCtx)
-    const { colors } = useCoresV4()
     if (!ctrl) return null
     const ligado = !ctrl.oculto
     return (
         <button type="button" role="switch" aria-checked={ligado} onClick={ctrl.alternar}
-            className="inline-flex items-center gap-2 text-[11.5px] font-bold active:scale-[0.97] transition"
-            style={{ color: ligado ? colors.textSecondary : '#dc2626' }}>
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-full text-[12px] font-black text-white whitespace-nowrap active:scale-[0.98] transition"
+            style={{ background: ligado ? VERDE : '#9ca3af' }}>
             <span>{ligado ? 'Visível para visitantes' : 'Oculto para visitantes'}</span>
-            <span className="relative inline-block w-9 h-5 rounded-full transition-colors" style={{ background: ligado ? VERDE : colors.border }}>
-                <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" style={{ left: ligado ? 18 : 2 }} />
+            <span className="relative inline-block w-8 h-[18px] rounded-full" style={{ background: 'rgba(255,255,255,0.35)' }}>
+                <span className="absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all" style={{ left: ligado ? 16 : 2 }} />
             </span>
         </button>
     )
@@ -96,6 +95,8 @@ interface Props {
     /** o bloco tem conteúdo (sem ele o visitante não vê o bloco) */
     temConteudo: boolean
     dono: boolean
+    /** sem o interruptor do bloco (o bloco cuida da visibilidade de cada item, como as lojas) */
+    semChave?: boolean
     /** ação que aparece no título (ex.: "Ver todos") */
     acaoTitulo?: AcaoBloco
     children?: ReactNode
@@ -104,41 +105,59 @@ interface Props {
     acao?: AcaoBloco
 }
 
-export function BlocoPerfilV4({ titulo, sub, ativo, temConteudo, dono, acaoTitulo, children, convite, acao }: Props) {
+export function BlocoPerfilV4({ titulo, sub, ativo, temConteudo, dono, semChave, acaoTitulo, children, convite, acao }: Props) {
     const router = useRouter()
     const { colors } = useCoresV4()
     if (!dono && !temConteudo) return null
     const vazioDoDono = dono && !temConteudo
 
+    // título no padrão da home v4 (esquerda, 16px, sub embaixo); o interruptor de visibilidade fica na MESMA linha, à direita
     return (
-        <section className="mt-7">
-            <div className="h-px mb-3" style={{ background: colors.border }} />
-            <div className="flex flex-col items-center text-center gap-1 px-1">
-                <div className="min-w-0">
-                    <div className="flex items-center justify-center gap-2">
-                        <span className="text-[15px] font-black" style={{ color: colors.textPrimary }}>{titulo}</span>
-                        {dono && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ color: ativo ? VERDE : colors.textSecondary, background: colors.surface }}>
-                                {ativo ? '· No ar' : '· Sem cadastro'}
-                            </span>
-                        )}
-                    </div>
-                    {sub && <div className="text-[12px] leading-snug mt-0.5" style={{ color: colors.textSecondary }}>{sub}</div>}
-                    {dono && <div className="mt-1.5 flex justify-center"><ChaveMostrar /></div>}
+        // cada bloco é um painel próprio: a superfície e a borda separam o título e os cards dos outros blocos
+        <section className="mt-5 rounded-3xl p-4 pb-3" style={{ background: colors.surface, border: `1px solid ${colors.border}`, boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 10px 28px -18px rgba(0,0,0,0.25)' }}>
+            <div className="px-1 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[16px] font-bold leading-tight truncate" style={{ color: colors.textPrimary }}>{titulo}</span>
+                    {dono && ativo && (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0" style={{ color: VERDE, background: colors.surface }}>
+                            No ar
+                        </span>
+                    )}
                 </div>
-                {acaoTitulo && temConteudo && (
-                    <button onClick={() => (acaoTitulo.onClick ? acaoTitulo.onClick() : acaoTitulo.href && router.push(acaoTitulo.href))} className="text-[12px] font-black flex-shrink-0" style={{ color: LARANJA }}>
-                        {acaoTitulo.label}
-                    </button>
+                {sub && <div className="text-[12px] leading-snug mt-0.5" style={{ color: colors.textSecondary }}>{sub}</div>}
+                {((acaoTitulo && temConteudo) || (dono && temConteudo && !semChave)) && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {acaoTitulo && temConteudo && (
+                            <button onClick={() => (acaoTitulo.onClick ? acaoTitulo.onClick() : acaoTitulo.href && router.push(acaoTitulo.href))} className="h-9 px-4 rounded-full text-[12px] font-black text-white inline-flex items-center transition active:scale-[0.98]" style={{ background: LARANJA }}>
+                                {acaoTitulo.label}
+                            </button>
+                        )}
+                        {dono && temConteudo && !semChave && <ChaveMostrar />}
+                    </div>
                 )}
             </div>
 
             {temConteudo && children}
-            {vazioDoDono && (
-                <div className="flex justify-center">
-                    {convite && <ConviteV4 texto={convite} acao={acao || { label: 'Ativar' }} />}
-                </div>
-            )}
+            {vazioDoDono && <LinhaVaziaDono texto={convite} acao={acao || { label: 'Ativar' }} />}
         </section>
+    )
+}
+
+/** Quando o bloco está vazio, o dono vê uma linha simples (sem cartão flutuante): o texto e o botão de ativar. */
+function LinhaVaziaDono({ texto, acao }: { texto?: string; acao: AcaoBloco }) {
+    const router = useRouter()
+    const { colors } = useCoresV4()
+    if (!texto) return null
+    return (
+        <div className="px-1 mt-2 flex items-center justify-between gap-3">
+            <p className="text-[13px] leading-snug" style={{ color: colors.textSecondary }}>{texto}</p>
+            <button
+                onClick={() => (acao.onClick ? acao.onClick() : acao.href && router.push(acao.href))}
+                className="h-9 px-4 rounded-full text-[12px] font-black text-white flex-shrink-0 active:scale-[0.98] transition"
+                style={{ background: LARANJA }}
+            >
+                {acao.label}
+            </button>
+        </div>
     )
 }

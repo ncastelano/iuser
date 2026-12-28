@@ -47,6 +47,7 @@ import { trackProductView } from '@/lib/trackProductView'
 import { recordViews } from '@/lib/recordView'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 import ProductReviewsV3, { type ProductReviewV3 } from '@/components/v3/ProductReviewsV3'
+import ChatContactButton from '@/components/ChatContactButton'
 import DigitalCurriculum from '@/components/digital/DigitalCurriculum'
 import DigitalGet from '@/components/digital/DigitalGet'
 import AppDownloads from '@/components/digital/AppDownloads'
@@ -62,6 +63,9 @@ interface ProductWithStore {
     id: string
     name: string
     slug: string
+    /** a loja não definiu valor: não se compra, só se entra em contato */
+    price_unset?: boolean | null
+    is_free?: boolean | null
     /** desapego de loja: item usado (produto de venda marcado como usado) */
     is_used?: boolean
     description: string | null
@@ -404,6 +408,7 @@ export function ProductClientPage({
 
     const confirmAddToCart = (comment: string | undefined, addons: CartAddon[]) => {
         if (!product) return
+        if (product.price_unset && !product.is_free) { toast.info('Este produto ainda não tem valor. Entre em contato com a loja.'); return }
 
         setAddingToCart(true)
 
@@ -527,7 +532,11 @@ export function ProductClientPage({
         ? productReviews.reduce((sum, r) => sum + r.rating, 0) / productReviews.length
         : 0
 
-    const cartControls = freeDigital || (digitalHidden && product.type === 'digital') ? null : (
+    // sem valor: não há preço nem carrinho; o botão de contato no lugar (mesmo desenho do botão de compra)
+    const semValor = !!product.price_unset && !product.is_free
+    const cartControls = semValor ? (
+        <ChatContactButton storeId={product.store_id} productId={product.id} colors={colors} variant="pill" label="Entrar em contato" />
+    ) : freeDigital || (digitalHidden && product.type === 'digital') ? null : (
         <>
             <div
                 className="flex items-center gap-1 rounded-full p-1 flex-shrink-0"
@@ -1131,45 +1140,6 @@ export function ProductClientPage({
                     }}
                 />
             )}
-            {/* Barra do topo (mobile): tudo na mesma linha — voltar, quantidade e adicionar.
-                Fica grudada no topo enquanto rola (antes ficava embaixo, onde a barra
-                do iPhone atrapalha). */}
-            <div
-                className="md:hidden sticky top-0 z-30"
-                style={{
-                    // v3: header parado logo abaixo da navbar, sem sombra
-                    background: colors.background,
-                    top: 'var(--shell-top, 0px)',
-                    borderBottom: `1px solid ${colors.border}50`,
-                }}
-            >
-                <div className="flex items-center gap-2 px-4 py-3">
-                    <button
-                        onClick={() => router.back()}
-                        aria-label="Voltar"
-                        className={`${'w-11 h-11'} rounded-full flex items-center justify-center flex-shrink-0 transition ${'active:scale-95'}`}
-                        style={{ background: `${colors.border}40`, color: colors.textPrimary }}
-                    >
-                        <ArrowLeft size={20} />
-                    </button>
-                    {cartControls}
-                </div>
-                {mobileCartBar && (
-                    <div id="carrinho-da-loja-topo" className="px-4 pb-3 -mt-1">{mobileCartBar}</div>
-                )}
-            </div>
-            {/* O que abre do carrinho desce junto com a página (não fica preso no topo) */}
-            {mobileCartBody && <div className="md:hidden" style={{ background: colors.background, borderBottom: `1px solid ${colors.border}` }}>{mobileCartBody}</div>}
-
-            {/* Nome do produto (mobile) - em cima da imagem */}
-            <div className="md:hidden px-5 pt-4 pb-3">
-                <h1 className="text-2xl font-black leading-tight" style={{ color: colors.textPrimary }}>
-                    {product.name || 'Sem título'}
-                </h1>
-                {product.is_used && (
-                    <span className="self-start mt-1 inline-flex items-center px-2.5 h-6 rounded-full text-[11px] font-black" style={{ background: '#16a34a1f', color: '#16a34a', border: '1px solid #16a34a66' }}>Usado · desapego</span>
-                )}
-            </div>
 
             {/* Header no fluxo normal (web) */}
             <div className="hidden md:flex items-center gap-3 max-w-6xl mx-auto px-6 pt-6">
@@ -1190,7 +1160,7 @@ export function ProductClientPage({
             <div className={`pb-8 md:pb-0 md:max-w-6xl md:mx-auto md:px-6 md:pt-6`}>
                 <div className="md:grid md:grid-cols-2 md:gap-10 md:items-start">
                     {/* Imagem em destaque, tipo capa de produto */}
-                    <div className="relative mx-4 md:mx-0 h-[26vh] min-h-[200px] max-h-[320px] rounded-3xl overflow-hidden md:h-auto md:aspect-square md:sticky md:top-6">
+                    <div className="relative mx-0 h-[50vh] min-h-[320px] rounded-none overflow-hidden md:mx-0 md:h-auto md:rounded-3xl md:aspect-square md:sticky md:top-6">
                         {(imageUrl || finalStoreImage) ? (
                             <img
                                 src={imageUrl || finalStoreImage || ''}
@@ -1204,6 +1174,20 @@ export function ProductClientPage({
                             </div>
                         )}
 
+                        <button onClick={() => router.back()} aria-label="Voltar" className="md:hidden absolute top-[13px] left-[13px] z-10 w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.45)', color: '#fff' }}>
+                            <ArrowLeft size={20} />
+                        </button>
+                        {product.view_count !== null && product.view_count !== undefined && product.view_count > 0 && (
+                            <span className="md:hidden absolute top-[13px] right-[13px] z-10 flex items-center gap-1 px-3 h-8 rounded-full text-xs font-bold" style={{ background: 'rgba(0,0,0,0.45)', color: '#fff' }}>
+                                <Eye size={13} />
+                                {product.view_count}
+                            </span>
+                        )}
+                        <div className="md:hidden absolute left-[13px] right-[68px] bottom-[21px] z-10">
+                            <h1 className="inline-block max-w-full text-2xl font-black leading-tight px-3 py-1.5 rounded-2xl" style={{ background: 'rgba(0,0,0,0.45)', color: '#fff' }}>
+                                {product.name || 'Sem título'}
+                            </h1>
+                        </div>
                         {/* Loja + data + compartilhar - no rodapé da foto (v2). Tocar na loja (avatar/nome)
                             abre a loja; o compartilhar ocupa o lugar do antigo botão "ir pra loja". Na v3 isso vira uma linha abaixo da foto. */}
                         
@@ -1211,7 +1195,7 @@ export function ProductClientPage({
 
                     {/* Sheet de conteúdo (mobile: sobreposto à imagem / web: coluna ao lado) */}
                     <main className="relative z-10" style={{ background: colors.background }}>
-                        <div className="px-5 pt-4 md:px-0 md:pt-0 space-y-3">
+                        <div className="px-[21px] pt-[21px] md:px-0 md:pt-0 space-y-[13px]">
                             {/* v3: loja, data e ações numa linha limpa (a foto fica sem camada escura por cima) */}
                             <div className="flex items-center gap-2.5">
                                     <button onClick={goToStore} className="flex items-center gap-2.5 min-w-0 flex-1 text-left transition active:opacity-70">
@@ -1243,10 +1227,20 @@ export function ProductClientPage({
                                     )}
                                 </div>
 
-                            {/* Preço - o nome do produto já está no cabeçalho flutuante */}
-                            <div className="flex items-center gap-3">
+                            {/* Widget de compra (celular): preço de um lado, o botão do outro (adicionar ou entrar em contato) */}
+                            <div className="md:hidden flex items-center gap-[13px]">
+                                {!semValor && (
+                                    <span className="text-2xl font-black min-w-0 truncate" style={{ color: colors.accent }}>{formattedPrice}</span>
+                                )}
+                                <div className={semValor ? 'flex-1 flex justify-end' : 'ml-auto flex-shrink-0'}>{cartControls}</div>
+                            </div>
+                            {mobileCartBar && <div id="carrinho-da-loja-topo">{mobileCartBar}</div>}
+                            {mobileCartBody && <div className="md:hidden">{mobileCartBody}</div>}
+
+                            {/* Preço (web) - o nome do produto já está no cabeçalho flutuante */}
+                            <div className="hidden md:flex items-center gap-3">
                                 <span className="text-2xl md:text-3xl font-black" style={{ color: colors.accent }}>
-                                    {formattedPrice}
+                                    {semValor ? null : formattedPrice}
                                 </span>
                                 {product.view_count !== null && product.view_count !== undefined && product.view_count > 0 && (
                                     <span className="flex items-center gap-1 text-xs font-medium" style={{ color: colors.textSecondary, opacity: 0.7 }}>

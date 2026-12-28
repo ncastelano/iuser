@@ -17,6 +17,17 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import psql, q_local  # noqa: E402
 
+
+SPEED_FILE = os.path.join(os.path.expanduser('~'), '.iuser-sim', 'speed')
+
+
+def speed_factor():
+    """Velocidade da simulação escolhida no botão flutuante da tela (1, 2, 5, 10 ou 20). Lida a cada passo, sem reiniciar."""
+    try:
+        return max(1.0, min(20.0, float(open(SPEED_FILE).read().strip())))
+    except Exception:
+        return 1.0
+
 _spec = importlib.util.spec_from_file_location('drive_driver', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'drive-driver.py'))
 dd = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(dd)  # reaproveita as rotas do Mapbox, o movimento e o JWT do motorista
@@ -60,7 +71,7 @@ class RideDriver:
             a, b = route[i], route[i + 1]
             self.put_pos((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
             time.sleep(1.0)
-            d += step
+            d += step * speed_factor()
         self.put_pos(dest)
 
 
@@ -90,13 +101,19 @@ def main():
     dest = (float(ride['destination_lat']), float(ride['destination_lng']))
     log(f"Corrida {rid[:8]} aceita por {m.name}. Vou andar até a partida.")
 
-    dd.as_user(uid, f"update ride_requests set driver_en_route = true, driver_departed_at = now() where id = {esc(rid)}::uuid;")
+    # retoma de onde parou: se o script foi reiniciado no meio da corrida, não repete uma etapa já registrada
+    st = q_local(f"select driver_en_route, driver_arrived_at is not null as arr, ride_started_at is not null as ini from ride_requests where id = {esc(rid)}::uuid")[0]
+    ja = lambda v: str(v).lower() in ('t', 'true', '1')
+    if not ja(st['driver_en_route']):
+        dd.as_user(uid, f"update ride_requests set driver_en_route = true, driver_departed_at = now() where id = {esc(rid)}::uuid;")
     m.go(origin, 'partida')
-    dd.as_user(uid, f"update ride_requests set driver_arrived_at = now() where id = {esc(rid)}::uuid;")
-    log('  cheguei na partida; esperando um pouco antes de iniciar')
-    time.sleep(6)
-    dd.as_user(uid, f"update ride_requests set ride_started_at = now() where id = {esc(rid)}::uuid;")
-    log('  corrida iniciada')
+    if not ja(st['arr']):
+        dd.as_user(uid, f"update ride_requests set driver_arrived_at = now() where id = {esc(rid)}::uuid;")
+        log('  cheguei na partida; esperando um pouco antes de iniciar')
+        time.sleep(6)
+    if not ja(st['ini']):
+        dd.as_user(uid, f"update ride_requests set ride_started_at = now() where id = {esc(rid)}::uuid;")
+        log('  corrida iniciada')
     m.go(dest, 'destino')
     out = dd.as_user(uid, f"select public.complete_ride({esc(rid)}::uuid, {dest[0]}, {dest[1]});")
     log(f"  corrida concluída: {out or 'ok'}")

@@ -1,7 +1,7 @@
 // src/modules/people/load.ts — as fontes de cada seção da página /social. Só dado PÚBLICO (nome, @, foto, pontos, bairro).
 import { supabase } from '@/lib/supabase/client'
 import { getAvatarUrl } from '@/lib/avatar'
-import { fetchFeed } from '@/modules/flash'
+import { fetchFeed, mediaSrc } from '@/modules/flash'
 import { normalizeQuery, personFromMapRow, placeFromRow, sortNearby, type Person, type Place } from './domain'
 
 export const avatarOf = (path: string | null): string | null => getAvatarUrl(supabase, path) ?? null
@@ -112,14 +112,16 @@ export const loadPublications = (limit = 10, mode: 'all' | 'following' = 'all') 
 /** Publicações das LOJAS (as das pessoas vêm do feed do Flash): as mais novas, com o nome e o logo da loja. Só campos públicos. */
 export interface StorePublication { id: string; slug: string | null; title: string; image: string | null; storeName: string; storeLogo: string | null; createdAt: string }
 export async function loadStorePublications(limit = 10): Promise<StorePublication[]> {
-    const { data, error } = await supabase.from('products')
-        .select('id, slug, name, description, image_url, created_at, stores!inner(name, logo_url, is_active)')
-        .eq('listing_type', 'publication').eq('is_active', true).not('store_id', 'is', null).eq('stores.is_active', true)
+    // as publicações das lojas são as CÓPIAS em flash (origin_publication_id); o id é o do flash, que abre em /flash?de=
+    const { data, error } = await supabase.from('flashes')
+        .select('id, content, media_url, media_type, created_at, stores!inner(name, logo_url, is_active)')
+        .not('origin_publication_id', 'is', null).not('store_id', 'is', null).eq('stores.is_active', true)
         .order('created_at', { ascending: false }).limit(limit)
     if (error) throw error
     const pub = (bucket: string, p: string | null) => !p ? null : /^https?:\/\//.test(p) ? p : supabase.storage.from(bucket).getPublicUrl(p).data.publicUrl
     return (data || []).map((r: any) => ({
-        id: r.id, slug: r.slug || null, title: r.name || r.description || '', image: pub('product-images', r.image_url),
+        id: r.id, slug: null, title: (r.content || '').split('\n')[0].trim() || 'Publicação',
+        image: mediaSrc({ kind: 'flash', mediaUrl: r.media_url, mediaType: r.media_type } as never),
         storeName: r.stores?.name || 'Loja', storeLogo: pub('store-logos', r.stores?.logo_url || null), createdAt: r.created_at,
     }))
 }

@@ -11,7 +11,7 @@ import { Spinner } from '@/components/Spinner'
 import { toast } from '@/lib/toast'
 import { handleShareLink } from '@/lib/share'
 import Employee from './Employee'
-import Publication from './StorePublication'
+import PublicacoesViramFlash from '@/components/flash/PublicacoesViramFlash'
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog'
 import DriverDebtBanner from '@/components/DriverDebtBanner'
 import { useProfile } from '@/app/contexts/ProfileContext'
@@ -555,7 +555,7 @@ export default function StoreDashboard({
                 clube: digitalHidden ? null : <StoreClubVip storeId={store.id} />,
                 whatsapp: showWhatsAppBot ? <StoreWhatsAppBot storeId={store.id} /> : null,
                 equipe: <Employee employees={employees} employeeRoutes={employeeRoutes} assignmentMap={new Map()} expandedEmployee={expandedEmployee} onToggleExpand={setExpandedEmployee} storeId={store.id} storeName={store.name} onRefresh={loadEmployees} />,
-                publicacoes: <Publication storeId={store.id} />,
+                publicacoes: <PublicacoesViramFlash storeId={store.id} />,
                 promocoes: <StorePromotions storeId={store.id} />,
             }} />
     )

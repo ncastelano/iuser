@@ -44,6 +44,9 @@ import {
     Camera,
     ChevronDown,
     ChevronsUpDown,
+    CircleDollarSign,
+    LayoutGrid,
+    Rows3,
 } from 'lucide-react'
 import { RatingStars } from '@/components/ratings/RatingStars'
 import { isStoreOpenNow, getStoreStatusText, getNextOpeningInfo, type BusinessHours } from '@/lib/storeHours'
@@ -107,7 +110,7 @@ interface OwnerData {
     /** nível da loja (moldura do logo; 0 = sem) */
     store_level?: number
     /** Quem vende (Decreto 7.962/2013; migration 082) */
-    seller?: { name: string; doc: string | null; address: string | null } | null
+    seller?: { profileSlug: string | null } | null
     view_count?: number
     ratings_avg?: number
     ratings_count?: number
@@ -190,6 +193,8 @@ export function Store({
     const [mounted, setMounted] = useState(false)
     const [cartAnimating, setCartAnimating] = useState(false)
     const [activeTab, setActiveTab] = useState<TabType>('products')
+    // vitrine: grade (como sempre) ou lista (uma linha por item, com foto à esquerda)
+    const [vitrineModo, setVitrineModo] = useState<'grade' | 'lista'>('grade')
     const [searchQuery, setSearchQuery] = useState('')
     // Categorias recolhidas (para passar rápido pelos produtos/serviços); a chave leva a aba junto
     const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>({})
@@ -328,7 +333,6 @@ export function Store({
     const digitalIds = useMemo(() => new Set(digitalItems.map(d => d.id)), [digitalItems])
     const goods = useMemo(() => products.filter(p => p.type !== 'service' && !digitalIds.has(p.id) && !(digitalHidden && p.type === 'digital')), [products, digitalIds, digitalHidden])
     const services = useMemo(() => products.filter(p => p.type === 'service'), [products])
-    const catalogList = activeTab === 'services' ? services : goods
     // Modelo da loja (produtos / atendimento / mista / Studio / Conteúdo / Editora): define o botão central, a ordem das abas e se os serviços viram linhas
     const model = parseStoreModel(owner?.store_model)
     // loja de CRIADOR (Studio = música e vídeo, Conteúdo = audiolivros e podcasts, Editora = livros): a página abre nos conteúdos e, no Studio e no
@@ -346,6 +350,47 @@ export function Store({
         if (goods.length === 0 && services.length === 0) setActiveTab('digital')
     }, [digitalItems, goods.length, services.length, owner, model])   // eslint-disable-line react-hooks/exhaustive-deps
     const actions = pageActions(model, !!owner?.allow_scheduling, goods.length > 0)
+    // produtos e serviços na MESMA grade quando a loja tem os dois (sem abas); digital continua na própria aba
+    const mistoNaGrade = !creator && goods.length > 0 && services.length > 0
+    const catalogList = mistoNaGrade && activeTab !== 'digital' ? [...goods, ...services] : activeTab === 'services' ? services : goods
+    // linhas (como lista) só quando é uma loja só de serviços
+    const linhasDeServicos = activeTab === 'services' && !mistoNaGrade && (actions.serviceRows || goods.length === 0)
+    // os botões do item (contato, valor, a combinar, agendar): o mesmo desenho na grade e na lista
+    const renderBotoes = (product: any) => {
+        const isHourly = product.price_type === 'hourly'
+        const semValor = !!product.price_unset && !product.is_free
+        if (semValor) {
+            return (
+                <span onClick={e => e.stopPropagation()} className="flex w-full [&>*]:w-full [&>*]:h-9 [&>*]:justify-center">
+                    <ChatContactButton storeId={owner?.id} productId={product.id} colors={colors} variant="pill" label="Entrar em contato" />
+                </span>
+            )
+        }
+        return (
+            <div className="flex gap-2">
+                {(product.type === 'service') && !!owner?.allow_scheduling && !isOwner && (
+                    <button
+                        onClick={e => { e.stopPropagation(); setScheduleProductId(product.id); setShowScheduleModal(true) }}
+                        className="flex-1 min-w-0 h-9 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
+                        style={{ background: '#0d9488', color: '#fff' }}
+                    >
+                        <Calendar size={14} /> Agendar
+                    </button>
+                )}
+                {product.type === 'service' && !((product.price || 0) > 0) ? (
+                    <span className="flex-1 min-w-0 h-9 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 border-2" style={{ background: '#e5e7eb', borderColor: '#111', color: '#111' }}>
+                        <CircleDollarSign size={14} /> A combinar
+                    </span>
+                ) : (
+                    <span className="flex-1 min-w-0 h-9 rounded-full text-[13px] font-black flex items-center justify-center gap-1.5 whitespace-nowrap border-2" style={{ background: '#facc15', borderColor: '#111', color: '#111' }}>
+                        <CircleDollarSign size={14} />
+                        R$ {(product.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        {isHourly && <span className="text-[10px] ml-0.5 opacity-80">/h</span>}
+                    </span>
+                )}
+            </div>
+        )
+    }
 
     // Se a loja só tem serviços (nenhum produto), a aba de serviços já abre na frente
     const defaultTabPickedRef = useRef(false)
@@ -672,6 +717,12 @@ export function Store({
                     .single()
                 storeInstagram = profile?.instagram
             }
+            // quem vende aparece pelo perfil público dele (o nome e o documento não vão para a página)
+            let sellerProfileSlug: string | null = null
+            if (store.seller_name && store.owner_id) {
+                const { data: dono } = await supabase.from('profiles').select('profileSlug').eq('id', store.owner_id).maybeSingle()
+                sellerProfileSlug = dono?.profileSlug || null
+            }
 
             const ownerData: OwnerData = {
                 id: store.id,
@@ -692,7 +743,7 @@ export function Store({
                 links: sanitizeStoreLinks(store.links),
                 store_model: parseStoreModel(store.store_model),
                 store_level: Number(store.store_level) || 0,
-                seller: store.seller_name ? { name: store.seller_name, doc: store.seller_doc_public || null, address: store.seller_address || null } : null,
+                seller: store.seller_name ? { profileSlug: sellerProfileSlug } : null,
                 category_order: Array.isArray(store.category_order) ? store.category_order : null,
                 view_count: store.view_count || 0,
                 ratings_avg: avg,
@@ -1203,7 +1254,7 @@ export function Store({
                         <div className={`flex items-start gap-3 overflow-x-auto pb-1 scrollbar-hide ${publications.length + (isOwner ? 1 : 0) <= 4 ? 'justify-center' : ''}`}>
                             {isOwner && (
                                 <button
-                                    onClick={() => setIsCreatingPublication(true)}
+                                    onClick={() => router.push(`/flash?novo=1&loja=${owner?.id ?? ""}`)}
                                     className="flex flex-col gap-1.5 flex-shrink-0 w-[92px] text-left"
                                 >
                                     <div
@@ -1213,7 +1264,7 @@ export function Store({
                                         <Plus size={22} style={{ color: '#f97316' }} />
                                     </div>
                                     <span className="text-[11px] font-semibold leading-tight" style={{ color: colors.textSecondary }}>
-                                        Nova publicação
+                                        Novo flash
                                     </span>
                                 </button>
                             )}
@@ -1281,7 +1332,8 @@ export function Store({
                         : ((goods.length === 0 || actions.servicesFirst) && services.length > 0 ? [servicesTab, productsTab, ...digitalTabs] : [productsTab, ...digitalTabs, servicesTab])
                             // 23/11/2026 (decisão do dono): aba sem nada some para quem visita (a dona continua vendo, para cadastrar)
                             .filter((t) => t.id === 'digital' || t.count > 0 || isOwner)
-                    return (catalogTabs)
+                    // com produtos E serviços, a grade é uma só: sem abas de produto e serviço (só Digitais, se houver)
+                    return (mistoNaGrade ? digitalTabs : catalogTabs)
                 })().map(tab => {
                     const isActive = activeTab === tab.id
                     return (
@@ -1329,7 +1381,7 @@ export function Store({
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: colors.textSecondary }} />
                                 <input
                                     type="text"
-                                    placeholder={activeTab === 'services' ? 'Buscar serviços...' : 'Buscar produtos...'}
+                                    placeholder={mistoNaGrade ? 'Buscar produtos e serviços...' : activeTab === 'services' ? 'Buscar serviços...' : 'Buscar produtos...'}
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
                                     className="w-full rounded-xl py-2 pl-9 pr-3 text-sm border focus:outline-none focus:ring-2 transition-all"
@@ -1341,6 +1393,15 @@ export function Store({
                                     } as React.CSSProperties}
                                 />
                             </div>
+                            <button
+                                onClick={() => setVitrineModo(vitrineModo === 'grade' ? 'lista' : 'grade')}
+                                aria-label={vitrineModo === 'grade' ? 'Mudar para lista' : 'Mudar para grade'}
+                                title={vitrineModo === 'grade' ? 'Mudar para lista' : 'Mudar para grade'}
+                                className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition active:scale-95"
+                                style={{ background: '#f97316', color: '#fff' }}
+                            >
+                                {vitrineModo === 'grade' ? <LayoutGrid size={18} /> : <Rows3 size={18} />}
+                            </button>
                         </div>
                         )}
 
@@ -1435,15 +1496,37 @@ export function Store({
                                         <span className="text-[10px] font-black px-1.5 py-px rounded-full" style={{ background: `${colors.border}55`, color: colors.textSecondary }}>{products.length}</span>
                                     </button>
                                     {!isCollapsed && (
-                                    <div className={(activeTab === 'services') && (actions.serviceRows || goods.length === 0) ? 'relative flex flex-col pl-5' : 'grid grid-cols-2 sm:grid-cols-3 gap-2'}>
+                                    <div className={linhasDeServicos ? 'relative flex flex-col pl-5' : vitrineModo === 'lista' ? 'flex flex-col gap-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-2'}>
                                         {/* 23/11/2026 (decisão do dono): serviços em LINHA DO TEMPO — um fio vertical com um ponto por serviço, compacto */}
-                                        {(activeTab === 'services') && (actions.serviceRows || goods.length === 0) && <span aria-hidden className="absolute left-[7px] top-3 bottom-3 w-[2px] rounded-full" style={{ background: `${colors.border}` }} />}
+                                        {linhasDeServicos && <span aria-hidden className="absolute left-[7px] top-3 bottom-3 w-[2px] rounded-full" style={{ background: `${colors.border}` }} />}
                                         {products.map(product => {
                                             const isHourly = product.price_type === 'hourly'
+                                            if (vitrineModo === 'lista' && !linhasDeServicos) {
+                                                return (
+                                                    <div
+                                                        key={product.id}
+                                                        id={`produto-${product.id}`}
+                                                        onClick={(e) => handleProductClick(product, e)}
+                                                        className="flex gap-3 rounded-2xl p-2 cursor-pointer transition active:scale-[0.99]"
+                                                        style={{ background: colors.surface, border: `1px solid ${colors.border}` }}
+                                                    >
+                                                        <div className="w-24 h-24 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: colors.accentLight }}>
+                                                            {product.image_url ? <img src={product.image_url} className="w-full h-full object-cover" alt="" /> : <span className="text-[11px] font-medium" style={{ color: colors.textSecondary }}>Sem imagem</span>}
+                                                        </div>
+                                                        <div className="min-w-0 flex-1 flex flex-col gap-2 py-0.5">
+                                                            <h4 className="text-[14px] font-black leading-snug line-clamp-2" style={{ color: colors.textPrimary }}>{product.name}</h4>
+                                                            {product.description && <p className="text-[12px] leading-snug line-clamp-2" style={{ color: colors.textSecondary }}>{product.description}</p>}
+                                                            <div className="mt-auto">{renderBotoes(product)}</div>
+                                                        </div>
+                                                    </div>
+                                                )
+                                            }
                                             const hasImage = !!product.image_url
+                                            // sem valor: o mesmo card com foto, e o botão de chat no lugar do preço
+                                            const semValor = !!product.price_unset && !product.is_free
 
                                             // v3, lojas de atendimento e mistas: serviços em LINHAS (foto pequena, nome, duração e preço, botão Agendar)
-                                            if ((activeTab === 'services') && (actions.serviceRows || goods.length === 0)) {
+                                            if (linhasDeServicos) {
                                                 return (
                                                     <div
                                                         key={product.id}
@@ -1478,7 +1561,7 @@ export function Store({
                                                 )
                                             }
 
-                                            if (!hasImage) {
+                                            if (!hasImage && !semValor) {
                                                 return (
                                                     <div
                                                         key={product.id}
@@ -1551,24 +1634,12 @@ export function Store({
                                                             </span>
                                                         )}
                                                         {/* nome e valor DENTRO da imagem: o valor fica do lado direito do nome */}
-                                                        <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 pt-10 flex items-end gap-2" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0))' }}>
-                                                            <span className="flex-1 min-w-0 text-[14px] font-black leading-tight line-clamp-2" style={{ color: '#fff' }}>{product.name}</span>
-                                                            <span className="flex-shrink-0 text-[14px] font-black whitespace-nowrap" style={{ color: '#fff' }}>
-                                                                R$ {(product.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                                                {isHourly && <span className="text-[10px] ml-0.5 opacity-80">/h</span>}
-                                                            </span>
+                                                        <div className="absolute inset-x-0 bottom-0 px-3 pb-3 pt-10 flex flex-col gap-2" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0))' }}>
+                                                            <span className="text-[14px] font-black leading-tight line-clamp-2" style={{ color: '#fff' }}>{product.name}</span>
+                                                            {renderBotoes(product)}
                                                         </div>
                                                     </div>
                                                     <div className={('pt-1.5 px-0.5')}>
-                                                        {(product.type === 'service') && !!owner?.allow_scheduling && !isOwner && (
-                                                            <button
-                                                                onClick={e => { e.stopPropagation(); setScheduleProductId(product.id); setShowScheduleModal(true) }}
-                                                                className="mt-1.5 w-full h-9 rounded-full text-[12px] font-black flex items-center justify-center gap-1.5 transition active:scale-95"
-                                                                style={{ background: 'linear-gradient(135deg, #f97316, #dc2626)', color: '#fff' }}
-                                                            >
-                                                                <Calendar size={13} /> Agendar
-                                                            </button>
-                                                        )}
                                                         {isOwner && (
                                                             <div className="mt-1.5 flex items-center gap-1.5">
                                                                 <button

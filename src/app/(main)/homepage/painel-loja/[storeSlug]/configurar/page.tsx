@@ -7,7 +7,7 @@ import AgendaHorarioV4 from '@/v4/screens/AgendaHorarioV4'
 import { useParams, useSearchParams } from 'next/navigation'
 import FrameV4 from '@/v4/screens/FrameV4'
 import IdentidadeLojaV4 from '@/v4/screens/IdentidadeLojaV4'
-import PublicacoesLojaV4 from '@/v4/screens/PublicacoesLojaV4'
+import PublicacoesViramFlash from '@/components/flash/PublicacoesViramFlash'
 import ServicosLojaV4 from '@/v4/screens/ServicosLojaV4'
 import AgendaLojaV4 from '@/v4/screens/AgendaLojaV4'
 import PlanoLojaV4 from '@/v4/screens/PlanoLojaV4'
@@ -30,7 +30,7 @@ export default function V4ConfigurarLoja() {
     if (sp.get('secao') === 'agenda') return <FrameV4><AgendaLojaV4 storeSlug={slug} cor={cor} /></FrameV4>
     if (sp.get('secao') === 'horarios') return <FrameV4><StoreHorariosV4 slug={slug} /></FrameV4>
     if (sp.get('secao') === 'servicos') return <FrameV4><ServicosLojaV4 storeSlug={slug} cor={cor} /></FrameV4>
-    if (sp.get('secao') === 'publicacoes') return <FrameV4><div className="mt-2"><PublicacoesLojaV4 alvo={{ tipo: 'loja', storeSlug: slug }} cor={cor} /></div></FrameV4>
+    if (sp.get('secao') === 'publicacoes') return <FrameV4><div className="mt-2"><PublicacoesViramFlash /></div></FrameV4>
     return <FrameV4><PainelLojaV4 /></FrameV4>
 }
 

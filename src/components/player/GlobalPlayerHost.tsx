@@ -18,6 +18,8 @@ const KEY = (userId: string) => `iuser_player_last_${userId}`
 export default function GlobalPlayerHost() {
     const { userId } = useProfile()
     const audio = useRef<HTMLAudioElement>(null)
+    const mudo = usePlayerStore((st) => st.muted)
+    useEffect(() => { if (audio.current) audio.current.muted = mudo }, [mudo])
     const item = usePlayerStore((s) => s.item)
     const loadToken = usePlayerStore((s) => s.loadToken)
     const restored = useRef<string | null>(null)

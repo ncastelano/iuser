@@ -1,3 +1,4 @@
+import type { Sticker } from '@/modules/stickers/domain'
 // Regras puras do ciclo do Flash (sem React, sem banco). As posições, a ordem e as regras de não repetir
 // vêm do banco (get_flash_cycle_config). Doc: docs/estudos/2026-12-23-flash-ciclo-regras.md
 // Rodar: npm run test:flash-cycle
@@ -21,6 +22,8 @@ export type CycleSettings = {
 }
 
 export type CycleItem = {
+    /** figurinhas do flash (sem elas, o cartão só mostra a foto e o texto) */
+    stickers?: Sticker[]
     key: string
     /** id da coisa (produto, perfil ou loja), para curtir/comentar/seguir */
     id: string | null
@@ -33,6 +36,8 @@ export type CycleItem = {
     store: { id: string; name: string; slug: string; logoUrl: string | null } | null
     imageUrl: string | null
     distanceKm: number | null
+    /** vídeo do flash (se houver): toca no card e define a duração da postagem */
+    videoUrl?: string | null
 }
 
 /** Uma posição já escolhida para o feed. `item` é null quando a posição está vazia e o banco pede para mostrar o aviso. */
@@ -63,6 +68,11 @@ export function repetido(i: CycleItem, recentes: CycleEntry[], settings: CycleSe
     return recentes.slice(-settings.author_window).some((e) => e.item !== null && autorDoItem(e.item) === autor)
 }
 
+/** Já apareceu nesta rodada das posições (uma volta pelas 19 categorias)? Compara o item e o destino dele. */
+export function jaNaRodada(i: CycleItem, rodada: Set<string>): boolean {
+    return chavesDoItem(i).some((c) => rodada.has(c))
+}
+
 export type Escolha =
     | { tipo: 'item'; slot: CycleSlot; indice: number; cursor: number }
     | { tipo: 'vazia'; slot: CycleSlot; cursor: number }
@@ -84,6 +94,8 @@ export function escolherProximo(args: {
     mostrados: Set<string>
     /** passada de socorro: ignora as janelas de autor e de item (quem acabou de passar pode voltar), mas nunca o que já foi mostrado */
     ignorarJanelas?: boolean
+    /** o que já apareceu nesta rodada das posições: prefere o que ainda não apareceu, mas aceita repetir se não houver outro */
+    rodada?: Set<string>
 }): Escolha {
     const { slots, buffers, feitas, recentes, settings, mostrados } = args
     const n = slots.length
@@ -93,7 +105,11 @@ export function escolherProximo(args: {
         const slot = slots[idx]
         if (settings.no_same_kind_in_row && args.ultimo && slot.key === args.ultimo.key && n > 1) continue
         const fila = buffers[slot.key] || []
-        const indice = fila.findIndex((i) => !repetido(i, recentes, settings, mostrados, !!args.ignorarJanelas))
+        const livre = (i: CycleItem) => !repetido(i, recentes, settings, mostrados, !!args.ignorarJanelas)
+        const rodada = args.rodada || new Set<string>()
+        // preferência: primeiro o que ainda não apareceu nesta rodada; sem outro item, mostra um que já apareceu
+        let indice = fila.findIndex((i) => livre(i) && !jaNaRodada(i, rodada))
+        if (indice < 0) indice = fila.findIndex(livre)
         if (indice >= 0) return { tipo: 'item', slot, indice, cursor: (idx + 1) % n }
         // sem item: se a posição já foi esgotada e o banco não quer silêncio, mostra o aviso da posição
         if (feitas.has(slot.key) && !settings.skip_empty_silently) return { tipo: 'vazia', slot, cursor: (idx + 1) % n }

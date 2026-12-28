@@ -77,11 +77,14 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
     }, [userId])
     // a corrida em andamento agora é o botão flutuante (CorridaFlutuanteV4); a barra só guarda onde o voo pousa
     const linhaRef = useRef<HTMLDivElement>(null)
-    const linkAtivo = (href: string, key: string) => pathname === href || (key === 'procurar' && pathname === '/homepage')
+    // o Flash mora em /flash (o endereço /homepage/flash só redireciona): a aba fica marcada nas duas
+    const linkAtivo = (href: string, key: string) => pathname === href || (key === 'procurar' && pathname === '/homepage') || (key === 'flash' && (pathname === '/flash' || pathname.startsWith('/flash/')))
     const estilo = (ativo: boolean) => ({ color: ativo ? c.ativoTexto : c.inativo, fontWeight: ativo ? 700 : 500 })
     return (
-        <nav data-claro-skip data-v4-barra="" className={`${fixed ? 'fixed bottom-[var(--staging-banner-h,0px)] inset-x-0' : 'sticky bottom-[var(--staging-banner-h,0px)]'} z-40 border-t flex flex-col pb-[env(safe-area-inset-bottom)]`} style={{ background: c.fundo, borderColor: c.borda }}>
+        <nav data-claro-skip data-v4-barra="" className={`${fixed ? 'fixed bottom-[var(--staging-banner-h,0px)] inset-x-0' : 'sticky bottom-[var(--staging-banner-h,0px)]'} z-40 flex flex-col`} style={{ background: 'transparent' }}>
+            {/* a faixa de avisos fica por fora da peça sólida: quando está vazia a pessoa vê o que tem atrás */}
             {faixa}
+            <div className="border-t flex flex-col pb-[env(safe-area-inset-bottom)]" style={{ background: c.fundo, borderColor: c.borda }}>
             {/* a música tocando (ou pausada): barra fina logo abaixo da faixa de avisos (NavbarV4 é usado pela home e pelas páginas da v4) */}
             <MiniPlayerV4 claro={claro} />
             {/* sacola (itens e total) e pedidos em andamento: as mesmas faixas da barra da v3 */}
@@ -125,6 +128,7 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
                 </span>
                 Eu
             </button>
+            </div>
             </div>
         </nav>
     )

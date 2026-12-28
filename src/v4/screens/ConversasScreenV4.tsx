@@ -4,6 +4,8 @@
 // desenho novo: lista em cartões, balões laranja (meus) e cinza do tema (dos outros), campo em pílula.
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import ChatLinkPreviews from '@/components/chat/ChatLinkPreviews'
+import { urlsIn } from '@/lib/chatLinks'
 import { useRouter } from '@/v4/useRouterV4'
 import Link from 'next/link'
 import { ArrowLeft, Camera, Image as ImageIcon, MapPin, MessageCircle, Mic, Plus, Search, Send, Store as StoreIcon, X } from 'lucide-react'
@@ -41,7 +43,7 @@ interface ConversationRow {
 }
 
 interface Message { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; kind?: string; viewed_at?: string | null; loc_lat?: number | null; loc_lng?: number | null; loc_updated_at?: string | null; loc_expires_at?: string | null; loc_stopped?: boolean; view_once?: boolean; media_seconds?: number | null; reply_to_id?: string | null; edited_at?: string | null; deleted_at?: string | null }
-const MSG_COLS = 'id, conversation_id, sender_id, content, created_at, kind, viewed_at, loc_lat, loc_lng, loc_updated_at, loc_expires_at, loc_stopped, view_once, media_seconds, reply_to_id, edited_at, deleted_at'
+const MSG_COLS = 'id, conversation_id, sender_id, content, created_at, kind, viewed_at, loc_lat, loc_lng, loc_updated_at, loc_expires_at, loc_stopped, view_once, media_seconds, reply_to_id, edited_at, deleted_at, ref_flash_id'
 
 interface MyStore { id: string; name: string; storeSlug: string; logoUrl: string | null }
 
@@ -65,6 +67,35 @@ function avatarUrlOf(r: { other_avatar: string | null; other_is_store: boolean }
 }
 
 /** Foto redonda (ou quadrada para lojas) com a inicial quando não há imagem. */
+/** Cartão do flash dentro da conversa: a foto (ou o texto), o autor, e um toque que abre o flash. */
+function FlashCartao({ id, borda, cheio }: { id: string; borda?: string; cheio?: boolean }) {
+    const router = useRouter()
+    const [f, setF] = useState<{ content: string; media_url: string | null; media_type: string | null; author_name: string | null } | null>(null)
+    useEffect(() => {
+        let vivo = true
+        void (async () => {
+            const { data } = await supabase.rpc('get_flash_share_cards', { p_flashes: [id] })
+            const r = ((data || []) as { content: string; media_url: string | null; media_type: string | null; author_name: string | null }[])[0]
+            if (vivo) setF(r || null)
+        })()
+        return () => { vivo = false }
+    }, [id])
+    const img = f?.media_url && f.media_type !== 'video' ? (/^https?:\/\//.test(f.media_url) ? f.media_url : f.media_url.startsWith('product-images:') ? supabase.storage.from('product-images').getPublicUrl(f.media_url.slice('product-images:'.length)).data.publicUrl : supabase.storage.from('flash-media').getPublicUrl(f.media_url).data.publicUrl) : null
+    return (
+        <button type="button" onClick={(e) => { e.stopPropagation(); router.push(`/flash?de=${id}`) }}
+            className={`inline-flex items-center w-full text-left ${cheio ? '' : 'max-w-[260px]'}`}
+            style={{ padding: '6px 12px 6px 6px', borderRadius: 14, background: cheio ? '#f97316' : 'rgba(0,0,0,0.42)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', color: '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.25)', border: borda || 'none' }}>
+            <span style={{ position: 'relative', width: 46, height: 46, borderRadius: 8, overflow: 'hidden', background: '#f97316', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 8, fontSize: 10, fontWeight: 900 }}>
+                {img ? <img src={img} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : 'FLASH'}
+            </span>
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: 900, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Flash de {f?.author_name || '…'}</span>
+                <span style={{ marginTop: 2, fontSize: 11, fontWeight: 700, opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>{f ? (f.content || 'Ver o flash') : 'Carregando…'}</span>
+            </span>
+        </button>
+    )
+}
+
 function Foto({ url, nome, loja, tamanho }: { url: string | null; nome: string | null; loja: boolean; tamanho: number }) {
     const inicial = (nome || '?').replace('@', '').charAt(0).toUpperCase()
     return (
@@ -86,6 +117,20 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
     const [mensagens, setMensagens] = useState<Message[]>([])
     const [carregando, setCarregando] = useState(true)
     const [texto, setTexto] = useState('')
+    // o que está sendo escrito só vira prévia de link depois de uma pausa (não busca a cada letra)
+    const [textoPrevia, setTextoPrevia] = useState('')
+    useEffect(() => { const t = setTimeout(() => setTextoPrevia(texto), 700); return () => clearTimeout(t) }, [texto])
+    // veio de uma postagem (?sobre=tipo:id&assunto=título): o texto já fala dela e o cartão vai na primeira mensagem
+    const sobreParam = useSearchParams().get('sobre')
+    const assuntoParam = useSearchParams().get('assunto')
+    const [refSobre, setRefSobre] = useState<Record<string, string> | null>(null)
+    useEffect(() => {
+        if (!sobreParam) return
+        const [kind, id] = sobreParam.split(':')
+        const coluna = kind === 'product' ? 'ref_product_id' : kind === 'store' ? 'ref_store_id' : kind === 'profile' ? 'ref_profile_id' : kind === 'flash' ? 'ref_flash_id' : null
+        setRefSobre(coluna && id ? { [coluna]: id } : null)
+        setTexto((t) => t || (kind === 'flash' ? `Oi! Vi o seu flash${assuntoParam ? ` "${assuntoParam}"` : ''}.` : `Oi! Vi a sua postagem${assuntoParam ? ` "${assuntoParam}"` : ''}.`))
+    }, [sobreParam, assuntoParam])
     const [enviando, setEnviando] = useState(false)
     const [menuMsg, setMenuMsg] = useState<Message | null>(null)
     const [respondendo, setRespondendo] = useState<Message | null>(null)
@@ -199,11 +244,11 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
         setEnviando(true)
         const { data, error } = await supabase
             .from('direct_messages')
-            .insert({ conversation_id: convId, sender_id: userId, content: conteudo, reply_to_id: respondendo?.id ?? null })
+            .insert({ conversation_id: convId, sender_id: userId, content: conteudo, reply_to_id: respondendo?.id ?? null, ...(refSobre || {}) })
             .select(MSG_COLS).single()
         setEnviando(false)
         if (error) return
-        setRespondendo(null); setTexto('')
+        setRespondendo(null); setTexto(''); setRefSobre(null)
         setMensagens((prev) => (prev.some((x) => x.id === (data as Message).id) ? prev : [...prev, data as Message]))
         onLidaRef.current()
         notifyChatMessage(convId)
@@ -315,7 +360,9 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
                                     {m.kind === 'video' && !m.view_once && <VideoBubble id={m.id} colors={ref} />}
                                     {m.kind === 'audio' && !m.view_once && <NormalAudio id={m.id} mine={minha} colors={ref} seconds={m.media_seconds} />}
                                     {m.kind === 'location' && <LocationBubble m={m as MediaMessage} mine={minha} colors={ref} onStop={async () => { await supabase.rpc('chat_stop_location', { p_msg: m.id }); setMensagens((prev) => prev.map((x) => (x.id === m.id ? { ...x, loc_stopped: true } : x))) }} />}
+                                    {(m as { ref_flash_id?: string | null }).ref_flash_id && <FlashCartao id={(m as { ref_flash_id?: string | null }).ref_flash_id as string} />}
                                     {(!m.kind || m.kind === 'text') && m.content}
+                                    {(!m.kind || m.kind === 'text') && !m.deleted_at && <ChatLinkPreviews content={m.content} colors={minha ? { ...ref, surface: '#ffffff', border: '#ffffff', textPrimary: '#111827', textSecondary: '#6b7280' } : ref} compact />}
                                 </>)}
                                 <span className="flex items-center justify-end gap-1 text-[10px] mt-0.5" style={{ opacity: 0.75 }}>
                                     {m.edited_at && !m.deleted_at && <span>editada ·</span>}
@@ -366,8 +413,21 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void enviarMidia('photo', f, null) }} />
             <input ref={fileCamRef} type="file" accept={PHOTO_ACCEPT} capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void enviarMidia('photo', f, null) }} />
 
+            {/* parte de baixo da conversa (moldura preta): o cartão do flash, se a conversa veio de um, e o campo de escrever */}
+            <div className="flex flex-col flex-shrink-0 rounded-2xl overflow-hidden -mx-3 -mt-1" style={{ border: '2px solid #000' }}>
+            {/* a conversa veio de um flash: o cartão dele fica em cima do campo, até a primeira mensagem sair */}
+            {refSobre?.ref_flash_id && (
+                <div className="relative w-full min-w-0">
+                    <FlashCartao id={refSobre.ref_flash_id} cheio />
+                    <button type="button" onClick={() => setRefSobre(null)} aria-label="Tirar o flash desta mensagem" className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white" style={{ background: '#dc2626' }}><X size={11} strokeWidth={3} /></button>
+                </div>
+            )}
+            {/* o link colado aparece aqui, com o mesmo cartão das mensagens, antes de enviar */}
+            {textoPrevia.trim() && urlsIn(textoPrevia).length > 0 && (
+                <div className="px-2 pt-2"><ChatLinkPreviews content={textoPrevia} colors={ref} compact max={2} laranja cheio onRemover={(u) => setTexto((t) => t.split(/(\s+)/).filter((tok) => !(tok.trim() && urlsIn(tok).includes(u))).join('').trim())} /></div>
+            )}
             {/* campo de escrever: pílula */}
-            <div className="flex items-end gap-2 pt-2 flex-shrink-0">
+            <div className={`flex gap-2 flex-shrink-0 px-2 ${refSobre?.ref_flash_id ? "items-end pt-2 pb-2" : "items-center py-2"}`} style={{ background: ref.fundo }}>
                 <button onClick={() => setAnexosAbertos((o) => !o)} disabled={enviandoMidia} aria-label="Anexos" aria-expanded={anexosAbertos}
                     className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-95"
                     style={{ background: anexosAbertos ? LARANJA : ref.cinza, color: anexosAbertos ? '#ffffff' : LARANJA }}>
@@ -388,7 +448,7 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
                         rows={1} maxLength={2000}
                         placeholder="Escreva uma mensagem…"
                         className="flex-1 resize-none rounded-full px-4 py-2.5 text-[14.5px] outline-none max-h-32"
-                        style={{ background: ref.cinza, color: ref.texto }}
+                        style={{ background: ref.cinza, color: ref.texto, border: '1px solid #9ca3af' }}
                     />
                 )}
                 {!gravador.recording && !texto.trim() && !editando ? (
@@ -401,6 +461,7 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
                         <Send size={18} />
                     </button>
                 )}
+            </div>
             </div>
 
             <MessageMenu
@@ -572,7 +633,7 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
                     {/* conversa aberta */}
                     <div className={`${aberta ? 'flex' : 'hidden md:flex'} flex-col min-h-0 min-w-0 rounded-3xl p-3`} style={{ background: cor.cinza }}>
                         {aberta && userId ? (
-                            <Conversa key={aberta.id} conversa={aberta} userId={userId} cor={cor} onVoltar={() => trocar({ c: null })} onLida={() => { carregar(); contarNaoLidas() }} />
+                            <Conversa key={aberta.id} conversa={aberta} userId={userId} cor={cor} onVoltar={() => { const sobre = search.get('sobre'); if (sobre?.startsWith('flash:')) { router.push('/flash'); return } trocar({ c: null }) }} onLida={() => { carregar(); contarNaoLidas() }} />
                         ) : (
                             <div className="m-auto p-8 text-center flex flex-col items-center gap-2">
                                 <MessageCircle size={40} style={{ color: cor.sub, opacity: 0.5 }} />

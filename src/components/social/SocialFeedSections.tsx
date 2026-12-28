@@ -118,7 +118,7 @@ export function StorePublicationsSection({ colors }: { colors: any }) {
                     {pubs.map((p) => {
                         const [c1, c2] = flashGradient(p.id)
                         return (
-                            <button key={p.id} onClick={() => router.push(`/publicacoes/${p.slug || p.id}`)} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl overflow-hidden relative text-left transition active:scale-95" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
+                            <button key={p.id} onClick={() => router.push(`/flash?de=${p.id}`)} className="snap-start flex-shrink-0 w-[128px] h-[210px] rounded-3xl overflow-hidden relative text-left transition active:scale-95" style={{ background: `linear-gradient(160deg, ${c1}, ${c2})` }}>
                                 {p.image && <img src={p.image} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                                 {!p.image && <span className="absolute inset-0 flex items-center justify-center px-3 pb-12 text-white text-[14px] font-black leading-tight text-center line-clamp-6" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.25)' }}>{p.title}</span>}
                                 <span className="absolute inset-x-0 bottom-0 h-28" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)' }} />
