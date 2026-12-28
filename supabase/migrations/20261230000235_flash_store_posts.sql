@@ -9,6 +9,7 @@ create policy flashes_insert on public.flashes for insert to authenticated
   with check (author_id = (select auth.uid()) and origin_publication_id is null
               and (store_id is null or exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid()))));
 
+drop function if exists public.get_flash_feed(text, integer, timestamp with time zone, text);
 CREATE OR REPLACE FUNCTION public.get_flash_feed(p_mode text DEFAULT 'all'::text, p_limit integer DEFAULT 20, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_kind text DEFAULT NULL::text)
  RETURNS TABLE(kind text, id uuid, created_at timestamp with time zone, author_id uuid, author_name text, author_slug text, author_avatar text, title text, content text, media_url text, media_type text, like_count integer, comment_count integer, share_count integer, liked boolean, following boolean, link text, place_label text)
  LANGUAGE sql
