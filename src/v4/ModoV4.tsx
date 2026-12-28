@@ -8,16 +8,15 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
 import { supabase } from '@/lib/supabase/client'
 import { lockBodyScroll } from '@/lib/bodyScrollLock'
-import HomeLocationChip from '@/components/location/HomeLocationChip'
-import { MapPin, ChevronRight } from 'lucide-react'
-import { shortPlace } from '@/lib/myLocation'
+import CarrinhoBotaoV4 from './CarrinhoBotaoV4'
+import AvisosBotaoV4 from './AvisosBotaoV4'
 
 // Cores do menu conforme o tema da v4 (claro ou escuro): nada fixo no escuro
 type Paleta = { fundo: string; texto: string; sub: string; cartao: string; borda: string; tracejado: string; fechar: string; overlay: string }
 const PALETA_CLARO: Paleta = { fundo: '#ffffff', texto: '#0b0d10', sub: '#71717a', cartao: '#f4f5f7', borda: '#e4e4e7', tracejado: '#d4d4d8', fechar: '#f4f5f7', overlay: 'rgba(11,13,16,0.35)' }
 const PALETA_ESCURO: Paleta = { fundo: '#0b0d10', texto: '#f4f6f0', sub: '#a1a1aa', cartao: '#161a20', borda: '#2a2f38', tracejado: '#2a2f38', fechar: '#161a20', overlay: 'rgba(0,0,0,0.6)' }
 
-type Loja = { id: string; name: string; slug: string; logo: string | null; endereco: string | null }
+type Loja = { id: string; name: string; slug: string; logo: string | null }
 type Veiculo = { slug: string; kind: string | null; model: string | null; photo: string | null }
 
 const ROTULO_VEICULO: Record<string, string> = { carro: 'Carro', moto: 'Moto', bicicleta: 'Bicicleta' }
@@ -50,7 +49,7 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
             supabase.from('driver_vehicles').select('vehicle_kind, vehicle_slug, car_model, car_photo_url').eq('driver_id', userId),
         ]).then(([{ data: sts }, { data: veh }]) => {
             if (!vivo) return
-            setLojas((sts || []).map((s: any) => ({ id: s.id, name: s.name, slug: s.storeSlug, logo: arquivoPublico('store-logos', s.logo_url), endereco: s.store_address || null })))
+            setLojas((sts || []).map((s: any) => ({ id: s.id, name: s.name, slug: s.storeSlug, logo: arquivoPublico('store-logos', s.logo_url) })))
             setVeiculos((veh || []).map((v: any) => ({ slug: v.vehicle_slug, kind: v.vehicle_kind, model: v.car_model, photo: arquivoPublico('driver-car-photos', v.car_photo_url) })))
             setCarregou(true)
         })
@@ -90,17 +89,24 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    <Cartao
-                        titulo={profileName || 'Pessoa'}
-                        subtitulo="Comprar, contratar, publicar"
-                        imagem={avatarUrl}
-                        icone={<User size={20} color="#ffffff" />}
-                        cor="#2563eb"
-                        P={P}
-                        onClick={() => ir('/homepage/painel-perfil', 'pessoa')}
-                    />
-                    {/* local da PESSOA: é ele que o modo pessoa e o de motorista usam para medir "perto" */}
-                    <div className="-mt-1 px-1"><HomeLocationChip userId={userId} /></div>
+                    <div className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                            <Cartao
+                                titulo={profileName || 'Pessoa'}
+                                subtitulo="Comprar, contratar, publicar"
+                                imagem={avatarUrl}
+                                icone={<User size={20} color="#ffffff" />}
+                                cor="#2563eb"
+                                P={P}
+                                onClick={() => ir('/homepage/painel-perfil', 'pessoa')}
+                            />
+                        </div>
+                        {/* carrinho: o mesmo destino do item Itens da barra */}
+                        <div className="flex items-center gap-2">
+                        <CarrinhoBotaoV4 cor={P.texto} fundo={P.cartao} borda={P.borda} tamanho={64} />
+                        <AvisosBotaoV4 cor={P.texto} fundo={P.cartao} borda={P.borda} tamanho={64} />
+                        </div>
+                    </div>
 
                     {lojas.map((l) => (
                         <div key={l.id} className="flex flex-col gap-1.5">
@@ -113,19 +119,6 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
                                 P={P}
                                 onClick={() => ir(`/homepage/painel-loja/${encodeURIComponent(l.slug)}`, 'loja')}
                             />
-                            {/* local DA LOJA (cada loja tem o seu): o toque leva a Editar loja > Dados, onde se troca */}
-                            <button
-                                onClick={() => ir(`/homepage/editar-loja/${encodeURIComponent(l.slug)}?secao=dados`, 'loja')}
-                                className="flex items-center gap-2 rounded-full px-3 h-9 mx-1 text-left transition active:scale-[0.99]"
-                                style={{ background: P.cartao, border: `1px solid ${P.borda}`, color: P.texto }}
-                                aria-label={`Local da loja ${l.name}`}
-                            >
-                                <MapPin size={15} className="flex-shrink-0" style={{ color: '#f97316' }} />
-                                <span className="min-w-0 flex-1 truncate text-[13px] font-bold">
-                                    {l.endereco ? <>Loja em {shortPlace(l.endereco)}</> : 'Sem endereço da loja'}
-                                </span>
-                                <span className="flex-shrink-0 text-[12px] font-black flex items-center" style={{ color: '#f97316' }}>{l.endereco ? 'Mudar' : 'Definir'}<ChevronRight size={14} /></span>
-                            </button>
                         </div>
                     ))}
 

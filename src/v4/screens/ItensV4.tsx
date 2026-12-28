@@ -8,8 +8,7 @@ import { useRouter } from '@/v4/useRouterV4'
 import { ShoppingBag, CalendarCheck, PlayCircle, ChevronRight, RotateCcw } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
-import { Spinner } from '@/components/Spinner'
-import DigitalLibrary from '@/components/digital/DigitalLibrary'
+import BibliotecaDigitalV4 from './BibliotecaDigitalV4'
 import { ITEMS_VIEWS, loadMyServices, loadOwnedProducts, repeatOrder, type ItemsView, type MyService, type OwnedProductCard } from '@/modules/items'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 
@@ -42,7 +41,7 @@ export default function ItensV4({ ver }: { ver: ItemsView }) {
 
     const cartao = { background: colors.surface, border: `1px solid ${colors.border}` }
     const vazio = (texto: string) => <p className="rounded-2xl p-4 text-[13px]" style={{ ...cartao, color: colors.textSecondary }}>{texto}</p>
-    const carregando = <div className="py-6 flex justify-center"><Spinner size={22} color={ORANGE} /></div>
+    const carregando = <div className="py-6 flex justify-center"><span className="inline-block w-6 h-6 rounded-full border-2 border-orange-200 border-t-orange-500 animate-spin" /></div>
     const titulo = (texto: string, mais?: ItemsView) => (
         <div className="flex items-center justify-between mt-5 mb-2">
             <h2 className="text-[15px] font-black" style={{ color: colors.textPrimary }}>{texto}</h2>
@@ -109,7 +108,7 @@ export default function ItensV4({ ver }: { ver: ItemsView }) {
             </div>
 
             {view === 'digitais' ? (
-                <div className="mt-3"><DigitalLibrary userId={userId} v4 /></div>
+                <div className="mt-3"><BibliotecaDigitalV4 userId={userId} /></div>
             ) : view === 'produtos' ? (
                 <div className="mt-3">{products === null ? carregando : products.length ? listaProdutos(products) : vazio('Os produtos que você comprar aparecem aqui depois que o pedido for concluído.')}</div>
             ) : view === 'servicos' ? (
@@ -121,7 +120,7 @@ export default function ItensV4({ ver }: { ver: ItemsView }) {
                     {titulo('Serviços', services && services.length > 6 ? 'servicos' : undefined)}
                     {services === null ? carregando : services.length ? listaServicos(services.slice(0, 6)) : vazio('Nenhum serviço agendado ainda.')}
                     {titulo('Digitais')}
-                    <DigitalLibrary userId={userId} v4 />
+                    <BibliotecaDigitalV4 userId={userId} />
                     <p className="mt-4 flex items-center gap-2 text-[12px]" style={{ color: colors.textSecondary }}><PlayCircle size={14} /> Cursos, músicas e programas liberados aparecem na aba Digitais.</p>
                 </>
             )}

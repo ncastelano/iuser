@@ -1,16 +1,6 @@
-import type { Metadata } from 'next'
-import { generatePublicationMetadata } from '@/lib/getOwnerMetadata'
-import PublicationClientPage from './PublicationClientPage'
+// /publicacoes/<slug> — as publicações agora são flash: o endereço leva ao Flash.
+import { redirect } from 'next/navigation'
 
-type Props = {
-    params: Promise<{ slug: string }>
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const resolvedParams = await params
-    return generatePublicationMetadata(resolvedParams.slug)
-}
-
-export default function Page() {
-    return <PublicationClientPage />
+export default function PublicacaoRedirect() {
+    redirect('/flash')
 }

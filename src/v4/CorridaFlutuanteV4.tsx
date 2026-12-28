@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { useRouter } from '@/v4/useRouterV4'
 import { IconeCorridaV4 } from './IconeCorridaV4'
 import { useEstadoPedidosV4, faseDoPedido, corDaFase, iniciarVooSaida, ultimoRetanguloDoCard } from './pedidosVivosV4'
+import { useAcaoTempoReal } from './AvisoBarraV4'
 
 type Canto = 'tl' | 'tr' | 'bl' | 'br'
 const CHAVE = 'iuser_corrida_canto'
@@ -118,7 +119,96 @@ export default function CorridaFlutuanteV4() {
     // só existe enquanto há corrida, nas telas da v4; não aparece na própria pedir-motorista
     // nem na home com o card da corrida à vista (o card já é o botão)
     const naHome = pathname === '/homepage'
-    if (!pedido || !fase || !pathname.startsWith('/homepage') || pathname.startsWith('/homepage/pedir-motorista') || (naHome && cardVisivel)) return null
+    const naPedir = pathname.startsWith('/homepage/pedir-motorista')
+    const visivel = !!pedido && !!fase && pathname.startsWith('/homepage') && !naPedir && !(naHome && cardVisivel)
+
+    // o botão VOA para o aviso da navbar (o card "Buscando um motorista") e some nele, como se tivesse se transformado
+    const acaoAviso = useAcaoTempoReal({ semCorrida: naPedir })
+    const avisoCorrida = acaoAviso?.destino === '/pedir-motorista'
+    const botaoRef = useRef<HTMLButtonElement>(null)
+    const voandoRef = useRef(false)
+    const [noAviso, setNoAviso] = useState(false)
+    // layout effect: o voo começa antes da primeira pintura do botão, então ele não aparece no canto por um instante
+    useLayoutEffect(() => {
+        if (!avisoCorrida) { setNoAviso(false); voandoRef.current = false; return }
+        if (!visivel || noAviso || voandoRef.current) return
+        const botao = botaoRef.current
+        // o alvo é o ÍCONE do card de aviso: o botão pousa nele e vira o card
+        const alvo = document.querySelector<HTMLElement>('[data-aviso-corrida-icone]') ?? document.querySelector<HTMLElement>('[data-aviso-corrida]')
+        if (!botao || !alvo || typeof botao.animate !== 'function') return
+        // o voo começa JÁ, no mesmo quadro em que o botão nasce (sem passar pelo canto): sai do centro do card
+        const a = botao.getBoundingClientRect()
+        const aC = { x: a.left + a.width / 2, y: a.top + a.height / 2 }
+        const b = alvo.getBoundingClientRect()
+        const bC = { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+        const cartao = ultimoRetanguloDoCard()
+        const sC = cartao ? { x: cartao.left + cartao.width / 2, y: cartao.top + cartao.height / 2 } : aC
+        const S = { x: sC.x - aC.x, y: sC.y - aC.y }
+        const E = { x: bC.x - aC.x, y: bC.y - aC.y }
+        // controle quase na reta, com um leve arco para a esquerda (nunca para o lado de fora da tela)
+        const ctrl = { x: (S.x + E.x) / 2 - 0.1 * (E.y - S.y), y: (S.y + E.y) / 2 }
+        const DUR = 2600
+        const VOO = 0.9 // o voo ocupa 90% do tempo; o resto é o encaixe no aviso
+        const quadros: Keyframe[] = []
+        const N = 72
+        for (let i = 0; i <= N; i++) {
+            const u = i / N
+            const v = Math.min(u / VOO, 1)
+            const e = -(Math.cos(Math.PI * v) - 1) / 2 // ritmo suave: devagar, acelera, pousa devagar
+            const x = (1 - e) * (1 - e) * S.x + 2 * (1 - e) * e * ctrl.x + e * e * E.x
+            const y = (1 - e) * (1 - e) * S.y + 2 * (1 - e) * e * ctrl.y + e * e * E.y
+            const nasce = Math.min(u / 0.06, 1)           // aparece do card, crescendo
+            const sumiu = u < VOO ? 1 : Math.max(0, 1 - (u - VOO) / (1 - VOO)) // no aviso, some ao encaixar
+            // cresce do card e, ao chegar, fica do tamanho do ícone do aviso (≈ 0,7 do botão)
+            // o ícone do aviso tem o mesmo tamanho do botão: ao pousar, ele não encolhe
+            const sc = 0.4 + 0.6 * nasce
+            quadros.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${sc.toFixed(3)})`, opacity: (nasce * sumiu).toFixed(3), offset: u })
+        }
+        voandoRef.current = true
+        const anim = botao.animate(quadros, { duration: DUR, easing: 'linear', fill: 'forwards' })
+        // o aviso reage quando o botão chega nele
+        const reage = setTimeout(() => window.dispatchEvent(new Event('iuser-corrida-no-aviso')), DUR * VOO)
+        anim.onfinish = () => { voandoRef.current = false; setNoAviso(true) }
+        return () => { clearTimeout(reage); anim.cancel(); voandoRef.current = false }
+    }, [avisoCorrida, visivel, noAviso])
+
+    // VOLTA: quando a home mostra o card de novo, o botão sai do ícone do aviso e vai para o card (onde se funde)
+    const [voltando, setVoltando] = useState(false)
+    useEffect(() => {
+        if (naHome && cardVisivel && avisoCorrida && noAviso && !voltando) { setNoAviso(false); setVoltando(true) }
+    }, [naHome, cardVisivel, avisoCorrida, noAviso, voltando])
+    useLayoutEffect(() => {
+        if (!voltando) return
+        const botao = botaoRef.current
+        const icone = document.querySelector<HTMLElement>('[data-aviso-corrida-icone]')
+        if (!botao || !icone || typeof botao.animate !== 'function') { setVoltando(false); setNoAviso(true); return }
+        const a = botao.getBoundingClientRect()
+        const aC = { x: a.left + a.width / 2, y: a.top + a.height / 2 }
+        const i = icone.getBoundingClientRect()
+        const iC = { x: i.left + i.width / 2, y: i.top + i.height / 2 }
+        const cartao = ultimoRetanguloDoCard()
+        const fC = cartao ? { x: cartao.left + cartao.width / 2, y: cartao.top + cartao.height / 2 } : iC
+        const S = { x: iC.x - aC.x, y: iC.y - aC.y }
+        const E = { x: fC.x - aC.x, y: fC.y - aC.y }
+        const ctrl = { x: (S.x + E.x) / 2 + 0.1 * (E.y - S.y), y: (S.y + E.y) / 2 }
+        const N = 72
+        const quadros: Keyframe[] = []
+        for (let k = 0; k <= N; k++) {
+            const u = k / N
+            const v = Math.min(u / 0.9, 1)
+            const e = -(Math.cos(Math.PI * v) - 1) / 2
+            const x = (1 - e) * (1 - e) * S.x + 2 * (1 - e) * e * ctrl.x + e * e * E.x
+            const y = (1 - e) * (1 - e) * S.y + 2 * (1 - e) * e * ctrl.y + e * e * E.y
+            const surge = Math.min(u / 0.08, 1)                           // sai do ícone
+            const some = u < 0.8 ? 1 : Math.max(0, 1 - (u - 0.8) / 0.2)  // funde-se no card
+            quadros.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(1 - 0.75 * e).toFixed(3)})`, opacity: (surge * some).toFixed(3), offset: u })
+        }
+        const anim = botao.animate(quadros, { duration: 2200, easing: 'linear', fill: 'forwards' })
+        anim.onfinish = () => { setVoltando(false); setNoAviso(true) }
+        return () => anim.cancel()
+    }, [voltando])
+
+    if (!fase || (!visivel && !voltando) || (noAviso && !voltando)) return null
 
     return (
         <>
@@ -129,6 +219,7 @@ export default function CorridaFlutuanteV4() {
             `}</style>
             <button
                 key={marca.ciclo}
+                ref={botaoRef}
                 type="button"
                 onPointerDown={aoPressionar}
                 onPointerMove={aoMover}
@@ -142,8 +233,8 @@ export default function CorridaFlutuanteV4() {
                     width: TAMANHO,
                     height: TAMANHO,
                     // nasce com efeito sempre que aparece (na home, ou ao sair dela/da pedir motorista); durante o voo ele não nasce, o voo pousa nele
-                    animation: voo ? 'none' : 'iuCorridaEntra .5s cubic-bezier(.2,.8,.2,1) both',
-                    transition: arrastando ? 'none' : 'left .38s cubic-bezier(.2,.8,.2,1), right .38s cubic-bezier(.2,.8,.2,1), top .38s cubic-bezier(.2,.8,.2,1), bottom .38s cubic-bezier(.2,.8,.2,1), transform .2s ease',
+                    animation: avisoCorrida || voo ? 'none' : 'iuCorridaEntra .5s cubic-bezier(.2,.8,.2,1) both',
+                                        transition: arrastando ? 'none' : 'left .38s cubic-bezier(.2,.8,.2,1), right .38s cubic-bezier(.2,.8,.2,1), top .38s cubic-bezier(.2,.8,.2,1), bottom .38s cubic-bezier(.2,.8,.2,1), transform .2s ease',
                     transform: arrastando ? 'scale(1.08)' : 'scale(1)',
                     background: 'transparent',
                     cursor: arrastando ? 'grabbing' : 'pointer',

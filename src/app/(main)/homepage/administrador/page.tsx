@@ -1,7 +1,6 @@
-// /homepage/administrador — Administrador na v4 (tela própria da v4, dentro da moldura da v4).
-import FrameV4 from '@/v4/screens/FrameV4'
-import AdministradorV4 from '@/v4/screens/AdministradorV4'
+// /homepage/administrador — o Administrador agora mora no painel de perfil da v4 (lista de cards, uma página por seção).
+import { redirect } from 'next/navigation'
 
 export default function V4AdministradorPage() {
-    return <FrameV4><AdministradorV4 /></FrameV4>
+    redirect('/homepage/painel-perfil/administrador')
 }

@@ -1,9 +1,6 @@
-// /homepage/painel-perfil/publicacoes — as publicações da pessoa (sem loja), dentro do painel do perfil.
-'use client'
-
-import FrameV4 from '@/v4/screens/FrameV4'
-import PerfilPublicacoesV4 from '@/v4/screens/PerfilPublicacoesV4'
+// /homepage/painel-perfil/publicacoes — as publicações agora são flashes: o endereço antigo leva para o Meu Flash.
+import { redirect } from 'next/navigation'
 
 export default function V4PublicacoesPerfil() {
-    return <FrameV4><PerfilPublicacoesV4 /></FrameV4>
+    redirect('/homepage/painel-perfil/flash')
 }

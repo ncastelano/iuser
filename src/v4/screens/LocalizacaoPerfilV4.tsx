@@ -11,7 +11,7 @@ import { toast } from '@/lib/toast'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
-import LocationPicker from '@/components/LocationPicker'
+import LocalPerfilPickerV4 from './LocalPerfilPickerV4'
 import { Esqueleto } from '@/v4/Esqueleto'
 
 const LARANJA = '#f97316'
@@ -128,11 +128,10 @@ export default function LocalizacaoPerfilV4() {
             {!geral && <p className="text-[11.5px] font-semibold px-1" style={{ color: cor.sub }}>Ligue &quot;Mostrar no meu perfil&quot; para usar as outras opções.</p>}
 
             {escolhendo && createPortal(
-                <LocationPicker
+                <LocalPerfilPickerV4
                     initialLocation={temLocal ? { lat: local.store_lat as number, lng: local.store_lng as number, address: local.address || 'Local salvo', addressNumber: local.address_number || '', addressComplement: local.address_complement || '' } : null}
                     onSave={salvarLocal}
                     onClose={() => setEscolhendo(false)}
-                    allowDriverSync={false}
                     askRadarVisibility
                     onClear={temLocal ? removerLocal : undefined}
                 />,

@@ -11,6 +11,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { toast } from '@/lib/toast'
+import { mediaSrc } from '@/modules/flash/load'
 
 const LARANJA = '#f97316'
 
@@ -40,6 +41,7 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
         : { texto: '#ffffff', sub: '#9ca3af', cinza: '#161a20', borda: '#1f242c' }
     const [dono, setDono] = useState<Dono | null | undefined>(undefined)
     const [itens, setItens] = useState<Item[] | null>(null)
+    const [pubsFlash, setPubsFlash] = useState<{ id: string; nome: string; descricao: string; foto: string | null }[]>([])
     const { userId } = useProfile()
     const [seguindo, setSeguindo] = useState(false)
     const [seguidores, setSeguidores] = useState<number | null>(null)
@@ -47,7 +49,7 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
 
     useEffect(() => {
         let vivo = true
-        setDono(undefined); setItens(null)
+        setDono(undefined); setItens(null); setPubsFlash([])
         acharDono(slug).then(async (d) => {
             if (!vivo) return
             setDono(d)
@@ -60,6 +62,16 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
                 : supabase.from('products').select(cols).eq('owner_id', d.id).is('store_id', null).eq('is_active', true).order('created_at', { ascending: false }).limit(60)
             const { data } = await q
             if (vivo) setItens((data as Item[]) || [])
+            // publicações de pessoa = cópias em flash (o flash é a fonte; as publicações originais seguem intactas)
+            if (d.tipo !== 'loja') {
+                const { data: fl } = await supabase.from('flashes').select('id, content, media_url, media_type, created_at').eq('author_id', d.id).is('store_id', null).not('origin_publication_id', 'is', null).order('created_at', { ascending: false }).limit(60)
+                if (vivo) setPubsFlash(((fl as any[]) || []).map((f) => ({
+                    id: f.id,
+                    nome: (f.content || '').split('\n')[0].trim() || 'Publicação',
+                    descricao: (f.content || '').split('\n').slice(1).join(' ').trim(),
+                    foto: mediaSrc({ kind: 'flash', mediaUrl: f.media_url, mediaType: f.media_type } as never),
+                })))
+            }
         })
         return () => { vivo = false }
     }, [slug])
@@ -122,7 +134,8 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
     const eLoja = dono.tipo === 'loja'
     const produtos = (itens || []).filter((i) => i.listing_type === 'sale' && i.type !== 'service')
     const servicos = (itens || []).filter((i) => i.type === 'service' || i.listing_type === 'service_offer')
-    const publicacoes = (itens || []).filter((i) => i.listing_type === 'publication')
+    // publicações de pessoa vêm das cópias em flash (pubsFlash); a loja não tem essa seção
+    const publicacoes = eLoja ? [] : pubsFlash
     const ir = (path: string) => router.push(path)
     const dest = (item: Item) => `/homepage/${dono.slug}/${item.slug}`
 
@@ -183,7 +196,7 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
             {!eLoja && publicacoes.length > 0 && (
                 <Secao titulo="Publicações" cor={cor}>
                     <Grade>
-                        {publicacoes.map((p) => <Cartao key={p.id} foto={publicUrl('product-images', p.image_url)} nome={p.name} sub={p.description || ''} cor={cor} onClick={() => ir(dest(p))} />)}
+                        {publicacoes.map((p) => <Cartao key={p.id} foto={p.foto} nome={p.nome} sub={p.descricao} cor={cor} onClick={() => ir(`/flash?de=${p.id}`)} />)}
                     </Grade>
                 </Secao>
             )}

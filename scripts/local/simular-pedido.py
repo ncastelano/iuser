@@ -137,6 +137,12 @@ def main():
     log("   👀 FAIXA: pílula AMARELA  «Forno de Ouro · Preparando»  (barrinha em 2 de 4)")
     wait(pausa)
 
+    # o pedido só fica PRONTO depois do pagamento antecipado conferido: a dona toca "Recebi" (como no app)
+    try:
+        as_user(store['owner_id'], f"select confirm_order_payment({esc(order_id)}::uuid, true, 'Pix conferido (simulação)');")
+        log("   💰 a dona confirmou o Pix (Recebi)")
+    except Exception as e:  # noqa: BLE001
+        log(f"   ✗ confirmar pagamento: {str(e).splitlines()[0][:140]}")
     owner_set('ready')
     if not deliver:
         log("🏪 5/ a loja deixou PRONTO para retirar")

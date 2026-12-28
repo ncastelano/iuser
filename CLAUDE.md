@@ -53,6 +53,16 @@ Detalhes e justificativas: `docs/ARCHITECTURE.md` e `docs/decisions/`. Resumo op
   `npx next build` (pare o `next dev` antes: os dois usam `.next`), e conferir no navegador as duas versões
   (v2 e v3: troca nos dois sentidos, sessão preservada, preferência salva, URL antiga funcionando).
 
+## Publicação para produção — ordem fixa (leia antes de levar qualquer coisa ao staging ou à produção)
+
+Passo a passo completo na memória `project_publicacao_producao_automacao`. Resumo:
+1. Trabalho novo: branch nova a partir de `origin/staging` → PR para `staging` → acompanhar a checagem na página → merge.
+2. Migrações de produção: branch nova a partir de `origin/main`, só com `supabase/migrations/` da entrega → PR para `main` → merge quando passar.
+3. Banco de produção: `gh workflow run db-production.yml --ref main -f confirm=APLICAR` → abrir a página da execução no navegador para o usuário aprovar (**Review deployments → db-production → Approve and deploy**). Quem aprova é o usuário.
+4. Código: só depois do banco aplicado → PR de `staging` para `main` → merge quando passar.
+
+Nunca reutilizar branch já mesclada. Nunca aprovar o deploy de produção no lugar do usuário. Commit e push só quando o usuário pedir publicação.
+
 ## Serviços externos pagos — manter a aba Financeiro atualizada
 
 O admin (`/administrador` — aba "Administrador" do Header → **Financeiro**, componente `src/components/AdminDashboard/FinanceSection.tsx`, tabela `service_expenses`) rastreia todo serviço externo pago que o iUser depende pra continuar no ar (Supabase, Asaas, Mapbox, Firebase, hospedagem, domínio etc), pra saber quanto se gasta por mês e não deixar nenhuma conta vencer sem perceber.

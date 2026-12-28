@@ -28,6 +28,8 @@ import { categorias } from '@/lib/categorias'
 import NavbarV4 from './NavbarV4'
 import { useBarraV4 } from './useBarraV4'
 import { useCarregarPedidosVivos } from './pedidosVivosV4'
+import CarrinhoBotaoV4 from './CarrinhoBotaoV4'
+import AvisosBotaoV4 from './AvisosBotaoV4'
 import IlhaV4 from './IlhaV4'
 import PedidosAtivosV4 from './PedidosAtivosV4'
 import ModoV4 from './ModoV4'
@@ -187,8 +189,12 @@ export default function HomeV4() {
                 .v4-claro .v4-home-col > * + *::before { background: rgba(11,13,16,0.09); }
             `}</style>
             <div className="v4-home-col mx-auto w-full max-w-[720px] px-4 pt-2 pb-28 flex flex-col gap-5">
-                <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <SearchV4 value={busca} onChange={setBusca} exemplos={{ lojas: (stores ?? []).map((s) => ({ nome: s.name, img: s.logo, href: `/${s.slug}` })), produtos: (products ?? []).map((p) => ({ nome: p.name, img: p.imageUrl, href: `/${p.isProfileProduct ? p.profileSlug : p.storeSlug}/${p.slug}` })), servicos: (services ?? []).map((s) => ({ nome: s.name, img: s.imageUrl, href: s.href })), imoveis, pessoas }} />
+                </div>
+                <CarrinhoBotaoV4 cor={colors.textPrimary} fundo={colors.surface} borda={colors.border} />
+                <AvisosBotaoV4 cor={colors.textPrimary} fundo={colors.surface} borda={colors.border} />
                 </div>
 
                 {/* pedido em andamento: logo abaixo da busca, para a pessoa ver sem rolar */}
@@ -225,11 +231,8 @@ export default function HomeV4() {
                 <div className="v4-sem-divisor">
                     <BannerProdutoV4 onClick={() => setVendaAberta(true)} />
                 </div>
-                <SocialAroundCardV4 />
-                {/* Outdoor de pessoas: logo abaixo do bloco Flash (o local de cada modo agora mora no menu de modos) */}
-                <div className="-mt-3">
-                    <Outdoor kind="pessoas" v4 />
-                </div>
+                {/* Outdoor de pessoas: entre o título do Flash ("O que está rolando no iUser...") e os cards */}
+                <SocialAroundCardV4 abaixoDoTitulo={<div className="-mt-1 mb-2"><Outdoor kind="pessoas" v4 /></div>} />
 
                 {/* Com texto na busca, a home mostra os resultados (como na v3) no lugar das seções */}
                 {busca.trim() ? <SearchResultsV4 searchQuery={busca} /> : (<>

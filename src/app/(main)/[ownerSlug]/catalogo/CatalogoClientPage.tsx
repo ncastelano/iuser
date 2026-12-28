@@ -21,6 +21,7 @@ import { useDigitalHidden } from '@/lib/iosDigital'
 import Image from 'next/image'
 import { isStoreOpenNow, getNextOpeningInfo, getTodayHoursText, type BusinessHours } from '@/lib/storeHours'
 import { toast } from '@/lib/toast'
+import ChatContactButton from '@/components/ChatContactButton'
 import CatalogBag, { type CartItemWithComment } from './CatalogBag'
 import CatalogoSkeleton from './CatalogoSkeleton'
 import AddToCartModal from '@/components/AddToCartModal'
@@ -36,6 +37,9 @@ interface Product {
     name: string
     description: string | null
     price: number
+    /** a loja não definiu valor: não se compra, só se entra em contato */
+    price_unset?: boolean | null
+    is_free?: boolean | null
     image_url: string | null
     category: string | null
     stock: number | null
@@ -464,6 +468,11 @@ export default function CatalogoClientPage() {
     // compartilhado com a página de produto.
     const handleAddWithComment = (product: any) => {
         if (!storeInfo || !ownerSlug) return
+        // produto sem valor não entra no carrinho: a pessoa entra em contato com a loja
+        if (product.price_unset && !product.is_free) {
+            toast.info('Este produto ainda não tem valor. Entre em contato com a loja.')
+            return
+        }
 
         if (!isStoreOpen) {
             toast.error('Loja fechada no momento. Não é possível adicionar itens ao carrinho.')
@@ -1371,7 +1380,12 @@ export default function CatalogoClientPage() {
                                 const soldOut = product.stock !== null && product.stock <= 0
                                     const promo = promoInfoOf(product)
                                     // Adicionar (+) ou seletor de quantidade (lixeira/− · n · +), o mesmo desenho da 2.0
-                                    const controls = soldOut ? null : isSelected && !productIsDisabled ? (
+                                    const semValor = !!product.price_unset && !product.is_free
+                                    const controls = semValor ? (
+                                        <span onClick={(e) => e.stopPropagation()} className="flex-shrink-0">
+                                            <ChatContactButton storeId={storeInfo?.id} productId={product.id} colors={colors} variant="pill" label="Entrar em contato" />
+                                        </span>
+                                    ) : soldOut ? null : isSelected && !productIsDisabled ? (
                                         <span className="flex items-center gap-0.5 rounded-full p-0.5 flex-shrink-0" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }} onClick={(e) => e.stopPropagation()}>
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); if (quantity <= 1) removeAllOfProduct(product.id); else decreaseQuantity(product.id) }}
@@ -1436,9 +1450,11 @@ export default function CatalogoClientPage() {
                                                 </div>
                                                 <div className="flex items-center justify-between gap-2">
                                                     <span className="flex items-baseline gap-1.5 min-w-0">
+                                                        {!semValor && (
                                                         <span className="text-sm font-black whitespace-nowrap" style={{ color: '#f97316' }}>
                                                             {formatPrice(product.price)}{isHourly && <span className="text-[10px] font-bold" style={{ color: colors.textSecondary }}> /h</span>}
                                                         </span>
+                                                        )}
                                                         {promo && <span className="text-[10px] line-through whitespace-nowrap" style={{ color: colors.textSecondary }}>{formatPrice(promo.old)}</span>}
                                                     </span>
                                                     {controls}

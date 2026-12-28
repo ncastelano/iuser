@@ -59,6 +59,8 @@ export function miniHidden(item: PlayerItem | null, shellPath: string): boolean 
     if (!item) return true
     const p = (shellPath || '').split('?')[0]
     if (item.kind === 'flash' && (p === '/flash' || p.startsWith('/flash/'))) return true
+    // música que tocou por causa de um flash (figurinha): não aparece na barra, porque o flash é que manda
+    if (item.kind === 'musica' && (item.href || '').startsWith('/flash')) return true
     if (item.kind !== 'flash' && p.startsWith('/minhas-compras-digitais/')) return true
     return false
 }

@@ -101,7 +101,7 @@ export function rowToItem(r: Record<string, any>): FlashItem {
     }
 }
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
 
 export function mediaKindOf(mime: string): 'image' | 'video' | null {
@@ -141,7 +141,7 @@ export function validateComment(text: string): string | null {
 
 /** Nome do arquivo no bucket: <uid>/<ms>-<aleatório>.<ext> (só caracteres que o banco aceita) */
 export function mediaPath(userId: string, mime: string, now = Date.now(), rand = Math.random().toString(36).slice(2, 8)): string {
-    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' } as Record<string, string>)[mime] || 'bin'
+    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' } as Record<string, string>)[mime] || 'bin'
     return `${userId}/${now}-${rand.replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'x'}.${ext}`
 }
 

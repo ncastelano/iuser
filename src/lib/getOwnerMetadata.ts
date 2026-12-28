@@ -320,7 +320,8 @@ export async function generateProductOrPublicationMetadata(
 
             const isSale = product.listing_type === 'sale'
             // produto digital de preço 0 é GRÁTIS (a pessoa pega direto, sem pedido)
-            const formattedPrice = isSale && product.price != null ? (product.type === 'digital' && Number(product.price) <= 0 ? ' - Grátis' : ` - R$ ${Number(product.price).toFixed(2).replace('.', ',')}`) : ''
+            // sem valor: o título não mostra R$ 0,00 (a loja ainda não definiu o preço)
+            const formattedPrice = isSale && product.price_unset && !product.is_free ? '' : isSale && product.price != null ? (product.type === 'digital' && Number(product.price) <= 0 ? ' - Grátis' : ` - R$ ${Number(product.price).toFixed(2).replace('.', ',')}`) : ''
             const title = `${product.name}${formattedPrice} | ${ownerName}`
             // o TIPO do link na prévia (23/11/2026, decisão do dono): produto, serviço, conteúdo digital ou publicação
             const kindLabel = product.type === 'service' || product.listing_type === 'service_offer' ? 'Serviço'

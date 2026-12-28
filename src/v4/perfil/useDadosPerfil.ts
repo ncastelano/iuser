@@ -9,6 +9,7 @@ import { trackProfileVisit } from '@/lib/trackProfileVisit'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
 import { toast } from '@/lib/toast'
 import { isPromoProduct, promoInfoOf } from '@/modules/promotions'
+import { mediaSrc } from '@/modules/flash/load'
 import { PROFILE_PUBLIC_SELECT, STORE_PUBLIC_SELECT } from '@/lib/publicColumns'
 import { useProfile } from '@/app/contexts/ProfileContext'
 
@@ -97,6 +98,8 @@ export function useDadosPerfil(slug: string): DadosPerfil {
     const [aVenda, setAVenda] = useState<ItemPerfil[]>([])
     const [publicacoes, setPublicacoes] = useState<ItemPerfil[]>([])
     const [verComoCliente, setVerComoCliente] = useState(false)
+    // ?cliente=1 abre o perfil já como o cliente vê (lido depois de montar, para não quebrar a hidratação)
+    useEffect(() => { if (new URLSearchParams(window.location.search).get('cliente') === '1') setVerComoCliente(true) }, [])
     const [versao, setVersao] = useState(0)
     const [seguidores, setSeguidores] = useState(0)
     const [blocos, setBlocos] = useState<Record<string, any>>({})
@@ -120,7 +123,8 @@ export function useDadosPerfil(slug: string): DadosPerfil {
                 supabase.from('driver_vehicles').select('vehicle_kind, car_brand, car_model, car_color, car_photo_url').eq('driver_id', pr.id).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
                 supabase.from('products').select(COLUNAS_ITEM).eq('owner_id', pr.id).is('store_id', null).eq('listing_type', 'service_offer').eq('is_active', true).order('created_at', { ascending: false }),
                 supabase.from('products').select(COLUNAS_ITEM).eq('owner_id', pr.id).is('store_id', null).eq('listing_type', 'desapego').eq('is_active', true).order('created_at', { ascending: false }),
-                supabase.from('products').select(COLUNAS_ITEM).eq('owner_id', pr.id).is('store_id', null).eq('listing_type', 'publication').eq('is_active', true).order('created_at', { ascending: false }),
+                // publicações da pessoa vêm das cópias em flash (o flash é a fonte; a publicação original segue intacta)
+                supabase.from('flashes').select('id, content, media_url, media_type, created_at').eq('author_id', pr.id).is('store_id', null).not('origin_publication_id', 'is', null).order('created_at', { ascending: false }),
                 supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', pr.id),
                 supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', pr.id),
             ])
@@ -219,7 +223,15 @@ export function useDadosPerfil(slug: string): DadosPerfil {
             setVeiculo(v ? { tipo: v.vehicle_kind || null, marca: v.car_brand || null, modelo: v.car_model || null, cor: v.car_color || null, foto: imgCarro(v.car_photo_url) } : null)
             setServicos(((svc as any[]) || []).map(paraItem))
             setAVenda(((ven as any[]) || []).map(paraItem))
-            setPublicacoes(((pub as any[]) || []).map(paraItem))
+            setPublicacoes(((pub as any[]) || []).map((f) => ({
+                id: f.id,
+                name: (f.content || '').split('\n')[0].trim() || 'Publicação',
+                slug: '',
+                price: null,
+                imagem: mediaSrc({ kind: 'flash', mediaUrl: f.media_url, mediaType: f.media_type } as never),
+                usado: false,
+                criadoEm: f.created_at,
+            })))
             setCarregando(false)
         })()
         return () => { vivo = false }

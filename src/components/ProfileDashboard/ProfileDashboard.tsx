@@ -52,7 +52,7 @@ import PlanPromotions from './PlanPromotions'
 import DashboardSection from './DashboardSection'
 import SaldoPanelCard from './SaldoPanelCard'
 import ProfileVisitors from './ProfileVisitors'
-import PublicationProfile from './ProfilePublication'
+import PublicacoesViramFlash from '@/components/flash/PublicacoesViramFlash'
 import ProfileServiceListing from './ProfileServiceListing'
 import ProfileFlashes from './ProfileFlashes'
 import LastSeenSettings from './LastSeenSettings'
@@ -165,7 +165,6 @@ export default function ProfileDashboard({
         setSectionTimestamps(prev => (prev[key] === iso ? prev : { ...prev, [key]: iso }))
     }, [])
     const onAgendaUpdate = useMemo(() => markSectionUpdated('agenda'), [markSectionUpdated])
-    const onPublicacoesUpdate = useMemo(() => markSectionUpdated('publicacoes'), [markSectionUpdated])
     const onVisitantesUpdate = useMemo(() => markSectionUpdated('visitantes'), [markSectionUpdated])
 
     // Estado para o aviso de WhatsApp
@@ -1353,11 +1352,7 @@ export default function ProfileDashboard({
     )
     const publicacoesNode = (
         <>
-            <PublicationProfile
-                profileId={profile.id}
-                profileSlug={profileSlug || ''}
-                onLatestUpdate={onPublicacoesUpdate}
-            />
+            <PublicacoesViramFlash />
             <ProfileFlashes profileId={profile.id} />
             <ProfileServiceListing profileId={profile.id} profileSlug={profileSlug || ''} />
         </>
@@ -1415,7 +1410,7 @@ export default function ProfileDashboard({
                     </span>
                     <span className="min-w-0">
                         <span className="block text-[14px] font-black leading-tight">Convidar loja</span>
-                        <span className="block text-[11px] font-bold opacity-90 leading-tight">Venda seus produtos</span>
+                        <span className="block text-[11px] font-bold opacity-90 leading-tight">Para quem vende no iUser</span>
                     </span>
                 </button>
             </div>

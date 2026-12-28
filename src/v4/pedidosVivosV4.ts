@@ -40,12 +40,16 @@ interface Estado {
     cardVisivel: boolean
     /** animação em andamento entre o card e o ícone (null quando não há) */
     voo: Voo | null
+    /** a última corrida que EU pedi e já foi concluída, enquanto eu não a fechar (pagar/avaliar) */
+    concluida: CorridaConcluida | null
 }
+
+export type CorridaConcluida = { id: string; preco: number | null; pagamento: string | null; driverId: string | null; driverNome: string | null; avaliada: boolean }
 
 const COLUNAS = 'id, status, origin_address, destination_address, agreed_price, offered_price, distance_km, duration_min, payment_method, driver_en_route, driver_arrived_at, ride_started_at'
 const CHAVE_REVELAR = 'v4-revelar-pedido'
 
-let estado: Estado = { pedido: null, aceita: null, pedidoEm: null, cardVisivel: false, voo: null }
+let estado: Estado = { pedido: null, aceita: null, pedidoEm: null, cardVisivel: false, voo: null, concluida: null }
 let assinaturaPedido = ''
 // o card já foi observado nesta sessão: só a partir daí as mudanças de visibilidade viram voo (evita voo ao carregar a página)
 let cardJaObservado = false
@@ -80,12 +84,9 @@ function clampRect(r: Rect): Rect {
 export function marcarCardVisivel(visivel: boolean, rect?: Rect) {
     if (rect) ultimoRetangulo = rect
     if (estado.cardVisivel === visivel) return
-    let voo: Voo | null = null
-    if (cardJaObservado && estado.pedido && rect && !reduzMovimento()) {
-        voo = visivel ? { tipo: 'entrada' } : { tipo: 'saida', de: clampRect(rect) }
-    }
+    // o voo card ⇄ ícone agora é o MorfoCorridaV4 (ele cuida da animação); aqui só se guarda a visibilidade
     cardJaObservado = true
-    ajusta({ cardVisivel: visivel, voo })
+    ajusta({ cardVisivel: visivel, voo: null })
 }
 
 /** A animação terminou: a barra passa a mostrar o ícone de verdade. */
@@ -130,16 +131,17 @@ export function faseDoPedido(p: Corrida): { titulo: string; progresso: number } 
     return { titulo: 'Motorista escolhido', progresso: 0.55 }
 }
 
-// as mesmas cores da tela de pedir motorista (estadoCor): laranja buscando/escolhendo, rosa quando aceito (cor única,
-// para não se confundir com os ícones laranja), lima a caminho, roxo no local e em viagem
+// as mesmas cores da tela de pedir motorista (estadoCor): cada etapa tem a SUA cor (lima buscando, rosa aceito,
+// azul a caminho, roxo chegou, âmbar em viagem)
 const COR_ACEITA = '#db2777'
 
 /** Cor do status da corrida: o card da home e o botão flutuante seguem a etapa, como na tela de pedir motorista. */
 export function corDaFase(p: Corrida): string {
-    // escolhendo motorista (já tem candidatos): lima com preto; buscando ainda sem candidatos: laranja
-    if (p.status === 'pending') return p.candidatos.length > 0 ? '#84cc16' : '#f97316'
-    if (p.started || p.arrived) return '#7c3aed'
-    if (p.enRoute) return '#84cc16'
+    // buscando ou escolhendo motorista: lima com preto (o mesmo lima do atalho Pedir motorista)
+    if (p.status === 'pending') return '#bef264'
+    if (p.started) return '#eab308'   // âmbar: em viagem
+    if (p.arrived) return '#7c3aed'   // roxo: chegou
+    if (p.enRoute) return '#2563eb'   // azul: a caminho
     return COR_ACEITA
 }
 
@@ -197,6 +199,7 @@ export async function candidatosDaCorrida(rideId: string): Promise<Candidato[]> 
 /** Carrega e mantém as corridas vivas. Chame UMA vez, na moldura v4 (FrameV4). */
 export function useCarregarPedidosVivos() {
     const { userId } = useProfile()
+    useCarregarCorridaConcluida()
 
     // A corrida que eu pedi e ainda está aberta (cliente), com os motoristas que se candidataram
     useEffect(() => {
@@ -221,7 +224,11 @@ export function useCarregarPedidosVivos() {
         load()
         const t = setInterval(load, 15_000)
         window.addEventListener(RIDE_CHANGED_EVENT, load)
-        return () => { cancelado = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load) }
+        // tempo real: cada mudança da corrida que EU pedi (status, a caminho, chegou, iniciou) relê na hora
+        const canal = supabase.channel(`v4-pedido-vivo-${userId}`)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'ride_requests', filter: `requester_id=eq.${userId}` }, () => { void load() })
+            .subscribe()
+        return () => { cancelado = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load); void supabase.removeChannel(canal) }
     }, [userId])
 
     // A corrida que eu ACEITEI como motorista (ainda não concluída)
@@ -239,6 +246,81 @@ export function useCarregarPedidosVivos() {
         load()
         const t = setInterval(load, 30_000)
         window.addEventListener(RIDE_CHANGED_EVENT, load)
-        return () => { cancelado = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load) }
+        const canal = supabase.channel(`v4-corrida-aceita-${userId}`)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'ride_requests', filter: `driver_id=eq.${userId}` }, () => { void load() })
+            .subscribe()
+        return () => { cancelado = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load); void supabase.removeChannel(canal) }
+    }, [userId])
+}
+
+// O aviso da navbar só mostra a corrida quando ela NÃO está no card da home e quando o ícone já pousou nele.
+// Quem controla é o MorfoCorridaV4 (ida e volta); a navbar só lê.
+let corridaNoAvisoVisivel = false
+const ouvintesDoAviso = new Set<() => void>()
+export function setCorridaNoAvisoVisivel(v: boolean) {
+    if (corridaNoAvisoVisivel === v) return
+    corridaNoAvisoVisivel = v
+    ouvintesDoAviso.forEach((f) => f())
+}
+export function useCorridaNoAvisoVisivel(): boolean {
+    return useSyncExternalStore(
+        (cb) => { ouvintesDoAviso.add(cb); return () => { ouvintesDoAviso.delete(cb) } },
+        () => corridaNoAvisoVisivel,
+        () => false,
+    )
+}
+
+/** o card da home já informou a própria visibilidade pelo menos uma vez nesta sessão */
+export function cardJaFoiVisto(): boolean {
+    return cardJaObservado
+}
+
+// ---- corrida CONCLUÍDA que a pessoa ainda não fechou (pagar e avaliar) ----
+const CHAVE_FECHADA = (id: string) => `iuser_corrida_fechada_${id}`
+
+function jaFechada(id: string): boolean {
+    try { return typeof window !== 'undefined' && window.localStorage.getItem(CHAVE_FECHADA(id)) === '1' } catch { return false }
+}
+
+/** Fecha a corrida concluída. Só o botão de fechar faz isso: sair da página (navbar etc.) deixa tudo como estava. */
+export function fecharCorridaConcluida(id: string) {
+    try { window.localStorage.setItem(CHAVE_FECHADA(id), '1') } catch { /* sem armazenamento: fecha só nesta sessão */ }
+    if (estado.concluida?.id === id) ajusta({ concluida: null })
+}
+
+/** Marca a avaliação como feita (o cartão continua aberto até a pessoa fechar). */
+export function marcarCorridaAvaliada(id: string) {
+    if (estado.concluida?.id === id) ajusta({ concluida: { ...estado.concluida, avaliada: true } })
+}
+
+/** Lê a última corrida concluída do passageiro (últimos 2 dias), ainda não fechada. */
+export function useCarregarCorridaConcluida() {
+    const { userId } = useProfile()
+    useEffect(() => {
+        if (!userId) { ajusta({ concluida: null }); return }
+        let cancelado = false
+        const load = async () => {
+            if (document.hidden) return
+            const desde = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString()
+            const { data } = await supabase.from('ride_requests').select('id, agreed_price, offered_price, payment_method, driver_id')
+                .eq('requester_id', userId).is('order_id', null).eq('status', 'completed').gte('created_at', desde)
+                .order('created_at', { ascending: false }).limit(1).maybeSingle()
+            if (cancelado) return
+            if (!data || jaFechada(data.id)) { ajusta({ concluida: null }); return }
+            const [{ data: nome }, { count }] = await Promise.all([
+                data.driver_id ? supabase.from('profiles').select('name').eq('id', data.driver_id).maybeSingle() : Promise.resolve({ data: null }),
+                supabase.from('ride_reviews').select('id', { count: 'exact', head: true }).eq('ride_request_id', data.id).eq('reviewer_id', userId),
+            ])
+            if (cancelado) return
+            const preco = data.agreed_price ?? data.offered_price
+            ajusta({ concluida: { id: data.id, preco: preco != null ? Number(preco) : null, pagamento: data.payment_method ?? null, driverId: data.driver_id ?? null, driverNome: (nome as { name?: string } | null)?.name ?? null, avaliada: (count ?? 0) > 0 } })
+        }
+        load()
+        const t = setInterval(load, 20_000)
+        window.addEventListener(RIDE_CHANGED_EVENT, load)
+        const canal = supabase.channel(`v4-concluida-${userId}`)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'ride_requests', filter: `requester_id=eq.${userId}` }, () => { void load() })
+            .subscribe()
+        return () => { cancelado = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load); void supabase.removeChannel(canal) }
     }, [userId])
 }

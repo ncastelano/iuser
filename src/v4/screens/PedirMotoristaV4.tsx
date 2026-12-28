@@ -16,12 +16,13 @@ import { notifyNewRide } from '@/lib/notifyRideStatus'
 import { notifyRideChanged, RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
 import { handleShareLink } from '@/lib/share'
 import { passengerCounter, NegotiationError } from '@/modules/negotiation'
-import { candidatosDaCorrida, type Candidato } from '@/v4/pedidosVivosV4'
+import { candidatosDaCorrida, useEstadoPedidosV4, type Candidato } from '@/v4/pedidosVivosV4'
+import CorridaConcluidaV4 from '@/v4/CorridaConcluidaV4'
 import { addMapboxCredits } from '@/lib/mapCredits'
 import { useActiveDriversLayer } from '@/lib/useActiveDriversLayer'
 import { fetchPlaceSuggestions, newSearchSession, retrievePlace, type PlaceSuggestion } from '@/lib/placeSearch'
 import { useThemeV4 } from '@/lib/useThemeV4'
-import Outdoor from '@/components/outdoor/Outdoor'
+import MelhoresVeiculosV4 from '@/v4/MelhoresVeiculosV4'
 import { useRouter } from '@/v4/useRouterV4'
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
@@ -34,7 +35,7 @@ type Pagamento = 'pix' | 'dinheiro' | 'cartao'
 type Etapa = 'partida' | 'chegada' | 'veiculo' | 'pagamento' | 'recado'
 interface Lugar { address: string; lng: number | null; lat: number | null }
 
-const ORDEM: Etapa[] = ['partida', 'chegada', 'veiculo', 'pagamento', 'recado']
+const ORDEM: Etapa[] = ['chegada', 'partida', 'veiculo', 'pagamento', 'recado']
 const TITULO: Record<Etapa, string> = {
     partida: 'De onde você sai?',
     chegada: 'Para onde vai?',
@@ -62,10 +63,11 @@ const COR_MOTORISTA = '#2563eb'
 const COR_POR_TIPO: Record<string, string> = { carro: '#f97316', moto: '#2563eb', bicicleta: '#16a34a' }
 const corDoTipo = (tipo: string | null | undefined) => COR_POR_TIPO[tipo ?? 'carro'] ?? COR_POR_TIPO.carro
 // etapas da corrida depois que o motorista aceita
-const COR_A_CAMINHO = '#84cc16'   // lima: o motorista saiu para buscar
+const COR_A_CAMINHO = '#2563eb'   // azul: o motorista saiu para buscar
 const COR_NO_LOCAL = '#7c3aed'    // roxo: chegou no local de partida
 const COR_DESTINO = '#06b6d4'     // ciano: chegou no local de chegada
-const COR_PENDENTE = '#f97316'    // laranja: ainda escolhendo o carro
+const COR_EM_VIAGEM = '#eab308'    // âmbar com texto preto: a corrida está rolando (cor própria, diferente de chegou)
+const COR_PENDENTE = '#bef264'    // lima com texto preto: buscando ou escolhendo o carro (como o atalho Pedir motorista)
 const COR_ACEITA = '#db2777'      // rosa: motorista aceito (cor única, para não confundir com os ícones laranja)
 
 // bandeira xadrez: haste preta com base na ponta de baixo; o fundo é transparente
@@ -148,6 +150,8 @@ export default function PedirMotoristaV4() {
     const pergunta = escuro ? '#ffffff' : '#3f3f46'
     const bordaCampo = escuro ? cor.borda : '#000000'
     const { userId } = useProfile()
+    // a corrida que chegou ao destino (e ainda não foi fechada): o cartão fica até a pessoa tocar em fechar
+    const { concluida: corridaConcluida } = useEstadoPedidosV4()
 
     const folhaRef = useRef<HTMLDivElement>(null)
     const trajetoRef = useRef<[number, number][] | null>(null)
@@ -156,12 +160,12 @@ export default function PedirMotoristaV4() {
     const [veiculo, setVeiculo] = useState<Veiculo | null>(null)
     const [pagamento, setPagamento] = useState<Pagamento | null>(null)
     const [recado, setRecado] = useState('')
-    const [etapa, setEtapa] = useState<Etapa>('partida')
+    const [etapa, setEtapa] = useState<Etapa>('chegada')
     // "Marcar no mapa": a próxima toque no mapa vira o ponto da pergunta da vez
     const [marcando, setMarcando] = useState(false)
     const marcandoRef = useRef(false)
     marcandoRef.current = marcando
-    const etapaRef = useRef<Etapa>('partida')
+    const etapaRef = useRef<Etapa>('chegada')
     etapaRef.current = etapa
     const [busca, setBusca] = useState('')
     const [sugestoes, setSugestoes] = useState<PlaceSuggestion[]>([])
@@ -256,7 +260,7 @@ export default function PedirMotoristaV4() {
         const lista: { k: string; x: number; y: number; cor: string }[] = []
         if (motoristaPosRef.current) { const p = map.project([motoristaPosRef.current.lng, motoristaPosRef.current.lat]); lista.push({ k: 'm', x: p.x, y: p.y, cor: COR_MOTORISTA }) }
         if (minhaPosRef.current) { const p = map.project([minhaPosRef.current.lng, minhaPosRef.current.lat]); lista.push({ k: 'v', x: p.x, y: p.y, cor: '#18181b' }) }
-        if (partida?.lng != null && partida?.lat != null) { const p = map.project([partida.lng, partida.lat]); lista.push({ k: 'p', x: p.x, y: p.y, cor: '#22c55e' }) }
+        if (partida?.lng != null && partida?.lat != null && !(passouPartidaRef.current && !corridaIniciada)) { const p = map.project([partida.lng, partida.lat]); lista.push({ k: 'p', x: p.x, y: p.y, cor: '#22c55e' }) }
         if (chegada?.lng != null && chegada?.lat != null) { const p = map.project([chegada.lng, chegada.lat]); lista.push({ k: 'c', x: p.x, y: p.y, cor: COR_CHEGADA }) }
         setPinos(lista)
     }
@@ -311,7 +315,7 @@ export default function PedirMotoristaV4() {
         const folha = folhaRef.current?.offsetHeight ?? 320
         // sem o Outdoor o topo fica livre: o trajeto sobe e cresce; a folha embaixo continua reservada
         // com uma corrida não há Outdoor: o topo fica mais livre e o trajeto ocupa o que sobrou do mapa
-        const topo = ativa ? 56 : ORDEM.indexOf(etapaRef.current) < ORDEM.indexOf('chegada') ? 130 : 72
+        const topo = ativa ? 56 : ORDEM.indexOf(etapaRef.current) < ORDEM.indexOf('partida') ? 130 : 72
         map.fitBounds(b, { padding: { top: topo, bottom: folha + 64, left: 24, right: 24 }, maxZoom: 17, duration: 600 })
     }
     const enquadrarRef = useRef(enquadrar)
@@ -444,12 +448,7 @@ export default function PedirMotoristaV4() {
         return () => clearInterval(t)
     }, [rideIdAtiva, corridaAceita])
     useEffect(() => { atualizaPinosRef.current() }, [motoristaPos, minhaPos])
-    // a rota do motorista leva a cor do tipo dele (a mesma do marcador e do card)
-    useEffect(() => {
-        const map = mapRef.current
-        if (!map || !mapaPronto || !map.getLayer('rota-motorista')) return
-        map.setPaintProperty('rota-motorista', 'line-color', corTipo)
-    }, [corTipo, mapaPronto])
+    // o trajeto do motorista até a partida fica AZUL (cor fixa), para não se confundir com o trajeto da pessoa (laranja)
     // se o motorista sai da área visível (ele anda), a câmera volta a incluí-lo junto com o trajeto
     useEffect(() => {
         const map = mapRef.current
@@ -466,6 +465,8 @@ export default function PedirMotoristaV4() {
         if (!map || !mapaPronto) return
         const fonte = map.getSource('rota-motorista') as mapboxgl.GeoJSONSource | undefined
         const vazio: GeoJSON.LineString = { type: 'LineString', coordinates: [] }
+        // já passou pelo ponto de partida (antes de a corrida começar): o trajeto dele até lá não existe mais
+        if (passouPartidaRef.current && !corridaIniciada) { fonte?.setData({ type: 'Feature', properties: {}, geometry: vazio }); rotaMotoristaRef.current = null; return }
         const alvo = corridaIniciada ? chegada : partida
         if (!motoristaPos || alvo?.lng == null || alvo?.lat == null) {
             fonte?.setData({ type: 'Feature', properties: {}, geometry: vazio })
@@ -495,6 +496,43 @@ export default function PedirMotoristaV4() {
             fonte?.setData({ type: 'Feature', properties: {}, geometry: restante(rotaCoordsRef.current) })
         })
     }, [motoristaPos, corridaIniciada, partida, chegada, mapaPronto])
+
+    // o motorista chegou no ponto de partida (até 35 m): dali em diante o ponto verde e o trajeto azul dele somem;
+    // o trajeto laranja da pessoa perde o pedaço que o carro já passou
+    const passouPartidaRef = useRef(false)
+    useEffect(() => { passouPartidaRef.current = false }, [partida?.lat, partida?.lng, rideIdAtiva])
+    useEffect(() => {
+        if (!motoristaPos || corridaIniciada || partida?.lat == null || partida?.lng == null) return
+        if (!passouPartidaRef.current && distanciaMetros({ lat: partida.lat, lng: partida.lng }, motoristaPos) < 35) {
+            passouPartidaRef.current = true
+            atualizaPinosRef.current()
+            const map = mapRef.current
+            const fonte = map?.getSource('rota-motorista') as mapboxgl.GeoJSONSource | undefined
+            fonte?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } })
+            rotaMotoristaRef.current = null
+        }
+    }, [motoristaPos, corridaIniciada, partida])
+    // o trecho que o carro já passou sai da linha laranja. Só anda para frente (nunca volta a um ponto antigo do trajeto,
+    // mesmo que a rua passe de novo perto do carro) e a linha nunca fica com menos de 2 pontos.
+    const cortePassageiroRef = useRef(0)
+    useEffect(() => { cortePassageiroRef.current = 0 }, [partida?.lat, partida?.lng, chegada?.lat, chegada?.lng])
+    useEffect(() => {
+        const map = mapRef.current
+        const coords = trajetoRef.current
+        if (!map || !mapaPronto || !motoristaPos || !coords || coords.length < 3) return
+        const inicio = Math.min(cortePassageiroRef.current, coords.length - 2)
+        let melhor = inicio
+        let dmin = Infinity
+        for (let i = inicio; i < Math.min(coords.length, inicio + 60); i++) {
+            const d = distanciaMetros({ lat: coords[i][1], lng: coords[i][0] }, motoristaPos)
+            if (d < dmin) { dmin = d; melhor = i }
+        }
+        // só corta quando o carro está mesmo sobre o trajeto (até 50 m)
+        if (dmin > 50 || melhor <= inicio) return
+        cortePassageiroRef.current = melhor
+        const fonte = map.getSource('rota') as mapboxgl.GeoJSONSource | undefined
+        fonte?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.slice(melhor) } })
+    }, [motoristaPos, mapaPronto])
 
     // a folha muda de altura a cada pergunta: refaz o enquadramento para o trajeto não ficar escondido embaixo dela
     useEffect(() => {
@@ -719,13 +757,15 @@ export default function PedirMotoristaV4() {
         : ativa.driver_arrived_at ? 2
         : ativa.driver_en_route ? 1
         : 0
+    // a faixa de cima é lima enquanto busca ou escolhe motorista: o texto é preto (nos outros estados, branco)
+    const textoFaixa = ativa && (ativa.status === 'pending' || (!!ativa.ride_started_at && !chegouAoDestino)) ? '#000000' : '#ffffff'
     const estadoCor = (() => {
         if (!ativa) return { titulo: '', sub: '', cor: COR_PENDENTE }
         if (ativa.status === 'pending') return candidatos.length > 0
             ? { titulo: `${candidatos.length} ${candidatos.length > 1 ? 'carros' : 'carro'} pra escolher`, sub: 'Escolha um carro abaixo', cor: COR_PENDENTE }
             : { titulo: 'Buscando motorista', sub: 'Assim que alguém se candidatar, aparece aqui', cor: COR_PENDENTE }
         if (chegouAoDestino) return { titulo: 'Chegou ao destino', sub: 'Obrigado por viajar com o iUser', cor: COR_DESTINO }
-        if (ativa.ride_started_at) return { titulo: 'Em viagem', sub: 'Aproveite a viagem!', cor: COR_NO_LOCAL }
+        if (ativa.ride_started_at) return { titulo: 'Em viagem', sub: 'Aproveite a viagem!', cor: COR_EM_VIAGEM }
         if (ativa.driver_arrived_at) return { titulo: 'Motorista chegou!', sub: 'Confira a placa e a cor do carro antes de entrar', cor: COR_NO_LOCAL }
         if (ativa.driver_en_route) return { titulo: 'Motorista a caminho', sub: 'Ele já saiu para te buscar', cor: COR_A_CAMINHO }
         return { titulo: 'Motorista aceito', sub: 'Aguardando ele sair para te buscar', cor: COR_ACEITA }
@@ -739,7 +779,7 @@ export default function PedirMotoristaV4() {
     // o Outdoor some assim que a pessoa começa a escrever o destino (ou depois)
     // e some assim que algo é digitado em qualquer campo
     // com um motorista aceito o mapa mostra só os dois e o trajeto: sem o Outdoor nem os outros motoristas
-    const outdoorVisivel = ORDEM.indexOf(etapa) < ORDEM.indexOf('chegada') && busca.trim().length === 0 && !ativa
+    const outdoorVisivel = ORDEM.indexOf(etapa) < ORDEM.indexOf('partida') && busca.trim().length === 0 && !ativa
 
 
     return (
@@ -760,42 +800,38 @@ export default function PedirMotoristaV4() {
                     <div key={p.k} className="absolute z-[5] pointer-events-none rounded-full" style={{ left: p.x - 9, top: p.y - 9, width: 18, height: 18, background: p.cor, border: '3px solid #ffffff' }} />
                 ))}
 
-                {/* voltar para a home, sempre visível em cima do mapa (a corrida aceita não tem o voltar da folha) */}
-                <button type="button" onClick={() => router.push('/homepage')} aria-label="Voltar para a página inicial"
-                    className="absolute z-20 h-10 w-10 rounded-full flex items-center justify-center active:scale-95 transition"
-                    style={{ top: 12, left: 60, background: 'rgba(255,255,255,0.94)', color: '#0b0d10', boxShadow: '0 4px 14px -4px rgba(0,0,0,0.35)' }}>
-                    <ChevronLeft size={22} />
-                </button>
-                {/* só os botões flutuando em cima do mapa, sem cartão atrás: o voltar à esquerda e, numa faixa própria embaixo dele, o Outdoor de motoristas (só as fotos) */}
+                {/* os melhores veículos por perto flutuam em cima do mapa; tocar num leva à página do veículo */}
                 {/* a faixa de motoristas (só as fotos) flutua em cima do mapa */}
-                {outdoorVisivel && (
+                {outdoorVisivel && motoristasNoMapa.length > 0 && (
                     <div className="absolute z-10 overflow-hidden" style={{ left: 16, right: 0, top: 12, maxWidth: 'calc(100% - 16px)' }}>
-                        <Outdoor kind="motoristas" v4 semPontos bare />
+                        <MelhoresVeiculosV4 drivers={motoristasNoMapa} onOpen={(d) => { if (d.vehicleSlug) router.push(`/${d.vehicleSlug}`) }} />
                     </div>
                 )}
 
                 {/* a folha de perguntas, colada embaixo: o Outdoor de motoristas, as etapas e o input de busca */}
-                <div ref={folhaRef} className={`absolute inset-x-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-hidden ${ativa ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
+                <div ref={folhaRef} className={`absolute inset-x-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-hidden ${ativa || corridaConcluida ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
                     style={{ bottom: 0, background: cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
 
                 {/* corrida pedida: o acompanhamento fica no próprio card de baixo, com o mapa por trás (não abre outra página) */}
-                {ativa ? (
-                    <div className="overflow-hidden" style={{ background: cor.fundo }}>
+                {!ativa && corridaConcluida ? (
+                    <CorridaConcluidaV4 corrida={corridaConcluida} />
+                ) : ativa ? (
+                    <div className="overflow-hidden" style={{ background: ativa.status === 'pending' ? COR_PENDENTE : cor.fundo }}>
                         {/* faixa de estado: a cor muda a cada etapa (cor do tipo de veículo → lima → roxo → ciano) */}
                         {ativa.status === 'pending' ? (
-                            /* escolhendo o carro: fundo neutro, sem pulso; a bandeira marca o local de chegada */
-                            <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2" style={{ background: cor.fundo }}>
+                            /* escolhendo o carro: o card inteiro na cor de busca (lima) com texto preto; a bandeira marca o local de chegada */
+                            <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2" style={{ background: 'transparent' }}>
                                 <span className="flex flex-col gap-1.5 min-w-0">
                                     <span className="flex items-center gap-2 min-w-0">
-                                        <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_PARTIDA }} />
-                                        <span className="text-[18px] font-black leading-tight" style={{ color: cor.texto }}>{curto(partida?.address ?? ativa.origin_address)}</span>
+                                        <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: '#000000' }} />
+                                        <span className="text-[18px] font-black leading-tight" style={{ color: '#000000' }}>{curto(partida?.address ?? ativa.origin_address)}</span>
                                     </span>
                                     <span className="flex items-center gap-2 min-w-0">
                                         <span className="h-4 w-3.5 flex-shrink-0"><BandeiraChegada /></span>
-                                        <span className="text-[18px] font-black leading-tight" style={{ color: cor.texto }}>{curto(chegada?.address ?? ativa.destination_address)}</span>
+                                        <span className="text-[18px] font-black leading-tight" style={{ color: '#000000' }}>{curto(chegada?.address ?? ativa.destination_address)}</span>
                                     </span>
                                 </span>
-                                <button onClick={cancelarAtiva} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: cor.cinza, color: cor.texto }}>
+                                <button onClick={cancelarAtiva} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: 'rgba(0,0,0,0.12)', color: '#000000' }}>
                                     Cancelar
                                 </button>
                             </div>
@@ -803,16 +839,16 @@ export default function PedirMotoristaV4() {
                         <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2" style={{ background: estadoCor.cor }}>
                             <span className="flex items-center gap-2.5 min-w-0">
                                 <span className="relative flex h-3 w-3 flex-shrink-0">
-                                    <span className="absolute inset-0 rounded-full animate-ping" style={{ background: '#ffffff' }} />
-                                    <span className="relative h-3 w-3 rounded-full" style={{ background: '#ffffff' }} />
+                                    <span className="absolute inset-0 rounded-full animate-ping" style={{ background: textoFaixa }} />
+                                    <span className="relative h-3 w-3 rounded-full" style={{ background: textoFaixa }} />
                                 </span>
                                 <span className="flex flex-col min-w-0">
-                                    <span className="text-[15px] font-black truncate" style={{ color: '#ffffff' }}>{estadoCor.titulo}</span>
-                                    <span className="text-[12px] font-semibold truncate" style={{ color: 'rgba(255,255,255,0.9)' }}>{estadoCor.sub}</span>
+                                    <span className="text-[15px] font-black truncate" style={{ color: textoFaixa }}>{estadoCor.titulo}</span>
+                                    <span className="text-[12px] font-semibold truncate" style={{ color: textoFaixa === '#000000' ? 'rgba(0,0,0,0.75)' : 'rgba(255,255,255,0.9)' }}>{estadoCor.sub}</span>
                                 </span>
                             </span>
                             {ativa.status !== 'completed' && (
-                                <button onClick={cancelarAtiva} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff' }}>
+                                <button onClick={cancelarAtiva} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: textoFaixa === '#000000' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.22)', color: textoFaixa }}>
                                     Cancelar
                                 </button>
                             )}
@@ -868,7 +904,7 @@ export default function PedirMotoristaV4() {
                                     <span className="truncate">{partida?.address ?? ativa.origin_address}</span>
                                 </span>
                                 <span className="flex items-center gap-2 text-[14px] font-bold min-w-0" style={{ color: cor.texto }}>
-                                    <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_CHEGADA }} />
+                                    <span aria-hidden className="flex-shrink-0 w-[14px] h-[16px]"><BandeiraChegada /></span>
                                     <span className="truncate">{chegada?.address ?? ativa.destination_address}</span>
                                 </span>
                             </div>
@@ -904,7 +940,7 @@ export default function PedirMotoristaV4() {
                             {/* enquanto ninguém é escolhido: os carros que se candidataram, com o valor de cada um */}
                             {ativa.status === 'pending' && (
                                 candidatos.length === 0 ? (
-                                    <p className="text-[13px] font-semibold" style={{ color: cor.sub }}>Ainda ninguém se candidatou. Assim que alguém se candidatar, aparece aqui.</p>
+                                    <p className="text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.75)' }}>Ainda ninguém se candidatou. Assim que alguém se candidatar, aparece aqui.</p>
                                 ) : (
                                     <div className="flex gap-3 overflow-x-auto px-1 py-4 -mx-1" style={{ scrollbarWidth: 'none' }}>
                                         {candidatos.map((c) => {
@@ -966,33 +1002,33 @@ export default function PedirMotoristaV4() {
                 <div className="p-4 flex flex-col gap-3">
                     {/* cabeçalho: voltar; de onde sai e para onde vai em texto; e, na mesma linha, os ícones já escolhidos */}
                     <div className="flex items-center gap-3">
-                        <button type="button" onClick={() => { const i = ORDEM.indexOf(etapa); if (i > 0) irPara(ORDEM[i - 1]); else router.push('/homepage') }}
+                        <button type="button" onClick={() => router.push('/homepage')}
                             aria-label="Voltar" className="h-10 w-10 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: LARANJA }}>
                             <ChevronLeft size={22} color="#ffffff" />
                         </button>
-                        {!partida ? (
+                        {!partida && !chegada ? (
                             <span className="text-[18px] font-black" style={{ color: pergunta }}>Pedir motorista</span>
                         ) : (
                             /* cada endereço escolhido é o seu próprio cartão; o que está sendo editado pulsa */
                             <div className="flex-1 min-w-0 flex flex-col gap-2">
-                                <button type="button" onClick={() => irPara('partida')} className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}` }}>
-                                    {etapa === 'partida' && <span className="absolute inset-0 rounded-2xl animate-ping opacity-25" style={{ background: COR_PARTIDA }} />}
-                                    <span className="relative h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_PARTIDA }} />
-                                    <span className="relative min-w-0 flex-1">
-                                        <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>De onde você sai?</span>
-                                        <span className="block text-[15px] font-bold truncate" style={{ color: cor.texto }}>{curto(partida.address)}</span>
-                                    </span>
-                                </button>
                                 {chegada && (
                                     <button type="button" onClick={() => irPara('chegada')} className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}` }}>
                                         {etapa === 'chegada' && <span className="absolute inset-0 rounded-2xl animate-ping opacity-25" style={{ background: COR_CHEGADA }} />}
-                                        <span className="relative h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_CHEGADA }} />
+                                        <span aria-hidden className="relative flex-shrink-0 w-[14px] h-[16px]"><BandeiraChegada /></span>
                                         <span className="relative min-w-0 flex-1">
                                             <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Para onde vai?</span>
                                             <span className="block text-[15px] font-bold truncate" style={{ color: cor.texto }}>{curto(chegada.address)}</span>
                                         </span>
                                     </button>
                                 )}
+                                <button type="button" onClick={() => irPara('partida')} className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}`, display: partida ? undefined : 'none' }}>
+                                    {etapa === 'partida' && <span className="absolute inset-0 rounded-2xl animate-ping opacity-25" style={{ background: COR_PARTIDA }} />}
+                                    <span className="relative h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_PARTIDA }} />
+                                    <span className="relative min-w-0 flex-1">
+                                        <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>De onde você sai?</span>
+                                        <span className="block text-[15px] font-bold truncate" style={{ color: partida ? cor.texto : cor.sub }}>{partida ? curto(partida.address) : 'Escolha de onde você sai'}</span>
+                                    </span>
+                                </button>
                             </div>
                         )}
                         {/* ícones já escolhidos: tocar volta para a pergunta daquele item */}
