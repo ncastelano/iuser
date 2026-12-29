@@ -11,6 +11,7 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 interface Servico { id: string; name: string; slug: string | null; service_type: string | null; view_count: number | null; share_count: number | null }
 
@@ -57,7 +58,7 @@ export default function PerfilServicosV4() {
             <div className="flex items-center gap-3 pr-14">
                 <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push('/homepage/painel-perfil'))} aria-label="Voltar" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: cor.cinza, color: cor.texto }}><ChevronLeft size={20} /></button>
                 <p className="text-[16px] font-black flex-1">Meus serviços</p>
-                <button type="button" onClick={() => router.push('/homepage/painel-perfil/servicos/novo')} className="h-9 px-3.5 rounded-full text-[12.5px] font-black text-white flex items-center gap-1 flex-shrink-0" style={{ background: LARANJA }}>
+                <button type="button" onClick={() => router.push('/homepage/painel-perfil/servicos/novo')} className="h-9 px-3.5 rounded-full text-[12.5px] font-black text-white flex items-center gap-1 flex-shrink-0" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                     <Plus size={14} /> Novo
                 </button>
             </div>

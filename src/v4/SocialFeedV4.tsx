@@ -10,6 +10,7 @@ import { loadFlashes, loadPublications, loadStorePublications } from '@/modules/
 import { TituloV4 } from './BlocoV4'
 import { ImagemV4 } from './Esqueleto'
 
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const LARG = 128
 const ALT = 210
 const ACCENT = '#f97316'
@@ -37,10 +38,10 @@ function TrilhoV4({ n, children }: { n: number; children: (largura: number | str
 
 const Esqueleto = () => <span className="block w-[128px] h-[210px] rounded-3xl v4-shimmer flex-shrink-0" />
 
-function Avatar({ src, nome }: { src: string | null; nome: string }) {
+function Avatar({ src, nome, loja = false }: { src: string | null; nome: string; loja?: boolean }) {
     return (
         <span className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-[11px] font-black flex-shrink-0" style={{ background: 'rgba(255,255,255,0.3)', boxShadow: '0 0 0 1.5px #fff' }}>
-            {src ? <img src={src} alt="" className="w-full h-full object-cover" /> : nome.charAt(0).toUpperCase()}
+            {src ? <img src={src} alt="" className="w-full h-full object-cover" /> : loja ? <LogoLojaV4 nome={nome} className="w-full h-full" /> : nome.charAt(0).toUpperCase()}
         </span>
     )
 }
@@ -79,7 +80,7 @@ export function FlashV4({ onOpen, onNew, onAll }: { onOpen: (f: FlashItem) => vo
                                         {!src && <span className="absolute inset-0 flex items-center justify-center px-3 pb-10 text-white text-[14px] font-black leading-tight text-center line-clamp-6">{f.content}</span>}
                                         <span className="absolute inset-x-0 bottom-0 h-20" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.75), transparent)' }} />
                                         <span className="absolute left-2 right-2 bottom-2 flex items-center gap-1.5 text-white">
-                                            <Avatar src={avatar} nome={f.authorName} />
+                                            <Avatar src={avatar} nome={f.authorName} loja={f.authorKind === 'store'} />
                                             <span className="min-w-0 flex-1">
                                                 <span className="block text-[11px] font-black truncate">{f.authorName}</span>
                                                 <span className="flex items-center gap-1 text-[9px] opacity-90"><Heart size={9} fill="#fff" /> {shortCount(f.likeCount)} · {timeAgo(f.createdAt)}</span>
@@ -119,7 +120,7 @@ export function PublicacoesPessoasV4({ onOpen }: { onOpen: (f: FlashItem) => voi
                                 <span className="absolute left-2 right-2 bottom-2 flex flex-col gap-1.5 text-white">
                                     {src && <span className="text-[11px] font-black leading-snug line-clamp-2">{texto}</span>}
                                     <span className="flex items-center gap-1.5">
-                                        <Avatar src={avatar} nome={f.authorName} />
+                                        <Avatar src={avatar} nome={f.authorName} loja={f.authorKind === 'store'} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[11px] font-black truncate">{f.authorName}</span>
                                             <span className="flex items-center gap-1.5 text-[9px] opacity-90">
@@ -159,7 +160,7 @@ export function PublicacoesLojasV4() {
                                 <span className="absolute left-2 right-2 bottom-2 flex flex-col gap-1.5 text-white">
                                     {p.image && <span className="text-[11px] font-black leading-snug line-clamp-2">{p.title}</span>}
                                     <span className="flex items-center gap-1.5">
-                                        <Avatar src={p.storeLogo} nome={p.storeName} />
+                                        <Avatar src={p.storeLogo} nome={p.storeName ?? ''} loja />
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[11px] font-black truncate">{p.storeName}</span>
                                             <span className="block text-[9px] opacity-90">{timeAgo(p.createdAt)}</span>

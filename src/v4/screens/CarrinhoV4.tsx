@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Carrinho da v4 (aba Carrinho de /homepage/itens), remodelado a partir da sacola da v3 (CarrinhoScreen).
 // Mostra a sacola por loja (foto, nome, preço, quantidade, remover, subtotal e total) usando a mesma loja de sacola (useCartStore).
 // Finalizar a compra é POR LOJA: cada loja tem o seu botão e abre o checkout da v4 (CheckoutV4) só com os itens dela.
@@ -64,7 +65,7 @@ export default function CarrinhoV4() {
                     <section key={slug} className="rounded-3xl p-3.5 flex flex-col gap-3" style={{ background: cor.cinza }}>
                         <div className="flex items-center gap-3">
                             <span className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: cor.borda }}>
-                                {loja?.logo_url ? <img src={loja.logo_url} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={18} style={{ color: LARANJA }} />}
+                                <LogoLojaV4 src={loja?.logo_url} nome={loja?.name} className="w-full h-full" />
                             </span>
                             <Link href={`/${slug}`} className="min-w-0 flex-1 flex items-center gap-1">
                                 <span className="text-[15px] font-black truncate">{loja?.name || slug}</span>

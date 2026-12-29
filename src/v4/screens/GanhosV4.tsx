@@ -9,6 +9,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { brlFromCents, loadMonthEarnings, recentCompleted, rideCents, rideMoment, summarize, type EarningPeriod, type EarningRow } from '@/modules/earnings'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const PERIODOS: { key: EarningPeriod; label: string; titulo: string; vazio: string }[] = [
     { key: 'day', label: 'Hoje', titulo: 'Ganhos de hoje', vazio: 'hoje' },
@@ -62,7 +63,7 @@ export default function GanhosV4() {
                 <div className="rounded-3xl p-6 text-center flex flex-col items-center gap-3" style={{ background: cor.cinza }}>
                     <Wallet size={32} style={{ color: LARANJA }} />
                     <p className="text-[14px] font-black">Entre na sua conta para ver seus ganhos</p>
-                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/ganhos')} className="h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Entrar</button>
+                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/ganhos')} className="h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Entrar</button>
                 </div>
             </div>
         )
@@ -77,7 +78,7 @@ export default function GanhosV4() {
                     const ativo = p.key === periodo
                     return (
                         <button key={p.key} type="button" onClick={() => setPeriodo(p.key)} className="flex-1 h-10 rounded-full text-[13px] font-black transition active:scale-95"
-                            style={ativo ? { background: LARANJA, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
+                            style={ativo ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
                             {p.label}
                         </button>
                     )

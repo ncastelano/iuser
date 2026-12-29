@@ -55,6 +55,7 @@ import DevDriveChip from '@/components/dev/DevDriveChip'
 
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const TO_TARGET_COLOR = '#3b82f6' // azul: de você até o próximo ponto
 const TRIP_PREVIEW_COLOR = '#ef4444' // vermelho: percurso partida → chegada, antes de iniciar
@@ -958,7 +959,7 @@ function AceitarCorridasMapaContent({ v4 = false }: { v4?: boolean }) {
 
     const routeLine = `${shortAddress(acceptedRide.origin_address)} → ${acceptedRide.stop1_address ? `${shortAddress(acceptedRide.stop1_address)} → ` : ''}${acceptedRide.stop2_address ? `${shortAddress(acceptedRide.stop2_address)} → ` : ''}${shortAddress(acceptedRide.destination_address)}`
     const primaryBtn = v4 ? 'w-full h-12 rounded-full font-black text-[14px] flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60' : 'w-full py-3.5 rounded-xl font-black uppercase text-sm tracking-wider transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-60 disabled:hover:scale-100 flex items-center justify-center gap-2'
-    const primaryStyle = v4 ? { background: '#f97316', color: '#fff' } : { background: GRADIENT, color: '#fff' }
+    const primaryStyle = v4 ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: GRADIENT, color: '#fff' }
     const secondaryBtn = v4 ? 'flex-1 h-11 rounded-full font-black text-[13px] flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-60' : 'flex-1 py-3 rounded-xl font-black uppercase text-xs tracking-wider transition-all active:scale-95 disabled:opacity-60 flex items-center justify-center gap-1.5'
     const secondaryStyle = v4
         ? { background: claro4 ? '#f4f5f7' : '#161a20', color: claro4 ? '#0b0d10' : '#ffffff', border: 'none' }

@@ -7,6 +7,7 @@ import { resolveCategoria } from '@/lib/categorias'
 import type { StoreCardItem } from '@/components/StoreImageCard'
 import { ImagemV4 } from './Esqueleto'
 
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const TEXTO = '#ffffff'
 const TEXTO_SUAVE = 'rgba(255,255,255,0.78)'
 
@@ -24,9 +25,7 @@ export default function StoreCardV4({ s, onClick }: { s: StoreCardItem; onClick:
             style={{ background: `linear-gradient(135deg, ${catColor}, ${catColor}66)`, color: TEXTO }}
         >
             {/* a imagem da loja ocupa o card inteiro; sem logo, fica a cor da categoria com o ícone de loja */}
-            {s.logo
-                ? <ImagemV4 src={s.logo} alt="" className="absolute inset-0" />
-                : <span className="absolute inset-0 flex items-center justify-center"><StoreIcon size={44} color={TEXTO} /></span>}
+            <LogoLojaV4 src={s.logo} nome={s.name} className="absolute inset-0" />
 
             {/* degradê escuro de baixo para cima: o texto fica legível sobre a imagem */}
             <span className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(11,13,16,0.92) 0%, rgba(11,13,16,0.55) 38%, rgba(11,13,16,0) 62%)' }} />

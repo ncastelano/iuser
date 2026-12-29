@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Comprar na v4: "o que eu quero comprar agora?". Busca, categorias, pedir de novo, em alta, lojas abertas, serviços e novidades.
 // Produto simples entra na sacola com um toque ("+"); com adicionais abre a página do produto. A regra (busca, ranking, o que é
 // "um toque") é a do módulo `modules/shopping`, a mesma da v3. Tudo em estilo inline (src/v4 não entra no Tailwind).
@@ -232,7 +233,7 @@ export default function ComprarV4() {
                             <button key={s.id} type="button" onClick={() => router.push(`/${s.slug}`)}
                                 style={{ ...cartao, display: 'flex', alignItems: 'center', gap: 12, padding: 10, textAlign: 'left', cursor: 'pointer', width: '100%' }}>
                                 <span style={{ width: 52, height: 52, borderRadius: 14, overflow: 'hidden', flexShrink: 0, background: `${colors.border}40`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: colors.textSecondary }}>
-                                    {s.logo ? <img src={s.logo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : s.name.charAt(0)}
+                                    <LogoLojaV4 src={s.logo} nome={s.name} className="w-full h-full" />
                                 </span>
                                 <span style={{ minWidth: 0, flex: 1 }}>
                                     <span style={{ display: 'block', fontSize: 14, fontWeight: 900, color: colors.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>

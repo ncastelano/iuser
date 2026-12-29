@@ -5,6 +5,7 @@ import { useRouter } from '@/v4/useRouterV4'
 import { BlocoPerfilV4, TrilhoV4, TileV4, ConviteV4, LARANJA, precoPerfil } from '../BlocoPerfilV4'
 import type { ItemPerfil } from '../useDadosPerfil'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 export function BlocoVenderV4({ produtos, ownerSlug, dono }: { produtos: ItemPerfil[]; ownerSlug: string; dono: boolean }) {
     const router = useRouter()
     const temConteudo = produtos.length > 0
@@ -25,7 +26,7 @@ export function BlocoVenderV4({ produtos, ownerSlug, dono }: { produtos: ItemPer
                         imagem={p.imagem}
                         nome={p.name}
                         detalhe={precoPerfil(p.price)}
-                        selo={p.usado ? <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full text-white" style={{ background: LARANJA }}>Usado</span> : undefined}
+                        selo={p.usado ? <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Usado</span> : undefined}
                         onClick={() => router.push(`/${ownerSlug}/${p.slug}`)}
                     />
                 ))}

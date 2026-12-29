@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 export default function AgendaLojaV4({ storeSlug, cor }: { storeSlug: string; cor: { texto: string; sub: string; cinza: string; borda: string } }) {
@@ -69,7 +70,7 @@ export default function AgendaLojaV4({ storeSlug, cor }: { storeSlug: string; co
                         <p className="text-[12.5px] font-semibold">Ligar a agenda pode gerar cobrança no seu plano (Pós-pago). Confirma?</p>
                         <div className="grid grid-cols-2 gap-2">
                             <button type="button" onClick={() => setConfirmando(false)} className="h-10 rounded-full text-[13px] font-black" style={{ background: cor.cinza, color: cor.texto }}>Cancelar</button>
-                            <button type="button" onClick={() => mudar(true)} disabled={ocupado} className="h-10 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: LARANJA }}>{ocupado ? 'Ligando…' : 'Ligar a agenda'}</button>
+                            <button type="button" onClick={() => mudar(true)} disabled={ocupado} className="h-10 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: DEGRADE_LARANJA_VERMELHO }}>{ocupado ? 'Ligando…' : 'Ligar a agenda'}</button>
                         </div>
                     </div>
                 )}

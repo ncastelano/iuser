@@ -36,6 +36,7 @@ import { Spinner } from '@/components/Spinner'
 import { saveOwnProfile } from '@/lib/saveOwnProfile'
 
 // Na prévia da lista, link de imagem ou do iUser vira uma palavra (o link inteiro não cabe e não ajuda)
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const previewText = (t: string) => (t || '').replace(/(https?:\/\/[^\s<>"']+)/gi, (u) => (/\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(u) ? '📷 imagem' : '🔗 link do iUser')).trim()
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
@@ -564,7 +565,7 @@ export default function ComunidadePage({ v4 = false }: { v4?: boolean } = {}) {
                                         <div className="flex gap-4 items-center">
                                             <div
                                                 className={`${'w-14 h-14'} rounded-2xl overflow-hidden flex items-center justify-center flex-shrink-0`}
-                                                style={{ background: '#f97316', color: '#fff' }}
+                                                style={{ background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}
                                             >
                                                 {community.image_url
                                                     ? <img src={community.image_url} alt="" className="w-full h-full object-cover" loading="lazy" />

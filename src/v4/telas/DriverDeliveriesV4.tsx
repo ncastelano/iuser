@@ -37,6 +37,7 @@ import { ensureLegal } from '@/components/legal/LegalHost'
 
 /** GPS de teste (só LOCAL): dentro do /tres-telas, ou em qualquer aba com `localStorage.iuser_dev_gps = 1` */
 /** Botões de TESTE ("Estou no local (teste)"): só no ambiente local e só se o desenvolvedor ligar (localStorage.iuser_dev_teste = 1) — fora disso nunca aparecem */
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const testTools = () => isLocalDevOnly() && typeof window !== 'undefined' && window.localStorage?.getItem('iuser_dev_teste') === '1'
 const devGps = () => isLocalDevOnly() && typeof window !== 'undefined' && (window.parent !== window || !!window.localStorage.getItem('iuser_dev_gps'))
 
@@ -557,7 +558,7 @@ export default function DriverDeliveriesScreen({ v4 = false }: { v4?: boolean } 
                     {favStores.filter((f) => f.status === 'invited').map((f) => (
                         <div key={f.storeId} className="rounded-3xl p-4" style={{ background: '#eab30818', border: '1.5px solid #eab308' }}>
                             <div className="flex items-center gap-3">
-                                {f.logo ? <img src={f.logo} alt="" className="w-11 h-11 rounded-2xl object-cover flex-shrink-0" /> : <span className="w-11 h-11 rounded-2xl flex items-center justify-center text-white flex-shrink-0" style={{ background: '#eab308' }}><StoreIcon size={20} /></span>}
+                                <LogoLojaV4 src={f.logo} nome={f.storeName} className="w-11 h-11 rounded-2xl flex-shrink-0" />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[11px] font-black uppercase flex items-center gap-1" style={{ color: '#a16207' }}><Star size={11} fill="#eab308" stroke="#eab308" /> Convite de loja</p>
                                     <p className="text-[14px] font-black leading-tight" style={{ color: colors.textPrimary }}>{f.storeName} quer você entre os entregadores favoritos</p>
@@ -576,7 +577,7 @@ export default function DriverDeliveriesScreen({ v4 = false }: { v4?: boolean } 
                             <div className="flex flex-col gap-1.5">
                                 {favStores.filter((f) => f.status === 'accepted').map((f) => (
                                     <div key={f.storeId} className="flex items-center gap-2.5 rounded-2xl px-3 py-2" style={{ background: soft }}>
-                                        {f.logo ? <img src={f.logo} alt="" className="w-8 h-8 rounded-xl object-cover flex-shrink-0" /> : <span className="w-8 h-8 rounded-xl flex items-center justify-center text-white flex-shrink-0" style={{ background: GREEN }}><StoreIcon size={15} /></span>}
+                                        <LogoLojaV4 src={f.logo} nome={f.storeName} className="w-8 h-8 rounded-xl flex-shrink-0" />
                                         <span className="min-w-0 flex-1 text-[13px] font-black truncate" style={{ color: colors.textPrimary }}>{f.storeName}</span>
                                         <button onClick={() => leaveFav(f.storeId)} disabled={busy === `fav-${f.storeId}`} className="text-[11px] font-bold underline disabled:opacity-50" style={{ color: colors.textSecondary }}>Sair</button>
                                     </div>

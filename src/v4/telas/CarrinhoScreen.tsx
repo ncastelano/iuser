@@ -1,6 +1,7 @@
 // Tela/peça da v4 (CarrinhoScreen). Antes morava em src/versions/shared/screens/CarrinhoScreen.tsx; o arquivo antigo agora só reexporta.
 // src/app/(main)/carrinho/page.tsx
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 
 import OrderRepeatBar from '@/components/orders/OrderRepeatBar'
 import DeliveryProofCard from '@/components/deliveries/DeliveryProofCard'
@@ -2161,7 +2162,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
                                                         <div className="p-3.5 flex items-center gap-3">
                                                             <button onClick={() => router.push(`/${slug}`)} className="flex items-center gap-3 min-w-0 flex-1 text-left">
                                                                 <span className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: GRADIENT }}>
-                                                                    {details?.logo_url ? <img src={details.logo_url} alt="" className="w-full h-full object-cover" /> : <Store size={18} color="#fff" />}
+                                                                    <LogoLojaV4 src={details?.logo_url} nome={details?.name} className="w-full h-full" />
                                                                 </span>
                                                                 <span className="min-w-0">
                                                                     <span className="block text-sm font-black truncate" style={{ color: colors.textPrimary }}>{details?.name || slug}</span>
@@ -2285,7 +2286,7 @@ export default function CarrinhoScreen({ hideTabs = false, tab }: { hideTabs?: b
                                                                 <div className="w-10 h-1 rounded-full mx-auto mb-3" style={{ background: colors.border }} />
                                                                 <div className="flex items-center gap-3 mb-3">
                                                                     <span className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: GRADIENT }}>
-                                                                        {details?.logo_url ? <img src={details.logo_url} alt="" className="w-full h-full object-cover" /> : <Store size={16} color="#fff" />}
+                                                                        <LogoLojaV4 src={details?.logo_url} nome={details?.name} className="w-full h-full" />
                                                                     </span>
                                                                     <div className="min-w-0 flex-1">
                                                                         <p className="text-sm font-black truncate" style={{ color: colors.textPrimary }}>{details?.name || slug}</p>

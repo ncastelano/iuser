@@ -15,6 +15,7 @@ import { getAvatarUrl } from '@/lib/avatar'
 import { haversineKm } from '@/lib/mapboxRoute'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const RAIO_DESTINO_M = 100
 
@@ -150,7 +151,7 @@ export default function MinhasCorridasV4() {
                 {topo}
                 <div className="rounded-3xl p-6 text-center" style={{ background: cor.cinza }}>
                     <p className="text-[14px] font-black">Entre na sua conta para ver suas corridas.</p>
-                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/minhas-corridas')} className="mt-3 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Entrar</button>
+                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/minhas-corridas')} className="mt-3 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Entrar</button>
                 </div>
             </div>
         )
@@ -185,11 +186,11 @@ export default function MinhasCorridasV4() {
                             <span>{shortAddress(c.origin_address)} → {shortAddress(c.destination_address)}</span>
                         </div>
                         {c.ride_started_at ? (
-                            <button type="button" onClick={() => concluir(c)} disabled={ocupadoConcluir} className="h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: LARANJA }}>
+                            <button type="button" onClick={() => concluir(c)} disabled={ocupadoConcluir} className="h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                                 <CheckCircle2 size={16} /> {ocupadoConcluir ? 'Confirmando...' : 'Cheguei ao destino'}
                             </button>
                         ) : (
-                            <button type="button" onClick={() => iniciar(c)} disabled={ocupadoIniciar} className="h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: LARANJA }}>
+                            <button type="button" onClick={() => iniciar(c)} disabled={ocupadoIniciar} className="h-12 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-2 disabled:opacity-60" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                                 <Navigation size={16} /> {ocupadoIniciar ? 'Iniciando...' : 'Iniciar corrida'}
                             </button>
                         )}

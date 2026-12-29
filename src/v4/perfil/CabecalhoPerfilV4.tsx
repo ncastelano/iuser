@@ -11,6 +11,7 @@ import { buildSocialLinks } from '@/lib/socialLinks'
 import { LARANJA } from './BlocoPerfilV4'
 import { joinIuser } from '@/modules/stories'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 interface Props {
     perfil: any
     dono: boolean
@@ -137,14 +138,14 @@ export function CabecalhoPerfilV4({ perfil, dono, verComoCliente, setVerComoClie
             <div className="mt-5 flex flex-wrap justify-center gap-2">
                 {dono && !verComoCliente && (
                     <>
-                        <button onClick={() => router.push('/homepage/painel-perfil')} className={`${pilula} text-white`} style={{ background: LARANJA }}>Editar perfil</button>
+                        <button onClick={() => router.push('/homepage/painel-perfil')} className={`${pilula} text-white`} style={{ background: DEGRADE_LARANJA_VERMELHO }}>Editar perfil</button>
                         <button onClick={() => setVerComoCliente(true)} className={pilula} style={secundaria}>Ver como cliente</button>
                         <button onClick={contarEntrada} disabled={enviando} className={pilula} style={secundaria}>Contar que entrei</button>
                     </>
                 )}
                 {!dono && userId && !souDono && seguindoPessoa !== null && (
                     <button onClick={alternarSeguir} disabled={enviando} className={pilula}
-                        style={seguindoPessoa ? secundaria : { background: LARANJA, color: '#fff' }}>
+                        style={seguindoPessoa ? secundaria : { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}>
                         {seguindoPessoa ? 'Seguindo' : 'Seguir'}
                     </button>
                 )}

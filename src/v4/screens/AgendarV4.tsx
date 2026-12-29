@@ -13,6 +13,7 @@ import CriarCompromissoPessoal from '@/v4/telas/CriarCompromissoPessoal'
 import CriarEvento from '@/v4/telas/CriarEvento'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 type Fluxo = 'none' | 'loja' | 'com-alguem' | 'pessoal' | 'evento-perfil' | 'convite-loja' | 'evento-loja'
 
 interface Loja { id: string; name: string; storeSlug: string; logo_url: string | null }
@@ -101,7 +102,7 @@ export default function AgendarV4() {
                         return (
                             <button key={a.id} type="button" onClick={() => { setAba(a.id); setFluxo('none') }}
                                 className="flex items-center gap-2 h-11 pl-1.5 pr-4 rounded-full flex-shrink-0 text-[13px] font-black transition"
-                                style={ativa ? { background: '#f97316', color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
+                                style={ativa ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
                                 <span className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: ativa ? 'rgba(255,255,255,0.25)' : cor.borda }}>
                                     {a.foto ? <img src={a.foto} alt="" className="w-full h-full object-cover" /> : (a.icone === 'loja' ? <Store size={15} /> : <User size={15} />)}
                                 </span>

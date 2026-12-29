@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const MINIMO_SAQUE = 100
 const TIPOS_CHAVE = [{ id: 'cpf', label: 'CPF' }, { id: 'cnpj', label: 'CNPJ' }, { id: 'email', label: 'E-mail' }, { id: 'phone', label: 'Telefone' }, { id: 'random', label: 'Chave aleatória' }]
 const LARANJA = '#f97316'
@@ -79,7 +80,7 @@ export default function ExtratoSaldoV4({ cor, cartao, userId }: {
                 <p className="text-[24px] font-black">{brl(saldo)}</p>
                 {!pode && <p className="text-[12px] font-semibold mt-1" style={{ color: cor.sub }}>Saque mínimo de {brl(MINIMO_SAQUE)} — faltam {brl(MINIMO_SAQUE - saldo)}.</p>}
                 {pode && !mostrarForm && (
-                    <button type="button" onClick={() => setMostrarForm(true)} className="mt-3 h-10 px-4 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Sacar por Pix</button>
+                    <button type="button" onClick={() => setMostrarForm(true)} className="mt-3 h-10 px-4 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Sacar por Pix</button>
                 )}
                 {pode && mostrarForm && (
                     <div className="mt-3 flex flex-col gap-2">
@@ -92,7 +93,7 @@ export default function ExtratoSaldoV4({ cor, cartao, userId }: {
                         </div>
                         <input value={chave} onChange={(e) => setChave(e.target.value)} placeholder="Chave Pix" className="h-11 rounded-xl px-3 text-[14px] outline-none" style={{ background: cor.borda, color: cor.texto }} />
                         <div className="flex gap-2">
-                            <button type="button" onClick={pedirSaque} disabled={enviando} className="h-10 px-4 rounded-full text-[13px] font-black text-white disabled:opacity-60" style={{ background: LARANJA }}>{enviando ? 'Enviando…' : 'Pedir saque'}</button>
+                            <button type="button" onClick={pedirSaque} disabled={enviando} className="h-10 px-4 rounded-full text-[13px] font-black text-white disabled:opacity-60" style={{ background: DEGRADE_LARANJA_VERMELHO }}>{enviando ? 'Enviando…' : 'Pedir saque'}</button>
                             <button type="button" onClick={() => setMostrarForm(false)} className="h-10 px-4 rounded-full text-[13px] font-black" style={{ background: cor.borda, color: cor.texto }}>Cancelar</button>
                         </div>
                     </div>

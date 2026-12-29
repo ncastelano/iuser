@@ -48,6 +48,7 @@ import { safeInternalPath } from '@/lib/safeRedirect'
 import { ensureLegal } from '@/components/legal/LegalHost'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const ORANGE_V3 = '#f97316'
 
 function formatDate(iso: string): string {
@@ -105,11 +106,11 @@ function CanalV4Top({ title, tabs, onBack, outdoor }: { title: string; tabs: { i
                     const Icon = tab.icon
                     return (
                         <button key={tab.id} type="button" onClick={tab.onClick} className="h-10 px-3.5 rounded-full flex items-center gap-2 text-[13px] font-black flex-shrink-0 transition active:scale-95"
-                            style={tab.isActive ? { background: '#f97316', color: '#fff' } : { background: 'rgba(127,127,127,0.12)' }}>
+                            style={tab.isActive ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: 'rgba(127,127,127,0.12)' }}>
                             <Icon size={15} />
                             {tab.label}
                             {tab.badge && tab.badge.count > 0 && (
-                                <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center" style={tab.isActive ? { background: '#fff', color: '#f97316' } : { background: '#f97316', color: '#fff' }}>
+                                <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center" style={tab.isActive ? { background: '#fff', color: '#f97316' } : { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}>
                                     {tab.badge.count > 99 ? '99+' : tab.badge.count}
                                 </span>
                             )}
