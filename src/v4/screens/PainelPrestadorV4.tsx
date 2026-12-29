@@ -13,6 +13,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { useActivePlans } from '@/hooks/useActivePlans'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 export default function PainelPrestadorV4() {
@@ -74,7 +75,7 @@ export default function PainelPrestadorV4() {
             {!carregando && !userId && (
                 <div className="rounded-3xl p-6 text-center" style={{ background: cor.cinza }}>
                     <p className="text-[14px] font-black">Entre na sua conta para usar o painel do prestador.</p>
-                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/painel-prestador')} className="mt-3 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Entrar</button>
+                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/painel-prestador')} className="mt-3 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Entrar</button>
                 </div>
             )}
 
@@ -92,7 +93,7 @@ export default function PainelPrestadorV4() {
                                 </p>
                             </div>
                         </div>
-                        <button type="button" disabled={trocando} onClick={alternar} className="h-12 rounded-full text-[14px] font-black disabled:opacity-50" style={ativo ? { background: cor.borda, color: cor.texto } : { background: LARANJA, color: '#fff' }}>
+                        <button type="button" disabled={trocando} onClick={alternar} className="h-12 rounded-full text-[14px] font-black disabled:opacity-50" style={ativo ? { background: cor.borda, color: cor.texto } : { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}>
                             {ativo ? 'Desligar modo prestador' : hasProvider ? 'Ligar modo prestador' : 'Ver o plano Prestador'}
                         </button>
                     </section>

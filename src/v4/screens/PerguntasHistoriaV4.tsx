@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { toast } from '@/lib/toast'
 import { fetchBookingAsks, decideBookingAsk, BOOKING_DECISION_LABEL, type BookingAsk, type BookingDecision } from '@/modules/stories'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 export function PerguntasHistoriaV4({ logado }: { logado: boolean }) {
     const [perguntas, setPerguntas] = useState<BookingAsk[]>([])
     const [ocupado, setOcupado] = useState(false)
@@ -39,7 +40,7 @@ export function PerguntasHistoriaV4({ logado }: { logado: boolean }) {
             <p style={{ fontSize: 14, fontWeight: 900 }}>{p.actorName} agendou {p.serviceName} com você</p>
             <p style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>Quer que isso apareça no Flash?{perguntas.length > 1 ? ` (mais ${perguntas.length - 1} pergunta${perguntas.length > 2 ? 's' : ''})` : ''}</p>
             <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" disabled={ocupado} onClick={() => decidir('show')} style={{ ...botao, background: '#f97316', color: '#fff' }}>{BOOKING_DECISION_LABEL.show}</button>
+                <button type="button" disabled={ocupado} onClick={() => decidir('show')} style={{ ...botao, background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}>{BOOKING_DECISION_LABEL.show}</button>
                 <button type="button" disabled={ocupado} onClick={() => decidir('remove')} style={{ ...botao, background: '#fff', color: '#111827' }}>{BOOKING_DECISION_LABEL.remove}</button>
                 <button type="button" disabled={ocupado} onClick={() => decidir('later')} style={{ ...botao, background: 'transparent', color: '#fff', border: '1px solid rgba(255,255,255,0.6)' }}>{BOOKING_DECISION_LABEL.later}</button>
             </div>

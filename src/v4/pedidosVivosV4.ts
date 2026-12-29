@@ -324,3 +324,26 @@ export function useCarregarCorridaConcluida() {
         return () => { cancelado = true; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, load); void supabase.removeChannel(canal) }
     }, [userId])
 }
+
+/** Degradê dos cards de status: da própria cor até uma versão mais clara dela (35% para o branco), na diagonal. */
+export function degradeDaCor(cor: string, invertido = false): string {
+    const m = /^#([0-9a-f]{6})$/i.exec(cor)
+    if (!m) return cor
+    const n = parseInt(m[1], 16)
+    const clareia = (v: number) => Math.round(v + (255 - v) * 0.35)
+    const r = clareia((n >> 16) & 255), g = clareia((n >> 8) & 255), b = clareia(n & 255)
+    const hex = (v: number) => v.toString(16).padStart(2, '0')
+    const claro = `#${hex(r)}${hex(g)}${hex(b)}`
+    // invertido: do claro para a cor forte (usado no card da tela de pedir motorista)
+    return invertido ? `linear-gradient(135deg, ${claro}, ${cor})` : `linear-gradient(135deg, ${cor}, ${claro})`
+}
+
+/** Versão mais escura de uma cor (60% dela), para a barra de progresso dos avisos de status. */
+export function escureceCor(cor: string): string {
+    const m = /^#([0-9a-f]{6})$/i.exec(cor)
+    if (!m) return cor
+    const n = parseInt(m[1], 16)
+    const escurece = (v: number) => Math.round(v * 0.6)
+    const hex = (v: number) => v.toString(16).padStart(2, '0')
+    return `#${hex(escurece((n >> 16) & 255))}${hex(escurece((n >> 8) & 255))}${hex(escurece(n & 255))}`
+}

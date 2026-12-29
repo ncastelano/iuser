@@ -239,8 +239,8 @@ export default function HomeV4() {
 
                 {/* Motorista: banner (com a lista de corridas abertas, que some sem corrida) + outdoor */}
                 <section className="flex flex-col gap-3">
-                    <TituloV4 tipo="motorista" sub="Os motoristas com mais pontos no iUser" acao={{ label: 'Abrir', onClick: () => go('/homepage/outdoor/motoristas') }}>Melhores motoristas</TituloV4>
-                    <OutdoorFaixaV4 kind="motoristas" />
+                    <TituloV4 tipo="motorista" sub="Os veículos com mais pontos no iUser" acao={{ label: 'Abrir', onClick: () => go('/homepage/outdoor/motoristas') }}>Melhores veículos</TituloV4>
+                    <Outdoor kind="motoristas" v4 semPontos bare />
                     <DriverChannelCardV4 />
                 </section>
 

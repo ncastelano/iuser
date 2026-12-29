@@ -12,6 +12,7 @@ import RentalCardView from '@/components/rentals/RentalCardView'
 import { loadMyRentalListings, type RentalCard } from '@/modules/rentals/load'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 export default function MeusImoveisV4() {
@@ -59,7 +60,7 @@ export default function MeusImoveisV4() {
                     <ChevronLeft size={20} />
                 </button>
                 <p className="flex-1 text-[18px] font-black">Meus imóveis</p>
-                <button type="button" onClick={() => router.push('/homepage/anunciar-imovel')} className="h-11 px-4 rounded-full flex items-center gap-1.5 text-white text-[13px] font-black" style={{ background: LARANJA }}>
+                <button type="button" onClick={() => router.push('/homepage/anunciar-imovel')} className="h-11 px-4 rounded-full flex items-center gap-1.5 text-white text-[13px] font-black" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                     <Plus size={16} /> Anunciar
                 </button>
             </div>
@@ -76,7 +77,7 @@ export default function MeusImoveisV4() {
                 <div className="rounded-3xl p-8 text-center flex flex-col items-center gap-2" style={{ background: cor.cinza }}>
                     <p className="text-[14px] font-black">Você ainda não anunciou nenhum imóvel</p>
                     <p className="text-[12px] font-semibold" style={{ color: cor.sub }}>Anunciar leva poucos minutos e o interessado já agenda a visita pelo iUser.</p>
-                    <button type="button" onClick={() => router.push('/homepage/anunciar-imovel')} className="mt-2 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Anunciar meu primeiro imóvel</button>
+                    <button type="button" onClick={() => router.push('/homepage/anunciar-imovel')} className="mt-2 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Anunciar meu primeiro imóvel</button>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

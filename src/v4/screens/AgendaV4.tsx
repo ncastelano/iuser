@@ -13,6 +13,7 @@ import { Esqueleto } from '@/v4/Esqueleto'
 import { completeAppointment, getReviewState, submitReview, type ReviewState } from '@/lib/appointmentReviews'
 import { toast } from '@/lib/toast'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const ROTULO: Record<string, { texto: string; cor: string }> = {
     pending: { texto: 'Pendente', cor: '#eab308' },
@@ -216,7 +217,7 @@ export default function AgendaV4({ slug }: { slug: string }) {
                                     ))}
                                 </div>
                                 <textarea value={comentario} onChange={(e) => setComentario(e.target.value.slice(0, 500))} rows={2} placeholder="Comentário (opcional)" className="rounded-xl px-3 py-2 text-[13px] font-semibold outline-none resize-none" style={{ background: cor.borda, color: cor.texto }} />
-                                <button type="button" disabled={avaliando || nota < 1} onClick={() => avaliar(aberto)} className="h-11 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: LARANJA }}>Enviar avaliação</button>
+                                <button type="button" disabled={avaliando || nota < 1} onClick={() => avaliar(aberto)} className="h-11 rounded-full text-[13px] font-black text-white disabled:opacity-50" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Enviar avaliação</button>
                             </div>
                         )}
                         {aberto.status !== 'cancelled' && aberto.status !== 'completed' && (
@@ -229,7 +230,7 @@ export default function AgendaV4({ slug }: { slug: string }) {
                                 {convPerfil && (
                                     <div className="flex items-center justify-between gap-2 rounded-xl p-2" style={{ background: cor.borda }}>
                                         <span className="text-[13px] font-black truncate" style={{ color: cor.texto }}>{convPerfil.name || convPerfil.profileSlug} · @{convPerfil.profileSlug}</span>
-                                        <button type="button" disabled={convEnviando} onClick={() => convidar(aberto)} className="h-9 px-3 rounded-full text-[12px] font-black text-white disabled:opacity-50" style={{ background: LARANJA }}>Convidar</button>
+                                        <button type="button" disabled={convEnviando} onClick={() => convidar(aberto)} className="h-9 px-3 rounded-full text-[12px] font-black text-white disabled:opacity-50" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Convidar</button>
                                     </div>
                                 )}
                             </div>
@@ -240,7 +241,7 @@ export default function AgendaV4({ slug }: { slug: string }) {
                         {aberto.status === 'pending' && aberto.direction !== 'outgoing' && !podeResponder(aberto) && (
                             <p className="text-[12px] font-semibold" style={{ color: cor.sub }}>A entrada ainda não foi confirmada. Confirme pela tela atual da agenda.</p>
                         )}
-                        <button type="button" onClick={() => router.push(`/homepage/compromisso/${aberto.id}`)} className="h-11 rounded-full text-[13px] font-black text-white mt-1" style={{ background: LARANJA }}>Abrir o compromisso</button>
+                        <button type="button" onClick={() => router.push(`/homepage/compromisso/${aberto.id}`)} className="h-11 rounded-full text-[13px] font-black text-white mt-1" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Abrir o compromisso</button>
                     </div>
                 </div>
             )}

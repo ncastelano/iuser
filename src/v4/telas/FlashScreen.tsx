@@ -38,13 +38,14 @@ import {
     type FlashComment, type FlashFilter, type FlashItem,
 } from '@/modules/flash'
 
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const ORANGE = '#f97316'
 
 function Avatar({ item, size = 40 }: { item: Pick<FlashItem, 'authorAvatar' | 'authorName' | 'authorKind'>; size?: number }) {
     const url = authorImage(item)
     return (
         <span className="rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 font-black text-white" style={{ width: size, height: size, background: 'rgba(255,255,255,0.25)', fontSize: size * 0.4, boxShadow: '0 0 0 2px rgba(255,255,255,0.85)' }}>
-            {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : (item.authorName || '?').charAt(0).toUpperCase()}
+            {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : item.authorKind === 'store' ? <LogoLojaV4 nome={item.authorName} className="w-full h-full" /> : (item.authorName || '?').charAt(0).toUpperCase()}
         </span>
     )
 }

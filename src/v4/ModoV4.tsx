@@ -12,6 +12,7 @@ import CarrinhoBotaoV4 from './CarrinhoBotaoV4'
 import AvisosBotaoV4 from './AvisosBotaoV4'
 
 // Cores do menu conforme o tema da v4 (claro ou escuro): nada fixo no escuro
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 type Paleta = { fundo: string; texto: string; sub: string; cartao: string; borda: string; tracejado: string; fechar: string; overlay: string }
 const PALETA_CLARO: Paleta = { fundo: '#ffffff', texto: '#0b0d10', sub: '#71717a', cartao: '#f4f5f7', borda: '#e4e4e7', tracejado: '#d4d4d8', fechar: '#f4f5f7', overlay: 'rgba(11,13,16,0.35)' }
 const PALETA_ESCURO: Paleta = { fundo: '#0b0d10', texto: '#f4f6f0', sub: '#a1a1aa', cartao: '#161a20', borda: '#2a2f38', tracejado: '#2a2f38', fechar: '#161a20', overlay: 'rgba(0,0,0,0.6)' }
@@ -32,7 +33,9 @@ export const MODO_DESTINO_KEY = 'iuser_v4_modo_destino'
 
 export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
     const router = useRouter()
-    const { userId, profileSlug, profileName, avatarUrl } = useProfile()
+    const { userId, profileSlug, profileName, avatarUrl, loading: carregandoPerfil } = useProfile()
+    // sem conta: o menu mostra o que o visitante pode fazer (igual à v3), não os modos
+    const visitante = !userId
     const claro = useTheme((s) => s.current) === 'claro-v4'
     const P = claro ? PALETA_CLARO : PALETA_ESCURO
     const [lojas, setLojas] = useState<Loja[]>([])
@@ -63,12 +66,17 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
     }, [aberto])
 
     if (!aberto) return null
+    // enquanto o perfil não chegou, não mostra nem o menu de visitante nem o de modos (evita piscar)
+    if (carregandoPerfil) return null
 
     // o destino leva o tipo de modo (pessoa, loja, motorista): a tela de chegada faz a animação de deslocamento entre eles
     const ir = (href: string, modo: 'pessoa' | 'loja' | 'motorista') => {
         try { sessionStorage.setItem(MODO_DESTINO_KEY, JSON.stringify({ para: modo, de: window.location.pathname })) } catch { /* sem sessionStorage: segue sem animação */ }
         onFechar(); router.push(href)
     }
+
+    // visitante: fecha o menu e vai à tela (sem a animação de modo, que é só entre modos da conta)
+    const irVisitante = (href: string) => { onFechar(); router.push(href) }
 
     return (
         <div className="fixed inset-0 z-[80] flex flex-col justify-end" onClick={onFechar}>
@@ -80,14 +88,39 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
             >
                 <div className="flex items-start justify-between gap-3 mb-4">
                     <div>
-                        <div className="text-[17px] font-black leading-tight">Com qual modo você quer usar o iUser?</div>
-                        {profileSlug && <div className="text-[12px] mt-0.5" style={{ color: P.sub }}>@{profileSlug}</div>}
+                        <div className="text-[17px] font-black leading-tight">{visitante ? 'Você está como visitante' : 'Com qual modo você quer usar o iUser?'}</div>
+                        {!visitante && profileSlug && <div className="text-[12px] mt-0.5" style={{ color: P.sub }}>@{profileSlug}</div>}
                     </div>
                     <button onClick={onFechar} aria-label="Fechar" className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: P.fechar }}>
                         <X size={18} color={P.texto} />
                     </button>
                 </div>
 
+                {visitante ? (
+                    <div className="flex flex-col gap-2">
+                        {/* o visitante e o criar conta são UM cartão, igual à v3: deixa claro que está sem conta e o próximo passo */}
+                        <div className="w-full rounded-2xl p-3" style={{ background: P.cartao, border: `2px solid #fde68a` }}>
+                            <button onClick={() => irVisitante('/cadastrar')} className="w-full flex items-center gap-3 text-left">
+                                <span className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#2563eb' }}>
+                                    <User size={20} color="#ffffff" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-[15px] font-bold" style={{ color: P.texto }}>Visitante</span>
+                                    <span className="block text-[12px]" style={{ color: P.sub }}>Sem conta · crie a sua grátis, leva um minuto</span>
+                                </span>
+                            </button>
+                            <div className="flex gap-2 mt-3">
+                                <button onClick={() => irVisitante('/cadastrar')} className="flex-1 h-10 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Criar conta</button>
+                                <button onClick={() => irVisitante('/login')} className="flex-1 h-10 rounded-full text-[13px] font-black" style={{ border: `1px solid ${P.borda}`, color: P.texto }}>Fazer login</button>
+                            </div>
+                        </div>
+                        {/* deixa claro que dá para ter loja e ser motorista: cria a conta e já cai no próximo passo */}
+                        <Cartao titulo="Criar minha loja" subtitulo="Crie a conta e cadastre sua loja grátis" imagem={null} icone={<Store size={20} color="#ffffff" />} cor="#f97316" P={P}
+                            onClick={() => irVisitante(`/cadastrar?redirect=${encodeURIComponent('/criar-loja')}`)} />
+                        <Cartao titulo="Ser motorista" subtitulo="Crie a conta e cadastre seu veículo" imagem={null} icone={<Car size={20} color="#ffffff" />} cor="#16a34a" P={P}
+                            onClick={() => irVisitante(`/cadastrar?redirect=${encodeURIComponent('/canal-do-motorista?aba=painel')}`)} />
+                    </div>
+                ) : (
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-2">
                         <div className="flex-1 min-w-0">
@@ -141,6 +174,7 @@ export default function ModoV4({ aberto, onFechar }: { aberto: boolean; onFechar
                         </div>
                     )}
                 </div>
+                )}
             </div>
         </div>
     )

@@ -11,6 +11,7 @@ import { limitText, usePostpaidLimit } from '@/lib/postpaid'
 import { TYPE_INFO } from '@/components/planos/PostpaidFees'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`
 
@@ -85,7 +86,7 @@ export default function PlanoLojaV4({ cor }: { cor: { texto: string; sub: string
                 </>
             )}
 
-            <button type="button" onClick={() => router.push(plano.posPago ? '/planos/pos-pago' : '/planos')} className="h-11 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1" style={{ background: LARANJA }}>
+            <button type="button" onClick={() => router.push(plano.posPago ? '/planos/pos-pago' : '/planos')} className="h-11 rounded-full text-[13px] font-black text-white flex items-center justify-center gap-1" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                 {plano.posPago ? 'Ver tudo e quitar agora' : 'Ver o plano'} <ChevronRight size={15} />
             </button>
         </section>

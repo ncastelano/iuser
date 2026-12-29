@@ -12,6 +12,7 @@ import { EMPTY_FILTERS, PROPERTY_TYPES, filterListings, shareText, type Property
 import { loadRentalListings, type RentalCard } from '@/modules/rentals/load'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const PRECOS = [800, 1200, 1800, 2500, 4000]
 
@@ -36,7 +37,7 @@ export default function ImoveisV4() {
     const alterou = JSON.stringify(f) !== JSON.stringify(EMPTY_FILTERS)
 
     const pilula = (ligado: boolean) => ligado
-        ? { background: LARANJA, color: '#fff', border: `1px solid ${LARANJA}` }
+        ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff', border: `1px solid ${LARANJA}` }
         : { background: cor.cinza, color: cor.texto, border: '1px solid transparent' }
     const classePilula = 'flex-shrink-0 h-10 px-4 rounded-full text-[13px] font-black flex items-center gap-1.5 whitespace-nowrap transition active:scale-95'
     const seletor = { background: cor.cinza, color: cor.texto, border: 'none' } as const
@@ -109,7 +110,7 @@ export default function ImoveisV4() {
                 </div>
             )}
 
-            <button type="button" onClick={() => router.push('/homepage/anunciar-imovel')} className="h-14 w-full rounded-full flex items-center justify-center gap-2 text-white font-black text-[14px] transition active:scale-95" style={{ background: LARANJA }}>
+            <button type="button" onClick={() => router.push('/homepage/anunciar-imovel')} className="h-14 w-full rounded-full flex items-center justify-center gap-2 text-white font-black text-[14px] transition active:scale-95" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                 <Plus size={20} /> Anunciar imóvel
             </button>
         </div>

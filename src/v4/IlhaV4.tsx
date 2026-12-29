@@ -10,7 +10,7 @@ import { useIslandMessage, toast } from '@/lib/toast'
 import { useCoresV4 } from './paletaV4'
 import { useAcaoTempoReal } from './AvisoBarraV4'
 import { IconeCorridaV4 } from './IconeCorridaV4'
-import { useCorridaNoAvisoVisivel } from './pedidosVivosV4'
+import { useCorridaNoAvisoVisivel, degradeDaCor } from './pedidosVivosV4'
 import { caminhoV4 } from './avisosV4'
 import { goWithFocus } from '@/lib/urlFocus'
 
@@ -59,7 +59,7 @@ export default function IlhaV4() {
                 data-aviso-corrida={corridaViva ? '' : undefined}
                 key={corridaViva ? `corrida-${pousou}` : undefined}
                 aria-label={`${acao.titulo}: ${acao.texto}`} className="relative flex items-center gap-2.5 w-full min-w-0 py-2.5 px-3 text-left"
-                style={{ background: acao.cor, color: acao.corTexto, transition: 'opacity .25s ease', opacity: corridaViva && !corridaNoAviso ? 0 : 1, pointerEvents: corridaViva && !corridaNoAviso ? 'none' : undefined, animation: corridaViva && pousou ? 'iuAvisoPousa .6s cubic-bezier(.2,.8,.2,1)' : undefined }}>
+                style={{ background: degradeDaCor(acao.cor), color: acao.corTexto, transition: 'opacity .25s ease', opacity: corridaViva && !corridaNoAviso ? 0 : 1, pointerEvents: corridaViva && !corridaNoAviso ? 'none' : undefined, animation: corridaViva && pousou ? 'iuAvisoPousa .6s cubic-bezier(.2,.8,.2,1)' : undefined }}>
                 {corridaViva ? (
                     <span data-aviso-corrida-icone="" className="flex-shrink-0 flex items-center justify-center">
                         <IconeCorridaV4 progresso={acao.progresso ?? 0.2} cor={acao.cor} />

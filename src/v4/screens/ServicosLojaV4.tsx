@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 interface Servico { id: string; name: string; price: number | null; slug: string | null; is_active: boolean; sales: number }
 
@@ -59,7 +60,7 @@ export default function ServicosLojaV4({ storeSlug, cor }: { storeSlug: string; 
         <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between px-1 pr-14 mt-2">
                 <p className="text-[16px] font-black">Serviços</p>
-                <button type="button" onClick={() => router.push(criarHref)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black text-white flex items-center gap-1" style={{ background: LARANJA }}>
+                <button type="button" onClick={() => router.push(criarHref)} className="h-9 px-3.5 rounded-full text-[12.5px] font-black text-white flex items-center gap-1" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                     <Plus size={14} /> Novo
                 </button>
             </div>

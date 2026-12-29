@@ -8,6 +8,7 @@ import { toast } from '@/lib/toast'
 import { useCoresV4 } from '@/v4/paletaV4'
 import { BlocoPerfilV4, LARANJA } from '../BlocoPerfilV4'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 export function BlocoAgendaV4({ ativa, dono, userId, recarregar }: { ativa: boolean; dono: boolean; userId: string | null; recarregar: () => void }) {
     const router = useRouter()
     const { colors } = useCoresV4()
@@ -38,7 +39,7 @@ export function BlocoAgendaV4({ ativa, dono, userId, recarregar }: { ativa: bool
             <div className="-mx-4 px-4 flex gap-2 overflow-x-auto pb-1 v4-rail">
                 {dono ? (
                     <>
-                        <button onClick={() => router.push('/compromissos?tab=agenda-perfil')} className="flex-shrink-0 h-9 px-4 rounded-full text-[12.5px] font-black text-white" style={{ background: LARANJA }}>Ver minha agenda</button>
+                        <button onClick={() => router.push('/compromissos?tab=agenda-perfil')} className="flex-shrink-0 h-9 px-4 rounded-full text-[12.5px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Ver minha agenda</button>
                         <button onClick={() => alternar(false)} disabled={salvando} className="flex-shrink-0 h-9 px-4 rounded-full text-[12.5px] font-black disabled:opacity-50" style={pilula(colors.textPrimary, colors.border)}>Desativar</button>
                     </>
                 ) : (

@@ -14,6 +14,7 @@ import { checkSlugAvailability } from '@/lib/slugUtils'
 import { getAvatarUrl } from '@/lib/avatar'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const MAX_DESCRICAO = 500
 
@@ -126,7 +127,7 @@ export default function IdentidadePerfilV4() {
                     </span>
                     <span className="min-w-0 flex-1 flex flex-col gap-2">
                         <button type="button" onClick={() => inputFoto.current?.click()} className="h-10 rounded-xl text-[13px] font-black" style={campo}>Escolher foto</button>
-                        {arquivoFoto && <button type="button" onClick={salvarFoto} disabled={salvandoFoto} className="h-10 rounded-xl text-[13px] font-black text-white disabled:opacity-50" style={{ background: LARANJA }}>{salvandoFoto ? 'Enviando…' : 'Salvar foto'}</button>}
+                        {arquivoFoto && <button type="button" onClick={salvarFoto} disabled={salvandoFoto} className="h-10 rounded-xl text-[13px] font-black text-white disabled:opacity-50" style={{ background: DEGRADE_LARANJA_VERMELHO }}>{salvandoFoto ? 'Enviando…' : 'Salvar foto'}</button>}
                     </span>
                 </div>
                 <input ref={inputFoto} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setArquivoFoto(f); e.target.value = '' }} />

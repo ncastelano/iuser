@@ -1,4 +1,6 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
+import NomeProdutoV4 from '@/v4/NomeProdutoV4'
 // Página de perfil e de loja na v4 (/homepage/<slug>). Descobre se o endereço é de uma PESSOA (profileSlug) ou de uma LOJA (storeSlug),
 // mostra o cabeçalho e as listas: loja → produtos e serviços; pessoa → publicações e serviços. As regras são as mesmas da v3
 // (OwnerClientPage/Profile/Store); aqui só muda a apresentação. Ações que ainda são da v3 (catálogo, produto) abrem a tela atual
@@ -13,6 +15,7 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { toast } from '@/lib/toast'
 import { mediaSrc } from '@/modules/flash/load'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 type Dono =
@@ -32,6 +35,9 @@ async function acharDono(slug: string): Promise<Dono | null> {
     if (s) return { tipo: 'loja', id: s.id, slug: s.storeSlug, nome: s.name, imagem: publicUrl('store-logos', s.logo_url), descricao: s.description, categoria: s.category, nota: s.ratings_avg != null ? Number(s.ratings_avg) : null, notas: Number(s.ratings_count) || 0, ativa: s.is_active !== false }
     return null
 }
+
+// degradê laranja → vermelho da loja (botões Seguir e Ver catálogo, e os produtos sem foto)
+const DEGRADE_LOJA = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 export default function PerfilLojaV4({ slug }: { slug: string }) {
     const router = useRouter()
@@ -126,7 +132,7 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
         return (
             <div className="rounded-3xl p-6 text-center mt-4" style={{ background: cor.cinza }}>
                 <p className="text-[15px] font-black">Perfil ou loja não encontrado</p>
-                <button type="button" onClick={() => router.push('/homepage')} className="mt-3 h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Voltar ao início</button>
+                <button type="button" onClick={() => router.push('/homepage')} className="mt-3 h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Voltar ao início</button>
             </div>
         )
     }
@@ -150,7 +156,7 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
             <section className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: cor.cinza }}>
                 <div className="flex items-center gap-3">
                     <span className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: cor.borda, border: `3px solid ${eLoja ? (dono.ativa ? '#22c55e' : '#ef4444') : cor.borda}` }}>
-                        {dono.imagem ? <img src={dono.imagem} alt="" className="w-full h-full object-cover" /> : eLoja ? <StoreIcon size={30} style={{ color: cor.sub }} /> : <UserRound size={30} style={{ color: cor.sub }} />}
+                        {eLoja ? <LogoLojaV4 src={dono.imagem} nome={dono.nome} className="w-full h-full" /> : dono.imagem ? <img src={dono.imagem} alt="" className="w-full h-full object-cover" /> : <UserRound size={30} style={{ color: cor.sub }} />}
                     </span>
                     <div className="min-w-0 flex-1">
                         <p className="text-[18px] font-black leading-tight truncate">{dono.nome}</p>
@@ -164,14 +170,14 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
                 {dono.descricao && <p className="text-[13.5px] font-semibold leading-snug" style={{ color: cor.texto }}>{dono.descricao}</p>}
                 {(userId === undefined || dono.id !== userId) && (
                     <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={alternarSeguir} disabled={trabalhando} className="h-11 rounded-full text-[13px] font-black disabled:opacity-60" style={seguindo ? { background: cor.borda, color: cor.texto } : { background: LARANJA, color: '#fff' }}>
+                        <button type="button" onClick={alternarSeguir} disabled={trabalhando} className="h-11 rounded-full text-[13px] font-black disabled:opacity-60" style={seguindo ? { background: cor.borda, color: cor.texto } : { background: DEGRADE_LOJA, color: '#fff' }}>
                             {seguindo ? 'Seguindo' : 'Seguir'}{seguidores != null ? ` · ${seguidores}` : ''}
                         </button>
                         <button type="button" onClick={conversar} disabled={trabalhando} className="h-11 rounded-full text-[13px] font-black disabled:opacity-60" style={{ background: cor.borda, color: cor.texto }}>Conversar</button>
                     </div>
                 )}
                 {eLoja && (
-                    <button type="button" onClick={() => ir(`/homepage/${dono.slug}/catalogo`)} className="h-11 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Ver catálogo</button>
+                    <button type="button" onClick={() => ir(`/homepage/${dono.slug}/catalogo`)} className="h-11 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LOJA }}>Ver catálogo</button>
                 )}
             </section>
 
@@ -180,7 +186,7 @@ export default function PerfilLojaV4({ slug }: { slug: string }) {
             {eLoja && produtos.length > 0 && (
                 <Secao titulo="Produtos" cor={cor}>
                     <Grade>
-                        {produtos.map((p) => <Cartao key={p.id} foto={publicUrl('product-images', p.image_url)} nome={p.name} sub={reais(p.price)} cor={cor} onClick={() => ir(dest(p))} />)}
+                        {produtos.map((p) => <CartaoProdutoV4 key={p.id} foto={publicUrl('product-images', p.image_url)} nome={p.name} preco={p.price} descricao={p.description} cor={cor} onClick={() => ir(dest(p))} />)}
                     </Grade>
                 </Secao>
             )}
@@ -227,16 +233,50 @@ function Lista({ children }: { children: React.ReactNode }) {
     return <div className="flex flex-col gap-2">{children}</div>
 }
 
-function Cartao({ foto, nome, sub, cor, onClick }: { foto: string | null; nome: string; sub: string; cor: { cinza: string; borda: string; texto: string; sub: string }; onClick: () => void }) {
+// Produto da loja (grade): imagem com bordas arredondadas nos quatro cantos (2/3 do card) e, embaixo, em área transparente,
+// o valor (degradê verde) e a descrição em até duas linhas. Mesmo desenho dos cards de "Mais da loja" da página do produto.
+function CartaoProdutoV4({ foto, nome, preco, descricao, cor, onClick }: { foto: string | null; nome: string; preco: number | null; descricao: string | null; cor: { cinza: string; borda: string; texto: string; sub: string }; onClick: () => void }) {
+    const temPreco = preco != null && Number(preco) > 0
     return (
-        <button type="button" onClick={onClick} className="rounded-2xl overflow-hidden text-left flex flex-col" style={{ background: cor.cinza }}>
-            <span className="w-full flex items-center justify-center" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
-                {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={26} style={{ color: cor.sub }} />}
+        <button type="button" onClick={onClick} className="w-full text-left flex flex-col" style={{ background: 'transparent' }}>
+            <span className="block w-full relative rounded-2xl overflow-hidden flex-shrink-0" style={{ height: '152px', background: cor.borda }}>
+                {foto
+                    ? <img src={foto} alt="" className="w-full h-full object-cover" />
+                    : <NomeProdutoV4 nome={nome} fundo={DEGRADE_LARANJA_VERMELHO} texto="#ffffff" className="w-full h-full" />}
             </span>
-            <span className="p-2.5 flex flex-col gap-0.5">
-                <span className="text-[13px] font-black truncate" style={{ color: cor.texto }}>{nome}</span>
-                <span className="text-[12px] font-bold truncate" style={{ color: cor.sub }}>{sub}</span>
+            <span className="block px-1 pt-1.5 pb-1 h-[88px] flex-shrink-0 flex flex-col overflow-hidden">
+                {temPreco && (
+                    <span className="block text-[16px] font-black leading-none" style={{ color: 'transparent', backgroundImage: 'linear-gradient(90deg, #14532d, #86efac)', WebkitBackgroundClip: 'text', backgroundClip: 'text' }}>{reais(preco)}</span>
+                )}
+                <span className="block text-[11px] font-semibold leading-snug mt-1 line-clamp-2" style={{ color: cor.texto }}>{descricao || ' '}</span>
             </span>
+        </button>
+    )
+}
+
+function Cartao({ foto, nome, sub, cor, onClick, valorNaImagem = false }: { foto: string | null; nome: string; sub: string; cor: { cinza: string; borda: string; texto: string; sub: string }; onClick: () => void; valorNaImagem?: boolean }) {
+    // produto: o valor fica no canto inferior direito da imagem (amarelo, sobre uma pastilha escura para ler bem)
+    const valorNoCanto = valorNaImagem && sub
+    // produto sem foto: verde-floresta, nome em branco e valor amarelo
+    const semFotoVerde = !foto && valorNoCanto
+    const fundoCard = semFotoVerde ? DEGRADE_LOJA : cor.cinza
+    return (
+        <button type="button" onClick={onClick} className="rounded-2xl overflow-hidden text-left flex flex-col" style={{ background: fundoCard }}>
+            <span className="w-full relative flex items-center justify-center" style={{ aspectRatio: '1 / 1', background: semFotoVerde ? DEGRADE_LOJA : cor.borda }}>
+                {foto
+                    ? <img src={foto} alt="" className="w-full h-full object-cover" />
+                    : <NomeProdutoV4 nome={nome} fundo={semFotoVerde ? DEGRADE_LOJA : cor.borda} texto={semFotoVerde ? '#ffffff' : cor.texto} className="w-full h-full" />}
+                {valorNoCanto && (
+                    <span className="absolute left-2.5 bottom-2 text-[26px] font-black leading-none" style={{ color: 'transparent', backgroundImage: 'linear-gradient(90deg, #14532d, #86efac)', WebkitBackgroundClip: 'text', backgroundClip: 'text',  }}>{sub}</span>
+                )}
+            </span>
+            {/* faixa de baixo: nome (com foto) e valor (quando não está na imagem); sem foto e com valor na imagem, não há faixa */}
+            {(foto || (!valorNoCanto && sub)) && (
+                <span className="p-2.5 flex flex-col gap-0.5">
+                    {foto && <span className="text-[13px] font-black truncate" style={{ color: cor.texto }}>{nome}</span>}
+                    {!valorNoCanto && <span className="text-[12px] font-bold truncate" style={{ color: cor.sub }}>{sub}</span>}
+                </span>
+            )}
         </button>
     )
 }

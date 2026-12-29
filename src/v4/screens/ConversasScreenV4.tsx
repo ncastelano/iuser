@@ -2,9 +2,10 @@
 // Conversas da v4 (/homepage/conversas), remodelada a partir da sala compartilhada da v3 (ConversasScreen).
 // Mesma lógica (banco, realtime, caixas da pessoa e das lojas, resposta, edição, apagar, reações, mídia);
 // desenho novo: lista em cartões, balões laranja (meus) e cinza do tema (dos outros), campo em pílula.
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import ChatLinkPreviews from '@/components/chat/ChatLinkPreviews'
+import NewConversationSheet from '@/modules/chat/ui/NewConversationSheet'
 import { urlsIn } from '@/lib/chatLinks'
 import { useRouter } from '@/v4/useRouterV4'
 import Link from 'next/link'
@@ -19,6 +20,7 @@ import { PhotoBubble, VideoBubble, NormalAudio, LocationBubble, useVoiceRecorder
 import { uploadToR2, r2Availability } from '@/lib/r2Upload'
 import { CHAT_LIMITS, CHAT_UPLOAD_KIND, PHOTO_ACCEPT, baseMime, fmtTime, type ChatMediaKind } from '@/lib/chatMedia'
 import { getAvatarUrl } from '@/lib/avatar'
+import { PROFILE_PUBLIC_SELECT } from '@/lib/publicColumns'
 import { notifyChatMessage } from '@/lib/notifyRideStatus'
 import { useBarStore } from '@/v4/telas/kind'
 import FrameV4 from './FrameV4'
@@ -26,6 +28,25 @@ import { Esqueleto } from '../Esqueleto'
 
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const LARANJA = '#f97316'
+// tempo (ms) do movimento de abrir e fechar a busca: o mesmo para os dois sentidos
+const DURACAO_BUSCA = 520
+// as linhas pretas das abas dos donos mudam de cor (amarelo, laranja, vermelho) em laço
+const LINHA_VIVA_CSS = `
+@keyframes linhaViva { 0%, 100% { border-color: #f97316; } 50% { border-color: #dc2626; } }
+.linha-viva { border-color: #f97316; border-style: solid; border-width: 4px; animation: linhaViva 4.5s linear infinite; }
+.fileira-viva { color: #f97316; animation: filletCor 4.5s linear infinite; }
+@keyframes filletCor { 0%, 100% { color: #f97316; } 50% { color: #dc2626; } }
+@keyframes abLinha { 0%, 100% { stroke: #f97316; } 50% { stroke: #dc2626; } }
+.ab-linha { stroke: #f97316; animation: abLinha 4.5s linear infinite; }
+.busca-texto::placeholder { color: #ffffff; opacity: 1; }
+.abas-rolagem { scrollbar-width: none; }
+.abas-rolagem::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .linha-viva, .fileira-viva, .ab-linha { animation: none; } }`
+// cada dono das conversas tem a sua cor: a pessoa é laranja; as lojas seguem a ordem desta lista
+const CORES_DOS_DONOS = ['#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#f43f5e']
+const corDoDono = (indice: number) => CORES_DOS_DONOS[indice % CORES_DOS_DONOS.length]
+// texto preto nas cores claras (amarelo e verde), branco nas demais
+const textoSobreDono = (cor: string) => (cor === '#facc15' || cor === '#22c55e' ? '#000000' : '#ffffff')
 
 interface ConversationRow {
     id: string
@@ -96,27 +117,37 @@ function FlashCartao({ id, borda, cheio }: { id: string; borda?: string; cheio?:
     )
 }
 
-function Foto({ url, nome, loja, tamanho }: { url: string | null; nome: string | null; loja: boolean; tamanho: number }) {
+function Foto({ url, nome, loja, tamanho, quadrado }: { url: string | null; nome: string | null; loja: boolean; tamanho: number; quadrado?: boolean }) {
     const inicial = (nome || '?').replace('@', '').charAt(0).toUpperCase()
     return (
         <span className="flex-shrink-0 overflow-hidden flex items-center justify-center text-white font-black"
-            style={{ width: tamanho, height: tamanho, borderRadius: loja ? 14 : 999, background: url ? undefined : GRADIENT, fontSize: tamanho * 0.42 }}>
+            style={{ width: tamanho, height: tamanho, borderRadius: quadrado ? 0 : loja ? 14 : 999, background: url ? undefined : GRADIENT, fontSize: tamanho * 0.42 }}>
             {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : (loja ? <StoreIcon size={tamanho * 0.45} /> : inicial)}
         </span>
     )
 }
 
 // ====================== CONVERSA ======================
-function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
+function Conversa({ conversa, userId, cor, onVoltar, onLida, destacar }: {
     conversa: ConversationRow
     userId: string
     cor: { texto: string; sub: string; borda: string; cinza: string; fundo: string }
     onVoltar: () => void
     onLida: () => void
+    /** id de mensagem vindo da busca: a conversa rola até ela e a destaca por um instante */
+    destacar?: string | null
 }) {
     const [mensagens, setMensagens] = useState<Message[]>([])
     const [carregando, setCarregando] = useState(true)
     const [texto, setTexto] = useState('')
+    // mensagem encontrada pela busca: rola até ela e pisca de laranja
+    useEffect(() => {
+        if (!destacar || mensagens.length === 0) return
+        const el = document.getElementById(`msg-${destacar}`)
+        if (!el) return
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el.animate([{ background: 'rgba(249,115,22,0.35)' }, { background: 'rgba(249,115,22,0)' }], { duration: 2200 })
+    }, [destacar, mensagens])
     // o que está sendo escrito só vira prévia de link depois de uma pausa (não busca a cada letra)
     const [textoPrevia, setTextoPrevia] = useState('')
     useEffect(() => { const t = setTimeout(() => setTextoPrevia(texto), 700); return () => clearTimeout(t) }, [texto])
@@ -212,7 +243,8 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
         }
     }, [convId, userId, marcarLida])
 
-    useEffect(() => { fimRef.current?.scrollIntoView({ block: 'end' }) }, [mensagens])
+    // desce até o fim, a não ser que a conversa tenha sido aberta numa mensagem da busca (aí a rolagem fica nela)
+    useEffect(() => { if (!destacar) fimRef.current?.scrollIntoView({ block: 'end' }) }, [mensagens, destacar])
 
     const avisarDigitando = () => {
         const agora = Date.now()
@@ -317,8 +349,8 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
     return (
         <div className="flex flex-col h-full min-h-0" style={{ color: ref.texto }}>
             {/* cabeçalho da conversa */}
-            <div className="flex items-center gap-2.5 pb-3 flex-shrink-0">
-                <button onClick={onVoltar} aria-label="Voltar para as conversas" className="md:hidden w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-90" style={{ background: ref.cinza }}>
+            <div className="flex items-center gap-2.5 pb-3 flex-shrink-0" style={{ borderBottom: '1px solid #9ca3af' }}>
+                <button onClick={onVoltar} aria-label="Voltar para as conversas" className="md:hidden w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-90" style={{ background: ref.cinza, border: '1px solid #9ca3af' }}>
                     <ArrowLeft size={18} />
                 </button>
                 {perfilHref ? (
@@ -414,7 +446,7 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
             <input ref={fileCamRef} type="file" accept={PHOTO_ACCEPT} capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void enviarMidia('photo', f, null) }} />
 
             {/* parte de baixo da conversa (moldura preta): o cartão do flash, se a conversa veio de um, e o campo de escrever */}
-            <div className="flex flex-col flex-shrink-0 rounded-2xl overflow-hidden -mx-3 -mt-1" style={{ border: '2px solid #000' }}>
+            <div className="flex flex-col flex-shrink-0 overflow-hidden -mx-3 -mb-3 -mt-1" style={{ borderTop: '2px solid #000' }}>
             {/* a conversa veio de um flash: o cartão dele fica em cima do campo, até a primeira mensagem sair */}
             {refSobre?.ref_flash_id && (
                 <div className="relative w-full min-w-0">
@@ -430,7 +462,7 @@ function Conversa({ conversa, userId, cor, onVoltar, onLida }: {
             <div className={`flex gap-2 flex-shrink-0 px-2 ${refSobre?.ref_flash_id ? "items-end pt-2 pb-2" : "items-center py-2"}`} style={{ background: ref.fundo }}>
                 <button onClick={() => setAnexosAbertos((o) => !o)} disabled={enviandoMidia} aria-label="Anexos" aria-expanded={anexosAbertos}
                     className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition active:scale-95"
-                    style={{ background: anexosAbertos ? LARANJA : ref.cinza, color: anexosAbertos ? '#ffffff' : LARANJA }}>
+                    style={{ background: anexosAbertos ? LARANJA : ref.cinza, color: anexosAbertos ? '#ffffff' : LARANJA, border: '1px solid #9ca3af' }}>
                     {anexosAbertos ? <X size={18} /> : <Plus size={18} />}
                 </button>
                 {gravador.recording ? (
@@ -502,10 +534,11 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
     const idAberta = search.get('c')
     const lojaAberta = caixa !== 'perfil' ? lojas.find((s) => s.storeSlug === caixa) || null : null
 
-    const trocar = useCallback((prox: { sala?: string; c?: string | null }) => {
+    const trocar = useCallback((prox: { sala?: string; c?: string | null; m?: string | null }) => {
         const p = new URLSearchParams(search.toString())
         if (prox.sala !== undefined) { if (prox.sala === 'perfil' && !defaultRoom) p.delete('sala'); else p.set('sala', prox.sala) }
         if (prox.c !== undefined) { if (prox.c) p.set('c', prox.c); else p.delete('c') }
+        if (prox.m !== undefined) { if (prox.m) p.set('m', prox.m); else p.delete('m') }
         router.replace(`/homepage/conversas${p.toString() ? `?${p}` : ''}`)
     }, [router, search, defaultRoom])
 
@@ -540,6 +573,71 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
     }, [userId, lojas])
 
     useEffect(() => { setLinhas(null); carregar() }, [carregar])
+    // Procurar: filtra a lista pelo nome da pessoa/loja e pela última mensagem
+    const [buscaAberta, setBuscaAberta] = useState(false)
+    const [busca, setBusca] = useState('')
+    const [novaAberta, setNovaAberta] = useState(false)
+    // a loja (dona) puxa conversa com quem já comprou nela: a lista de compradores abre no topo da lista
+    const [compradoresAbertos, setCompradoresAbertos] = useState(false)
+    const [compradores, setCompradores] = useState<any[] | null>(null)
+    const abrirCompradores = async () => {
+        if (!lojaAberta) return
+        setCompradoresAbertos(true)
+        setCompradores(null)
+        const { data: pedidos } = await supabase.from('orders').select('buyer_id').eq('store_id', lojaAberta.id).not('buyer_id', 'is', null).limit(500)
+        const ids = [...new Set((pedidos ?? []).map((p: any) => p.buyer_id as string))]
+        if (ids.length === 0) { setCompradores([]); return }
+        const { data: perfis } = await supabase.from('profiles').select(PROFILE_PUBLIC_SELECT).in('id', ids)
+        setCompradores((perfis ?? []) as any[])
+    }
+    const comecarComComprador = async (buyerId: string) => {
+        if (!lojaAberta) return
+        const { data, error } = await supabase.rpc('start_store_conversation_with_buyer', { p_store: lojaAberta.id, p_buyer: buyerId })
+        if (error) { toast.error(error.message); return }
+        setCompradoresAbertos(false)
+        await carregar()
+        trocar({ c: (data as any).id })
+    }
+    const termo = busca.trim().toLowerCase()
+    // busca de verdade (contatos, salas, participantes e o texto das mensagens), com uma pausa de 300 ms
+    const [achados, setAchados] = useState<{ kind: 'contact' | 'message'; conversation_id: string; message_id: string | null; title: string | null; other_slug: string | null; other_avatar: string | null; other_is_store: boolean | null; is_group: boolean | null; snippet: string | null; sender_name: string | null; sent_at: string }[] | null>(null)
+    useEffect(() => {
+        if (!buscaAberta || termo.length < 2 || !userId) { setAchados(null); return }
+        let vivo = true
+        const t = setTimeout(async () => {
+            const { data, error } = await supabase.rpc('search_my_conversations', { p_term: busca.trim(), p_limit: 40 })
+            if (vivo) setAchados(error ? [] : ((data as any[]) || []))
+        }, 300)
+        return () => { vivo = false; clearTimeout(t) }
+    }, [buscaAberta, busca, termo, userId])
+
+    // resumo de cada dono da lista: flashs não vistos, o último flash e quem está online (respeita a visibilidade de cada um)
+    const [resumoDonos, setResumoDonos] = useState<Record<string, { unseen: number; last_title: string | null; presence_profile_id: string | null }>>({})
+    const [onlineDe, setOnlineDe] = useState<Record<string, boolean>>({})
+    useEffect(() => {
+        if (!linhas || !userId) return
+        let vivo = true
+        const perfis = [...new Set(linhas.filter((r) => !r.is_group && !r.other_is_store && r.other_id).map((r) => r.other_id as string))]
+        const lojas = [...new Set(linhas.filter((r) => !r.is_group && r.other_is_store && r.other_id).map((r) => r.other_id as string))]
+        void (async () => {
+            const { data } = await supabase.rpc('get_conversation_owner_summary', { p_profile_ids: perfis, p_store_ids: lojas })
+            if (!vivo) return
+            const mapa: Record<string, { unseen: number; last_title: string | null; presence_profile_id: string | null }> = {}
+            for (const l of ((data as any[]) || [])) mapa[`${l.owner_kind}:${l.owner_id}`] = { unseen: Number(l.unseen) || 0, last_title: l.last_title ?? null, presence_profile_id: l.presence_profile_id ?? null }
+            setResumoDonos(mapa)
+            const ids = [...new Set([...perfis, ...Object.values(mapa).map((m) => m.presence_profile_id).filter(Boolean) as string[]])]
+            if (ids.length === 0) return
+            const { data: pres } = await supabase.rpc('get_last_seen_for', { p_ids: ids })
+            if (!vivo) return
+            const online: Record<string, boolean> = {}
+            for (const p of ((pres as any[]) || [])) online[p.profile_id] = !!p.online
+            setOnlineDe(online)
+        })()
+        return () => { vivo = false }
+    }, [linhas, userId])
+    const linhasFiltradas = linhas && termo
+        ? linhas.filter((r) => `${otherLabel(r)} ${r.last_message ?? ''}`.toLowerCase().includes(termo))
+        : linhas
     useEffect(() => { contarNaoLidas() }, [contarNaoLidas])
 
     useEffect(() => {
@@ -556,12 +654,25 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
 
     // caixas: a da pessoa e uma por loja (fichas pequenas, no desenho v4)
     const caixas = [
-        { id: 'perfil', nome: profileSlug ? `@${profileSlug}` : 'Minhas conversas', foto: avatarUrl || null, loja: false, badge: naoLidasPorCaixa.perfil || 0, ativa: caixa === 'perfil' },
-        ...lojas.map((s) => ({ id: s.storeSlug, nome: s.name, foto: s.logoUrl, loja: true, badge: naoLidasPorCaixa[s.storeSlug] || 0, ativa: caixa === s.storeSlug })),
+        { id: 'perfil', nome: profileSlug ? `@${profileSlug}` : 'Minhas conversas', foto: avatarUrl || null, loja: false, badge: naoLidasPorCaixa.perfil || 0, ativa: caixa === 'perfil', cor: corDoDono(0) },
+        ...lojas.map((s, i) => ({ id: s.storeSlug, nome: s.name, foto: s.logoUrl, loja: true, badge: naoLidasPorCaixa[s.storeSlug] || 0, ativa: caixa === s.storeSlug, cor: corDoDono(i + 1) })),
     ]
+    // a cor da aba ativa é a cor de fundo da lista de conversas
+    const corDaLista = caixas.find((c) => c.ativa)?.cor ?? LARANJA
 
     return (
         <div className="flex flex-col" style={{ color: cor.texto }}>
+            {novaAberta && userId && (
+                <NewConversationSheet
+                    me={userId}
+                    onClose={() => setNovaAberta(false)}
+                    onOpenConversation={async (id) => {
+                        setNovaAberta(false)
+                        await carregar()
+                        trocar({ c: id })
+                    }}
+                />
+            )}
             {!carregandoPerfil && !userId ? (
                 <div className="rounded-3xl p-8 text-center flex flex-col items-center gap-3" style={{ background: cor.cinza }}>
                     <MessageCircle size={36} style={{ color: LARANJA }} />
@@ -569,59 +680,129 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
                     <Link href="/login?redirect=/homepage/conversas" className="px-6 py-3 rounded-full text-sm font-black text-white" style={{ background: GRADIENT }}>Entrar</Link>
                 </div>
             ) : (
-                <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_minmax(0,1fr)] gap-4" style={{ height: 'calc(100dvh - 150px)', minHeight: 420 }}>
+                <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_minmax(0,1fr)] gap-4" style={{ height: 'calc(100dvh - var(--v4-barra-h, 0px) - var(--staging-banner-h, 0px) - 2px)', minHeight: 420 }}>
                     {/* lista de conversas */}
-                    <div className={`${aberta ? 'hidden md:flex' : 'flex'} flex-col min-h-0 min-w-0`}>
-                        <div className="flex items-center justify-between gap-2 pb-2 flex-shrink-0">
-                            <p className="text-[20px] font-black truncate">{lojaAberta ? lojaAberta.name : 'Conversas'}</p>
-                            <span className="flex items-center gap-2">
-                                <button aria-label="Procurar" className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: cor.cinza }}><Search size={16} /></button>
-                                {!lojaAberta && <button onClick={() => toast.info('Nova conversa entra nesta tela em breve.')} className="flex items-center gap-1 px-3 h-9 rounded-full text-xs font-black text-white" style={{ background: GRADIENT }}><Plus size={14} strokeWidth={3} /> Nova</button>}
-                            </span>
+                    <div className={`${aberta ? 'hidden md:flex' : 'flex'} flex-col min-h-0 min-w-0 pb-2 -mx-4 md:mx-0`} style={{ background: "#ffffff" }}>
+                        {/* os estilos da tela ficam aqui: têm de existir mesmo sem loja (as abas só aparecem com loja) */}
+                        <style>{LINHA_VIVA_CSS}</style>
+                        {/* Conversas, a busca e o + Nova ficam brancos; só o fundo de baixo segue a cor do dono */}
+                        <div className="flex items-center gap-2 px-2 pt-2 pb-2 flex-shrink-0" style={{ background: caixas.length > 1 ? 'linear-gradient(90deg, #facc15, #f97316, #dc2626)' : '#ffffff' }}>
+                            {/* o título fica sempre montado e encolhe para a direita enquanto a busca abre: abrir e fechar fazem o mesmo movimento, só que ao contrário */}
+                            <p className="text-[20px] font-black truncate min-w-0 overflow-hidden whitespace-nowrap"
+                                style={{ color: '#000000', flexGrow: buscaAberta ? 0 : 1, flexShrink: 1, flexBasis: 0, opacity: buscaAberta ? 0 : 1, transition: `flex-grow ${DURACAO_BUSCA}ms cubic-bezier(.2,.8,.2,1), opacity ${DURACAO_BUSCA / 2}ms ease` }}>{lojaAberta ? `Atendimento de ${lojaAberta.name}` : profileSlug ? `${(linhas ?? []).length > 1 ? 'Conversas' : 'Conversa'} de @${profileSlug}` : 'Conversas'}</p>
+                            {/* o próprio botão de procurar fica ao lado esquerdo do + Nova e expande para a esquerda: a lupa vai para a esquerda, o input (invisível até abrir) ocupa o resto, e no lugar da lupa fica o X */}
+                            <div role={buscaAberta ? undefined : 'button'} aria-label={buscaAberta ? undefined : 'Procurar'} onClick={buscaAberta ? undefined : () => setBuscaAberta(true)}
+                                className="flex items-center h-9 border rounded-full overflow-hidden"
+                                style={{ background: caixas.length > 1 ? '#000000' : 'linear-gradient(90deg, #f97316, #dc2626)', border: 'none', color: '#ffffff', flexGrow: buscaAberta ? 1 : 0, flexShrink: 0, flexBasis: buscaAberta ? 0 : 36, minWidth: 36, transition: `flex-grow ${DURACAO_BUSCA}ms cubic-bezier(.2,.8,.2,1), flex-basis ${DURACAO_BUSCA}ms cubic-bezier(.2,.8,.2,1)`, cursor: buscaAberta ? 'text' : 'pointer' }}>
+                                <span className="w-9 h-9 flex items-center justify-center flex-shrink-0"><Search size={16} /></span>
+                                <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar nas conversas" aria-hidden={!buscaAberta} tabIndex={buscaAberta ? 0 : -1}
+                                    className="busca-texto h-full min-w-0 flex-1 bg-transparent outline-none text-sm"
+                                    style={{ color: '#ffffff', opacity: buscaAberta ? 1 : 0, transition: `opacity ${buscaAberta ? DURACAO_BUSCA * 0.6 : 200}ms ease ${buscaAberta ? DURACAO_BUSCA * 0.4 : 0}ms` }} />
+                                {buscaAberta && (
+                                    <button type="button" aria-label="Fechar busca" onClick={() => { setBuscaAberta(false); setBusca('') }} className="w-9 h-9 flex items-center justify-center flex-shrink-0"><X size={16} /></button>
+                                )}
+                            </div>
+                            <button onClick={() => (lojaAberta ? abrirCompradores() : setNovaAberta(true))} className="flex items-center gap-1 px-3 h-9 rounded-full text-xs font-black flex-shrink-0" style={{ background: caixas.length > 1 ? '#000000' : 'linear-gradient(90deg, #f97316, #dc2626)', color: '#ffffff' }}><Plus size={14} strokeWidth={3} /> Nova</button>
                         </div>
 
-                        {/* caixas da pessoa e das lojas */}
-                        {caixas.length > 1 && (
-                            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2 flex-shrink-0">
-                                {caixas.map((c) => (
-                                    <button key={c.id} onClick={() => trocar({ sala: c.id, c: null })} aria-pressed={c.ativa}
-                                        className="flex items-center gap-2 h-10 pl-1.5 pr-3 rounded-full text-[12.5px] font-black whitespace-nowrap flex-shrink-0 transition active:scale-95"
-                                        style={c.ativa ? { background: LARANJA, color: '#ffffff' } : { background: cor.cinza, color: cor.texto }}>
-                                        <Foto url={c.foto} nome={c.nome} loja={c.loja} tamanho={28} />
-                                        <span className="max-w-[140px] truncate">{c.nome}</span>
-                                        {c.badge > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-white flex items-center justify-center" style={{ background: '#16a34a' }}>{c.badge > 99 ? '99+' : c.badge}</span>}
+                        {caixas.length > 1 && <AbasDosDonos caixas={caixas} trocar={trocar} />}
+
+                        {compradoresAbertos && lojaAberta && (
+                            <div className="flex flex-col gap-2 p-3 flex-shrink-0" style={{ background: '#ffffff' }}>
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm font-black" style={{ color: '#000000' }}>Chamar um cliente</p>
+                                    <button aria-label="Fechar" onClick={() => setCompradoresAbertos(false)} className="w-9 h-9 flex items-center justify-center rounded-full"><X size={16} /></button>
+                                </div>
+                                {compradores === null && <Esqueleto className="h-[52px] w-full rounded-2xl" />}
+                                {compradores !== null && compradores.length === 0 && <p className="text-sm" style={{ color: '#6b7280' }}>Quando alguém comprar na loja, ele aparece aqui.</p>}
+                                {(compradores ?? []).map((pf: any) => (
+                                    <button key={pf.id} onClick={() => comecarComComprador(pf.id)} className="flex items-center gap-3 p-2 rounded-2xl text-left" style={{ background: '#f3f4f6' }}>
+                                        <Foto url={pf.avatar_url ?? null} nome={pf.name ?? pf.profileSlug} loja={false} tamanho={36} />
+                                        <span className="min-w-0"><span className="block text-sm font-black truncate" style={{ color: '#000000' }}>{pf.name || `@${pf.profileSlug}`}</span>{pf.profileSlug && <span className="block text-xs truncate" style={{ color: '#6b7280' }}>@{pf.profileSlug}</span>}</span>
                                     </button>
                                 ))}
                             </div>
                         )}
 
-                        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 pr-0.5">
-                            {linhas === null ? (
+                        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 py-2" style={{ background: "#ffffff", borderRadius: '0 0 0 0' }}>
+                            {buscaAberta && termo.length >= 2 ? (
+                                achados === null ? (
+                                    [0, 1, 2].map((i) => <Esqueleto key={i} className="h-[60px] w-full rounded-2xl flex-shrink-0" />)
+                                ) : achados.length === 0 ? (
+                                    <p className="text-center text-sm p-6" style={{ color: cor.sub }}>Nada encontrado para &ldquo;{busca.trim()}&rdquo;.</p>
+                                ) : (<>
+                                    {achados.some((a) => a.kind === 'contact') && <p className="text-[11px] font-black uppercase tracking-wide mt-1" style={{ color: cor.sub }}>Conversas e pessoas</p>}
+                                    {achados.filter((a) => a.kind === 'contact').map((a) => (
+                                        <button key={`c-${a.conversation_id}`} onClick={() => trocar({ c: a.conversation_id, m: null })}
+                                            className="w-full flex items-center gap-3 text-left rounded-2xl p-3 transition active:scale-[0.99]" style={{ background: cor.cinza }}>
+                                            <Foto url={a.other_avatar} nome={a.title || ''} loja={!!a.other_is_store} tamanho={42} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-[15px] font-black truncate">{a.title || 'Conversa'}</span>
+                                                <span className="block text-[12px] truncate" style={{ color: cor.sub }}>{a.is_group ? 'Sala' : a.other_slug ? `@${a.other_slug}` : ''}</span>
+                                            </span>
+                                        </button>
+                                    ))}
+                                    {achados.some((a) => a.kind === 'message') && <p className="text-[11px] font-black uppercase tracking-wide mt-2" style={{ color: cor.sub }}>Mensagens</p>}
+                                    {achados.filter((a) => a.kind === 'message').map((a) => (
+                                        <button key={`m-${a.message_id}`} onClick={() => trocar({ c: a.conversation_id, m: a.message_id })}
+                                            className="w-full text-left rounded-2xl p-3 transition active:scale-[0.99]" style={{ background: cor.cinza }}>
+                                            <span className="flex items-baseline justify-between gap-2">
+                                                <span className="text-[14px] font-black truncate">{a.title || 'Conversa'}</span>
+                                                <span className="text-[11px] flex-shrink-0" style={{ color: cor.sub }}>{new Date(a.sent_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>
+                                            </span>
+                                            <span className="block text-[13px] mt-0.5 line-clamp-2" style={{ color: cor.sub }}>
+                                                {a.sender_name ? `${a.sender_name}: ` : ''}{a.snippet}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </>)
+                            ) : linhas === null ? (
                                 [0, 1, 2, 3].map((i) => <Esqueleto key={i} className="h-[68px] w-full rounded-2xl flex-shrink-0" />)
-                            ) : linhas.length === 0 ? (
+                            ) : termo && linhasFiltradas && linhasFiltradas.length === 0 ? (
+                                <p className="text-center text-sm p-6" style={{ color: cor.sub }}>Nenhuma conversa encontrada para &ldquo;{busca}&rdquo;.</p>
+                            ) : linhas && linhas.length === 0 ? (
                                 <div className="p-8 text-center flex flex-col items-center gap-2 rounded-3xl" style={{ background: cor.cinza }}>
                                     <span className="w-14 h-14 rounded-full flex items-center justify-center text-white" style={{ background: GRADIENT }}><MessageCircle size={26} /></span>
                                     <p className="text-sm font-black">Nenhuma conversa ainda</p>
                                     <p className="text-xs" style={{ color: cor.sub }}>{lojaAberta ? 'Quando um cliente chamar a loja, a conversa aparece aqui.' : 'Toque em "Conversar" no perfil ou loja de alguém para começar.'}</p>
                                 </div>
-                            ) : linhas.map((r) => {
+                            ) : (linhasFiltradas ?? []).map((r) => {
                                 const naoLida = r.unread > 0
                                 const sel = r.id === idAberta
+                                // o dono da conversa: a pessoa ou a loja (o resumo traz os flashs não vistos e o último flash)
+                                const dono = r.is_group ? null : resumoDonos[`${r.other_is_store ? 'store' : 'profile'}:${r.other_id}`]
+                                const presenca = r.other_is_store ? dono?.presence_profile_id ?? null : r.other_id
+                                const online = !!(presenca && onlineDe[presenca])
+                                const foto = avatarUrlOf(r)
                                 return (
                                     <button key={r.id} onClick={() => trocar({ c: r.id })}
-                                        className="w-full flex items-center gap-3 text-left rounded-2xl p-3 transition active:scale-[0.99]"
-                                        style={{ background: sel ? `${LARANJA}1f` : cor.cinza, boxShadow: naoLida ? `inset 3px 0 0 ${LARANJA}` : undefined }}>
-                                        <Foto url={avatarUrlOf(r)} nome={r.other_name || r.other_slug} loja={r.other_is_store} tamanho={46} />
-                                        <span className="min-w-0 flex-1">
+                                        className="w-full flex items-stretch text-left rounded-none transition active:scale-[0.99] overflow-hidden"
+                                        style={{ background: sel ? `${LARANJA}33` : cor.cinza, boxShadow: naoLida ? `inset 4px 0 0 ${LARANJA}` : undefined }}>
+                                        {/* foto quadrada: borda verde = online, vermelha = offline; número = flashs que eu ainda não vi */}
+                                        <span className="relative flex-shrink-0 overflow-visible" style={{ width: 76, minHeight: 76 }}>
+                                            <span className="absolute inset-0 overflow-hidden flex items-center justify-center text-white font-black text-[18px]"
+                                                style={{ background: r.other_is_store ? '#f97316' : '#64748b', border: `3px solid ${online ? '#16a34a' : '#dc2626'}` }}>
+                                                {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : (r.other_name || r.other_slug || '?').slice(0, 1).toUpperCase()}
+                                            </span>
+                                            {dono && dono.unseen > 0 && (
+                                                <span className="absolute bottom-0 right-0 min-w-[22px] h-[22px] px-1 flex items-center justify-center text-[11px] font-black text-white" style={{ background: '#000000' }}>
+                                                    {dono.unseen > 99 ? '99+' : dono.unseen}
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span className="min-w-0 flex-1 px-3 py-2 flex flex-col justify-center">
                                             <span className="flex items-baseline justify-between gap-2">
                                                 <span className="text-[15px] truncate" style={{ fontWeight: naoLida ? 900 : 700 }}>{otherLabel(r)}</span>
                                                 <span className="text-[11px] flex-shrink-0" style={{ color: naoLida ? '#16a34a' : cor.sub, fontWeight: naoLida ? 800 : 500 }}>{timeLabel(r.last_message_at)}</span>
                                             </span>
-                                            <span className="flex items-center justify-between gap-2 mt-0.5">
+                                            {dono?.last_title && (
+                                                <span className="text-[13px] truncate underline" style={{ color: '#2563eb', fontWeight: 600 }}>{dono.last_title}</span>
+                                            )}
+                                            <span className="flex items-center justify-between gap-2">
                                                 <span className="text-[13px] truncate" style={{ color: naoLida ? cor.texto : cor.sub, fontWeight: naoLida ? 700 : 400 }}>
                                                     {r.last_message ? `${r.last_sender_id === userId ? 'Você: ' : ''}${r.last_message}` : 'Conversa iniciada'}
                                                 </span>
-                                                {naoLida && <span className="min-w-5 h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center flex-shrink-0 text-white" style={{ background: '#16a34a' }}>{r.unread}</span>}
+                                                {naoLida && <span className="min-w-5 h-5 px-1.5 flex items-center justify-center text-[11px] font-black flex-shrink-0 text-white" style={{ background: '#16a34a' }}>{r.unread}</span>}
                                             </span>
                                         </span>
                                     </button>
@@ -631,9 +812,9 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
                     </div>
 
                     {/* conversa aberta */}
-                    <div className={`${aberta ? 'flex' : 'hidden md:flex'} flex-col min-h-0 min-w-0 rounded-3xl p-3`} style={{ background: cor.cinza }}>
+                    <div className={`${aberta ? 'flex' : 'hidden md:flex'} flex-col min-h-0 min-w-0 rounded-3xl p-3 mt-[2px] -mx-[14px] overflow-hidden`} style={{ background: cor.cinza, border: '2px solid #000000' }}>
                         {aberta && userId ? (
-                            <Conversa key={aberta.id} conversa={aberta} userId={userId} cor={cor} onVoltar={() => { const sobre = search.get('sobre'); if (sobre?.startsWith('flash:')) { router.push('/flash'); return } trocar({ c: null }) }} onLida={() => { carregar(); contarNaoLidas() }} />
+                            <Conversa key={aberta.id} conversa={aberta} userId={userId} cor={cor} destacar={search.get('m')} onVoltar={() => { const sobre = search.get('sobre'); if (sobre?.startsWith('flash:')) { router.push('/flash'); return } trocar({ c: null }) }} onLida={() => { carregar(); contarNaoLidas() }} />
                         ) : (
                             <div className="m-auto p-8 text-center flex flex-col items-center gap-2">
                                 <MessageCircle size={40} style={{ color: cor.sub, opacity: 0.5 }} />
@@ -647,13 +828,82 @@ function ConversasInner({ defaultRoom = null }: { defaultRoom?: string | null })
     )
 }
 
+// as abas dos donos: o contorno da aba selecionada e a linha de baixo são UM desenho SVG (curvas de concordância perfeitas, sem pontas quadradas)
+function AbasDosDonos({ caixas, trocar }: { caixas: any[]; trocar: (x: { sala?: string; c?: string | null; m?: string | null }) => void }) {
+    const wrap = useRef<HTMLDivElement>(null)
+    const botoes = useRef<(HTMLButtonElement | null)[]>([])
+    const [geo, setGeo] = useState<{ w: number; h: number; tabs: { x: number; w: number }[] }>({ w: 0, h: 44, tabs: [] })
+    useLayoutEffect(() => {
+        const el = wrap.current
+        if (!el) return
+        const medir = () => setGeo({ w: el.clientWidth, h: el.clientHeight, tabs: botoes.current.map((b) => ({ x: b?.offsetLeft ?? 0, w: b?.offsetWidth ?? 0 })) })
+        medir()
+        const ro = new ResizeObserver(medir)
+        ro.observe(el)
+        return () => ro.disconnect()
+    }, [caixas])
+    const i = caixas.findIndex((c) => c.ativa)
+    useEffect(() => {
+        // a aba escolhida sempre aparece inteira na faixa que rola para o lado
+        if (i >= 0) botoes.current[i]?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+    }, [i])
+    const T = 4 // espessura da linha
+    const RAIO = 16 // canto de cima
+    const F = 12 // curva de baixo
+    const topo = T / 2
+    const base = geo.h - T / 2
+    let linha = `M 0 ${base} L ${geo.w} ${base}`
+    let fundo = ''
+    if (i >= 0 && geo.tabs[i] && geo.w) {
+        const xL = geo.tabs[i].x
+        const xR = xL + geo.tabs[i].w
+        const cima = `A ${RAIO} ${RAIO} 0 0 1`
+        const entrada = xL > 0
+            ? `M 0 ${base} L ${xL - F} ${base} A ${F} ${F} 0 0 0 ${xL} ${base - F} L ${xL} ${topo + RAIO} ${cima} ${xL + RAIO} ${topo}`
+            : `M ${xL} ${topo + RAIO} ${cima} ${xL + RAIO} ${topo}`
+        linha = `${entrada} L ${xR - RAIO} ${topo} ${cima} ${xR} ${topo + RAIO} L ${xR} ${base - F} A ${F} ${F} 0 0 0 ${xR + F} ${base} L ${geo.w} ${base}`
+        fundo = `M ${xL} ${geo.h} L ${xL} ${topo + RAIO} ${cima} ${xL + RAIO} ${topo} L ${xR - RAIO} ${topo} ${cima} ${xR} ${topo + RAIO} L ${xR} ${geo.h} Z`
+    }
+    return (
+        <div className="abas-rolagem flex-shrink-0 overflow-x-auto" style={{ background: 'linear-gradient(90deg, #facc15, #f97316, #dc2626)' }}>
+        <div ref={wrap} className="relative flex flex-nowrap gap-1.5 items-end w-max">
+            <style>{LINHA_VIVA_CSS}</style>
+            <svg aria-hidden width={geo.w} height={geo.h} className="absolute left-0 bottom-0 pointer-events-none" style={{ zIndex: 0, overflow: 'visible' }}>
+                <defs>
+                    <linearGradient id="faixaAbasGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#facc15" />
+                        <stop offset="50%" stopColor="#f97316" />
+                        <stop offset="100%" stopColor="#dc2626" />
+                    </linearGradient>
+                </defs>
+                {fundo && <path d={fundo} fill="#ffffff" stroke="none" />}
+            </svg>
+            {caixas.map((c, k) => (
+                <button key={c.id} ref={(el) => { botoes.current[k] = el }} onClick={() => trocar({ sala: c.id, c: null })} aria-pressed={c.ativa}
+                    className="relative flex items-center gap-2.5 h-11 pl-3.5 pr-4 rounded-t-2xl text-[12.5px] font-black whitespace-nowrap flex-shrink-0 transition active:scale-95"
+                    style={{ zIndex: 1, background: c.ativa ? 'transparent' : '#000000', color: c.ativa ? '#000000' : '#ffffff', border: 'none' }}>
+                    <Foto url={c.foto} nome={c.nome} loja={c.loja} tamanho={34} />
+                    <span className="max-w-[140px] truncate">{c.nome}</span>
+                    {c.badge > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-white flex items-center justify-center" style={{ background: '#16a34a' }}>{c.badge > 99 ? '99+' : c.badge}</span>}
+                </button>
+            ))}
+        </div>
+        </div>
+    )
+}
+
 export default function ConversasScreenV4() {
     const store = useBarStore()
     return (
         <FrameV4>
-            <Suspense fallback={null}>
-                <ConversasInner defaultRoom={store} />
-            </Suspense>
+            {/* a faixa de cima da página (pt-4 da moldura) fica para trás: a cor laranja das abas começa no topo */}
+            <div style={{ marginTop: -16 }}>
+                {/* a sala de chat não tem a divisória cinza em cima da barra de baixo (só enquanto esta tela está aberta) */}
+                <style>{'[data-v4-barra] { border-top-color: transparent !important; }'}</style>
+                <Suspense fallback={null}>
+                    <ConversasInner defaultRoom={store} />
+                </Suspense>
+            </div>
         </FrameV4>
     )
 }

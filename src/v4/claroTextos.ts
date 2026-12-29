@@ -13,7 +13,7 @@ function ehClaro(cor: string): boolean {
     // luminância relativa (WCAG): fundos bem claros (branco, cinza claro, lima) pedem texto preto; laranja e vermelho ficam com branco
     const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
     const l = 0.2126 * lin(Number(m[1])) + 0.7152 * lin(Number(m[2])) + 0.0722 * lin(Number(m[3]))
-    return l >= 0.55
+    return l >= 0.4
 }
 
 /** Fundo translúcido (ex.: branco a 20%) não conta: o fundo de verdade está mais acima. */
@@ -26,7 +26,11 @@ function fundoEhClaro(el: Element): boolean {
     let atual: Element | null = el
     while (atual) {
         const cs = getComputedStyle(atual)
-        if (cs.backgroundImage && cs.backgroundImage !== 'none') return false
+        // degradê: vale a cor da primeira parada (o fundo claro ou escuro que o texto encontra)
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+            const cor = cs.backgroundImage.match(/rgba?\([^)]*\)/)
+            return cor ? ehClaro(cor[0]) : false
+        }
         const bg = cs.backgroundColor
         if (bg && bg !== 'transparent' && !TRANSPARENTE.test(bg) && opacoSuficiente(bg)) return ehClaro(bg)
         atual = atual.parentElement

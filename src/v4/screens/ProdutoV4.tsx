@@ -30,7 +30,11 @@ import { useReportStorePresence } from '@/modules/store-presence'
 import DigitalGetV4 from '@/v4/digital/DigitalGetV4'
 import type { CurriculumItem } from '@/modules/digital'
 
-type Cartao = { id: string; name: string; slug: string; image_url: string | null; price: number | null; buyers?: number }
+import LogoLojaV4 from '@/v4/LogoLojaV4'
+import ProdutoIlustracaoV4 from '@/v4/ProdutoIlustracaoV4'
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
+import NomeProdutoV4 from '@/v4/NomeProdutoV4'
+type Cartao = { id: string; name: string; slug: string; image_url: string | null; price: number | null; description?: string | null; buyers?: number }
 
 const LARANJA = '#f97316'
 
@@ -92,14 +96,14 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
         if (!item?.store_id) { setMaisDaLoja([]); setPediram([]); return }
         let vivo = true
         void (async () => {
-            const { data: outros } = await supabase.from('products').select('id, name, slug, image_url, price')
+            const { data: outros } = await supabase.from('products').select('id, name, slug, image_url, price, description')
                 .eq('store_id', item.store_id!).eq('listing_type', 'sale').neq('id', item.id)
                 .order('created_at', { ascending: false }).limit(12)
             if (vivo) setMaisDaLoja((outros || []) as Cartao[])
             const { data: contagens } = await supabase.rpc('get_store_ordered_products', { p_store_id: item.store_id!, p_exclude_product: item.id })
             const linhas = (contagens || []) as { product_id: string; buyers: number }[]
             if (!linhas.length) { if (vivo) setPediram([]); return }
-            const { data: prods } = await supabase.from('products').select('id, name, slug, image_url, price').in('id', linhas.map((r) => r.product_id))
+            const { data: prods } = await supabase.from('products').select('id, name, slug, image_url, price, description').in('id', linhas.map((r) => r.product_id))
             const porId = new Map(((prods || []) as Cartao[]).map((p) => [p.id, p]))
             const lista = linhas.filter((r) => porId.has(r.product_id)).map((r) => ({ ...porId.get(r.product_id)!, buyers: Number(r.buyers) }))
             if (vivo) setPediram(lista)
@@ -142,7 +146,7 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
         return (
             <div className="rounded-3xl p-6 text-center mt-4" style={{ background: cor.cinza }}>
                 <p className="text-[15px] font-black">{erro || 'Item não encontrado'}</p>
-                <button type="button" onClick={() => router.push(`/homepage/${ownerSlug}`)} className="mt-3 h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Voltar à página</button>
+                <button type="button" onClick={() => router.push(`/homepage/${ownerSlug}`)} className="mt-3 h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Voltar à página</button>
             </div>
         )
     }
@@ -214,7 +218,7 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                         <button type="button" onClick={() => setQtd((q) => q + 1)} aria-label="Aumentar quantidade" className="w-9 h-9 rounded-full flex items-center justify-center font-black">+</button>
                     </div>
                 )}
-                <button type="button" onClick={comprar} className="h-12 flex-1 min-w-0 rounded-full text-[14px] font-black text-white" style={{ background: LARANJA }}>
+                <button type="button" onClick={comprar} className="h-12 flex-1 min-w-0 rounded-full text-[14px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                     {combinando ? 'Abrindo…' : podeSacolaV4 && tipo === 'produto' && item.type !== 'digital' && qtd > 1 ? `${rotulo} · ${reais(Number(item.price) * qtd)}` : rotulo}
                 </button>
                 </div>
@@ -223,7 +227,7 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
 
             <section className="rounded-3xl overflow-hidden" style={{ background: cor.cinza }}>
                 <span className="w-full flex items-center justify-center" style={{ aspectRatio: '4 / 3', background: cor.borda }}>
-                    {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={40} style={{ color: cor.sub }} />}
+                    {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <ProdutoIlustracaoV4 nome={item.name} lojaLogo={dono?.loja ? dono.imagem : null} lojaNome={dono?.nome ?? ""} className="w-full h-full" />}
                 </span>
                 <div className="p-4 flex flex-col gap-2">
                     <p className="text-[20px] font-black leading-tight">{item.name}</p>
@@ -231,7 +235,7 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                     {dono && (
                         <button type="button" onClick={() => router.push(`/homepage/${dono.slug}`)} className="flex items-center gap-2 text-left self-start">
                             <span className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center" style={{ background: cor.borda }}>
-                                {dono.imagem ? <img src={dono.imagem} alt="" className="w-full h-full object-cover" /> : dono.loja ? <StoreIcon size={14} style={{ color: cor.sub }} /> : <UserRound size={14} style={{ color: cor.sub }} />}
+                                {dono.loja ? <LogoLojaV4 src={dono.imagem} nome={dono.nome} className="w-full h-full" /> : dono.imagem ? <img src={dono.imagem} alt="" className="w-full h-full object-cover" /> : <UserRound size={14} style={{ color: cor.sub }} />}
                             </span>
                             <span className="text-[13px] font-black">{dono.nome}</span>
                         </button>
@@ -292,13 +296,19 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                     <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
                         {maisDaLoja.map((p) => (
                             <button key={p.id} type="button" onClick={() => router.push(`/homepage/${ownerSlug}/${p.slug}`)}
-                                className="flex-shrink-0 w-[132px] rounded-2xl overflow-hidden text-left" style={{ background: cor.cinza }}>
-                                <span className="block w-full" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
-                                    {p.image_url && <img src={publicUrl('product-images', p.image_url) || ''} alt="" className="w-full h-full object-cover" />}
+                                className="flex-shrink-0 w-[132px] h-[240px] text-left flex flex-col" style={{ background: 'transparent' }}>
+                                <span className="block w-full relative flex-shrink-0 rounded-2xl overflow-hidden" style={{ height: '152px', background: cor.borda }}>
+                                    {p.image_url
+                                        ? <img src={publicUrl('product-images', p.image_url) || ''} alt="" className="w-full h-full object-cover" />
+                                        : <NomeProdutoV4 nome={p.name} fundo={DEGRADE_LARANJA_VERMELHO} texto="#ffffff" className="w-full h-full" />}
                                 </span>
-                                <span className="block p-2">
-                                    <span className="block text-[12.5px] font-black leading-tight line-clamp-2">{p.name}</span>
-                                    {p.price != null && Number(p.price) > 0 && <span className="block text-[12px] font-black mt-1" style={{ color: LARANJA }}>{reais(p.price)}</span>}
+                                {/* rodapé de altura fixa: o valor, a descrição (até 2 linhas); igual em todos os cards */}
+                                <span className="block px-2 pt-1.5 pb-1 h-[88px] flex-shrink-0 flex flex-col overflow-hidden">
+                                    {p.price != null && Number(p.price) > 0 && (
+                                        <span className="block text-[16px] font-black leading-none" style={{ color: 'transparent', backgroundImage: 'linear-gradient(90deg, #14532d, #86efac)', WebkitBackgroundClip: 'text', backgroundClip: 'text',  }}>{reais(p.price)}</span>
+                                    )}
+                                    <span className="block text-[11px] font-semibold leading-snug mt-1 line-clamp-2" style={{ color: cor.texto }}>{p.description || ' '}</span>
+                                    
                                 </span>
                             </button>
                         ))}
@@ -312,13 +322,20 @@ export default function ProdutoV4({ ownerSlug, slug }: { ownerSlug: string; slug
                     <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
                         {pediram.map((p) => (
                             <button key={p.id} type="button" onClick={() => router.push(`/homepage/${ownerSlug}/${p.slug}`)}
-                                className="flex-shrink-0 w-[132px] rounded-2xl overflow-hidden text-left" style={{ background: cor.cinza }}>
-                                <span className="block w-full" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
-                                    {p.image_url && <img src={publicUrl('product-images', p.image_url) || ''} alt="" className="w-full h-full object-cover" />}
+                                className="flex-shrink-0 w-[132px] h-[240px] text-left flex flex-col" style={{ background: 'transparent' }}>
+                                <span className="block w-full relative flex-shrink-0 rounded-2xl overflow-hidden" style={{ height: '152px', background: cor.borda }}>
+                                    {p.image_url
+                                        ? <img src={publicUrl('product-images', p.image_url) || ''} alt="" className="w-full h-full object-cover" />
+                                        : <NomeProdutoV4 nome={p.name} fundo={DEGRADE_LARANJA_VERMELHO} texto="#ffffff" className="w-full h-full" />}
                                 </span>
-                                <span className="block p-2">
-                                    <span className="block text-[12.5px] font-black leading-tight line-clamp-2">{p.name}</span>
-                                    <span className="block text-[11px] font-semibold mt-1" style={{ color: cor.sub }}>{p.buyers} {p.buyers === 1 ? 'pessoa pediu' : 'pessoas pediram'}</span>
+                                {/* rodapé de altura fixa: o valor, a descrição (até 2 linhas) e a contagem; igual em todos os cards */}
+                                <span className="block px-2 pt-1.5 pb-1 h-[88px] flex-shrink-0 flex flex-col overflow-hidden">
+                                    {p.price != null && Number(p.price) > 0 && (
+                                        <span className="block text-[16px] font-black leading-none" style={{ color: 'transparent', backgroundImage: 'linear-gradient(90deg, #14532d, #86efac)', WebkitBackgroundClip: 'text', backgroundClip: 'text',  }}>{reais(p.price)}</span>
+                                    )}
+                                    <span className="block text-[11px] font-semibold leading-snug mt-1 line-clamp-2" style={{ color: cor.texto }}>{p.description || ' '}</span>
+                                    
+                                    <span className="block mt-auto text-[10.5px] font-bold" style={{ color: cor.sub }}>{p.buyers} {p.buyers === 1 ? 'pessoa pediu' : 'pessoas pediram'}</span>
                                 </span>
                             </button>
                         ))}

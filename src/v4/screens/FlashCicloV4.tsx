@@ -20,7 +20,7 @@ import { usePlayerStore } from '@/store/usePlayerStore'
 import { fetchAudioPreview } from '@/modules/digital/load'
 import { addComment, fetchComments, setFollowing, setLiked, shortCount, timeAgo, type FlashItem } from '@/modules/flash'
 import {
-    escolherProximo, fetchCycleConfig, fetchFlashById, fetchOrigem, fetchSlotItems, posicoesParaBuscar,
+    escolherProximo, fetchCycleConfig, fetchFlashById, fetchOrigem, fetchSlotItems, marcarCategoriaVista, posicoesParaBuscar,
     type CycleEntry, type CycleItem, type CycleSettings, type CycleSlot, type Escolha,
 } from '@/modules/flashCycle'
 import { anotarVisto, lerVistos, marcarVisto as marcarNoVisto, temMarca, type VistoFlash } from '@/v4/flashHistorico'
@@ -29,6 +29,7 @@ import { startChatWith } from '@/lib/shareToIuser'
 import { notifyChatMessage } from '@/lib/notifyRideStatus'
 import CameraFlashV4, { type FlashParaEditar } from '@/v4/telas/CameraFlashV4'
 
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const ORANGE = '#f97316'
 
 type Contagem = { likes: number; comments: number; liked: boolean }
@@ -349,7 +350,9 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
     if (!item || !alvo) {
         return (
             <section style={{ position: 'relative', height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', background: '#111', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <p style={{ fontSize: 15, opacity: 0.7 }}>{slot.title}: nada por aqui agora</p>
+                {slot.key === FIM_KEY
+                    ? <p style={{ fontSize: 15, opacity: 0.8, textAlign: 'center', padding: '0 28px' }}>Você já viu tudo do iUser nesta categoria. Quando algo novo entrar, aparece aqui.</p>
+                    : <p style={{ fontSize: 15, opacity: 0.7 }}>{slot.title}: nada por aqui agora</p>}
             </section>
         )
     }
@@ -374,7 +377,7 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
     const imagemDeFundo = item.imageUrl || capa
     const fundo = imagemDeFundo
         ? <img src={imagemDeFundo} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-        : (item.store?.logoUrl ? <img src={item.store.logoUrl} alt="" style={{ position: 'absolute', inset: '-10%', width: '120%', height: '120%', objectFit: 'cover', filter: 'blur(22px) brightness(0.55)' }} /> : null)
+        : (item.store ? <LogoLojaV4 src={item.store.logoUrl} nome={item.store.name} className="absolute inset-0 w-full h-full" /> : null)
 
     if (layout === 'promo' && item.store) {
         // a promoção: a foto do produto em destaque; a loja e a vitrine aparecem pequenas embaixo
@@ -388,9 +391,9 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
                     {preco && <p style={{ marginTop: 6, display: 'inline-block', fontSize: 24, fontWeight: 900, color: '#fff', background: ORANGE, borderRadius: 10, padding: '2px 10px' }}>{preco}</p>}
                     {item.text && <p style={{ marginTop: 6, fontSize: 13, opacity: 0.85, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><TextoComLinks texto={item.text} denunciar={item.id ? { tipo: item.href.startsWith('/flash') ? 'flash' : 'publication', id: item.id } : undefined} /></p>}
                     <button type="button" onClick={() => acoes.onPerfil(item.store!.slug)} aria-label="Ver a loja"
-                        style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer', textAlign: 'left' }}>
-                        <span style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', background: '#fff', flexShrink: 0, border: '2px solid #fff' }}>
-                            {item.store.logoUrl && <img src={item.store.logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                        style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, color: '#111', cursor: 'pointer' }}>
+                        <span style={{ width: 26, height: 26, borderRadius: 8, overflow: 'hidden', background: '#fff', flexShrink: 0 }}>
+                            <LogoLojaV4 src={item.store.logoUrl} nome={item.store.name} className="w-full h-full" />
                         </span>
                         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                             <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15, textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>{item.store.name}</span>
@@ -418,10 +421,12 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
                 {fundo}
                 {trilho(logado)}
                 {etiqueta}
-                {!imagemDeFundo && item.store?.logoUrl && (
-                    // sem foto do produto: a logo da loja vira o destaque no centro do card
+                {!imagemDeFundo && item.store && (
+                    // sem foto da publicação: a foto da loja (logo, ou a fachada com o nome) vira o destaque no centro do card
                     <div style={{ position: 'absolute', left: 0, right: 0, top: '26%', display: 'flex', justifyContent: 'center' }}>
-                        <img src={item.store.logoUrl} alt="" style={{ width: 170, height: 170, borderRadius: 36, objectFit: 'cover', border: '4px solid #fff', boxShadow: '0 14px 40px rgba(0,0,0,0.5)' }} />
+                        <div style={{ width: 170, height: 170, borderRadius: 36, overflow: 'hidden', border: '4px solid #fff', boxShadow: '0 14px 40px rgba(0,0,0,0.5)' }}>
+                            <LogoLojaV4 src={item.store.logoUrl} nome={item.store.name} className="w-full h-full" />
+                        </div>
                     </div>
                 )}
                 <div style={{ position: 'absolute', left: 18, right: 80, bottom: 150 }}>
@@ -429,8 +434,8 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
                     {preco && <p style={{ marginTop: 4, fontSize: 20, fontWeight: 900, color: ORANGE }}>{preco}</p>}
                     {item.text && <p style={{ marginTop: 6, fontSize: 13, opacity: 0.88, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><TextoComLinks texto={item.text} denunciar={item.id ? { tipo: item.href.startsWith('/flash') ? 'flash' : 'publication', id: item.id } : undefined} /></p>}
                     <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700 }}>
-                        {item.store && <button type="button" onClick={() => acoes.onPerfil(item.store!.slug)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer' }}>
-                            {item.store.logoUrl && <img src={item.store.logoUrl} alt="" style={{ width: 20, height: 20, borderRadius: 6, objectFit: 'cover' }} />}
+                        {item.store && <button type="button" onClick={() => acoes.onPerfil(item.store!.slug)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#111', cursor: 'pointer' }}>
+                            <span style={{ width: 20, height: 20, borderRadius: 6, overflow: 'hidden', display: 'inline-block' }}><LogoLojaV4 src={item.store.logoUrl} nome={item.store.name} className="w-full h-full" /></span>
                             <span>{item.store.name}</span>
                         </button>}
                         {!item.store && item.who.slug && <button type="button" onClick={() => acoes.onPerfil(item.who.slug!)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, color: '#fff', cursor: 'pointer' }}>
@@ -907,19 +912,14 @@ async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
         escolha = decide()
     }
     // nada que passe nas janelas: ainda há coisa NÃO vista? então mostra a próxima (a mesma pessoa pode voltar, o item não)
-    // só quando não sobra nada não visto é que o ciclo recomeça (zerarVolta, em maisUm)
+    // só quando não sobra nada não visto o feed termina (aviso "você viu tudo", em maisUm)
     if (!escolha) escolha = decide(true)
     return escolha
 }
 
-/** Nova volta do ciclo: os itens podem voltar a aparecer, mas o que acabou de passar continua fora (recentes). */
-function zerarVolta(e: Estado) {
-    e.feitas = new Set()
-    e.buffers = {}
-    e.mostrados = new Set()
-    e.rodada = new Set()
-    e.posRodada = 0
-}
+/** Fim do ciclo: não recomeça. O que já foi visto fica guardado no banco por categoria; quando não sobra nada, mostra "você viu tudo". */
+const FIM_KEY = 'viu-tudo'
+const FIM_SLOT: CycleSlot = { position: 0, key: FIM_KEY, title: 'Você viu tudo do iUser', reason: '', kind: 'flash' }
 
 /** O que um cartão do feed é (para o mapa de visitas): flash, produto, loja ou perfil. */
 function tipoDoCartao(item: { id: string | null; href: string; store: unknown }): { tipo: 'flash' | 'product' | 'store' | 'profile'; id: string } | null {
@@ -1171,13 +1171,13 @@ export default function FlashCicloV4() {
         const novos: CycleEntry[] = []
         try {
             for (let i = 0; i < qtd; i++) {
-                let escolha = await procurar(e, userId || null)
+                const escolha = await procurar(e, userId || null)
                 if (!escolha) {
-                    // a volta acabou: começa outra volta do ciclo, sem parar (infinito enquanto houver conteúdo)
-                    zerarVolta(e)
-                    escolha = await procurar(e, userId || null)
+                    // não sobrou nada que a pessoa ainda não viu: fecha o feed com o aviso "você viu tudo"
+                    e.fim = true; setFimDoCiclo(true)
+                    novos.push({ slot: FIM_SLOT, item: null })
+                    break
                 }
-                if (!escolha) { e.fim = true; setFimDoCiclo(true); break }
                 let entrada: CycleEntry
                 if (escolha.tipo === 'item') {
                     const [item] = e.buffers[escolha.slot.key].splice(escolha.indice, 1)
@@ -1355,6 +1355,8 @@ export default function FlashCicloV4() {
         const item = entrada?.item
         if (!item || item.key === ultimoVisto.current) return
         ultimoVisto.current = item.key
+        // o cartão apareceu na tela: a categoria dele não mostra mais esse item (guardado no banco)
+        void marcarCategoriaVista(entrada.slot.kind, [item.key])
         anotarVisto(userId || null, { key: item.key, title: item.title, href: item.href, who: item.store?.name || item.who.name || '', tipo: entrada?.slot.kind })
         // o que apareceu na tela conta como visita (origem: flash)
         const alvo = tipoDoCartao(item)

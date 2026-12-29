@@ -17,6 +17,7 @@ import {
     STATUS_INFO, validateIdea, vote, type Category, type ForumComment, type Idea, type IdeaSort, type IdeaStatus, type Release,
 } from '@/modules/forum'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 type Aba = 'novidades' | 'ideias' | 'tutorial'
@@ -229,7 +230,7 @@ function Versao({ r, userId, onPrecisaLogin, cor }: { r: Release; userId: string
     return (
         <article className="rounded-3xl p-4" style={{ background: cor.cinza }}>
             <div className="flex items-center gap-2">
-                <span className="px-2.5 h-6 rounded-full text-[11.5px] font-black text-white flex items-center" style={{ background: LARANJA }}>v{r.version}</span>
+                <span className="px-2.5 h-6 rounded-full text-[11.5px] font-black text-white flex items-center" style={{ background: DEGRADE_LARANJA_VERMELHO }}>v{r.version}</span>
                 <span className="text-[11.5px] font-semibold" style={{ color: cor.sub }}>{new Date(r.releasedAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
             </div>
             <h2 className="text-[16px] font-black leading-tight mt-2">{r.title}</h2>

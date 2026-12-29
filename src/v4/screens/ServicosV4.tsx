@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 type Tipo = 'todos' | 'profissionais' | 'lojas'
 
@@ -88,7 +89,7 @@ export default function ServicosV4() {
 
             <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
                 {([['todos', 'Todos'], ['profissionais', 'Profissionais'], ['lojas', 'Lojas']] as [Tipo, string][]).map(([id, label]) => (
-                    <button key={id} type="button" onClick={() => setTipo(id)} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={tipo === id ? { background: LARANJA, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>{label}</button>
+                    <button key={id} type="button" onClick={() => setTipo(id)} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={tipo === id ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>{label}</button>
                 ))}
             </div>
 

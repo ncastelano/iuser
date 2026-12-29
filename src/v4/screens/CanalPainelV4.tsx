@@ -10,6 +10,7 @@ import { useProfile } from '@/app/contexts/ProfileContext'
 import { Spinner } from '@/components/Spinner'
 import type { DriverPanelProps } from '@/components/v3/DriverPanelHome'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 function Interruptor({ on, cor, label, onClick, busy }: { on: boolean; cor: string; label: string; onClick: () => void; busy?: boolean }) {
@@ -40,7 +41,7 @@ export default function CanalPainelV4(p: Props) {
                 <span className="block text-[14px] font-black leading-tight" style={{ color: cor.texto }}>{t}</span>
                 <span className="block text-[11.5px] font-semibold mt-0.5 truncate" style={{ color: cor.sub }}>{sub}</span>
             </span>
-            {badge != null && badge > 0 && <span className="min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-black flex items-center justify-center text-white flex-shrink-0" style={{ background: LARANJA }}>{badge > 99 ? '99+' : badge}</span>}
+            {badge != null && badge > 0 && <span className="min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-black flex items-center justify-center text-white flex-shrink-0" style={{ background: DEGRADE_LARANJA_VERMELHO }}>{badge > 99 ? '99+' : badge}</span>}
             <ChevronRight size={16} style={{ color: cor.sub }} className="flex-shrink-0" />
         </button>
     )
@@ -80,7 +81,7 @@ export default function CanalPainelV4(p: Props) {
                         {([null, 3, 5, 10, 20] as (number | null)[]).map((km) => {
                             const on = p.deliveryRadius === km
                             return (
-                                <button key={km ?? 'none'} onClick={() => p.onDeliveryRadius(km)} className="h-9 px-3.5 rounded-full text-[12px] font-black transition active:scale-95" style={on ? { background: LARANJA, color: '#fff' } : { background: 'rgba(127,127,127,0.16)', color: cor.texto }}>
+                                <button key={km ?? 'none'} onClick={() => p.onDeliveryRadius(km)} className="h-9 px-3.5 rounded-full text-[12px] font-black transition active:scale-95" style={on ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: 'rgba(127,127,127,0.16)', color: cor.texto }}>
                                     {km == null ? 'Sem limite' : `${km} km`}
                                 </button>
                             )
@@ -114,7 +115,7 @@ export default function CanalPainelV4(p: Props) {
             </div>
 
             {p.driverStatus === 'incomplete' && (
-                <button onClick={p.onContinueSignup} className="w-full h-11 rounded-full text-[13px] font-black text-white transition active:scale-[0.98]" style={{ background: LARANJA }}>Continuar cadastro</button>
+                <button onClick={p.onContinueSignup} className="w-full h-11 rounded-full text-[13px] font-black text-white transition active:scale-[0.98]" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Continuar cadastro</button>
             )}
             {!p.driverModeActive && p.driverStatus === 'active' && (
                 <button onClick={p.onToggleMode} disabled={p.togglingMode} className="w-full h-11 rounded-full text-[13px] font-black text-white transition active:scale-[0.98] disabled:opacity-60" style={{ background: '#16a34a' }}>Ficar online</button>

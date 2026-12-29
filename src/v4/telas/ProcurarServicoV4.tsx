@@ -41,6 +41,7 @@ import {
     notifyServiceRequestsChanged,
 } from '@/lib/serviceBoard'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 
 // useSearchParams (?pedido=) exige Suspense no App Router.
@@ -377,7 +378,7 @@ function SerParceiroContent({ v4 = false }: { v4?: boolean }) {
                         <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
                             {headerTabs.map((tab) => (
                                 <button key={tab.id} type="button" onClick={tab.onClick} className="h-10 px-4 rounded-full text-[13px] font-black whitespace-nowrap transition"
-                                    style={tab.isActive ? { background: '#f97316', color: '#fff' } : { background: claro4 ? '#f4f5f7' : '#161a20', color: colors.textPrimary }}>
+                                    style={tab.isActive ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: claro4 ? '#f4f5f7' : '#161a20', color: colors.textPrimary }}>
                                     {tab.label}{tab.badge ? <span className="ml-1.5 opacity-80">{tab.badge.count}</span> : null}
                                 </button>
                             ))}
