@@ -889,7 +889,8 @@ type Estado = {
     recentes: CycleEntry[]
     origem: { lat: number; lng: number } | null
     ocupado: boolean
-    fim: boolean
+    /** quantas vezes o iUser já foi percorrido do começo: a partir da 1ª volta o histórico de vistos é ignorado */
+    volta: number
 }
 
 /** Escolhe a próxima posição; busca os itens das posições vazias quando preciso. */
@@ -905,7 +906,7 @@ async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
         // TODO o que já foi mostrado nesta volta vai ao banco (antes só os últimos 400: o banco devolvia coisa antiga de novo)
         const mostrados = Array.from(e.mostrados).slice(-5000)
         await Promise.all(faltam.map(async (s) => {
-            const r = await fetchSlotItems(s, mostrados, e.lojaAnterior, e.origem, userId)
+            const r = await fetchSlotItems(s, mostrados, e.lojaAnterior, e.origem, userId, e.volta > 0)
             if (!r.length) e.feitas.add(s.key)
             e.buffers[s.key] = r
         }))
@@ -974,7 +975,7 @@ export default function FlashCicloV4() {
     const ultimoVisto = useRef<string | null>(null)
     const estado = useRef<Estado>({
         slots: [], settings: null, buffers: {}, feitas: new Set(), mostrados: new Set(), rodada: new Set(), posRodada: 0, cursor: 0, ultimo: null,
-        lojaAnterior: null, recentes: [], origem: null, ocupado: false, fim: false,
+        lojaAnterior: null, recentes: [], origem: null, ocupado: false, volta: 0,
     })
     const scroller = useRef<HTMLDivElement>(null)
     // qual postagem está na tela, e a barra do topo que mostra o progresso dela
@@ -999,7 +1000,7 @@ export default function FlashCicloV4() {
         if (!entrada?.slot) return null
         const chave = entrada.slot.key
         if (!e.buffers[chave]?.length) {
-            const novos = await fetchSlotItems(entrada.slot, [...e.mostrados], e.lojaAnterior, e.origem, userId || null)
+            const novos = await fetchSlotItems(entrada.slot, [...e.mostrados], e.lojaAnterior, e.origem, userId || null, e.volta > 0)
             e.buffers[chave] = [...(e.buffers[chave] || []), ...novos.filter((n) => !e.mostrados.has(n.key) && !(n.id && e.mostrados.has(n.id)))]
         }
         const [item] = e.buffers[chave].splice(0, 1)
@@ -1166,18 +1167,23 @@ export default function FlashCicloV4() {
     /** Acrescenta `qtd` posições ao feed, buscando os itens das posições que ficaram vazias. */
     const maisUm = useCallback(async (qtd: number) => {
         const e = estado.current
-        if (!e.settings || e.ocupado || e.fim) return
+        if (!e.settings || e.ocupado) return
         e.ocupado = true
         const novos: CycleEntry[] = []
         try {
             for (let i = 0; i < qtd; i++) {
-                const escolha = await procurar(e, userId || null)
+                let escolha = await procurar(e, userId || null)
                 if (!escolha) {
-                    // não sobrou nada que a pessoa ainda não viu: fecha o feed com o aviso "você viu tudo"
-                    e.fim = true; setFimDoCiclo(true)
-                    novos.push({ slot: FIM_SLOT, item: null })
-                    break
+                    // acabou o que a pessoa ainda não viu: o iUser recomeça do começo (nunca mostra "você viu tudo")
+                    e.volta += 1
+                    e.mostrados = new Set()
+                    e.rodada = new Set()
+                    e.posRodada = 0
+                    e.feitas = new Set()
+                    e.buffers = {}
+                    escolha = await procurar(e, userId || null)
                 }
+                if (!escolha) break // o iUser inteiro não tem nenhum item agora: espera o próximo pedido de mais posições
                 let entrada: CycleEntry
                 if (escolha.tipo === 'item') {
                     const [item] = e.buffers[escolha.slot.key].splice(escolha.indice, 1)
