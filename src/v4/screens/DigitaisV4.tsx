@@ -9,6 +9,7 @@ import { loadDigitalShowcase, SHOWCASE_FILTERS, type ShowcaseItem } from '@/modu
 import Outdoor from '@/components/outdoor/Outdoor'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 export default function DigitaisV4() {
@@ -66,7 +67,7 @@ export default function DigitaisV4() {
                     const ligado = filtro === f.id
                     return (
                         <button key={f.id} type="button" onClick={() => setFiltro(f.id)} className="h-10 px-4 rounded-full text-[13px] font-black whitespace-nowrap flex items-center gap-1.5 transition"
-                            style={ligado ? { background: LARANJA, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
+                            style={ligado ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
                             {f.label} {itens && <span className="text-[11px] opacity-80">{contar(f.id)}</span>}
                         </button>
                     )

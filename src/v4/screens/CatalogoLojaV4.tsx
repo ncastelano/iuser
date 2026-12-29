@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Catálogo da loja na v4 (/homepage/<loja>/catalogo). Mesma regra da v3 (CatalogoClientPage): só produtos de venda ativos da loja,
 // do mais novo para o mais antigo, com categorias e busca. Tocar num produto abre a página v4 dele.
 import { useEffect, useMemo, useState } from 'react'
@@ -8,6 +9,8 @@ import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import ProdutoIlustracaoV4 from '@/v4/ProdutoIlustracaoV4'
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 interface Prod { id: string; name: string; slug: string; price: number | null; compare_at_price: number | null; image_url: string | null; category: string | null; description: string | null }
@@ -61,7 +64,7 @@ export default function CatalogoLojaV4({ slug }: { slug: string }) {
         return (
             <div className="rounded-3xl p-6 text-center mt-4" style={{ background: cor.cinza }}>
                 <p className="text-[15px] font-black">Loja não encontrada</p>
-                <button type="button" onClick={() => router.push('/homepage')} className="mt-3 h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Voltar ao início</button>
+                <button type="button" onClick={() => router.push('/homepage')} className="mt-3 h-10 px-5 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Voltar ao início</button>
             </div>
         )
     }
@@ -73,7 +76,7 @@ export default function CatalogoLojaV4({ slug }: { slug: string }) {
                     <ChevronLeft size={20} />
                 </button>
                 <span className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: cor.borda }}>
-                    {loja.logo ? <img src={loja.logo} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={18} style={{ color: cor.sub }} />}
+                    <LogoLojaV4 src={loja.logo} nome={loja.name} className="w-full h-full" />
                 </span>
                 <div className="min-w-0 flex-1">
                     <p className="text-[16px] font-black truncate">{loja.name}</p>
@@ -109,7 +112,7 @@ export default function CatalogoLojaV4({ slug }: { slug: string }) {
                         return (
                             <button key={p.id} type="button" onClick={() => router.push(`/homepage/${slug}/${p.slug}?src=catalogo`)} className="rounded-2xl overflow-hidden text-left flex flex-col" style={{ background: cor.cinza }}>
                                 <span className="w-full flex items-center justify-center" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
-                                    {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={24} style={{ color: cor.sub }} />}
+                                    {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <ProdutoIlustracaoV4 nome={p.name} categoria={p.category} lojaLogo={loja.logo} lojaNome={loja.name} className="w-full h-full" />}
                                 </span>
                                 <span className="p-2.5 flex flex-col gap-0.5">
                                     <span className="text-[13px] font-black truncate" style={{ color: cor.texto }}>{p.name}</span>
@@ -129,7 +132,7 @@ export default function CatalogoLojaV4({ slug }: { slug: string }) {
 
 function Chip({ ativo, onClick, cor, children }: { ativo: boolean; onClick: () => void; cor: { cinza: string; borda: string; texto: string }; children: React.ReactNode }) {
     return (
-        <button type="button" onClick={onClick} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={ativo ? { background: LARANJA, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
+        <button type="button" onClick={onClick} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={ativo ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
             {children}
         </button>
     )

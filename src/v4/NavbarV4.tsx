@@ -75,7 +75,6 @@ export default function NavbarV4({ fixed = true, onModo, claro, faixa }: { fixed
         const id = setInterval(() => { if (document.visibilityState === 'visible') void carregar() }, 20000)
         return () => { vivo = false; clearInterval(id); supabase.removeChannel(canal) }
     }, [userId])
-    // a corrida em andamento agora é o botão flutuante (CorridaFlutuanteV4); a barra só guarda onde o voo pousa
     const linhaRef = useRef<HTMLDivElement>(null)
     // o Flash mora em /flash (o endereço /homepage/flash só redireciona): a aba fica marcada nas duas
     const linkAtivo = (href: string, key: string) => pathname === href || (key === 'procurar' && pathname === '/homepage') || (key === 'flash' && (pathname === '/flash' || pathname.startsWith('/flash/')))

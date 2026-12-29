@@ -12,6 +12,7 @@ import BibliotecaDigitalV4 from './BibliotecaDigitalV4'
 import { ITEMS_VIEWS, loadMyServices, loadOwnedProducts, repeatOrder, type ItemsView, type MyService, type OwnedProductCard } from '@/modules/items'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const ORANGE = '#f97316'
 const fmtDate = (iso: string) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '')
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -75,7 +76,7 @@ export default function ItensV4({ ver }: { ver: ItemsView }) {
             {lista.map((s) => (
                 <button key={s.id} onClick={() => router.push(`/compromisso/${s.id}`)} className="rounded-2xl p-3 flex items-center gap-3 text-left" style={cartao}>
                     {s.logo
-                        ? <img src={s.logo} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+                        ? <LogoLojaV4 src={s.logo} nome={s.name} className="w-12 h-12 rounded-xl flex-shrink-0" />
                         : <div className="w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" style={{ background: colors.border, color: colors.textSecondary }}><CalendarCheck size={20} /></div>}
                     <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-black truncate" style={{ color: colors.textPrimary }}>{s.name}</p>

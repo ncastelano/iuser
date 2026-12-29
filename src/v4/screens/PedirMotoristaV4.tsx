@@ -16,7 +16,7 @@ import { notifyNewRide } from '@/lib/notifyRideStatus'
 import { notifyRideChanged, RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
 import { handleShareLink } from '@/lib/share'
 import { passengerCounter, NegotiationError } from '@/modules/negotiation'
-import { candidatosDaCorrida, useEstadoPedidosV4, type Candidato } from '@/v4/pedidosVivosV4'
+import { candidatosDaCorrida, useEstadoPedidosV4, degradeDaCor, type Candidato } from '@/v4/pedidosVivosV4'
 import CorridaConcluidaV4 from '@/v4/CorridaConcluidaV4'
 import { addMapboxCredits } from '@/lib/mapCredits'
 import { useActiveDriversLayer } from '@/lib/useActiveDriversLayer'
@@ -810,13 +810,13 @@ export default function PedirMotoristaV4() {
 
                 {/* a folha de perguntas, colada embaixo: o Outdoor de motoristas, as etapas e o input de busca */}
                 <div ref={folhaRef} className={`absolute inset-x-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-hidden ${ativa || corridaConcluida ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
-                    style={{ bottom: 0, background: cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
+                    style={{ bottom: 0, background: ativa ? degradeDaCor(estadoCor.cor, true) : cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
 
                 {/* corrida pedida: o acompanhamento fica no próprio card de baixo, com o mapa por trás (não abre outra página) */}
                 {!ativa && corridaConcluida ? (
                     <CorridaConcluidaV4 corrida={corridaConcluida} />
                 ) : ativa ? (
-                    <div className="overflow-hidden" style={{ background: ativa.status === 'pending' ? COR_PENDENTE : cor.fundo }}>
+                    <div className="overflow-hidden" style={{ background: ativa.status === 'pending' ? degradeDaCor(COR_PENDENTE, true) : cor.fundo }}>
                         {/* faixa de estado: a cor muda a cada etapa (cor do tipo de veículo → lima → roxo → ciano) */}
                         {ativa.status === 'pending' ? (
                             /* escolhendo o carro: o card inteiro na cor de busca (lima) com texto preto; a bandeira marca o local de chegada */
@@ -836,7 +836,7 @@ export default function PedirMotoristaV4() {
                                 </button>
                             </div>
                         ) : (
-                        <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2" style={{ background: estadoCor.cor }}>
+                        <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2" style={{ background: degradeDaCor(estadoCor.cor, true) }}>
                             <span className="flex items-center gap-2.5 min-w-0">
                                 <span className="relative flex h-3 w-3 flex-shrink-0">
                                     <span className="absolute inset-0 rounded-full animate-ping" style={{ background: textoFaixa }} />

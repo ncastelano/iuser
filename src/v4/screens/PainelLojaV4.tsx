@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Painel de UMA loja (modo Loja) da v4 (/homepage/painel-loja/<storeSlug>), remodelado a partir do painel da v3 (PainelLoja):
 // mesma ordem do comando do dia (Sua loja → Precisa de você agora → Como está o dia → Gerenciar), no desenho v4.
 // Mesmas consultas da v3 (pedidos novos, pedidos de serviço, vendas pagas de hoje, semana e mês, conversas sem resposta).
@@ -231,7 +232,7 @@ export default function PainelLojaV4() {
                     {/* ===== SUA LOJA ===== */}
                     <div className="rounded-3xl p-4 flex items-center gap-3.5" style={cartao}>
                         <span className="w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center flex-shrink-0" style={{ background: cor.borda }}>
-                            {loja.logo ? <img src={loja.logo} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={26} style={{ color: LARANJA }} />}
+                            <LogoLojaV4 src={loja.logo} nome={loja.name} className="w-full h-full" />
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block text-[18px] font-black leading-tight truncate">{loja.name}</span>

@@ -9,6 +9,7 @@ import { isInternalHref, miniHidden } from '@/modules/player'
 import { useRouter } from './useRouterV4'
 import { caminhoV4 } from './avisosV4'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 export default function MiniPlayerV4({ claro }: { claro?: boolean }) {
     const router = useRouter()
     const item = usePlayerStore((s) => s.item)
@@ -41,7 +42,7 @@ export default function MiniPlayerV4({ claro }: { claro?: boolean }) {
                 </span>
             </button>
             {musica && (
-                <button type="button" aria-label={playing ? 'Pausar' : 'Tocar'} onClick={toggle} className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-white" style={{ background: '#f97316' }}>
+                <button type="button" aria-label={playing ? 'Pausar' : 'Tocar'} onClick={toggle} className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                     {playing ? <Pause size={16} /> : <Play size={16} />}
                 </button>
             )}

@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Lista de lojas na v4 (/homepage/lojas). Usa o mesmo carregador da v3 (fetchStoreCards): só lojas ativas, com abertas primeiro
 // (padrão), categoria, ordenação e busca. Tocar numa loja abre a página v4 dela.
 import { useEffect, useMemo, useState } from 'react'
@@ -8,6 +9,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { fetchStoreCards, type StoreCardData } from '@/lib/storeCards'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 type Ordem = 'vistas' | 'recentes' | 'melhores'
 const ORDENS: { id: Ordem; label: string }[] = [{ id: 'vistas', label: 'Mais vistas' }, { id: 'recentes', label: 'Recentes' }, { id: 'melhores', label: 'Melhor avaliadas' }]
@@ -90,7 +92,7 @@ export default function LojasV4({ destaque = false }: { destaque?: boolean }) {
                     {visiveis.map((l) => (
                         <button key={l.id} type="button" onClick={() => router.push(`/homepage/${l.slug}`)} className="rounded-2xl p-3 flex flex-col items-center gap-2 text-center" style={{ background: cor.cinza }}>
                             <span className="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center" style={{ background: cor.borda, border: `3px solid ${l.open ? '#22c55e' : '#ef4444'}` }}>
-                                {l.logo ? <img src={l.logo} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={22} style={{ color: cor.sub }} />}
+                                <LogoLojaV4 src={l.logo} nome={l.name} className="w-full h-full" />
                             </span>
                             <span className="w-full min-w-0">
                                 <span className="block text-[13px] font-black truncate" style={{ color: cor.texto }}>{l.name}</span>
@@ -111,7 +113,7 @@ export default function LojasV4({ destaque = false }: { destaque?: boolean }) {
 
 function Chip({ ativo, onClick, cor, children }: { ativo: boolean; onClick: () => void; cor: { cinza: string; texto: string }; children: React.ReactNode }) {
     return (
-        <button type="button" onClick={onClick} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={ativo ? { background: LARANJA, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
+        <button type="button" onClick={onClick} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={ativo ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
             {children}
         </button>
     )

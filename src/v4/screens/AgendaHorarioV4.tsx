@@ -11,6 +11,7 @@ import { saveOwnProfile } from '@/lib/saveOwnProfile'
 import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 type Dia = { isOpen: boolean; start: string; end: string; lunchStart: string; lunchEnd: string }
 type Config = { is_active: boolean; slot_interval: number; weekly: Record<string, Dia>; blocked_dates: string[] }
@@ -130,7 +131,7 @@ export default function AgendaHorarioV4({ alvo }: { alvo: AlvoAgenda }) {
                 <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: cor.sub }}>Datas fechadas ou bloqueadas</p>
                 <div className="flex items-center gap-2">
                     <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} className="h-10 min-w-0 flex-1 rounded-xl px-3 text-[13px] outline-none" style={campo} />
-                    <button type="button" onClick={addData} disabled={!novaData} className="h-10 px-3 rounded-xl text-[12.5px] font-black text-white flex items-center gap-1 disabled:opacity-40" style={{ background: LARANJA }}><Plus size={14} /> Bloquear</button>
+                    <button type="button" onClick={addData} disabled={!novaData} className="h-10 px-3 rounded-xl text-[12.5px] font-black text-white flex items-center gap-1 disabled:opacity-40" style={{ background: DEGRADE_LARANJA_VERMELHO }}><Plus size={14} /> Bloquear</button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                     {cfg.blocked_dates.length === 0 && <p className="text-[11.5px] font-semibold" style={{ color: cor.sub }}>Nenhuma data bloqueada.</p>}

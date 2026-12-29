@@ -26,6 +26,7 @@ import {
     setFollowing, setLiked, shortCount, timeAgo, type FlashFilter, type FlashItem,
 } from '@/modules/flash'
 
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 const ORANGE = '#f97316'
 
 /** Vídeo em laço, mudo: toca só quando é o flash da frente */
@@ -44,7 +45,7 @@ function Avatar({ item, size }: { item: FlashItem; size: number }) {
     const url = authorImage(item)
     return (
         <span style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: 'rgba(255,255,255,0.25)', color: '#fff', fontWeight: 900, fontSize: size * 0.4, boxShadow: '0 0 0 2px rgba(255,255,255,0.85)' }}>
-            {url ? <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (item.authorName || '?').charAt(0).toUpperCase()}
+            {url ? <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : item.authorKind === 'store' ? <LogoLojaV4 nome={item.authorName} className="w-full h-full" /> : (item.authorName || '?').charAt(0).toUpperCase()}
         </span>
     )
 }

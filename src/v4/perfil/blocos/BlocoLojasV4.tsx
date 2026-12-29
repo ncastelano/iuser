@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Bloco LOJAS: a apresentação de cada loja, de ponta a ponta do bloco, sem fundos nem chips.
 // Ordem: (capa, se a loja tem) → identidade → 3 informações em linhas coloridas (entrega, tempo, a partir de)
 // → promoções, produtos e serviços (até 3 de cada; com mais, um botão para visitar a loja) → avaliação recente → ação.
@@ -8,6 +9,7 @@ import { BlocoPerfilV4, LARANJA, ChaveMostrar, ControleBlocoProvider } from '../
 import { useCoresV4 } from '@/v4/paletaV4'
 import type { LojaPerfil, ItemLoja, PromocaoLoja } from '../useDadosPerfil'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const reais = (v: number | null) => (v == null ? null : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v))
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 const LIMITE = 3
@@ -100,7 +102,7 @@ function VitrineLoja({ loja, dono, atraso, onAbrir, oculta, onAlternar }: { loja
                 <div className={`flex items-end gap-3 ${temCapa ? '-mt-14 relative' : ''}`}>
                     <div className="w-[68px] h-[68px] rounded-2xl overflow-hidden flex-shrink-0 flex items-center justify-center text-2xl font-black text-white"
                         style={{ background: LARANJA, border: `3px solid ${temCapa ? '#fff' : 'transparent'}`, animation: `iuLojaPop .6s cubic-bezier(.2,.8,.2,1) ${atraso + 150}ms both` }}>
-                        {loja.logo ? <img src={loja.logo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : loja.name.charAt(0).toUpperCase()}
+                        <LogoLojaV4 src={loja.logo} nome={loja.name} className="w-full h-full" />
                     </div>
                     <div className="min-w-0 pb-1">
                         <p className="text-[20px] font-black leading-tight break-words" style={{ color: colors.textPrimary }}>{loja.name}</p>
@@ -172,14 +174,14 @@ function VitrineLoja({ loja, dono, atraso, onAbrir, oculta, onAlternar }: { loja
                 {/* ações: o dono gerencia; o visitante entra na loja */}
                 {dono ? (
                     <div className="flex flex-wrap gap-2">
-                        <button onClick={() => router.push(`/homepage/painel-loja/${loja.storeSlug}`)} className="h-11 px-5 rounded-full text-[13px] font-black text-white inline-flex items-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.98]" style={{ background: LARANJA }}>
+                        <button onClick={() => router.push(`/homepage/painel-loja/${loja.storeSlug}`)} className="h-11 px-5 rounded-full text-[13px] font-black text-white inline-flex items-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.98]" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                             <LayoutDashboard size={15} /> Painel
                         </button>
                         {loja.pedidos > 0 && <BotaoSelo icone={<ShoppingBag size={15} />} rotulo="Pedidos" n={loja.pedidos} cor={COR_GRATIS} onClick={() => router.push(`/homepage/painel-loja/${loja.storeSlug}/pedidos`)} />}
                         {loja.conversas > 0 && <BotaoSelo icone={<MessageCircle size={15} />} rotulo="Conversas" n={loja.conversas} cor={COR_ENTREGA} onClick={() => router.push(`/homepage/conversas?sala=${loja.storeSlug}`)} />}
                     </div>
                 ) : (
-                    <button onClick={onAbrir} className="group h-12 w-full rounded-full text-[14px] font-black text-white inline-flex items-center justify-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.99]" style={{ background: LARANJA, boxShadow: `0 12px 24px -12px ${LARANJA}` }}>
+                    <button onClick={onAbrir} className="group h-12 w-full rounded-full text-[14px] font-black text-white inline-flex items-center justify-center gap-2 transition hover:-translate-y-0.5 active:scale-[0.99]" style={{ background: DEGRADE_LARANJA_VERMELHO, boxShadow: `0 12px 24px -12px ${LARANJA}` }}>
                         Ver loja <ArrowRight size={16} className="transition group-hover:translate-x-1" />
                     </button>
                 )}

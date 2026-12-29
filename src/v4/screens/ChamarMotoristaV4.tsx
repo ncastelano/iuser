@@ -27,6 +27,7 @@ import { brl, buildCallRide, callCta, firstName, MAX_STOPS, placeFromParams, typ
 import { fetchPlaceSuggestions, newSearchSession, retrievePlace, type PlaceSuggestion } from '@/lib/placeSearch'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const GRADIENT = 'linear-gradient(135deg, #f97316, #dc2626)'
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
@@ -245,7 +246,7 @@ export default function ChamarMotoristaV4() {
                         <React.Fragment key={c}>
                         {c === 'chegada' && paradas.map((st, i) => (
                             <div key={`p${i}`} className="flex items-center gap-3 rounded-2xl px-3 py-2.5" style={{ background: cor.borda }}>
-                                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black text-white flex-shrink-0" style={{ background: LARANJA }}>{i + 1}</span>
+                                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black text-white flex-shrink-0" style={{ background: DEGRADE_LARANJA_VERMELHO }}>{i + 1}</span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-[11px] font-black uppercase tracking-wider" style={{ color: cor.sub }}>Parada {i + 1}</span>
                                     <span className="block text-[13px] font-bold truncate">{st.address}</span>

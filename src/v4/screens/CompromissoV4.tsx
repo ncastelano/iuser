@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Página de um compromisso compartilhado, na v4 (/homepage/compromisso/<id>). Mesma leitura da v3: a rota /api/appointments/<id>/share
 // devolve os dados quando o compromisso é público ou quando a pessoa participa; senão responde privado, login ou não encontrado.
 import { useEffect, useState } from 'react'
@@ -9,6 +10,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 interface Compartilhado {
@@ -86,7 +88,7 @@ export default function CompromissoV4({ id }: { id: string }) {
             {estado.k === 'carregando' && <Esqueleto className="h-[260px] w-full rounded-3xl" />}
 
             {estado.k === 'entrar' && aviso(<Lock size={34} style={{ color: cor.sub }} />, 'Compromisso privado', 'Entre na sua conta para ver. Só quem participa consegue abrir.',
-                <button type="button" onClick={() => router.push(`/login?redirect=${encodeURIComponent(`/homepage/compromisso/${id}`)}`)} className="h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Entrar</button>)}
+                <button type="button" onClick={() => router.push(`/login?redirect=${encodeURIComponent(`/homepage/compromisso/${id}`)}`)} className="h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Entrar</button>)}
             {estado.k === 'privado' && aviso(<Lock size={34} style={{ color: cor.sub }} />, 'Compromisso privado', 'Só quem participa dele pode ver.')}
             {estado.k === 'nao_achado' && aviso(<CalendarDays size={34} style={{ color: cor.sub }} />, 'Compromisso não encontrado', 'O link pode estar errado ou o compromisso foi excluído.')}
             {estado.k === 'erro' && aviso(<CalendarDays size={34} style={{ color: cor.sub }} />, 'Não foi possível abrir', 'Tente de novo em instantes.')}
@@ -109,7 +111,7 @@ export default function CompromissoV4({ id }: { id: string }) {
                                 <span className="flex items-center gap-2"><Clock3 size={15} /> {a.time.slice(0, 5)}{a.durationMinutes ? ` · ${a.durationMinutes} min` : ''}</span>
                                 {a.store && (
                                     <button type="button" onClick={() => a.store?.slug && router.push(`/homepage/${a.store.slug}`)} className="flex items-center gap-2 text-left" style={{ color: cor.texto }}>
-                                        {a.store.logoUrl ? <img src={a.store.logoUrl} alt="" className="w-5 h-5 rounded-full object-cover" /> : <StoreIcon size={15} />}
+                                        <LogoLojaV4 src={a.store.logoUrl} nome={a.store.name} className="w-5 h-5 rounded-full" />
                                         <span className="font-black">{a.store.name}</span>
                                     </button>
                                 )}

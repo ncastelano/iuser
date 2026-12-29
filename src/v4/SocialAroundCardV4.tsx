@@ -16,6 +16,7 @@ import PlanAvatarRing from '@/components/PlanAvatarRing'
 import { avatarOf, loadCommunities, loadFlashes, loadNewPeople, loadPublications, loadServiceProviders, loadTopPeople, joinedLabel } from '@/modules/people'
 import { authorAvatarUrl, mediaSrc, shortCount, timeAgo, type FlashItem } from '@/modules/flash'
 
+import Outdoor from '@/components/outdoor/Outdoor'
 const COLOR = '#f97316'
 
 interface Tile { letra?: string; key: string; kind: string; label: string; color: string; icon: typeof Zap; name: string; sub?: string; image: string | null; round: boolean; href: string; /** a pessoa (borda e coroa) quando o tile é de uma pessoa */ userId?: string | null }

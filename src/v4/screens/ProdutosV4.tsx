@@ -8,6 +8,8 @@ import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import ProdutoIlustracaoV4 from '@/v4/ProdutoIlustracaoV4'
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 interface Linha {
@@ -94,7 +96,7 @@ export default function ProdutosV4() {
                         return (
                             <button key={p.id} type="button" onClick={() => router.push(`/homepage/${p.loja}/${p.slug}`)} className="rounded-2xl overflow-hidden text-left flex flex-col" style={{ background: cor.cinza }}>
                                 <span className="w-full flex items-center justify-center" style={{ aspectRatio: '1 / 1', background: cor.borda }}>
-                                    {p.foto ? <img src={p.foto} alt="" className="w-full h-full object-cover" /> : <StoreIcon size={24} style={{ color: cor.sub }} />}
+                                    {p.foto ? <img src={p.foto} alt="" className="w-full h-full object-cover" /> : <ProdutoIlustracaoV4 nome={p.nome} className="w-full h-full" />}
                                 </span>
                                 <span className="p-2.5 flex flex-col gap-0.5">
                                     <span className="text-[13px] font-black truncate" style={{ color: cor.texto }}>{p.nome}</span>
@@ -115,7 +117,7 @@ export default function ProdutosV4() {
 
 function Chip({ ativo, onClick, cor, children }: { ativo: boolean; onClick: () => void; cor: { cinza: string; texto: string }; children: React.ReactNode }) {
     return (
-        <button type="button" onClick={onClick} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={ativo ? { background: LARANJA, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
+        <button type="button" onClick={onClick} className="flex-shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-black" style={ativo ? { background: DEGRADE_LARANJA_VERMELHO, color: '#fff' } : { background: cor.cinza, color: cor.texto }}>
             {children}
         </button>
     )

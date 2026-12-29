@@ -8,6 +8,7 @@ import { toast } from '@/lib/toast'
 import { useCoresV4 } from '@/v4/paletaV4'
 import { LARANJA, ChaveMostrar } from '../BlocoPerfilV4'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 interface Autor { id: string; name: string | null; avatar_url: string | null; profileSlug: string | null }
 interface Comentario { id: string; content: string; created_at: string; profile_id: string; profiles: Autor | null; replies?: Comentario[] }
 
@@ -65,7 +66,7 @@ export function BlocoComentariosV4({ ownerId, userId, dono }: { ownerId: string;
                     <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva um comentário…" maxLength={500}
                         className="flex-1 min-w-0 h-9 px-3 bg-transparent text-[13.5px] outline-none" style={{ color: colors.textPrimary }} />
                     <button onClick={enviar} disabled={!texto.trim() || enviando} aria-label="Enviar comentário"
-                        className="h-9 w-9 rounded-full flex items-center justify-center text-white disabled:opacity-40" style={{ background: LARANJA }}>
+                        className="h-9 w-9 rounded-full flex items-center justify-center text-white disabled:opacity-40" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                         <Send size={15} />
                     </button>
                 </div>
@@ -80,7 +81,7 @@ export function BlocoComentariosV4({ ownerId, userId, dono }: { ownerId: string;
                     {lista.map((c) => (
                         <div key={c.id} className="rounded-2xl p-3" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
                             <div className="flex items-start gap-2.5">
-                                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-[12px] font-black text-white" style={{ background: LARANJA }}>
+                                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center text-[12px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>
                                     {c.profiles?.avatar_url ? <img src={c.profiles.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (c.profiles?.name || '?').charAt(0).toUpperCase()}
                                 </div>
                                 <div className="min-w-0 flex-1">

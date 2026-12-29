@@ -6,6 +6,7 @@ import { ArrowLeft, Car, Share2, X } from 'lucide-react'
 import { useCoresV4 } from '@/v4/paletaV4'
 import { PontoVivoV4 } from '@/v4/PontoVivoV4'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 export interface CandidatoV4 {
     id: string
     applicantId: string
@@ -136,7 +137,7 @@ export default function PedidoEstadoV4(p: PedidoEstadoV4Props) {
                     </button>
                 )}
                 {p.fim && (
-                    <button onClick={p.fim.onClick} style={{ flex: 1, height: 34, borderRadius: 999, fontSize: 12, fontWeight: 900, background: '#f97316', color: '#fff' }}>
+                    <button onClick={p.fim.onClick} style={{ flex: 1, height: 34, borderRadius: 999, fontSize: 12, fontWeight: 900, background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}>
                         {p.fim.label}
                     </button>
                 )}

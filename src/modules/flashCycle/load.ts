@@ -63,7 +63,9 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
         if (!origem) return []
         const todos = await fetchNearest(origem, userId)
         const tipo = NEAR_TO_KIND[slot.kind] as NearestKind
-        return (todos[tipo] || []).filter((n) => !mostrados.includes(chaveDoPerto(n))).map(doPerto)
+        // o que a pessoa já viu nesta categoria fica no banco (não só na tela): não volta depois de recarregar
+        const vistos = await categoriaVistos(slot.kind)
+        return (todos[tipo] || []).filter((n) => !mostrados.includes(chaveDoPerto(n)) && !vistos.includes(chaveDoPerto(n))).map(doPerto)
     }
     const { data, error } = await supabase.rpc('get_flash_cycle_items', {
         p_kind: slot.kind,
@@ -85,6 +87,19 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
     // as figurinhas e a foto vêm do próprio flash, em qualquer posição do ciclo
     await fotosDosFlashes(itens)
     return itens
+}
+
+/** Chaves que a pessoa já viu nesta categoria (guardadas no banco). Sem a função, nada é filtrado. */
+async function categoriaVistos(kind: string): Promise<string[]> {
+    const { data, error } = await supabase.rpc('get_flash_category_seen', { p_kind: kind })
+    if (error || !Array.isArray(data)) return []
+    return data as string[]
+}
+
+/** Marca os itens que a pessoa viu (o cartão apareceu na tela) nesta categoria. Falha em silêncio. */
+export async function marcarCategoriaVista(kind: string, keys: string[]): Promise<void> {
+    if (!keys.length) return
+    try { await supabase.rpc('mark_flash_category_seen', { p_kind: kind, p_keys: keys }) } catch { /* sem a função, só não lembra */ }
 }
 
 /** A foto do flash fica na tabela de flashes (o ciclo só traz o texto). Vídeo não entra aqui: o cartão mostra o texto. */

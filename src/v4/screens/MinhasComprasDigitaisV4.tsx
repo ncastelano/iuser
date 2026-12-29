@@ -10,6 +10,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { fetchLibrary, type LibraryItem } from '@/modules/digital'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 
 export default function MinhasComprasDigitaisV4() {
@@ -47,7 +48,7 @@ export default function MinhasComprasDigitaisV4() {
                 {topo}
                 <div className="rounded-3xl p-6 text-center" style={{ background: cor.cinza }}>
                     <p className="text-[14px] font-black">Entre na sua conta para ver seus itens.</p>
-                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/minhas-compras-digitais')} className="mt-3 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: LARANJA }}>Entrar</button>
+                    <button type="button" onClick={() => router.push('/login?redirect=/homepage/minhas-compras-digitais')} className="mt-3 h-11 px-6 rounded-full text-[13px] font-black text-white" style={{ background: DEGRADE_LARANJA_VERMELHO }}>Entrar</button>
                 </div>
             </div>
         )

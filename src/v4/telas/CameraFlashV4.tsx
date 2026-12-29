@@ -12,6 +12,7 @@ import { StickerCanvas, StickerTray } from '@/components/stickers/Stickers'
 import type { Sticker, StickerKind } from '@/modules/stickers/domain'
 import { flashGradient, FLASH_MAX_CHARS, placeLabelOf, postFlash, validateFlash, type FlashPlace } from '@/modules/flash'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const SEGUNDOS_MAX = 60
 const SEGURAR_MS = 220
@@ -228,7 +229,7 @@ export default function CameraFlashV4({ me, onClose, onPosted, editar }: { me: s
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center text-white">
                     <p className="text-[16px] font-black">Não deu para abrir a câmera</p>
                     <p className="text-[13px] opacity-80">Dê permissão para a câmera no navegador, ou escolha uma foto ou vídeo da galeria. Também dá para postar só texto.</p>
-                    <button type="button" onClick={() => void ligarCamera(facing)} className="h-11 px-5 rounded-full text-[13px] font-black" style={{ background: LARANJA, color: '#fff' }}>Tentar de novo</button>
+                    <button type="button" onClick={() => void ligarCamera(facing)} className="h-11 px-5 rounded-full text-[13px] font-black" style={{ background: DEGRADE_LARANJA_VERMELHO, color: '#fff' }}>Tentar de novo</button>
                 </div>
             )}
 

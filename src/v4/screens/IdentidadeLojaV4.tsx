@@ -1,4 +1,5 @@
 'use client'
+import LogoLojaV4 from '@/v4/LogoLojaV4'
 // Identidade da loja na v4 (seção "Dados da loja" do painel, /homepage/painel-loja/<loja>/configurar?secao=dados): a descrição (até 500
 // caracteres) e os links da loja (até 8, com as mesmas regras de lib/storeLinks). Grava direto em `stores` pelo id da loja, como a v3.
 // Logo, capa, endereço e "Quem vende" continuam nos editores próprios (ainda na v3) até cada um ser reescrito.
@@ -16,6 +17,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { linksFromRows, MAX_LABEL, MAX_STORE_LINKS, MAX_URL, sanitizeStoreLinks } from '@/lib/storeLinks'
 import { Esqueleto } from '@/v4/Esqueleto'
 
+import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
 const LARANJA = '#f97316'
 const MAX_DESCRICAO = 500
 
@@ -33,6 +35,8 @@ export default function IdentidadeLojaV4({ storeSlug }: { storeSlug: string }) {
     const [escolhendo, setEscolhendo] = useState(false)
     // logo: a foto vai para o bucket store-logos e o caminho entra em stores.logo_url (como a v3)
     const [logoUrl, setLogoUrl] = useState<string | null>(null)
+    // nome da loja: é ele que a fachada padrão escreve quando não há logo
+    const [nomeLoja, setNomeLoja] = useState('')
     const [arquivoLogo, setArquivoLogo] = useState<File | null>(null)
     const [previaLogo, setPreviaLogo] = useState<string | null>(null)
     const [salvandoLogo, setSalvandoLogo] = useState(false)
@@ -53,10 +57,11 @@ export default function IdentidadeLojaV4({ storeSlug }: { storeSlug: string }) {
     useEffect(() => {
         let vivo = true
         // my_stores (a loja do dono) não traz os links: eles vêm da própria loja (coluna pública)
-        supabase.from('my_stores').select('id, description, address, address_number, address_complement, store_lat, store_lng, logo_url, is_active').eq('storeSlug', storeSlug).maybeSingle().then(async ({ data }) => {
+        supabase.from('my_stores').select('id, name, description, address, address_number, address_complement, store_lat, store_lng, logo_url, is_active').eq('storeSlug', storeSlug).maybeSingle().then(async ({ data }) => {
             if (!vivo) return
             if (!data) { setLoja(null); return }
             const d = data as { id: string; description: string | null; address: string | null; address_number: string | null; address_complement: string | null; store_lat: number | null; store_lng: number | null; logo_url: string | null; is_active: boolean | null }
+            setNomeLoja(String((data as { name?: string }).name || ''))
             if (d.logo_url) setLogoUrl(d.logo_url.startsWith('http') ? d.logo_url : supabase.storage.from('store-logos').getPublicUrl(d.logo_url).data.publicUrl)
             setEndereco({ address: d.address || '', addressNumber: d.address_number || '', addressComplement: d.address_complement || '', lat: d.store_lat != null ? Number(d.store_lat) : null, lng: d.store_lng != null ? Number(d.store_lng) : null })
             const { data: pub } = await supabase.from('stores').select('links').eq('id', d.id).maybeSingle()
@@ -132,12 +137,12 @@ export default function IdentidadeLojaV4({ storeSlug }: { storeSlug: string }) {
                 <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: cor.sub }}>Logo da loja</p>
                 <div className="flex items-center gap-3">
                     <span className="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 text-[12px] font-black" style={{ background: cor.borda, color: cor.sub }}>
-                        {(previaLogo || logoUrl) ? <img src={previaLogo || logoUrl || ''} alt="" className="w-full h-full object-cover" /> : 'Sem logo'}
+                        <LogoLojaV4 src={previaLogo || logoUrl} nome={nomeLoja} className="w-full h-full" />
                     </span>
                     <span className="min-w-0 flex-1 flex flex-col gap-2">
                         <button type="button" onClick={() => inputLogo.current?.click()} className="h-10 rounded-xl text-[13px] font-black" style={{ background: cor.borda, color: cor.texto }}>Escolher foto</button>
                         {arquivoLogo && (
-                            <button type="button" onClick={salvarLogo} disabled={salvandoLogo} className="h-10 rounded-xl text-[13px] font-black text-white disabled:opacity-50" style={{ background: LARANJA }}>{salvandoLogo ? 'Enviando…' : 'Salvar logo'}</button>
+                            <button type="button" onClick={salvarLogo} disabled={salvandoLogo} className="h-10 rounded-xl text-[13px] font-black text-white disabled:opacity-50" style={{ background: DEGRADE_LARANJA_VERMELHO }}>{salvandoLogo ? 'Enviando…' : 'Salvar logo'}</button>
                         )}
                     </span>
                 </div>
