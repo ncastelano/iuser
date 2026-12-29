@@ -57,14 +57,15 @@ function daLinha(l: Linha): CycleItem {
 }
 
 /** Itens de uma posição que ainda não foram mostrados. `mostrados` são as chaves já usadas; a loja da posição 5 fica de fora da 6. */
-export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaAnterior: string | null, origem: { lat: number; lng: number } | null, userId: string | null): Promise<CycleItem[]> {
+export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaAnterior: string | null, origem: { lat: number; lng: number } | null, userId: string | null, ignorarVistos = false): Promise<CycleItem[]> {
     if (NEAR_TO_KIND[slot.kind]) {
         // "mais perto de mim": sem local da pessoa não há o que medir, então a posição fica vazia
         if (!origem) return []
         const todos = await fetchNearest(origem, userId)
         const tipo = NEAR_TO_KIND[slot.kind] as NearestKind
         // o que a pessoa já viu nesta categoria fica no banco (não só na tela): não volta depois de recarregar
-        const vistos = await categoriaVistos(slot.kind)
+        // (na volta do ciclo o histórico é ignorado: o iUser recomeça e mostra tudo de novo)
+        const vistos = ignorarVistos ? [] : await categoriaVistos(slot.kind)
         return (todos[tipo] || []).filter((n) => !mostrados.includes(chaveDoPerto(n)) && !vistos.includes(chaveDoPerto(n))).map(doPerto)
     }
     const { data, error } = await supabase.rpc('get_flash_cycle_items', {
@@ -72,6 +73,7 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
         p_limit: 6,
         p_exclude: mostrados,
         p_exclude_store: slot.kind === 'product_other_store' ? lojaAnterior : null,
+        p_ignore_seen: ignorarVistos,
     })
     if (error || !Array.isArray(data)) return []
     const itens = (data as Linha[]).map((l) => {
