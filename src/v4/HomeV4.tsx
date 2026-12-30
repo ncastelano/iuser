@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { aplicarTextoClaro, limparTextoClaro } from './claroTextos'
 import { useRouter } from '@/v4/useRouterV4'
-import { Car, Gift, Store, Wrench } from 'lucide-react'
+import { Bike, Car, Gift, Motorbike, Store, Wrench } from 'lucide-react'
 import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { OutdoorFaixaV4, TituloV4, type TipoBloco } from './BlocoV4'
@@ -177,6 +177,8 @@ export default function HomeV4() {
     }, [versao])
 
     const go = (href: string) => router.push(href)
+    // tocar no carrinho ou no aviso com a busca aberta: a busca fecha antes da página abrir (o campo não toma o toque)
+    const fecharBusca = () => { const a = document.activeElement as HTMLElement | null; if (a && a.tagName === 'INPUT') a.blur() }
 
     return (
         <main ref={paginaRef} className={`min-h-dvh flex flex-col ${claro ? 'v4-claro' : ''}`} style={{ background: '#0b0d10', color: '#f4f6f0', overflowX: 'clip', paddingBottom: `calc(${barraH + 16}px + env(safe-area-inset-bottom) + var(--staging-banner-h, 0px))` }}>
@@ -187,14 +189,20 @@ export default function HomeV4() {
                 /* sem divisor: os atalhos logo abaixo da busca e o bloco Vender (linha acima dos atalhos e de Vender) */
                 .v4-home-col > .v4-sem-divisor::before { display: none; }
                 .v4-claro .v4-home-col > * + *::before { background: rgba(11,13,16,0.09); }
+                /* ao tocar no campo, o carrinho e o aviso recolhem para os lados e o campo cresce no lugar (sem trocar de página) */
+                .v4-icone-busca { width: 40px; flex-shrink: 0; overflow: clip; overflow-clip-margin: 10px; transition: width 260ms ease, margin 260ms ease, opacity 200ms ease; }
+                .v4-icone-busca:empty { display: none; }
+                /* a linha do topo (logo, busca, carrinho e aviso) fica fixa ao rolar a home */
+                .v4-home-col > .v4-topo-fixo { position: sticky; top: 0; z-index: 40; margin: -8px -16px 0; padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 10px; box-shadow: 0 8px 12px -10px rgba(0,0,0,0.35); }
             `}</style>
             <div className="v4-home-col mx-auto w-full max-w-[720px] px-4 pt-2 pb-28 flex flex-col gap-5">
-                <div className="flex items-center gap-2">
+                <div className="v4-linha-busca v4-topo-fixo flex items-center gap-2" style={{ background: colors.background }}>
+                <img src="/logo-512.png" alt="iUser" className="h-10 w-10 flex-shrink-0 object-contain" />
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
-                <SearchV4 value={busca} onChange={setBusca} exemplos={{ lojas: (stores ?? []).map((s) => ({ nome: s.name, img: s.logo, href: `/${s.slug}` })), produtos: (products ?? []).map((p) => ({ nome: p.name, img: p.imageUrl, href: `/${p.isProfileProduct ? p.profileSlug : p.storeSlug}/${p.slug}` })), servicos: (services ?? []).map((s) => ({ nome: s.name, img: s.imageUrl, href: s.href })), imoveis, pessoas }} />
+                <SearchV4 compacta value={busca} onChange={setBusca} exemplos={{ lojas: (stores ?? []).map((s) => ({ nome: s.name, img: s.logo, href: `/${s.slug}` })), produtos: (products ?? []).map((p) => ({ nome: p.name, img: p.imageUrl, href: `/${p.isProfileProduct ? p.profileSlug : p.storeSlug}/${p.slug}` })), servicos: (services ?? []).map((s) => ({ nome: s.name, img: s.imageUrl, href: s.href })), imoveis, pessoas }} />
                 </div>
-                <CarrinhoBotaoV4 cor={colors.textPrimary} fundo={colors.surface} borda={colors.border} />
-                <AvisosBotaoV4 cor={colors.textPrimary} fundo={colors.surface} borda={colors.border} />
+                <div className="v4-icone-busca" onPointerDown={fecharBusca}><CarrinhoBotaoV4 cor={colors.textPrimary} fundo={colors.surface} borda={colors.border} tamanho={40} /></div>
+                <div className="v4-icone-busca" onPointerDown={fecharBusca}><AvisosBotaoV4 cor={colors.textPrimary} fundo={colors.surface} borda={colors.border} tamanho={40} /></div>
                 </div>
 
                 {/* pedido em andamento: logo abaixo da busca, para a pessoa ver sem rolar */}
@@ -209,7 +217,14 @@ export default function HomeV4() {
                     >
                         <span className="text-[18px] font-black leading-tight">Pedir motorista</span>
                         <span className="text-[12px] font-semibold leading-snug">Buscar, entregar, valor combinado</span>
-                        <Car aria-hidden size={118} strokeWidth={1.6} color="#000000" className="absolute -right-4 -bottom-6" style={{ opacity: 0.22 }} />
+                        {/* os três veículos do iUser: bicicleta, moto e carro (desenho de fundo, esmaecido) */}
+                        <span aria-hidden className="absolute right-2 bottom-1 flex flex-col items-center pointer-events-none" style={{ opacity: 0.22 }}>
+                            <span className="flex items-end gap-1">
+                                <Bike size={30} strokeWidth={1.6} color="#000000" />
+                                <Car size={50} strokeWidth={1.6} color="#000000" />
+                            </span>
+                            <Motorbike size={40} strokeWidth={1.6} color="#000000" />
+                        </span>
                     </button>
                 )}
 

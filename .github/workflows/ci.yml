@@ -51,6 +51,7 @@ jobs:
           npm run test:delivery-search
           npm run test:delivery-settings
           npm run test:digital
+          npm run test:direct-ride
           npm run test:digital-r2
           npm run test:driver-call
           npm run test:driver-channel

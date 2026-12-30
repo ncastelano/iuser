@@ -53,6 +53,20 @@ export interface DriverRidesSnapshot {
     expanded: boolean
 }
 
+/** Pedido antigo e sem hora marcada não é "agora": sai do aviso (continua na lista de corridas) */
+const MAX_IDADE_MS = 2 * 60 * 60 * 1000
+
+/** O que a janela mostra nesta página. Na v4 o passageiro escolhe o carro pelo preço fechado (JanelaChamadasV4), então as candidaturas de passageiro
+ *  não aparecem por cima; ficam as entregas de loja, objeto, animal e o que foi pedido só a este motorista. */
+export function pedidosDaJanela(lista: DriverRideItem[], pathname: string | null): DriverRideItem[] {
+    const v4 = !!pathname && (pathname === '/homepage' || pathname.startsWith('/homepage/'))
+    return lista.filter((i) => {
+        const r = i.card.ride as { ride_type?: string | null; order_id?: string | null; created_at?: string | null; scheduled_for?: string | null }
+        if (!r.scheduled_for && r.created_at && Date.now() - Date.parse(r.created_at) > MAX_IDADE_MS) return false
+        return !v4 || i.isCalled || !!r.order_id || (r.ride_type ?? 'pessoa') !== 'pessoa'
+    })
+}
+
 const MIN_KEY = 'iuser_called_minimized'
 const MAX_ITEMS = 20
 

@@ -12,6 +12,7 @@ import { useBarraV4 } from '@/v4/useBarraV4'
 import IlhaV4 from '@/v4/IlhaV4'
 import ModoV4, { MODO_DESTINO_KEY } from '@/v4/ModoV4'
 import { caminhoV4 } from '@/v4/avisosV4'
+import BarraProgressoV4, { concluirProgresso } from '@/v4/progressoV4'
 
 type Modo = 'pessoa' | 'loja' | 'motorista'
 // ordem dos modos: andar para a direita (avançar) desliza do lado direito; voltar desliza do esquerdo
@@ -34,6 +35,8 @@ export default function FrameV4({ children }: { children: ReactNode }) {
     // altura real da barra de baixo (com a faixa de avisos): a página reserva esse espaço, para o último cartão nunca ficar escondido atrás dela
     const barraH = useBarraV4(caminho)
 
+    // a página nova chegou: a barra de progresso (carrinho, avisos) sai
+    useEffect(() => { concluirProgresso() }, [caminho])
     useEffect(() => {
         // o clique no menu de modos guardou o modo de destino e de onde a pessoa veio
         let info: { para?: string; de?: string } | null = null
@@ -55,6 +58,7 @@ export default function FrameV4({ children }: { children: ReactNode }) {
                 paddingBottom: semBarra ? 'env(safe-area-inset-bottom)' : `calc(${barraH + 16}px + env(safe-area-inset-bottom) + var(--staging-banner-h, 0px))`,
             }}
         >
+            <BarraProgressoV4 />
             {/* links que ainda apontam para uma tela da v3 (dentro das telas) abrem a versão v4 dela */}
             <main
                 key={caminho}

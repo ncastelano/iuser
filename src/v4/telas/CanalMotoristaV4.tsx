@@ -49,6 +49,7 @@ import { ensureLegal } from '@/components/legal/LegalHost'
 import { usePageLoadBar } from '@/hooks/usePageLoadBar'
 
 import { DEGRADE_LARANJA_VERMELHO } from '@/v4/degradeV4'
+import PixRecebimentoV4, { usePixRecebimento } from '@/v4/PixRecebimentoV4'
 const ORANGE_V3 = '#f97316'
 
 function formatDate(iso: string): string {
@@ -203,6 +204,7 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
     const [trunkSuitcasesMedia, setTrunkSuitcasesMedia] = useState('')
     const [trunkSuitcasesGrande, setTrunkSuitcasesGrande] = useState('')
     const [savingVehicle, setSavingVehicle] = useState(false)
+    const pix = usePixRecebimento(userId)   // obrigatório: sem Pix o motorista não fica online nem é oferecido (migration ...254)
     const [confirmDeleteVehicle, setConfirmDeleteVehicle] = useState(false)
     const [deletingVehicle, setDeletingVehicle] = useState(false)
     const [isFirstVehicleSetup, setIsFirstVehicleSetup] = useState(false)
@@ -505,9 +507,15 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
             toast.error('A foto do veículo e a sua foto são obrigatórias')
             return false
         }
+        if (faltaPix) {
+            toast.error('Cadastre a sua chave Pix: é por ela que você recebe.')
+            irParaPix()
+            return false
+        }
 
         setSavingVehicle(true)
         try {
+            if (!(await pix.salvarPix())) { irParaPix(); return false }
             let photoPath = carPhotoPath
             if (carPhotoFile) {
                 const fileExt = carPhotoFile.name.split('.').pop()
@@ -602,17 +610,27 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
     const driverPhotoUrl = driverPhotoPreview || (driverPhotoPath ? supabase.storage.from('driver-selfie-photos').getPublicUrl(driverPhotoPath).data.publicUrl : (avatarUrl || null))
     const reviewsAvg = reviews.length > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : null
 
+    const irParaPix = () => { setTimeout(() => document.getElementById('cad-pix')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150) }
+    const faltaPix = pix.cadastrado === false && !pix.chave.trim()
+    // vindo do aviso (?aba=veiculo) e só falta o Pix: já abre no campo dele
+    const semPix = pix.cadastrado === false
+    useEffect(() => {
+        if (!loading && semPix && searchParams.get('aba') === 'veiculo' && Object.keys(vehiclesByKind).length > 0) irParaPix()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loading, semPix])
+
     // ===== COMPLETUDE DO CADASTRO (define se o botão fica amarelo ou verde) =====
     const missingFields: string[] = []
     if (!carModel.trim()) missingFields.push('modelo do veículo')
     if (vehicleKind !== 'bicicleta' && !carPlate.trim()) missingFields.push('placa')
     if (!isAdmin && !carPhotoFile && !carPhotoPath) missingFields.push('foto do veículo')
     if (!isAdmin && !driverPhotoFile && !driverPhotoPath && !avatarUrl) missingFields.push('sua foto')
+    if (faltaPix) missingFields.push('sua chave Pix')
     const isVehicleComplete = missingFields.length === 0
     const hasCompleteVehicle = isVehicleComplete || (Object.values(vehiclesByKind) as VehicleRow[]).some((v) => isVehicleRowComplete(v, isAdmin))
     const driverStatus: 'inactive' | 'incomplete' | 'active' = !driverModeActive
         ? 'inactive'
-        : (hasCompleteVehicle ? 'active' : 'incomplete')
+        : (hasCompleteVehicle && pix.cadastrado !== false ? 'active' : 'incomplete')
 
     // Botão "Continuar" da etapa do veículo (1ª etapa do wizard, sempre
     // antes da tarifa): só segue se os dados obrigatórios estiverem
@@ -620,6 +638,7 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
     const handleWizardVehicleContinue = async () => {
         if (missingFields.length > 0) {
             toast.error(`Falta completar: ${missingFields.join(', ')}`)
+            if (faltaPix && missingFields.length === 1) irParaPix()
             return
         }
         const saved = await handleSaveVehicle()
@@ -761,6 +780,14 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
             toast.error('Cadastre seu veículo antes de ligar o modo motorista.')
             setShowActivationWizard(true)
             setActiveTab('veiculo')
+            return
+        }
+
+        // sem Pix para receber o modo não liga (o banco também confere): leva direto ao campo
+        if (next && pix.cadastrado === false) {
+            toast.error('Cadastre a sua chave Pix antes de ligar o modo motorista: é por ela que você recebe.')
+            setActiveTab('veiculo')
+            irParaPix()
             return
         }
 
@@ -1028,7 +1055,7 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
                     {!loading && !showLogin && (
                         <div className="flex flex-col gap-5">
                             {v4 && activeTab === 'painel' && driverStatus !== 'active' && (
-                                <BannerMotoristaV4 incompleto={driverStatus === 'incomplete'} faltam={missingFields.length} onClick={() => setActiveTab('veiculo')} />
+                                <BannerMotoristaV4 incompleto={driverStatus === 'incomplete'} faltam={missingFields.length} onClick={() => { setActiveTab('veiculo'); if (faltaPix && missingFields.length === 1) irParaPix() }} />
                             )}
                             {((activeTab === 'painel' && (!v4 || driverStatus === 'active')) || (v4 && activeTab === 'preferencias')) && (
                                 <DriverPanelHome
@@ -1797,6 +1824,8 @@ function PainelMotoristaContent({ v4 = false }: { v4?: boolean } = {}) {
                                         {vehicleKind === 'moto' ? 'Moto' : 'Bicicleta'} só leva uma coisa por vez — uma pessoa, um animal ou um objeto. Por isso não tem serviços extras (ar-condicionado, wi-fi etc.) pra oferecer.
                                     </p>
                                 )}
+
+                                {userId && <PixRecebimentoV4 pix={pix} />}
 
                                 <button
                                     onClick={showActivationWizard ? handleWizardVehicleContinue : handleSaveVehicle}

@@ -64,7 +64,7 @@ export default function EscolherLocalPage() {
         if (typeof window === 'undefined') return
         const f = new URLSearchParams(window.location.search).get('field')
         if (f === 'origin' || f === 'destination' || f === 'stop0' || f === 'stop1') setField(f)
-        else router.replace('/pedir-motorista')
+        else router.replace('/pedir-motorista?tipo=objeto')
     }, [router])
 
     // Mapa: centraliza no que já estava escolhido pra esse campo (se houver),
@@ -127,7 +127,7 @@ export default function EscolherLocalPage() {
         }
     }, [field])
 
-    const handleCancel = () => router.push('/pedir-motorista')
+    const handleCancel = () => router.push('/pedir-motorista?tipo=objeto')
 
     const handleConfirm = () => {
         if (!field || !mapRef.current) return
@@ -153,7 +153,7 @@ export default function EscolherLocalPage() {
             draft.stops = stops
         }
         saveRideDraft({ ...draft, fromMapPicker: true })
-        router.push('/pedir-motorista')
+        router.push('/pedir-motorista?tipo=objeto')
     }
 
     return (

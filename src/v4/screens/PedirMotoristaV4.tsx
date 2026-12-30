@@ -1,28 +1,36 @@
 'use client'
 // "Pedir motorista" da home (/homepage/pedir-motorista), na v4: o mapa em cima (partida, chegada, rota e motoristas por perto)
-// e UMA pergunta por vez embaixo. O pedido vai aos motoristas da região (sem motorista escolhido), como na v3.
-import React, { useEffect, useRef, useState } from 'react'
+// e UMA pergunta por vez embaixo. Preço FECHADO: a pessoa escolhe o carro (cada um com o seu valor), só ele é chamado e tem 1 minuto
+// para aceitar. Pedido, distância e valor nascem no servidor (/api/rides/direct-*); regras puras em modules/direct-ride (npm run test:direct-ride).
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 // sem o CSS do Mapbox os marcadores (motoristas, rota) não se posicionam sobre o mapa
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { iconeImagemHtml } from '@/lib/vehicleMarkerIcon'
 import { rumoEntre, transformDoIcone } from '@/lib/radarDrivers'
-import { ChevronLeft, Car, Bike, Clock, MapPin, Search, X, Banknote, CreditCard, QrCode, Check, Pencil, MessageCircle, Share2 } from 'lucide-react'
+import { ChevronLeft, Clock, MapPin, X, Pencil, MessageCircle, Share2 } from 'lucide-react'
 import FrameV4 from '@/v4/screens/FrameV4'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { toast } from '@/lib/toast'
-import { notifyNewRide } from '@/lib/notifyRideStatus'
+import { notifyRideStatus } from '@/lib/notifyRideStatus'
+import { MIN_TRIP_KM, proximaEtapa, type Etapa } from '@/modules/direct-ride'
+import ImageZoomDialog from '@/components/ImageZoomDialog'
+import AvaliacoesMotoristaV4 from '@/v4/AvaliacoesMotoristaV4'
+import RideDriverPix from '@/components/ride/RideDriverPix'
+import RideChat from '@/components/RideChat'
+import { PASSENGER_CHAT_QUICK_REPLIES } from '@/lib/rideChatQuickReplies'
+import { RideWaitBox } from '@/components/ride/RideWaitBox'
 import { notifyRideChanged, RIDE_CHANGED_EVENT } from '@/lib/rideEvents'
 import { handleShareLink } from '@/lib/share'
 import { passengerCounter, NegotiationError } from '@/modules/negotiation'
 import { candidatosDaCorrida, useEstadoPedidosV4, degradeDaCor, type Candidato } from '@/v4/pedidosVivosV4'
+import { ListaCarros, ChamadaDireta, JanelaV4, carLabel, carPhotoUrl, type CarOffer } from './CarrosDiretosV4'
 import CorridaConcluidaV4 from '@/v4/CorridaConcluidaV4'
 import { addMapboxCredits } from '@/lib/mapCredits'
 import { useActiveDriversLayer } from '@/lib/useActiveDriversLayer'
 import { fetchPlaceSuggestions, newSearchSession, retrievePlace, type PlaceSuggestion } from '@/lib/placeSearch'
 import { useThemeV4 } from '@/lib/useThemeV4'
-import MelhoresVeiculosV4 from '@/v4/MelhoresVeiculosV4'
 import { useRouter } from '@/v4/useRouterV4'
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
@@ -32,10 +40,8 @@ const CENTRO_PADRAO: [number, number] = [-63.9040, -8.7619] // Porto Velho
 
 type Veiculo = 'carro' | 'moto' | 'bicicleta' | 'qualquer'
 type Pagamento = 'pix' | 'dinheiro' | 'cartao'
-type Etapa = 'partida' | 'chegada' | 'veiculo' | 'pagamento' | 'recado'
 interface Lugar { address: string; lng: number | null; lat: number | null }
 
-const ORDEM: Etapa[] = ['chegada', 'partida', 'veiculo', 'pagamento', 'recado']
 const TITULO: Record<Etapa, string> = {
     partida: 'De onde você sai?',
     chegada: 'Para onde vai?',
@@ -43,16 +49,16 @@ const TITULO: Record<Etapa, string> = {
     pagamento: 'Como você paga?',
     recado: 'Algum recado para o motorista?',
 }
-const VEICULOS: { id: Veiculo; label: string; icon: typeof Car; kind: 'carro' | 'moto' | 'bicicleta' | null }[] = [
-    { id: 'carro', label: 'Carro', icon: Car, kind: 'carro' },
-    { id: 'moto', label: 'Moto', icon: Bike, kind: 'moto' },
-    { id: 'bicicleta', label: 'Bicicleta', icon: Bike, kind: 'bicicleta' },
-    { id: 'qualquer', label: 'Tanto faz', icon: Car, kind: null },
+const VEICULOS: { id: Veiculo; label: string; kind: 'carro' | 'moto' | 'bicicleta' | null }[] = [
+    { id: 'carro', label: 'Carro', kind: 'carro' },
+    { id: 'moto', label: 'Moto', kind: 'moto' },
+    { id: 'bicicleta', label: 'Bicicleta', kind: 'bicicleta' },
+    { id: 'qualquer', label: 'Tanto faz', kind: null },
 ]
-const PAGAMENTOS: { id: Pagamento; label: string; icon: typeof Car }[] = [
-    { id: 'pix', label: 'Pix', icon: QrCode },
-    { id: 'dinheiro', label: 'Dinheiro', icon: Banknote },
-    { id: 'cartao', label: 'Cartão', icon: CreditCard },
+const PAGAMENTOS: { id: Pagamento; label: string }[] = [
+    { id: 'pix', label: 'Pix' },
+    { id: 'dinheiro', label: 'Dinheiro' },
+    { id: 'cartao', label: 'Cartão' },
 ]
 // cores sólidas: o cartão de onde vai/para onde vai, o ponto no mapa e os ícones de veículo e pagamento
 const COR_PARTIDA = '#22c55e'
@@ -96,14 +102,28 @@ function BandeiraChegada() {
         </svg>
     )
 }
-const CORES_VEICULO: Record<Veiculo, string> = { carro: '#3b82f6', moto: '#a855f7', bicicleta: '#eab308', qualquer: '#64748b' }
-const CORES_PAGAMENTO: Record<Pagamento, string> = { pix: '#14b8a6', dinheiro: '#84cc16', cartao: '#6366f1' }
+// a corrida pedida: uma lista de colunas só, para toda leitura saber se ela é de preço fechado
+const CAMPOS = 'id, ride_type, origin_address, destination_address, origin_lat, origin_lng, destination_lat, destination_lng, status, cancelled_by, driver_en_route, driver_arrived_at, ride_started_at, driver_id, share_token, direct_state, direct_price, direct_set_at, direct_reason, direct_auto_max, direct_auto_at, preferred_driver_id, vehicle_type, payment_method, agreed_price'
+type Ativa = {
+    id: string; ride_type?: string | null; origin_address: string; destination_address: string; status: string; cancelled_by?: string | null
+    driver_en_route?: boolean; driver_arrived_at?: string | null; ride_started_at?: string | null; driver_id?: string | null; share_token?: string | null
+    origin_lat?: number | null; origin_lng?: number | null; destination_lat?: number | null; destination_lng?: number | null
+    direct_state?: string | null; direct_price?: number | null; direct_set_at?: string | null; direct_reason?: string | null; direct_auto_max?: number | null; direct_auto_at?: string | null; preferred_driver_id?: string | null
+    vehicle_type?: string | null; payment_method?: string | null; agreed_price?: number | null
+    direct_car?: { driverId: string; label: string } | null
+}
+// as respostas guardadas só enquanto a pessoa vai entrar na conta e volta
+const RASCUNHO = 'iuser_v4_pedir_motorista'
+const temPonto = (l: Lugar | null): l is Lugar & { lat: number; lng: number } => l?.lat != null && l?.lng != null
+const reais = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`
+const NOME_PAGAMENTO: Record<string, string> = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão' }
 
 // distância, tempo e o desenho da rota pela rua (Mapbox Directions); sem resposta = null
 // nome do ponto tocado no mapa (rua, bairro); sem resposta, fica "Ponto no mapa"
 // posição de um endereço digitado (Geocoding), perto de Porto Velho; usada quando a busca não devolve a coordenada
 async function geocodificar(texto: string): Promise<{ lat: number; lng: number } | null> {
     if (!TOKEN || !texto.trim()) return null
+    // posição de um endereço digitado
     const r = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(texto)}.json?access_token=${TOKEN}&country=br&proximity=-63.9,-8.76&language=pt&limit=1`)
     if (!r.ok) return null
     const c = (await r.json()).features?.[0]?.center as [number, number] | undefined
@@ -149,7 +169,7 @@ export default function PedirMotoristaV4() {
     // a pergunta é um preto mais claro, para o texto digitado e o campo (preto e com borda forte) chamarem mais atenção
     const pergunta = escuro ? '#ffffff' : '#3f3f46'
     const bordaCampo = escuro ? cor.borda : '#000000'
-    const { userId } = useProfile()
+    const { userId, loading: carregandoConta } = useProfile()
     // a corrida que chegou ao destino (e ainda não foi fechada): o cartão fica até a pessoa tocar em fechar
     const { concluida: corridaConcluida } = useEstadoPedidosV4()
 
@@ -160,8 +180,10 @@ export default function PedirMotoristaV4() {
     const [veiculo, setVeiculo] = useState<Veiculo | null>(null)
     const [pagamento, setPagamento] = useState<Pagamento | null>(null)
     const [recado, setRecado] = useState('')
+    // a observação (recado) só aparece se a pessoa tocar em "Observação"
+    const [observacaoAberta, setObservacaoAberta] = useState(false)
     const [etapa, setEtapa] = useState<Etapa>('chegada')
-    // "Marcar no mapa": a próxima toque no mapa vira o ponto da pergunta da vez
+    // "Marcar no mapa": a marca fica parada no centro e quem se move é o mapa
     const [marcando, setMarcando] = useState(false)
     const marcandoRef = useRef(false)
     marcandoRef.current = marcando
@@ -169,6 +191,9 @@ export default function PedirMotoristaV4() {
     etapaRef.current = etapa
     const [busca, setBusca] = useState('')
     const [sugestoes, setSugestoes] = useState<PlaceSuggestion[]>([])
+    const [semResultado, setSemResultado] = useState(false)
+    // um endereço está sendo resolvido (GPS, busca ou ponto no mapa): segura o segundo toque
+    const [resolvendo, setResolvendo] = useState(false)
     // últimos lugares usados pela pessoa: partidas e chegadas das corridas que ela já pediu
     const [recentes, setRecentes] = useState<{ partida: Lugar[]; chegada: Lugar[] }>({ partida: [], chegada: [] })
     // oferta do passageiro para cada candidato: só se abre com "Editar"; nunca abaixo do que o motorista pediu
@@ -214,7 +239,16 @@ export default function PedirMotoristaV4() {
     }, [userId])
     const sessao = useRef(newSearchSession())
     const [enviando, setEnviando] = useState(false)
-    const [ativa, setAtiva] = useState<{ id: string; origin_address: string; destination_address: string; status: string; driver_en_route?: boolean; driver_arrived_at?: string | null; ride_started_at?: string | null; driver_id?: string | null; share_token?: string | null; origin_lat?: number | null; origin_lng?: number | null; destination_lat?: number | null; destination_lng?: number | null } | null | undefined>(undefined)
+    // preço fechado: a lista de carros (pedido novo) e a troca de carro (o chamado não vem)
+    const [escolhendo, setEscolhendo] = useState(false)
+    const [trocando, setTrocando] = useState(false)
+    const [cancelando, setCancelando] = useState(false)
+    const [detalhes, setDetalhes] = useState(false)
+    // a foto ampliada (motorista ou veículo) e as avaliações dele
+    const [fotoAberta, setFotoAberta] = useState<{ src: string; alt: string } | null>(null)
+    const fecharFoto = useCallback(() => setFotoAberta(null), [])
+    const [vendoAvaliacoes, setVendoAvaliacoes] = useState(false)
+    const [ativa, setAtiva] = useState<Ativa | null | undefined>(undefined)
 
     // mapa
     const mapaRef = useRef<HTMLDivElement | null>(null)
@@ -240,7 +274,7 @@ export default function PedirMotoristaV4() {
         return () => { map.remove(); mapRef.current = null; setMapa(null); setMapaPronto(false) }
     }, [])
 
-    const { counts, drivers: motoristasNoMapa } = useActiveDriversLayer({ map: mapa, mapReady: mapaPronto, enabled: ativa?.status !== 'accepted', corDoTipo: (k) => COR_POR_TIPO[k] ?? COR_POR_TIPO.carro, focus: partida?.lng != null && partida?.lat != null ? [partida.lng, partida.lat] : null })
+    const { drivers: motoristasNoMapa } = useActiveDriversLayer({ map: mapa, mapReady: mapaPronto, enabled: ativa?.status !== 'accepted', corDoTipo: (k) => COR_POR_TIPO[k] ?? COR_POR_TIPO.carro, focus: partida?.lng != null && partida?.lat != null ? [partida.lng, partida.lat] : null })
     // sem corrida nem partida escolhida, a câmera abre na área onde estão os motoristas disponíveis (o painel de baixo fica por cima)
     const enquadrouMotoristasRef = useRef(false)
     useEffect(() => {
@@ -280,43 +314,38 @@ export default function PedirMotoristaV4() {
         if (!chegada && partida?.lng != null && partida?.lat != null) voarPara(partida.lng, partida.lat)
     }, [partida, chegada, mapaPronto])
 
-    // toque no mapa, com "Marcar no mapa" ligado, escolhe o ponto da pergunta da vez
-    useEffect(() => {
-        const map = mapRef.current
-        if (!map || !mapaPronto) return
-        const aoTocar = (ev: mapboxgl.MapMouseEvent) => {
-            if (!marcandoRef.current) return
-            void pontoEscolhido(ev.lngLat.lng, ev.lngLat.lat)
-        }
-        map.on('click', aoTocar)
-        return () => { map.off('click', aoTocar) }
-    }, [mapaPronto])
-
-    // leva o ponto para o centro da área que sobra acima da folha (não para o centro da tela, que a folha cobre)
+    // o centro VISÍVEL do mapa (o que sobra acima da folha): a câmera e a marca fixa usam a MESMA conta
+    const alvoDoMapa = () => {
+        const el = mapaRef.current
+        if (!el) return null
+        const livre = Math.max(120, el.clientHeight - (folhaRef.current?.offsetHeight ?? 320))
+        return { x: el.clientWidth / 2, y: Math.max(48, livre / 2 + 16) }
+    }
+    // leva o ponto para esse centro. Com `offset`, e não `padding`: o padding fica guardado na câmera e somava com o do enquadramento seguinte
     const voarPara = (lng: number, lat: number) => {
         const map = mapRef.current
-        if (!map) return
-        // a folha pode ser mais alta que o mapa: a reserva de baixo fica no máximo na metade, para o ponto sempre caber em cima
-        const alturaMapa = map.getContainer().clientHeight
-        const folha = Math.min(folhaRef.current?.offsetHeight ?? 320, alturaMapa * (ativa ? 0.66 : 0.5))
-        map.flyTo({ center: [lng, lat], zoom: 15, duration: 600, padding: { top: 72, bottom: folha + 12, left: 24, right: 24 } })
+        const a = alvoDoMapa()
+        if (!map || !a) return
+        map.flyTo({ center: [lng, lat], zoom: 16, duration: 600, offset: [0, a.y - map.getContainer().clientHeight / 2] })
     }
 
     // enquadramento: o trajeto inteiro cabe na área do mapa que sobra entre o topo (Outdoor e título)
     // e a folha de baixo (medida de verdade, porque ela muda de altura a cada pergunta)
+    const soltoAteRef = useRef(0)
     const enquadrar = () => {
         const map = mapRef.current
+        // marcando no mapa (ou a pessoa mexendo no mapa da corrida), a câmera é dela
+        if (marcandoRef.current || Date.now() < soltoAteRef.current) return
         if (!map || !mapaPronto || partida?.lng == null || partida?.lat == null || chegada?.lng == null || chegada?.lat == null) return
         const b = new mapboxgl.LngLatBounds([partida.lng, partida.lat], [partida.lng, partida.lat]).extend([chegada.lng, chegada.lat])
         trajetoRef.current?.forEach((c) => b.extend(c))
         // o motorista entra no enquadramento quando já está no mapa (a câmera não o persegue a cada 4 s)
         if (motoristaPosRef.current) b.extend([motoristaPosRef.current.lng, motoristaPosRef.current.lat])
-        // a altura de verdade da folha (sem limite): o trajeto cabe no que sobra acima dela
+        // a folha pode cobrir quase tudo: sobra sempre uma faixa mínima, senão o Mapbox desiste de enquadrar
         const folha = folhaRef.current?.offsetHeight ?? 320
-        // sem o Outdoor o topo fica livre: o trajeto sobe e cresce; a folha embaixo continua reservada
-        // com uma corrida não há Outdoor: o topo fica mais livre e o trajeto ocupa o que sobrou do mapa
-        const topo = ativa ? 56 : ORDEM.indexOf(etapaRef.current) < ORDEM.indexOf('partida') ? 130 : 72
-        map.fitBounds(b, { padding: { top: topo, bottom: folha + 64, left: 24, right: 24 }, maxZoom: 17, duration: 600 })
+        const topo = 56
+        const baixo = Math.min(folha + 48, Math.max(0, map.getContainer().clientHeight - topo - 90))
+        map.fitBounds(b, { padding: { top: topo, bottom: baixo, left: 32, right: 32 }, maxZoom: 17, duration: 600 })
     }
     const enquadrarRef = useRef(enquadrar)
     enquadrarRef.current = enquadrar
@@ -337,16 +366,17 @@ export default function PedirMotoristaV4() {
         const fonte = map.getSource('rota') as mapboxgl.GeoJSONSource | undefined
         if (partida?.lng != null && partida?.lat != null && chegada?.lng != null && chegada?.lat != null) {
             enquadrarRef.current()
+            let vivo = true
             rota(partida, chegada).then((r) => {
-                if (!r) return
+                if (!r || !vivo) return
                 fonte?.setData({ type: 'Feature', properties: {}, geometry: r.geojson })
                 trajetoRef.current = r.geojson.coordinates as [number, number][]
                 enquadrarRef.current()
             })
+            return () => { vivo = false }
         } else {
             trajetoRef.current = null
             fonte?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } })
-            if (partida?.lng != null && partida?.lat != null) voarPara(partida.lng, partida.lat)
         }
     }, [partida, chegada, mapaPronto])
 
@@ -381,9 +411,8 @@ export default function PedirMotoristaV4() {
     }, [rideIdAtiva, corridaAceita])
 
     // ficha pública do motorista escolhido: nome, foto, carro, placa, nota e corridas
-    type FichaMotorista = { nome: string; foto?: string; corridas: number; nota: number | null; notas: number; carro: string; cor: string | null; placa: string | null; tipo: string }
+    type FichaMotorista = { nome: string; foto?: string; fotoCarro: string; corridas: number; nota: number | null; notas: number; carro: string; cor: string | null; placa: string | null; tipo: string }
     const [motorista, setMotorista] = useState<FichaMotorista | null>(null)
-    const corTipo = corDoTipo(motorista?.tipo)
     useEffect(() => {
         const driverId = ativa?.driver_id
         if (!driverId) { setMotorista(null); return }
@@ -395,12 +424,15 @@ export default function PedirMotoristaV4() {
                 supabase.rpc('get_driver_public_stats', { p_driver: driverId }),
             ])
             if (!vivo) return
-            const veiculo = (veiculos as any[] | null)?.[0]
+            // o veículo DESTA corrida (quem tem carro e moto mostrava a placa errada)
+            const veiculo = (veiculos as any[] | null)?.find((v) => v.vehicle_kind === ativa?.vehicle_type) ?? (veiculos as any[] | null)?.[0]
             const st = Array.isArray(stats) ? (stats as any[])[0] : null
             const avatar = (perfil as any)?.avatar_url as string | undefined
             setMotorista({
                 nome: (perfil as any)?.name || 'Motorista',
                 foto: avatar ? supabase.storage.from('avatars').getPublicUrl(avatar).data.publicUrl : undefined,
+                // sem foto do veículo, a imagem do tipo (carro, moto ou bicicleta)
+                fotoCarro: carPhotoUrl(veiculo?.car_photo_url ?? null) ?? `/icones/${veiculo?.vehicle_kind === 'moto' ? 'moto' : veiculo?.vehicle_kind === 'bicicleta' ? 'bicicleta' : 'carro'}-3d.png`,
                 corridas: Number(st?.rides_completed ?? 0),
                 nota: st?.rating_avg != null ? Number(st.rating_avg) : null,
                 notas: Number(st?.rating_count ?? 0),
@@ -411,7 +443,7 @@ export default function PedirMotoristaV4() {
             })
         })()
         return () => { vivo = false }
-    }, [ativa?.driver_id])
+    }, [ativa?.driver_id, ativa?.vehicle_type])
 
     // a SUA posição (só com a permissão de localização já dada, como na v3)
     const [minhaPos, setMinhaPos] = useState<{ lng: number; lat: number } | null>(null)
@@ -534,11 +566,13 @@ export default function PedirMotoristaV4() {
         fonte?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.slice(melhor) } })
     }, [motoristaPos, mapaPronto])
 
+    // a altura da folha em estado: a marca fixa do mapa se redesenha quando ela muda
+    const [, setFolhaH] = useState(0)
     // a folha muda de altura a cada pergunta: refaz o enquadramento para o trajeto não ficar escondido embaixo dela
     useEffect(() => {
         const el = folhaRef.current
         if (!el || typeof ResizeObserver === 'undefined') return
-        const ro = new ResizeObserver(() => enquadrarRef.current())
+        const ro = new ResizeObserver(() => { setFolhaH(el.offsetHeight); enquadrarRef.current() })
         ro.observe(el)
         return () => ro.disconnect()
     }, [mapaPronto])
@@ -547,124 +581,283 @@ export default function PedirMotoristaV4() {
     useEffect(() => {
         if (etapa !== 'partida' && etapa !== 'chegada') return
         const termo = busca.trim()
+        setSemResultado(false)
         if (termo.length < 3) { setSugestoes([]); return }
+        let vivo = true   // a resposta de um texto antigo não passa por cima da nova
         const t = setTimeout(async () => {
             const lista = await fetchPlaceSuggestions(termo, partida?.lng != null && partida?.lat != null ? { lat: partida.lat as number, lng: partida.lng as number } : null, sessao.current).catch(() => [])
-            setSugestoes(lista)
+            if (!vivo) return
+            setSugestoes(lista); setSemResultado(lista.length === 0)
         }, 300)
-        return () => clearTimeout(t)
+        return () => { vivo = false; clearTimeout(t) }
     }, [busca, etapa, partida])
 
     // uma corrida em andamento: mostra o estado em vez das perguntas
-    useEffect(() => {
-        if (!userId) { setAtiva(null); return }
-        supabase.from('ride_requests').select('id, origin_address, destination_address, origin_lat, origin_lng, destination_lat, destination_lng, status, driver_en_route, driver_arrived_at, ride_started_at, driver_id, share_token')
+    const carregarAtiva = useCallback(async () => {
+        if (!userId) return
+        const { data } = await supabase.from('ride_requests').select(CAMPOS)
             .eq('requester_id', userId).in('status', ['pending', 'accepted']).is('order_id', null)
             .order('created_at', { ascending: false }).limit(1).maybeSingle()
-            .then(({ data }) => {
-                const d = (data as any) ?? null
-                setAtiva(d)
-                // a corrida pedida volta com o trajeto (partida e chegada) no mapa, mesmo depois de recarregar a página
-                if (d?.origin_lat != null && d?.origin_lng != null) setPartida({ address: d.origin_address, lat: d.origin_lat, lng: d.origin_lng })
-                if (d?.destination_lat != null && d?.destination_lng != null) setChegada({ address: d.destination_address, lat: d.destination_lat, lng: d.destination_lng })
-            })
+        const d = (data as unknown as Ativa | null) ?? null
+        setAtiva(d)
+        // a corrida pedida volta com o trajeto (partida e chegada) no mapa, mesmo depois de recarregar a página
+        if (d?.origin_lat != null && d?.origin_lng != null) setPartida({ address: d.origin_address, lat: d.origin_lat, lng: d.origin_lng })
+        if (d?.destination_lat != null && d?.destination_lng != null) setChegada({ address: d.destination_address, lat: d.destination_lat, lng: d.destination_lng })
     }, [userId])
+    useEffect(() => {
+        if (carregandoConta && !userId) return   // ainda não se sabe quem é: não mostra as perguntas para depois trocar pela corrida
+        if (!userId) { setAtiva(null); return }
+        void carregarAtiva().catch(() => setAtiva(null))
+    }, [userId, carregandoConta, carregarAtiva])
 
-
-    const irPara = (e: Etapa) => { setEtapa(e); setBusca(''); setSugestoes([]); sessao.current = newSearchSession() }
-    const proxima = (atual: Etapa) => { const i = ORDEM.indexOf(atual); if (i < ORDEM.length - 1) irPara(ORDEM[i + 1]) }
-
-    // o ponto escolhido (toque no mapa ou GPS) vira partida ou chegada, com o nome da rua quando o mapa conhece
-    const pontoEscolhido = async (lng: number, lat: number, gps = false) => {
-        const e = etapaRef.current
-        const address = await enderecoDoPonto(lng, lat)
-        const p: Lugar = { address: gps && address === 'Ponto no mapa' ? 'Minha localização' : address, lng, lat }
+    const irPara = (e: Etapa) => {
+        // sair da pergunta fecha o "Marcar no mapa": o mapa só se move com ele aberto, e só naquela pergunta
         marcandoRef.current = false
         setMarcando(false)
-        if (e === 'partida') setPartida(p)
-        else setChegada(p)
-        voarPara(lng, lat)
+        etapaRef.current = e
+        setEtapa(e); setBusca(''); setSugestoes([]); setSemResultado(false); sessao.current = newSearchSession()
+    }
+    // depois de responder (ou corrigir) uma pergunta: a PRIMEIRA que ainda falta; tudo respondido = o resumo
+    const respondidas = { chegada: temPonto(chegada), partida: temPonto(partida), veiculo: !!veiculo, pagamento: !!pagamento }
+    const respondidasRef = useRef(respondidas)
+    respondidasRef.current = respondidas
+    const pronto = respondidas.chegada && respondidas.partida && respondidas.veiculo && respondidas.pagamento
+    const proxima = (atual: Etapa) => irPara(proximaEtapa(atual, respondidasRef.current))
+
+    // guarda a partida ou a chegada, só com o ponto no mapa e sem repetir o outro lugar; `e` é a pergunta de quando a pessoa tocou
+    const lugaresRef = useRef({ partida, chegada })
+    lugaresRef.current = { partida, chegada }
+    const responderLugar = (e: Etapa, p: Lugar): boolean => {
+        if (etapaRef.current !== e) return false   // a pessoa já foi para outra pergunta enquanto o endereço chegava
+        if (!temPonto(p)) { toast.error('Não achei esse lugar no mapa. Escolha outro ou marque no mapa.'); return false }
+        const outro = e === 'partida' ? lugaresRef.current.chegada : lugaresRef.current.partida
+        if (temPonto(outro) && distanciaMetros(outro, p) < MIN_TRIP_KM * 1000) { toast.error('A partida e a chegada são o mesmo lugar. Escolha outro endereço.'); return false }
+        if (e === 'partida') setPartida(p); else setChegada(p)
         proxima(e)
+        return true
+    }
+    const comTrava = async (acao: () => Promise<void>) => {
+        if (resolvendo) return
+        setResolvendo(true)
+        try { await acao() } finally { setResolvendo(false) }
+    }
+    // o ponto escolhido (centro do mapa ou GPS) vira partida ou chegada, com o nome da rua quando o mapa conhece
+    const pontoEscolhido = async (e: Etapa, lng: number, lat: number, gps = false) => {
+        const address = await enderecoDoPonto(lng, lat)
+        responderLugar(e, { address: gps && address === 'Ponto no mapa' ? 'Minha localização' : address, lng, lat })
     }
     const usarGps = () => {
         if (!navigator.geolocation) { toast.error('Este aparelho não informou a localização'); return }
-        navigator.geolocation.getCurrentPosition(
-            (pos) => { void pontoEscolhido(pos.coords.longitude, pos.coords.latitude, true) },
-            () => toast.error('Não consegui sua localização. Permita o acesso ou marque no mapa.'),
-            { enableHighAccuracy: true, timeout: 10000 },
-        )
+        const e = etapaRef.current
+        void comTrava(() => new Promise<void>((fim) => {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => { void pontoEscolhido(e, pos.coords.longitude, pos.coords.latitude, true).finally(fim) },
+                () => { toast.error('Não consegui sua localização. Permita o acesso ou marque no mapa.'); fim() },
+                { enableHighAccuracy: true, timeout: 10000 },
+            )
+        }))
     }
-
-    const escolherLugar = async (s: PlaceSuggestion) => {
-        const lugar = await retrievePlace(s, sessao.current).catch(() => null)
-        // sem a posição do Search Box, usa a do Geocoding (já vinda na sugestão ou buscada pelo nome)
-        let lat: number | null = lugar?.lat ?? s.lat ?? null
-        let lng: number | null = lugar?.lng ?? s.lng ?? null
-        if (lat == null || lng == null) {
-            const pos = await geocodificar(s.label).catch(() => null)
-            lat = pos?.lat ?? null
-            lng = pos?.lng ?? null
-        }
-        const p: Lugar = { address: lugar?.label ?? s.label ?? s.title, lng, lat }
-        if (etapa === 'partida') setPartida(p)
-        else setChegada(p)
-        if (lat != null && lng != null) voarPara(lng, lat)
-        proxima(etapa)
+    // endereço sem posição guardada (corrida antiga, sugestão incompleta): procura o ponto pelo nome
+    const comPosicao = async (l: Lugar): Promise<Lugar> => {
+        if (temPonto(l)) return l
+        const pos = await geocodificar(l.address).catch(() => null)
+        return { address: l.address, lat: pos?.lat ?? null, lng: pos?.lng ?? null }
     }
+    const escolherLugar = (sug: PlaceSuggestion) => {
+        const e = etapaRef.current
+        void comTrava(async () => {
+            const lugar = await retrievePlace(sug, sessao.current).catch(() => null)
+            responderLugar(e, await comPosicao({ address: lugar?.label ?? sug.label ?? sug.title, lat: lugar?.lat ?? sug.lat ?? null, lng: lugar?.lng ?? sug.lng ?? null }))
+        })
+    }
+    const escolherRecente = (l: Lugar) => { const e = etapaRef.current; void comTrava(async () => { responderLugar(e, await comPosicao(l)) }) }
 
-    const pronto = !!partida && !!chegada && !!veiculo && !!pagamento
-    const enviar = async () => {
-        if (!pronto || !partida || !chegada || !veiculo || !pagamento) return
-        if (!userId) { router.push(`/login?redirect=${encodeURIComponent('/homepage/pedir-motorista')}`); return }
-        setEnviando(true)
+    // sem conta, as respostas esperam a pessoa entrar e voltam prontas
+    const irEntrar = () => {
+        try { sessionStorage.setItem(RASCUNHO, JSON.stringify({ partida, chegada, veiculo, pagamento, recado })) } catch { /* sem sessionStorage: só refaz as respostas */ }
+        router.push(`/login?redirect=${encodeURIComponent('/homepage/pedir-motorista')}`)
+    }
+    useEffect(() => {
         try {
-            const km = await rota(partida, chegada)
-            const { data, error } = await supabase.from('ride_requests').insert({
-                requester_id: userId,
-                ride_type: 'pessoa',
-                origin_address: partida.address,
-                destination_address: chegada.address,
-                origin_lat: partida.lat, origin_lng: partida.lng,
-                destination_lat: chegada.lat, destination_lng: chegada.lng,
-                notes: recado.trim() || null,
-                status: 'pending',
-                passenger_count: 1,
-                vehicle_type: veiculo,
-                payment_method: pagamento,
-                distance_km: km?.distanceKm ?? null,
-                duration_min: km?.durationMin ?? null,
-            }).select('id').single()
-            if (error) throw error
-            notifyNewRide((data as any).id)
-            notifyRideChanged()
-            toast.success('Pedido enviado', { description: 'Assim que um motorista se candidatar, você escolhe.' })
-            setAtiva({ id: (data as any).id, origin_address: partida.address, destination_address: chegada.address, status: 'pending' })
-        } catch (err: any) {
-            if (err?.code === '23505') toast.error('Você já tem um pedido de corrida em andamento.')
-            else toast.error('Não deu para pedir agora: ' + (err?.message || 'tente de novo'))
-        } finally {
-            setEnviando(false)
-        }
+            const guardado = sessionStorage.getItem(RASCUNHO)
+            if (!guardado) {
+                // destino (e partida) que vieram no link: /pedir-motorista?destino=&lat=&lng=&origem=&origem_lat=&origem_lng=
+                const q = new URLSearchParams(window.location.search)
+                const doLink = (nome: string, lat: string, lng: string): Lugar | null => {
+                    const l = { address: (q.get(nome) ?? '').trim().slice(0, 300), lat: q.get(lat) ? Number(q.get(lat)) : null, lng: q.get(lng) ? Number(q.get(lng)) : null }
+                    return l.address && temPonto(l) ? l : null
+                }
+                const d = doLink('destino', 'lat', 'lng'), o = doLink('origem', 'origem_lat', 'origem_lng')
+                if (d) setChegada(d)
+                if (o) setPartida(o)
+                if (d || o) irPara(proximaEtapa('recado', { chegada: !!d, partida: !!o, veiculo: false, pagamento: false }))
+                return
+            }
+            sessionStorage.removeItem(RASCUNHO)
+            const g = JSON.parse(guardado)
+            setPartida(g.partida ?? null); setChegada(g.chegada ?? null); setVeiculo(g.veiculo ?? null); setPagamento(g.pagamento ?? null); setRecado(g.recado ?? '')
+            irPara(proximaEtapa('recado', { chegada: temPonto(g.chegada), partida: temPonto(g.partida), veiculo: !!g.veiculo, pagamento: !!g.pagamento }))
+        } catch { /* rascunho inválido: começa do zero */ }
+    }, [])
+
+    // as respostas voltam ao início (corrida cancelada por mim ou concluída)
+    const limparPedido = () => {
+        setPartida(null); setChegada(null); setVeiculo(null); setPagamento(null); setRecado('')
+        setObservacaoAberta(false); setEscolhendo(false); setTrocando(false)
+        irPara('chegada')
+        enquadrouMotoristasRef.current = false
     }
+
+    // ===== preço fechado: o passageiro escolhe o carro e o valor dele =====
+    const verCarros = () => {
+        if (!pronto) { proxima('recado'); return }
+        if (!userId) { irEntrar(); return }
+        irPara('recado')
+        setEscolhendo(true)
+    }
+    const postar = async (url: string, corpo: object): Promise<{ ok: boolean; j: any }> => {
+        try {
+            const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })
+            return { ok: res.ok, j: await res.json().catch(() => ({})) }
+        } catch { return { ok: false, j: { error: 'Sem conexão. Confira a internet e tente de novo.' } } }
+    }
+    // o pedido nasce JÁ chamando este carro (uma operação só no banco). Devolve o valor novo quando ele mudou desde a lista
+    const pedirComCarro = async (car: CarOffer): Promise<number | void> => {
+        if (!pronto || !temPonto(partida) || !temPonto(chegada)) return
+        setEnviando(true)
+        const { ok, j } = await postar('/api/rides/direct-request', { origin: partida, destination: chegada, driverId: car.driverId, vehicleKind: car.vehicleKind, payment: pagamento, notes: recado, shownPrice: car.price })
+        setEnviando(false)
+        if (!ok) {
+            if (j?.code === 'price_changed') return Number(j.price)
+            toast.error(j?.error || 'Não deu para pedir agora')
+            // a resposta pode ter se perdido no caminho com o pedido já criado: confere no banco
+            if (!j?.code || j.code === 'already_active') void carregarAtiva()
+            return
+        }
+        setAtiva({
+            id: j.rideId, ride_type: 'pessoa', origin_address: partida.address, destination_address: chegada.address, status: 'pending',
+            origin_lat: partida.lat, origin_lng: partida.lng, destination_lat: chegada.lat, destination_lng: chegada.lng,
+            direct_state: 'called', direct_price: Number(j.price), direct_set_at: new Date().toISOString(), preferred_driver_id: car.driverId, vehicle_type: car.vehicleKind, payment_method: pagamento,
+            direct_car: { driverId: car.driverId, label: carLabel(car) },
+        })
+        setEscolhendo(false)
+        notifyRideChanged()
+    }
+    const trocarCarro = async (car: CarOffer): Promise<number | void> => {
+        if (!ativa) return
+        setEnviando(true)
+        const { ok, j } = await postar('/api/rides/direct-choose', { rideId: ativa.id, driverId: car.driverId, vehicleKind: car.vehicleKind, shownPrice: car.price })
+        setEnviando(false)
+        if (!ok) {
+            if (j?.code === 'price_changed') return Number(j.price)
+            toast.error(j?.error || 'Não deu para trocar de carro agora')
+            window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))
+            return
+        }
+        setAtiva((p) => (p ? { ...p, direct_state: 'called', direct_reason: null, direct_price: Number(j.price), direct_set_at: new Date().toISOString(), preferred_driver_id: car.driverId, vehicle_type: car.vehicleKind, direct_car: { driverId: car.driverId, label: carLabel(car) } } : p))
+        setTrocando(false)
+        notifyRideChanged()
+    }
+    const aumentarValor = async (valor: number) => {
+        if (!ativa) return
+        setEnviando(true)
+        const { data, error } = await supabase.rpc('set_direct_price', { p_ride: ativa.id, p_price: valor })
+        setEnviando(false)
+        if (error || !data?.ok) {
+            const motivo: Record<string, string> = { must_increase: 'O valor precisa ser maior que o atual.', too_high: 'Esse valor passou do máximo para esta corrida.', still_calling: 'Espere a resposta do carro chamado.', closed: 'Este pedido já foi encerrado.' }
+            toast.error(motivo[data?.error] ?? 'Não deu para aumentar agora')
+            window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))
+            return
+        }
+        setAtiva((p) => (p ? { ...p, direct_state: 'open', direct_reason: null, direct_price: valor, direct_set_at: new Date().toISOString(), preferred_driver_id: null, direct_car: null } : p))
+        setTrocando(false)
+        toast.success('Valor aumentado', { description: 'Os motoristas por perto já podem aceitar.' })
+        void postar('/api/rides/direct-notify', { rideId: ativa.id })
+    }
+
+    // sobe sozinho até o limite que a pessoa escolheu (o banco é quem sobe e quem garante o limite)
+    const ligarAutomatico = async (limite: number) => {
+        if (!ativa) return
+        setEnviando(true)
+        const { data, error } = await supabase.rpc('start_direct_auto', { p_ride: ativa.id, p_max: limite })
+        setEnviando(false)
+        window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))
+        if (error || !data?.ok) {
+            const motivo: Record<string, string> = { must_increase: 'O limite precisa ser maior que o valor atual.', too_high: 'Esse limite passou do máximo para esta corrida.', still_calling: 'Espere a resposta do carro chamado.', closed: 'Este pedido já foi encerrado.' }
+            toast.error(motivo[data?.error] ?? 'Não deu para ligar o aumento automático agora')
+            return
+        }
+        setTrocando(false)
+        toast.success('Aumento automático ligado', { description: `Vai até ${reais(limite)}. Você pode parar quando quiser.` })
+        void postar('/api/rides/direct-notify', { rideId: ativa.id })
+    }
+    const pararAutomatico = async () => {
+        if (!ativa) return
+        setEnviando(true)
+        const { data, error } = await supabase.rpc('stop_direct_auto', { p_ride: ativa.id })
+        setEnviando(false)
+        window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))
+        if (error || !data?.ok) toast.error('Não deu para parar agora. Tente de novo.')
+    }
+
+    // o carro da chamada direta: ao recarregar a página ele volta pelo servidor (o passageiro vê o carro, não o nome)
+    const carroChamado = ativa?.direct_state === 'called' ? ativa.preferred_driver_id ?? null : null
+    const carroConhecido = ativa?.direct_car?.driverId ?? null
+    useEffect(() => {
+        if (!ativa || !carroChamado || carroConhecido === carroChamado) return
+        let vivo = true
+        fetch(`/api/rides/direct-car?rideId=${ativa.id}`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+            if (!vivo || !j?.label) return
+            setAtiva((p) => (p && p.preferred_driver_id === carroChamado ? { ...p, direct_car: { driverId: carroChamado, label: j.label } } : p))
+        }).catch(() => {})
+        return () => { vivo = false }
+    }, [ativa?.id, carroChamado, carroConhecido])
 
     // candidatos da corrida pedida: atualiza a cada 4 s e quando a corrida muda (um motorista se candidata, é escolhido, cancela)
     const [candidatos, setCandidatos] = useState<Candidato[]>([])
     const [ocupadoCand, setOcupadoCand] = useState<string | null>(null)
     const ativaId = ativa?.id ?? null
     const ativaStatus = ativa?.status ?? null
+    // a corrida acabou por fora desta tela: concluída limpa as respostas; cancelada pelo motorista ou encerrada mantém, para pedir de novo num toque
+    const encerradaRef = useRef<string | null>(null)
+    const encerrar = (fim: Ativa | null) => {
+        const id = fim?.id ?? ativaId
+        if (id && encerradaRef.current === id) { setAtiva(null); return }
+        encerradaRef.current = id
+        setAtiva(null)
+        setTrocando(false); setCancelando(false); setDetalhes(false)
+        if (fim?.status === 'cancelled' && fim.cancelled_by !== 'requester') {
+            const v = fim.vehicle_type as Veiculo | undefined, pg = fim.payment_method as Pagamento | undefined
+            if (!veiculo && v && VEICULOS.some((x) => x.id === v)) setVeiculo(v)
+            if (!pagamento && pg) setPagamento(pg)
+            setEscolhendo(false)
+            irPara('recado')
+            if (fim.cancelled_by === 'driver') toast.error('O motorista cancelou a corrida', { description: 'Escolha outro carro: as suas respostas continuam aqui.' })
+            else toast.info('Pedido encerrado', { description: 'Nenhum motorista aceitou a tempo. Você pode ver os carros de novo.' })
+        } else limparPedido()
+    }
+    const encerrarRef = useRef(encerrar)
+    encerrarRef.current = encerrar
     useEffect(() => {
         if (!ativaId) { setCandidatos([]); return }
         let vivo = true
         const tick = async () => {
-            const { data } = await supabase.from('ride_requests').select('id, origin_address, destination_address, origin_lat, origin_lng, destination_lat, destination_lng, status, driver_en_route, driver_arrived_at, ride_started_at, driver_id, share_token').eq('id', ativaId).maybeSingle()
-            if (!vivo) return
-            if (!data || !['pending', 'accepted'].includes((data as any).status)) { setAtiva(null); return }
-            const novo = data as any
-            setAtiva((prev) => (prev && JSON.stringify(prev) === JSON.stringify(novo) ? prev : novo))
-            if ((data as any).status === 'pending') {
-                const lista = await candidatosDaCorrida(ativaId)
-                if (vivo) setCandidatos(lista)
+            const { data, error } = await supabase.from('ride_requests').select(CAMPOS).eq('id', ativaId).maybeSingle()
+            // sem resposta (internet caiu): mantém a corrida na tela e tenta de novo; nunca volta às perguntas no meio da viagem
+            if (!vivo || error) return
+            const novo = data as unknown as Ativa | null
+            if (!novo || !['pending', 'accepted'].includes(novo.status)) { encerrarRef.current(novo); return }
+            setAtiva((prev) => { const junto = prev?.direct_car ? { ...novo, direct_car: prev.direct_car } : novo; return prev && JSON.stringify(prev) === JSON.stringify(junto) ? prev : junto })
+            if (novo.status !== 'pending') return
+            // o tempo do motorista acabou: o banco confere e devolve a escolha à pessoa (sem esperar a rotina de 1 em 1 minuto)
+            if (novo.direct_state === 'called' && novo.direct_set_at && Date.now() - Date.parse(novo.direct_set_at) > 59_000) {
+                await supabase.rpc('check_my_direct_call', { p_ride: ativaId })
             }
+            // aumento automático: na hora de subir, o banco sobe (com a tela fechada, a rotina de 1 em 1 minuto continua)
+            if (novo.direct_state === 'open' && novo.direct_auto_at && Date.now() >= Date.parse(novo.direct_auto_at)) {
+                await supabase.rpc('check_my_direct_call', { p_ride: ativaId })
+            }
+            if (!novo.direct_state) { const lista = await candidatosDaCorrida(ativaId); if (vivo) setCandidatos(lista) }
         }
         tick()
         const t = setInterval(tick, 4000)
@@ -673,16 +866,20 @@ export default function PedirMotoristaV4() {
         return () => { vivo = false; clearInterval(t); window.removeEventListener(RIDE_CHANGED_EVENT, aoMudar) }
     }, [ativaId, ativaStatus])
 
-    // conversa com o motorista escolhido (a mesma função de conversa do resto do app)
-    const [conversando, setConversando] = useState(false)
-    const conversarMotorista = async () => {
-        if (!ativa?.driver_id) return
-        setConversando(true)
-        const { data, error } = await supabase.rpc('start_conversation', { p_owner_profile: ativa.driver_id, p_store: null })
-        setConversando(false)
-        if (error || !data) { toast.error(error?.message || 'Não foi possível abrir a conversa'); return }
-        router.push(`/conversas?c=${data}`)
-    }
+    // o chat DESTA corrida (o mesmo que o motorista abre no mapa dele); conta as mensagens que chegam com ele fechado
+    const [chatAberto, setChatAberto] = useState(false)
+    const [novasMsgs, setNovasMsgs] = useState(0)
+    const chatAbertoRef = useRef(false)
+    chatAbertoRef.current = chatAberto
+    useEffect(() => {
+        setNovasMsgs(0)
+        if (!rideIdAtiva || !corridaAceita) { setChatAberto(false); setDetalhes(false); return }
+        const canal = supabase.channel(`v4-chat-${rideIdAtiva}`)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ride_messages', filter: `ride_request_id=eq.${rideIdAtiva}` }, (p) => {
+                if ((p.new as any)?.sender_id !== userId && !chatAbertoRef.current) setNovasMsgs((n) => n + 1)
+            }).subscribe()
+        return () => { void supabase.removeChannel(canal) }
+    }, [rideIdAtiva, corridaAceita, userId])
 
     // o passageiro escolhe o motorista pelo valor que ele propôs (mesma chamada da home v4)
     const escolherMotorista = async (appId: string, preco: number) => {
@@ -701,51 +898,33 @@ export default function PedirMotoristaV4() {
             .channel(`v4-corrida-${ativaId}`)
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ride_requests', filter: `id=eq.${ativaId}` }, (payload) => {
                 const row = payload.new as any
-                if (!row || !['pending', 'accepted'].includes(row.status)) { setAtiva(null); return }
+                if (!row || !['pending', 'accepted'].includes(row.status)) { window.dispatchEvent(new Event(RIDE_CHANGED_EVENT)); return }
                 setAtiva((prev) => (prev ? { ...prev, status: row.status, driver_en_route: row.driver_en_route, driver_arrived_at: row.driver_arrived_at, ride_started_at: row.ride_started_at } : prev))
+                window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))   // valor, motorista e estado da chamada vêm na leitura completa
             })
             .subscribe()
         return () => { void supabase.removeChannel(canal) }
     }, [ativaId])
 
     const cancelarAtiva = async () => {
-        if (!ativa) return
+        if (!ativa || enviando) return
+        setEnviando(true)
         // quem pediu a corrida se identifica como 'requester' (o banco não aceita outro valor)
         const { data, error } = await supabase.from('ride_requests').update({ status: 'cancelled', cancelled_by: 'requester' }).eq('id', ativa.id).select('id')
+        setEnviando(false)
+        setCancelando(false)
         if (error) { toast.error(`Não deu para cancelar: ${error.message}`); return }
         if (!data || data.length === 0) { toast.error('Esta corrida já não pode ser cancelada.'); return }
+        encerradaRef.current = ativa.id
+        if (ativa.driver_id) notifyRideStatus(ativa.id, 'cancelled')   // o motorista que estava vindo é avisado no aparelho
         notifyRideChanged()
-        // a corrida cancelada sai do mapa (trajeto e pontos) e a câmera volta para os motoristas disponíveis
-        setPartida(null)
-        setChegada(null)
-        // as respostas do pedido também voltam ao início (veículo, pagamento e recado), senão o cabeçalho continua mostrando-as
-        setVeiculo(null)
-        setPagamento(null)
-        setRecado('')
-        setBusca('')
-        setSugestoes([])
-        irPara('partida')
-        enquadrouMotoristasRef.current = false
         setAtiva(null)
+        limparPedido()
     }
 
-    // resumo de cada resposta (toque volta para a pergunta)
-    const resposta: Record<Etapa, string | null> = {
-        partida: partida?.address ?? null,
-        chegada: chegada?.address ?? null,
-        veiculo: veiculo ? VEICULOS.find((v) => v.id === veiculo)?.label ?? null : null,
-        pagamento: pagamento ? PAGAMENTOS.find((p) => p.id === pagamento)?.label ?? null : null,
-        recado: recado.trim() || null,
-    }
-    const contagemVeiculo = (k: 'carro' | 'moto' | 'bicicleta' | null) => (k ? counts[k] : (counts.carro ?? 0) + (counts.moto ?? 0) + (counts.bicicleta ?? 0))
-
-    // respostas já dadas, só o texto (sem a pergunta), uma por cartão; toque volta para a pergunta
     const curto = (t: string | null | undefined) => (t ?? '').split(',')[0].trim()
-    const respostasDadas = ORDEM.filter((e) => e !== etapa && resposta[e]).map((e) => ({
-        vai: e,
-        texto: e === 'partida' || e === 'chegada' ? curto(resposta[e]) : (resposta[e] as string),
-    }))
-    const cartaoPartida = respostasDadas.find((r) => r.vai === 'partida') ?? null
+    const jaRespondido = etapa === 'partida' ? respondidas.partida : etapa === 'chegada' ? respondidas.chegada : false
+    const recentesDaVez = (etapa === 'partida' ? recentes.partida : recentes.chegada).filter((l) => l.address !== (etapa === 'partida' ? chegada : partida)?.address)
     // o que o motorista já fez (mesmas etapas do acompanhamento da v3)
     // etapa da corrida: 0 aceito · 1 a caminho · 2 chegou na partida · 3 em viagem · 4 chegou ao destino (-1 = ainda escolhendo)
     const chegouAoDestino = !!ativa?.ride_started_at && !!motoristaPos && chegada?.lat != null && chegada?.lng != null
@@ -770,17 +949,56 @@ export default function PedirMotoristaV4() {
         if (ativa.driver_en_route) return { titulo: 'Motorista a caminho', sub: 'Ele já saiu para te buscar', cor: COR_A_CAMINHO }
         return { titulo: 'Motorista aceito', sub: 'Aguardando ele sair para te buscar', cor: COR_ACEITA }
     })()
+    // o rosto (ou as iniciais) e o carro do motorista: no cartão da corrida e no topo da conversa
+    const avatarMotorista = (lado: number) => motorista && (
+        // sem foto não há o que ampliar: ficam só as iniciais
+        <button type="button" disabled={!motorista.foto} onClick={() => { if (motorista.foto) setFotoAberta({ src: motorista.foto, alt: motorista.nome }) }} aria-label={`Ampliar a foto de ${motorista.nome}`}
+            className="rounded-full flex-shrink-0 overflow-hidden flex items-center justify-center text-[15px] font-black text-white" style={{ height: lado, width: lado, background: '#16a34a', boxShadow: `0 0 0 3px ${estadoCor.cor}` }}>
+            {motorista.foto ? <img src={motorista.foto} alt="" className="h-full w-full object-cover" /> : motorista.nome.split(' ').slice(0, 2).map((p) => p[0]).join('').toUpperCase()}
+        </button>
+    )
+    const imagemCarro = (tamanho: string) => motorista && (
+        <button type="button" onClick={() => setFotoAberta({ src: motorista.fotoCarro, alt: motorista.carro })} aria-label={`Ampliar a foto do veículo ${motorista.carro}`}
+            className={`${tamanho} rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center`} style={{ background: cor.cinza }}>
+            <img src={motorista.fotoCarro} alt="" className={`h-full w-full ${motorista.fotoCarro.startsWith('/icones/') ? 'object-contain p-1' : 'object-cover'}`} />
+        </button>
+    )
     // quanto falta para o motorista chegar na partida (linha reta x 1,3, a 30 km/h, como na estimativa do app)
     const etaTexto = (() => {
-        if (!corridaAceita || corridaIniciada || !motoristaPos || partida?.lat == null || partida?.lng == null) return null
-        const m = Math.max(1, Math.round((distanciaMetros(motoristaPos, { lat: partida.lat, lng: partida.lng }) * 1.3) / 1000 / 30 * 60))
-        return m <= 1 ? 'Chega agora' : `Chega em ~${m} min`
+        const alvo = corridaIniciada ? chegada : partida   // na viagem conta até o destino
+        if (!corridaAceita || !motoristaPos || !temPonto(alvo)) return null
+        const m = Math.max(1, Math.round((distanciaMetros(motoristaPos, alvo) * 1.3) / 1000 / 30 * 60))
+        return m <= 1 ? 'Agora' : `~${m} min`
     })()
-    // o Outdoor some assim que a pessoa começa a escrever o destino (ou depois)
-    // e some assim que algo é digitado em qualquer campo
-    // com um motorista aceito o mapa mostra só os dois e o trajeto: sem o Outdoor nem os outros motoristas
-    const outdoorVisivel = ORDEM.indexOf(etapa) < ORDEM.indexOf('partida') && busca.trim().length === 0 && !ativa
+    // nas perguntas o mapa só se move com "Marcar no mapa" aberto; com um motorista a caminho ele fica livre (e a câmera espera 20 s para voltar)
+    useEffect(() => {
+        const m = mapRef.current
+        if (!m || !mapaPronto) return
+        const gestos = [m.dragPan, m.scrollZoom, m.touchZoomRotate, m.doubleClickZoom, m.dragRotate, m.touchPitch]
+        gestos.forEach((g) => (marcando || corridaAceita ? g.enable() : g.disable()))
+        const soltar = (ev: any) => { if (ev.originalEvent && !marcandoRef.current) soltoAteRef.current = Date.now() + 20_000 }
+        m.on('dragstart', soltar); m.on('zoomstart', soltar)
+        return () => { m.off('dragstart', soltar); m.off('zoomstart', soltar) }
+    }, [marcando, corridaAceita, mapaPronto])
+    useEffect(() => { soltoAteRef.current = 0 }, [corridaAceita, etapaCorrida])
+    // ao abrir, a câmera vai para o ponto que já existe (com a folha já pequena); ao fechar, o trajeto volta a caber na tela
+    useEffect(() => {
+        if (!mapaPronto) return
+        if (!marcando) { enquadrarRef.current(); return }
+        const alvo = etapaRef.current === 'partida' ? partida : chegada
+        const perto = temPonto(alvo) ? alvo : etapaRef.current === 'partida' ? chegada : partida
+        if (temPonto(perto)) voarPara(perto.lng, perto.lat)
+    }, [marcando, mapaPronto])
 
+    // "Usar este ponto": o ponto marcado é o que está embaixo da bandeira fixa
+    const confirmarNoMapa = () => {
+        const map = mapRef.current
+        const a = alvoDoMapa()
+        if (!map || !a) return
+        const ll = map.unproject([a.x, a.y])
+        const e = etapaRef.current
+        void comTrava(() => pontoEscolhido(e, ll.lng, ll.lat))
+    }
 
     return (
         <FrameV4>
@@ -788,7 +1006,18 @@ export default function PedirMotoristaV4() {
             <div className="relative -mx-4 -mt-4 overflow-hidden" style={{ height: 'calc(100dvh - 4px - var(--v4-barra-h, 0px) - var(--staging-banner-h, 0px))' }}>
                 {/* o CSS do Mapbox põe position: relative no contêiner do mapa; por isso a posição vai inline */}
                 <div ref={mapaRef} className="overflow-hidden" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
-                {pinos.map((p) => p.k === 'c' ? (
+                {/* marcando no mapa: a bandeira (chegada) ou o círculo verde (partida) fica parado no centro; quem se mexe é o mapa */}
+                {marcando && (() => {
+                    const a = alvoDoMapa()
+                    if (!a) return null
+                    return etapa === 'partida' ? (
+                        <div className="absolute z-[6] pointer-events-none rounded-full border-2 border-white shadow" style={{ left: a.x - 8, top: a.y - 8, width: 16, height: 16, background: COR_PARTIDA }} />
+                    ) : (
+                        <div className="absolute z-[6] pointer-events-none" style={{ left: a.x - 4.2, top: a.y - 31, width: 28, height: 31 }}><BandeiraChegada /></div>
+                    )
+                })()}
+                {/* marcando no mapa, só a marca do centro aparece: partida e chegada já escolhidas somem para não confundir */}
+                {pinos.filter((p) => !(marcando && ((p.k === 'p' && etapa === 'partida') || (p.k === 'c' && etapa === 'chegada')))).map((p) => p.k === 'c' ? (
                     // o ponto de chegada é uma bandeira xadrez preta e branca
                     <div key={p.k} className="absolute z-[5] pointer-events-none" style={{ left: p.x - 4.2, top: p.y - 31, width: 28, height: 31 }}><BandeiraChegada /></div>
                 ) : p.k === 'm' ? (
@@ -800,23 +1029,21 @@ export default function PedirMotoristaV4() {
                     <div key={p.k} className="absolute z-[5] pointer-events-none rounded-full" style={{ left: p.x - 9, top: p.y - 9, width: 18, height: 18, background: p.cor, border: '3px solid #ffffff' }} />
                 ))}
 
-                {/* os melhores veículos por perto flutuam em cima do mapa; tocar num leva à página do veículo */}
-                {/* a faixa de motoristas (só as fotos) flutua em cima do mapa */}
-                {outdoorVisivel && motoristasNoMapa.length > 0 && (
-                    <div className="absolute z-10 overflow-hidden" style={{ left: 16, right: 0, top: 12, maxWidth: 'calc(100% - 16px)' }}>
-                        <MelhoresVeiculosV4 drivers={motoristasNoMapa} onOpen={(d) => { if (d.vehicleSlug) router.push(`/${d.vehicleSlug}`) }} />
-                    </div>
-                )}
-
                 {/* a folha de perguntas, colada embaixo: o Outdoor de motoristas, as etapas e o input de busca */}
-                <div ref={folhaRef} className={`absolute inset-x-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-hidden ${ativa || corridaConcluida ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
-                    style={{ bottom: 0, background: ativa ? degradeDaCor(estadoCor.cor, true) : cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
+                <div ref={folhaRef} className={`absolute inset-x-0 z-10 flex flex-col gap-2 rounded-t-3xl overflow-y-auto overscroll-contain ${ativa || corridaConcluida ? 'px-0 pt-0 pb-0' : 'px-3 pt-3 pb-4'}`}
+                    style={{ bottom: 0, maxHeight: '84%', background: ativa ? degradeDaCor(estadoCor.cor, true) : cor.fundo, boxShadow: '0 -8px 24px rgba(0,0,0,0.12)', borderTop: `1px solid ${cor.borda}` }}>
 
                 {/* corrida pedida: o acompanhamento fica no próprio card de baixo, com o mapa por trás (não abre outra página) */}
-                {!ativa && corridaConcluida ? (
+                {ativa === undefined ? (
+                    /* ainda conferindo se já existe uma corrida: só a forma da folha, sem perguntas que sumiriam em seguida */
+                    <div className="p-4 flex flex-col gap-3" role="status" aria-label="Carregando">
+                        {[40, 48, 40].map((h, i) => <span key={i} className="rounded-2xl animate-pulse" style={{ height: h, width: i === 0 ? '55%' : '100%', background: cor.cinza }} />)}
+                    </div>
+                ) : !ativa && corridaConcluida && !escolhendo ? (
                     <CorridaConcluidaV4 corrida={corridaConcluida} />
                 ) : ativa ? (
-                    <div className="overflow-hidden" style={{ background: ativa.status === 'pending' ? degradeDaCor(COR_PENDENTE, true) : cor.fundo }}>
+                    /* flex-shrink-0: sem ele a folha espremia este bloco e cortava o fim, em vez de rolar */
+                    <div className="overflow-hidden flex-shrink-0" style={{ background: ativa.status === 'pending' ? degradeDaCor(COR_PENDENTE, true) : cor.fundo }}>
                         {/* faixa de estado: a cor muda a cada etapa (cor do tipo de veículo → lima → roxo → ciano) */}
                         {ativa.status === 'pending' ? (
                             /* escolhendo o carro: o card inteiro na cor de busca (lima) com texto preto; a bandeira marca o local de chegada */
@@ -831,7 +1058,7 @@ export default function PedirMotoristaV4() {
                                         <span className="text-[18px] font-black leading-tight" style={{ color: '#000000' }}>{curto(chegada?.address ?? ativa.destination_address)}</span>
                                     </span>
                                 </span>
-                                <button onClick={cancelarAtiva} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: 'rgba(0,0,0,0.12)', color: '#000000' }}>
+                                <button onClick={cancelarAtiva} disabled={enviando} className="h-9 px-4 rounded-full text-[12px] font-black flex-shrink-0 disabled:opacity-50" style={{ background: 'rgba(0,0,0,0.12)', color: '#000000' }}>
                                     Cancelar
                                 </button>
                             </div>
@@ -847,15 +1074,16 @@ export default function PedirMotoristaV4() {
                                     <span className="text-[12px] font-semibold truncate" style={{ color: textoFaixa === '#000000' ? 'rgba(0,0,0,0.75)' : 'rgba(255,255,255,0.9)' }}>{estadoCor.sub}</span>
                                 </span>
                             </span>
-                            {ativa.status !== 'completed' && (
-                                <button onClick={cancelarAtiva} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: textoFaixa === '#000000' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.22)', color: textoFaixa }}>
+                            {/* depois de entrar no carro não se cancela por aqui; antes, confirma (o motorista já está vindo) */}
+                            {!ativa.ride_started_at && (
+                                <button onClick={() => setCancelando(true)} className="h-8 px-3 rounded-full text-[12px] font-black flex-shrink-0" style={{ background: textoFaixa === '#000000' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.22)', color: textoFaixa }}>
                                     Cancelar
                                 </button>
                             )}
                         </div>
                         )}
 
-                        <div className="p-4 flex flex-col gap-3">
+                        <div className="p-4 flex flex-col gap-3 flex-shrink-0">
                             {/* as etapas: quem já passou fica colorido */}
                             {ativa.status !== 'pending' && (
                                 <div className="flex items-start gap-1">
@@ -867,55 +1095,44 @@ export default function PedirMotoristaV4() {
                                     ))}
                                 </div>
                             )}
-                            {/* o motorista que aceitou: foto, carro, nota e a placa em destaque */}
-                            {motorista && ativa.status !== 'pending' && (
-                                <div className="flex items-center gap-3">
-                                    <div className="h-14 w-14 rounded-full flex-shrink-0 overflow-hidden flex items-center justify-center text-[16px] font-black text-white" style={{ background: '#16a34a', boxShadow: `0 0 0 3px ${estadoCor.cor}` }}>
-                                        {motorista.foto ? <img src={motorista.foto} alt="" className="h-full w-full object-cover" /> : motorista.nome.split(' ').slice(0, 2).map((p) => p[0]).join('').toUpperCase()}
+                            {/* conversando: o chat toma o lugar do cartão do motorista; a faixa e as etapas continuam em cima, para saber como anda o trajeto */}
+                            {corridaAceita && chatAberto && (
+                                <div className="flex flex-col gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <button type="button" onClick={() => setChatAberto(false)} aria-label="Voltar para a corrida" className="h-10 w-10 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: LARANJA }}><ChevronLeft size={22} color="#ffffff" /></button>
+                                        {avatarMotorista(44)}
+                                        <span className="min-w-0 flex-1 flex flex-col">
+                                            <span className="text-[16px] font-black leading-tight truncate" style={{ color: cor.texto }}>{motorista?.nome ?? 'Motorista'}</span>
+                                            {motorista && <span className="text-[12px] font-semibold truncate" style={{ color: cor.sub }}>{[motorista.carro, motorista.placa].filter(Boolean).join(' · ')}</span>}
+                                        </span>
+                                        {imagemCarro('h-[48px] w-[72px]')}
                                     </div>
+                                    <RideChat rideId={ativa.id} quickReplies={PASSENGER_CHAT_QUICK_REPLIES} compacto />
+                                </div>
+                            )}
+                            {/* o motorista que aceitou: foto, carro, nota e a placa em destaque */}
+                            {motorista && ativa.status !== 'pending' && !chatAberto && !detalhes && (
+                                <div className="flex items-center gap-3">
+                                    {avatarMotorista(56)}
                                     <div className="min-w-0 flex-1">
                                         <div className="text-[16px] font-black truncate" style={{ color: cor.texto }}>{motorista.nome}</div>
                                         <div className="text-[13px] font-semibold truncate" style={{ color: cor.sub }}>{[motorista.carro, motorista.cor].filter(Boolean).join(' · ')}</div>
-                                        <div className="text-[12px] font-bold" style={{ color: cor.sub }}>★ {motorista.nota != null ? motorista.nota.toFixed(1).replace('.', ',') : 'novo'}{motorista.notas > 0 ? ` (${motorista.notas})` : ''} · {motorista.corridas} corridas</div>
+                                        <div className="text-[12px] font-bold" style={{ color: cor.sub }}>{motorista.corridas} {motorista.corridas === 1 ? 'corrida' : 'corridas'}</div>
                                     </div>
-                                    {motorista.placa && (
-                                        <span className="px-2.5 py-1 rounded-md text-[13px] font-black tracking-wider flex-shrink-0" style={{ background: '#000000', color: '#ffffff' }}>{motorista.placa}</span>
-                                    )}
-                                </div>
-                            )}
-                            {/* chegada na partida e situação do carro agora */}
-                            {corridaAceita && (
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div className="rounded-2xl p-3" style={{ background: cor.cinza }}>
-                                        <div className="text-[11px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Chegada na partida</div>
-                                        <div className="text-[18px] font-black" style={{ color: cor.texto }}>{ativa.driver_arrived_at ? 'Chegou' : etaTexto ?? 'Calculando…'}</div>
-                                    </div>
-                                    <div className="rounded-2xl p-3" style={{ background: cor.cinza }}>
-                                        <div className="text-[11px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Situação</div>
-                                        <div className="text-[18px] font-black" style={{ color: cor.texto }}>{!motoristaPos ? 'Sem sinal' : motoristaAndando ? 'Em movimento' : 'Parado'}</div>
+                                    <div className="flex flex-col items-center gap-1 flex-shrink-0">
+                                        {imagemCarro('h-[58px] w-[88px]')}
+                                        {motorista.placa && <span className="px-2 py-0.5 rounded-md text-[12px] font-black tracking-wider" style={{ background: '#000000', color: '#ffffff' }}>{motorista.placa}</span>}
                                     </div>
                                 </div>
-                            )}
-                            {/* o trajeto: partida e chegada (depois que um motorista é escolhido; enquanto escolhe, o endereço já está na faixa de cima) */}
-                            {ativa.status !== 'pending' && (
-                            <div className="flex flex-col gap-1.5">
-                                <span className="flex items-center gap-2 text-[14px] font-bold min-w-0" style={{ color: cor.texto }}>
-                                    <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_PARTIDA }} />
-                                    <span className="truncate">{partida?.address ?? ativa.origin_address}</span>
-                                </span>
-                                <span className="flex items-center gap-2 text-[14px] font-bold min-w-0" style={{ color: cor.texto }}>
-                                    <span aria-hidden className="flex-shrink-0 w-[14px] h-[16px]"><BandeiraChegada /></span>
-                                    <span className="truncate">{chegada?.address ?? ativa.destination_address}</span>
-                                </span>
-                            </div>
                             )}
                             {/* conversar e compartilhar lado a lado, em ícones, para ocupar menos espaço */}
-                            {(corridaAceita && ativa.driver_id || ativa.status !== 'pending') && (
+                            {!chatAberto && !detalhes && (corridaAceita && ativa.driver_id || ativa.status !== 'pending') && (
                             <div className="flex gap-2">
                                 {corridaAceita && ativa.driver_id && (
-                                    <button onClick={conversarMotorista} disabled={conversando} aria-label="Falar com o motorista" className="flex-1 h-14 rounded-full flex items-center justify-center gap-2 text-[15px] font-black text-white disabled:opacity-60" style={{ background: estadoCor.cor }}>
+                                    <button onClick={() => { setChatAberto(true); setNovasMsgs(0) }} aria-label="Falar com o motorista" className="flex-1 h-14 rounded-full flex items-center justify-center gap-2 text-[15px] font-black text-white disabled:opacity-60" style={{ background: estadoCor.cor }}>
                                         <MessageCircle size={20} strokeWidth={2.4} />
-                                        {conversando ? 'Abrindo…' : 'Falar com motorista'}
+                                        Falar com motorista
+                                        {novasMsgs > 0 && <span className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[12px]" style={{ background: '#ffffff', color: '#dc2626' }}>{novasMsgs}</span>}
                                     </button>
                                 )}
                                 {ativa.status !== 'pending' && (
@@ -937,11 +1154,66 @@ export default function PedirMotoristaV4() {
                                 )}
                             </div>
                             )}
-                            {/* enquanto ninguém é escolhido: os carros que se candidataram, com o valor de cada um */}
-                            {ativa.status === 'pending' && (
-                                candidatos.length === 0 ? (
-                                    <p className="text-[13px] font-semibold" style={{ color: 'rgba(0,0,0,0.75)' }}>Ainda ninguém se candidatou. Assim que alguém se candidatar, aparece aqui.</p>
-                                ) : (
+                            {/* avaliações (toque abre todas), quando chega e quanto custa, lado a lado: sempre inteiros na tela */}
+                            {corridaAceita && !chatAberto && !detalhes && (
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button type="button" disabled={!motorista} onClick={() => setVendoAvaliacoes(true)} aria-label="Ver as avaliações do motorista" className="rounded-2xl p-3 min-w-0 text-left flex flex-col items-start" style={{ background: cor.cinza }}>
+                                        <span className="block text-[11px] font-black uppercase tracking-wide truncate" style={{ color: cor.sub }}>Avaliações</span>
+                                        <span className="block text-[17px] font-black leading-tight" style={{ color: cor.texto }}><span style={{ color: '#eab308' }}>★</span> {motorista?.nota != null && motorista.notas > 0 ? motorista.nota.toFixed(1).replace('.', ',') : 'Novo'}</span>
+                                        <span className="block text-[12px] font-bold underline underline-offset-2" style={{ color: LARANJA }}>{motorista && motorista.notas > 0 ? `Ver ${motorista.notas}` : 'Ver'}</span>
+                                    </button>
+                                    <div className="rounded-2xl p-3 min-w-0" style={{ background: cor.cinza }}>
+                                        <div className="text-[11px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>{corridaIniciada ? 'No destino' : 'Na partida'}</div>
+                                        <div className="text-[17px] font-black leading-tight" style={{ color: cor.texto }}>{chegouAoDestino || (ativa.driver_arrived_at && !corridaIniciada) ? 'Chegou' : etaTexto ?? 'Calculando…'}</div>
+                                        <div className="text-[12px] font-bold" style={{ color: cor.sub }}>{!motoristaPos ? 'Sem sinal' : motoristaAndando ? 'Em movimento' : 'Parado'}</div>
+                                    </div>
+                                    <div className="rounded-2xl p-3 min-w-0" style={{ background: cor.cinza }}>
+                                        <div className="text-[11px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Valor</div>
+                                        <div className="text-[17px] font-black leading-tight" style={{ color: cor.texto }}>{ativa.agreed_price != null ? reais(ativa.agreed_price) : 'A combinar'}</div>
+                                        <div className="text-[12px] font-bold" style={{ color: cor.sub }}>{ativa.payment_method ? `${NOME_PAGAMENTO[ativa.payment_method] ?? ativa.payment_method}` : 'Ao motorista'}</div>
+                                    </div>
+                                </div>
+                            )}
+                            {/* o resto (Pix, espera e trajeto) toma o lugar do cartão do motorista, como a conversa: assim aparece inteiro, sem rolar */}
+                            {corridaAceita && detalhes && !chatAberto && (
+                                <div className="flex items-center gap-3">
+                                    <button type="button" onClick={() => setDetalhes(false)} aria-label="Voltar para a corrida" className="h-10 w-10 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: LARANJA }}><ChevronLeft size={22} color="#ffffff" /></button>
+                                    <span className="text-[17px] font-black" style={{ color: cor.texto }}>{ativa.payment_method === 'pix' ? 'Pix, espera e trajeto' : 'Espera e trajeto'}</span>
+                                </div>
+                            )}
+                            {corridaAceita && !chatAberto && !detalhes && (
+                                <button type="button" onClick={() => setDetalhes(true)} className="text-[13px] font-bold underline underline-offset-4 self-center py-1" style={{ color: LARANJA }}>
+                                    {ativa.payment_method === 'pix' ? 'Pix, espera e trajeto' : 'Espera e trajeto'}
+                                </button>
+                            )}
+                            {corridaAceita && detalhes && !chatAberto && ativa.payment_method === 'pix' && <RideDriverPix rideId={ativa.id} driverName={motorista?.nome ?? null} amount={ativa.agreed_price ?? null} />}
+                            {corridaAceita && detalhes && !chatAberto && <RideWaitBox rideId={ativa.id} role="passenger" rideStarted={!!ativa.ride_started_at} rideActive basePrice={ativa.agreed_price ?? null} />}
+                            {/* o trajeto: partida e chegada (depois que um motorista é escolhido; enquanto escolhe, o endereço já está na faixa de cima) */}
+                            {ativa.status !== 'pending' && detalhes && !chatAberto && (
+                            <div className="flex flex-col gap-1.5">
+                                <span className="flex items-center gap-2 text-[14px] font-bold min-w-0" style={{ color: cor.texto }}>
+                                    <span className="h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_PARTIDA }} />
+                                    <span className="truncate">{partida?.address ?? ativa.origin_address}</span>
+                                </span>
+                                <span className="flex items-center gap-2 text-[14px] font-bold min-w-0" style={{ color: cor.texto }}>
+                                    <span aria-hidden className="flex-shrink-0 w-[14px] h-[16px]"><BandeiraChegada /></span>
+                                    <span className="truncate">{chegada?.address ?? ativa.destination_address}</span>
+                                </span>
+                            </div>
+                            )}
+                            {/* esperando: a chamada do carro (preço fechado). Só um pedido ANTIGO, que já recebeu candidatos, ainda mostra a lista deles */}
+                            {ativa.status === 'pending' && (() => {
+                                const podeTrocar = ativa.origin_lat != null && ativa.origin_lng != null && ativa.destination_lat != null && ativa.destination_lng != null && (ativa.ride_type ?? 'pessoa') === 'pessoa'
+                                if (!ativa.direct_state && candidatos.length > 0) return null
+                                if (trocando && podeTrocar && ativa.direct_state !== 'called') return (
+                                    <div className="rounded-2xl p-3" style={{ background: cor.fundo }}>
+                                        <ListaCarros cor={cor} rideId={ativa.id} origem={{ lat: ativa.origin_lat as number, lng: ativa.origin_lng as number }} destino={{ lat: ativa.destination_lat as number, lng: ativa.destination_lng as number }}
+                                            tipo={VEICULOS.some((v) => v.id === ativa.vehicle_type) ? (ativa.vehicle_type as string) : 'carro'} busy={enviando} onEscolher={trocarCarro} onVoltar={() => setTrocando(false)} />
+                                    </div>
+                                )
+                                return <ChamadaDireta ride={ativa} carro={ativa.direct_car && ativa.direct_car.driverId === ativa.preferred_driver_id ? ativa.direct_car.label : null} cor={cor} busy={enviando} podeTrocar={podeTrocar} onAumentar={aumentarValor} onAutomatico={ligarAutomatico} onPararAutomatico={pararAutomatico} onOutroCarro={() => setTrocando(true)} />
+                            })()}
+                            {ativa.status === 'pending' && !ativa.direct_state && candidatos.length > 0 && (
                                     <div className="flex gap-3 overflow-x-auto px-1 py-4 -mx-1" style={{ scrollbarWidth: 'none' }}>
                                         {candidatos.map((c) => {
                                             const principal = c.preco ?? c.precos[0] ?? null
@@ -993,27 +1265,30 @@ export default function PedirMotoristaV4() {
                                             )
                                         })}
                                     </div>
-                                )
                             )}
                         </div>
                     </div>
+                ) : escolhendo && temPonto(partida) && temPonto(chegada) ? (
+                /* escolhendo o carro: a folha mostra SÓ a lista de carros (sem o resumo da corrida nem o recado) */
+                <div className="p-4 flex flex-col gap-3 flex-shrink-0">
+                    <ListaCarros cor={cor} origem={partida} destino={chegada} tipo={veiculo ?? 'carro'} busy={enviando} onEscolher={pedirComCarro} onVoltar={() => setEscolhendo(false)} />
+                </div>
                 ) : (
                 <>
-                <div className="p-4 flex flex-col gap-3">
+                <div className="p-4 flex flex-col gap-3 flex-shrink-0">
                     {/* cabeçalho: voltar; de onde sai e para onde vai em texto; e, na mesma linha, os ícones já escolhidos */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-start gap-3">
                         <button type="button" onClick={() => router.push('/homepage')}
                             aria-label="Voltar" className="h-10 w-10 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: LARANJA }}>
                             <ChevronLeft size={22} color="#ffffff" />
                         </button>
-                        {!partida && !chegada ? (
+                        {(!partida && !chegada) || etapa === 'chegada' || marcando ? (
                             <span className="text-[18px] font-black" style={{ color: pergunta }}>Pedir motorista</span>
                         ) : (
                             /* cada endereço escolhido é o seu próprio cartão; o que está sendo editado pulsa */
                             <div className="flex-1 min-w-0 flex flex-col gap-2">
                                 {chegada && (
                                     <button type="button" onClick={() => irPara('chegada')} className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}` }}>
-                                        {etapa === 'chegada' && <span className="absolute inset-0 rounded-2xl animate-ping opacity-25" style={{ background: COR_CHEGADA }} />}
                                         <span aria-hidden className="relative flex-shrink-0 w-[14px] h-[16px]"><BandeiraChegada /></span>
                                         <span className="relative min-w-0 flex-1">
                                             <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Para onde vai?</span>
@@ -1021,29 +1296,47 @@ export default function PedirMotoristaV4() {
                                         </span>
                                     </button>
                                 )}
-                                <button type="button" onClick={() => irPara('partida')} className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}`, display: partida ? undefined : 'none' }}>
-                                    {etapa === 'partida' && <span className="absolute inset-0 rounded-2xl animate-ping opacity-25" style={{ background: COR_PARTIDA }} />}
+                            </div>
+                        )}
+                    </div>
+                    {/* (marcando no mapa, a folha fica só com a pergunta e os botões: o mapa ganha a tela) */}
+                    {/* linha de baixo: a partida ocupa a largura toda; veículo e pagamento ficam lado a lado */}
+                    {!marcando && (chegada || partida) && (
+                        <div className="flex flex-col gap-2">
+                            {partida && etapa !== 'partida' && (
+                                <button type="button" onClick={() => irPara('partida')} className="relative text-left w-full min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}` }}>
                                     <span className="relative h-2.5 w-2.5 rounded-full flex-shrink-0" style={{ background: COR_PARTIDA }} />
                                     <span className="relative min-w-0 flex-1">
                                         <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>De onde você sai?</span>
-                                        <span className="block text-[15px] font-bold truncate" style={{ color: partida ? cor.texto : cor.sub }}>{partida ? curto(partida.address) : 'Escolha de onde você sai'}</span>
+                                        <span className="block text-[15px] font-bold truncate" style={{ color: cor.texto }}>{curto(partida.address)}</span>
                                     </span>
                                 </button>
-                            </div>
-                        )}
-                        {/* ícones já escolhidos: tocar volta para a pergunta daquele item */}
-                        {veiculo && etapa !== 'veiculo' && (
-                            <button type="button" onClick={() => irPara('veiculo')} aria-label="Trocar veículo" className="h-11 w-11 flex-shrink-0 rounded-xl flex items-center justify-center" style={{ background: cor.cinza }}>
-                                <img src={`/icones/${veiculo === 'moto' ? 'moto' : veiculo === 'bicicleta' ? 'bicicleta' : veiculo === 'qualquer' ? 'todos' : 'carro'}-3d.png`} alt="" className="h-9 w-9 object-contain" />
-                            </button>
-                        )}
-                        {pagamento && etapa !== 'pagamento' && (
-                            <button type="button" onClick={() => irPara('pagamento')} aria-label="Trocar pagamento" className="h-11 w-11 flex-shrink-0 rounded-xl flex items-center justify-center" style={{ background: cor.cinza }}>
-                                <img src={pagamento === 'pix' ? '/icones/pix-3d.png' : pagamento === 'dinheiro' ? '/icones/dinheiro-3d.png' : '/icones/cartao-3d.png'} alt="" className="h-9 w-9 object-contain" />
-                            </button>
-                        )}
-                    </div>
-                    {etapa === 'partida' && partida && (
+                            )}
+                            {((veiculo && etapa !== 'veiculo') || (pagamento && etapa !== 'pagamento')) && (
+                                <div className="grid grid-cols-2 gap-2">
+                                    {veiculo && etapa !== 'veiculo' && (
+                                        <button type="button" onClick={() => irPara('veiculo')} aria-label="Trocar veículo" className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}` }}>
+                                            <img src={`/icones/${veiculo === 'moto' ? 'moto' : veiculo === 'bicicleta' ? 'bicicleta' : veiculo === 'qualquer' ? 'todos' : 'carro'}-3d.png`} alt="" className="h-7 w-7 object-contain flex-shrink-0" />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Veículo</span>
+                                                <span className="block text-[15px] font-bold truncate" style={{ color: cor.texto }}>{veiculo === 'carro' ? 'Carro' : veiculo === 'moto' ? 'Moto' : veiculo === 'bicicleta' ? 'Bicicleta' : 'Tanto faz'}</span>
+                                            </span>
+                                        </button>
+                                    )}
+                                    {pagamento && etapa !== 'pagamento' && (
+                                        <button type="button" onClick={() => irPara('pagamento')} aria-label="Trocar pagamento" className="relative text-left min-w-0 flex items-center gap-2 rounded-2xl px-3 py-2" style={{ background: cor.cinza, border: `1px solid ${cor.borda}` }}>
+                                            <img src={pagamento === 'pix' ? '/icones/pix-3d.png' : pagamento === 'dinheiro' ? '/icones/dinheiro-3d.png' : '/icones/cartao-3d.png'} alt="" className="h-7 w-7 object-contain flex-shrink-0" />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-[10px] font-black uppercase tracking-wide" style={{ color: cor.sub }}>Pagamento</span>
+                                                <span className="block text-[15px] font-bold truncate" style={{ color: cor.texto }}>{pagamento === 'pix' ? 'Pix' : pagamento === 'dinheiro' ? 'Dinheiro' : 'Cartão'}</span>
+                                            </span>
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {etapa === 'partida' && (
                         <span className="text-[22px] font-black leading-tight" style={{ color: cor.texto }}>De onde você sai?</span>
                     )}
                     {etapa === 'chegada' && (
@@ -1052,14 +1345,17 @@ export default function PedirMotoristaV4() {
                     {(etapa === 'partida' || etapa === 'chegada') && (
                         <>
                                 {/* as sugestões ficam numa linha que desliza para o lado: só a rua e o número (sem bairro nem cidade) */}
-                            {busca.trim().length > 0 && busca.trim().length < 3 && (
+                            {!marcando && busca.trim().length > 0 && busca.trim().length < 3 && (
                                 <span className="text-[12px] font-bold px-1" style={{ color: cor.sub }}>Digite pelo menos 3 letras</span>
                             )}
                             {/* as sugestões da busca: uma lista vertical, com a rua e o número legíveis e o bairro embaixo (como antes) */}
-                            {sugestoes.length > 0 && busca.trim().length >= 3 && (
+                            {semResultado && busca.trim().length >= 3 && !marcando && (
+                                <span className="text-[12px] font-bold px-1" style={{ color: cor.sub }}>Não achei esse endereço. Escreva a rua com o bairro, ou marque no mapa.</span>
+                            )}
+                            {!marcando && sugestoes.length > 0 && busca.trim().length >= 3 && (
                                 <div className="flex flex-col rounded-2xl overflow-hidden" style={{ background: cor.fundo, border: `1px solid ${cor.borda}` }}>
                                     {sugestoes.slice(0, 6).map((s, i) => (
-                                        <button key={`s-${i}`} type="button" onClick={() => escolherLugar(s)}
+                                        <button key={`s-${i}`} type="button" disabled={resolvendo} onClick={() => escolherLugar(s)}
                                             className="flex items-start gap-3 px-3 py-2.5 text-left" style={{ borderTop: i > 0 ? `1px solid ${cor.borda}` : 'none' }}>
                                             <MapPin size={16} color={LARANJA} className="flex-shrink-0 mt-0.5" />
                                             <span className="min-w-0 flex flex-col">
@@ -1070,15 +1366,22 @@ export default function PedirMotoristaV4() {
                                     ))}
                                 </div>
                             )}
+                            {!marcando && (
                             <div className="flex items-center gap-2 rounded-2xl px-3 h-12" style={{ background: cor.fundo, border: `2px solid ${bordaCampo}` }}>
-                                <Search size={18} color={cor.texto} />
-                                <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={etapa === 'partida' ? 'De onde você sai?' : 'Para onde vai?'} className="flex-1 bg-transparent outline-none text-[15px] font-bold" style={{ color: bordaCampo }} />
+                                {/* à esquerda do campo: bolinha verde na partida, bandeira (como a do mapa) na chegada */}
+                                {etapa === 'partida' ? (
+                                    <span aria-hidden className="flex-shrink-0 h-3 w-3 rounded-full" style={{ background: COR_PARTIDA }} />
+                                ) : (
+                                    <span aria-hidden className="flex-shrink-0 w-[14px] h-[16px]"><BandeiraChegada /></span>
+                                )}
+                                <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} enterKeyHint="search" onKeyDown={(e) => { if (e.key === 'Enter' && sugestoes[0]) escolherLugar(sugestoes[0]) }} placeholder={etapa === 'partida' ? 'Endereço de partida' : 'Endereço de chegada'} className="flex-1 bg-transparent outline-none text-[15px] font-bold" style={{ color: bordaCampo }} />
                                 {busca && <button onClick={() => setBusca('')} aria-label="Limpar"><X size={16} color={cor.sub} /></button>}
                             </div>
-                            {busca.trim().length === 0 && (etapa === 'partida' ? recentes.partida : recentes.chegada.filter((l) => l.address !== partida?.address)).length > 0 && (
+                            )}
+                            {!marcando && busca.trim().length === 0 && recentesDaVez.length > 0 && (
                                 <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
-                                    {(etapa === 'partida' ? recentes.partida : recentes.chegada.filter((l) => l.address !== partida?.address)).map((l, i) => (
-                                        <button key={`r-${i}`} onClick={() => { if (etapa === 'partida') setPartida(l); else setChegada(l); if (l.lat != null && l.lng != null) voarPara(l.lng, l.lat); proxima(etapa) }}
+                                    {recentesDaVez.map((l, i) => (
+                                        <button key={`r-${i}`} type="button" disabled={resolvendo} onClick={() => escolherRecente(l)}
                                             className="flex-shrink-0 flex items-center gap-1.5 h-10 px-3 rounded-full text-[13px] font-bold max-w-[240px]" style={{ background: cor.fundo, border: `1px solid ${cor.borda}`, color: cor.texto }}>
                                             <Clock size={14} color={LARANJA} className="flex-shrink-0" />
                                             <span className="truncate">{l.address.split(',')[0]}</span>
@@ -1086,12 +1389,23 @@ export default function PedirMotoristaV4() {
                                     ))}
                                 </div>
                             )}
-                            <div className="flex items-center justify-center gap-6">
-                                <button type="button" onClick={usarGps} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Minha localização</button>
-                                <button type="button" onClick={() => setMarcando((v) => !v)} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>
-                                    {marcando ? 'Cancelar' : 'Marcar no mapa'}
-                                </button>
-                            </div>
+                            {marcando ? (
+                                <div className="flex items-center gap-2">
+                                    <button type="button" onClick={() => { marcandoRef.current = false; setMarcando(false) }} className="h-12 px-5 rounded-full text-[14px] font-black" style={{ background: 'transparent', color: cor.texto, border: `2px solid ${cor.borda}` }}>Cancelar</button>
+                                    <button type="button" onClick={confirmarNoMapa} disabled={resolvendo} className="h-12 flex-1 rounded-full text-[15px] font-black text-white disabled:opacity-60" style={{ background: GRADIENT }}>{resolvendo ? 'Vendo o endereço…' : 'Usar este ponto'}</button>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-center gap-6 flex-wrap">
+                                    <button type="button" onClick={usarGps} disabled={resolvendo} className="text-[13px] font-bold underline underline-offset-4 disabled:opacity-60" style={{ color: LARANJA }}>{resolvendo ? 'Localizando…' : 'Minha localização'}</button>
+                                    <button type="button" onClick={() => { marcandoRef.current = true; setMarcando(true) }} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Marcar no mapa</button>
+                                    {etapa === 'chegada' && !chegada && (
+                                        <button type="button" onClick={() => router.push('/pedir-motorista?tipo=objeto')} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Enviar objeto ou animal</button>
+                                    )}
+                                    {jaRespondido && !pronto && (
+                                        <button type="button" onClick={() => proxima(etapa)} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Manter {curto((etapa === 'partida' ? partida : chegada)?.address).slice(0, 24)}</button>
+                                    )}
+                                </div>
+                            )}
                         </>
                     )}
 
@@ -1133,19 +1447,43 @@ export default function PedirMotoristaV4() {
 
                     {etapa === 'recado' && (
                         <>
-                            <textarea value={recado} onChange={(e) => setRecado(e.target.value.slice(0, 200))} rows={2} placeholder="Opcional: ponto de referência, portaria…"
-                                className="rounded-2xl p-3 text-[14px] font-bold outline-none resize-none" style={{ background: cor.fundo, color: cor.texto, border: `2px solid ${bordaCampo}` }} />
-                            <button onClick={enviar} disabled={!pronto || enviando} className="h-14 rounded-full text-[15px] font-black text-white disabled:opacity-50" style={{ background: GRADIENT }}>
-                                {enviando ? 'Enviando…' : pronto ? 'Pedir motorista' : 'Falta responder algo acima'}
-                            </button>
+                            {/* observação: só um link, do mesmo estilo de "Minha localização"; o campo abre só se a pessoa tocar nele */}
+                            <div className="flex items-center justify-center gap-6">
+                                <button type="button" onClick={() => setObservacaoAberta((v) => !v)} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>
+                                    {recado.trim() ? 'Observação ✓' : 'Observação'}
+                                </button>
+                            </div>
+                            {observacaoAberta && (
+                                <textarea value={recado} onChange={(e) => setRecado(e.target.value.slice(0, 200))} rows={2} placeholder="Ponto de referência, portaria…" autoFocus
+                                    className="rounded-2xl p-3 text-[13px] font-semibold outline-none resize-none" style={{ background: cor.fundo, color: cor.texto, border: `1px solid ${bordaCampo}` }} />
+                            )}
                         </>
+                    )}
+                    {/* com tudo respondido o botão fica à vista em QUALQUER pergunta: dá para voltar, conferir e seguir sem refazer nada */}
+                    {(pronto || etapa === 'recado') && !marcando && (
+                        <button type="button" onClick={verCarros} className="h-14 rounded-full text-[15px] font-black text-white" style={{ background: GRADIENT }}>
+                            {!pronto ? 'Continuar' : userId ? 'Ver carros e preços' : 'Entrar e ver os preços'}
+                        </button>
                     )}
                 </div>
                 </>)}
 
-                {/* as etapas seguintes só aparecem se já foram respondidas; as que ainda faltam ficam escondidas até chegar a vez */}
             </div>
             </div>
+            {fotoAberta && <ImageZoomDialog src={fotoAberta.src} alt={fotoAberta.alt} onClose={fecharFoto} />}
+            {vendoAvaliacoes && motorista && ativa?.driver_id && (
+                <AvaliacoesMotoristaV4 driverId={ativa.driver_id} nome={motorista.nome} nota={motorista.nota} total={motorista.notas} cor={cor} onFechar={() => setVendoAvaliacoes(false)} />
+            )}
+            {cancelando && ativa && (
+                <JanelaV4 cor={cor} label="Cancelar a corrida" travada={enviando} onFechar={() => setCancelando(false)}>
+                    <span className="text-[17px] font-black" style={{ color: cor.texto }}>Cancelar a corrida?</span>
+                    <span className="text-[13px] font-semibold" style={{ color: cor.sub }}>{ativa.driver_arrived_at ? 'O motorista já está na partida esperando você.' : ativa.driver_en_route ? 'O motorista já está vindo te buscar.' : 'O motorista já aceitou a sua corrida.'} Ele será avisado do cancelamento.</span>
+                    <div className="flex gap-2">
+                        <button type="button" disabled={enviando} onClick={() => setCancelando(false)} className="h-12 flex-1 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: LARANJA }}>Manter a corrida</button>
+                        <button type="button" disabled={enviando} onClick={cancelarAtiva} className="h-12 px-5 rounded-full text-[14px] font-black disabled:opacity-50" style={{ background: 'transparent', color: '#dc2626', border: '2px solid #dc2626' }}>{enviando ? 'Cancelando…' : 'Cancelar'}</button>
+                    </div>
+                </JanelaV4>
+            )}
         </FrameV4>
     )
 }

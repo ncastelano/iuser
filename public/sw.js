@@ -95,7 +95,7 @@ self.addEventListener('push', (event) => {
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
         const watching = clientList.some((c) => {
           try {
-            const p = new URL(c.url).pathname
+            const p = new URL(c.url).pathname.replace(/^\/homepage(?=\/)/, '')
             return c.visibilityState === 'visible' && ['/aceitar-corridas', '/entregas', '/canal-do-motorista'].some((x) => p === x || p.startsWith(x + '/'))
           } catch (e) { return false }
         })

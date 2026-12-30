@@ -15,7 +15,7 @@ import { loadPlatformTariffs } from '@/lib/platformTariffs'
 import type { AlertOption } from '@/components/NewRideAlertCard'
 import type { OfferRide } from '@/components/AceitarCorridas/RideOfferCard'
 import { DriverRidesWindow } from '@/components/DriverRidesWindow'
-import { DRIVER_RIDES_TOAST_ID, RIDE_WINDOW_PREF_EVENT, driverRides } from '@/lib/driverRidesWindow'
+import { DRIVER_RIDES_TOAST_ID, RIDE_WINDOW_PREF_EVENT, driverRides, pedidosDaJanela } from '@/lib/driverRidesWindow'
 import { isAlertRedundant } from '@/lib/alertSuppression'
 import { onDriverMode } from '@/lib/driverMode'
 import { effectiveTimeRate, loadDefaultMinHourly, loadEarningGoal, loadMinRideFare, loadRideMinimum, platformFloor, round2, timeFare } from '@/modules/negotiation'
@@ -30,7 +30,7 @@ function syncWindow() {
     const snap = driverRides.get()
     // na página que já lista as corridas (Canal do Motorista) a janela não aparece por cima: a lista está na tela
     const here = typeof window !== 'undefined' ? window.location.pathname : null
-    if (snap.visible.length > 0 && snap.expanded && !isAlertRedundant('new_ride', here)) {
+    if (pedidosDaJanela(snap.visible, here).length > 0 && snap.expanded && !isAlertRedundant('new_ride', here)) {
         toast.custom(() => <DriverRidesWindow />, { id: DRIVER_RIDES_TOAST_ID, duration: WINDOW_STAY_MS, title: 'Pedidos agora', icon: '🚗' })
     } else {
         toast.dismiss(DRIVER_RIDES_TOAST_ID)
@@ -99,7 +99,9 @@ export function DriverRideAlertListener() {
                 // MODO MOTORISTA DESLIGADO = nenhum aviso: confere de novo AGORA (a escuta pode ter sido montada com o modo ligado e a pessoa desligar depois, em outro aparelho ou aba)
                 const { data: modeNow } = await supabase.from('driver_pricing').select('driver_mode_active').eq('driver_id', userId).maybeSingle()
                 if (cancelled || !modeNow?.driver_mode_active) return
-                if (pricing.alert_sound_enabled !== false && !opts?.silent) playNotificationSound('new_ride')
+                // candidatura de passageiro não abre janela na v4 (pedidosDaJanela): também não toca
+                const semJanela = !!pathRef.current?.startsWith('/homepage') && !isCalled && !(ride as { order_id?: string | null }).order_id && (ride.ride_type ?? 'pessoa') === 'pessoa'
+                if (pricing.alert_sound_enabled !== false && !opts?.silent && !semJanela) playNotificationSound('new_ride')
                 const short = (a?: string) => (a || '').split(',')[0]
                 const description = ride.origin_address ? `${short(ride.origin_address)} → ${short(ride.destination_address)}` : undefined
                 // Card na própria notificação: as tarifas que o motorista TEM (Tarifa iUser, Por km se for dele, Por tempo — a dele ou o padrão do iUser), a cor de

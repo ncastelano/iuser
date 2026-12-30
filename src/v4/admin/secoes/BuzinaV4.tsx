@@ -11,7 +11,10 @@ import { Send, Users } from 'lucide-react'
 
 interface Aviso { id: string; title: string; body: string; url: string; audience: string; recipients: number; sent_count: number; created_at: string; finished_at: string | null }
 interface Pessoa { id: string; name: string; profileSlug: string }
-const PUBLICOS: { id: CampaignAudience; rotulo: string }[] = [{ id: 'all', rotulo: 'Todos' }, { id: 'lojistas', rotulo: 'Lojistas' }, { id: 'people', rotulo: 'Pessoas escolhidas' }]
+const PUBLICOS: { id: CampaignAudience; rotulo: string }[] = [{ id: 'all', rotulo: 'Todos' }, { id: 'lojistas', rotulo: 'Lojistas' }, { id: 'motoristas_sem_pix', rotulo: 'Motoristas sem Pix' }, { id: 'people', rotulo: 'Pessoas escolhidas' }]
+
+// texto pronto do aviso aos motoristas sem Pix (dá para mudar antes de enviar)
+const AVISO_SEM_PIX = { titulo: 'Cadastre o seu Pix para receber corridas', texto: 'Agora o Pix é obrigatório para dirigir no iUser. Sem ele você não aparece para os passageiros. Leva um minuto: toque aqui.', link: '/homepage/aceitar-corridas?aba=veiculo' }
 
 export default function BuzinaV4() {
     const cor = useCorAdmin()
@@ -73,9 +76,12 @@ export default function BuzinaV4() {
     return (
         <div className="flex flex-col gap-3">
             <Cartao>
-                <Titulo sub="Vai para todo aparelho com o app instalado ou com as notificações ligadas. Só recebe quem ligou “Ofertas”.">Buzina</Titulo>
+                <Titulo sub="Vai para todo aparelho com o app instalado ou com as notificações ligadas.">Buzina</Titulo>
                 <div className="flex flex-wrap gap-1.5">
-                    {PUBLICOS.map((p) => <Chip key={p.id} ativo={publico === p.id} onClick={() => { setPublico(p.id); setQuantos(null) }}>{p.rotulo}</Chip>)}
+                    {PUBLICOS.map((p) => <Chip key={p.id} ativo={publico === p.id} onClick={() => {
+                        setPublico(p.id); setQuantos(null)
+                        if (p.id === 'motoristas_sem_pix' && !titulo.trim() && !texto.trim()) { setTitulo(AVISO_SEM_PIX.titulo); setTexto(AVISO_SEM_PIX.texto); setLink(AVISO_SEM_PIX.link) }
+                    }}>{p.rotulo}</Chip>)}
                 </div>
                 {publico === 'people' && (
                     <div className="flex flex-col gap-2">

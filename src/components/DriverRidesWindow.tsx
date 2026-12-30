@@ -5,12 +5,12 @@
 // os privados primeiro. Cada pedido é o mesmo cartão de sempre (NewRideAlertCard), com o valor e o deslizar;
 // o botão do topo minimiza a janela inteira (a barra guarda a contagem dos privados).
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ChevronDown, ChevronUp, ArrowRight, BellOff, X } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { supabase } from '@/lib/supabase/client'
 import { useTheme } from '@/app/contexts/theme'
-import { RIDE_WINDOW_PREF_EVENT, driverRides, type DriverRidesSnapshot } from '@/lib/driverRidesWindow'
+import { RIDE_WINDOW_PREF_EVENT, driverRides, pedidosDaJanela, type DriverRidesSnapshot } from '@/lib/driverRidesWindow'
 import { RideSummaryCard } from '@/components/AceitarCorridas/RideSummaryCard'
 import RideMiniMap from '@/app/(main)/aceitar-corridas/RideMiniMap'
 
@@ -23,7 +23,9 @@ function useDriverRides(): DriverRidesSnapshot {
 export function DriverRidesWindow() {
     const { colors } = useTheme()
     const router = useRouter()
-    const snap = useDriverRides()
+    const todos = useDriverRides()
+    const pathname = usePathname()
+    const snap = { visible: pedidosDaJanela(todos.visible, pathname) }
     // recolher/abrir só a LISTA (o cabeçalho com a contagem e os botões fica)
     const [listOpen, setListOpen] = useState(true)
 

@@ -6,6 +6,7 @@ import { useTheme } from '@/app/contexts/theme'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { Send, MessageCircle } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
+import { toast } from '@/lib/toast'
 import { getAvatarUrl } from '@/lib/avatar'
 import PlanAvatarRing from '@/components/PlanAvatarRing'
 
@@ -38,6 +39,8 @@ interface RideChatProps {
     // Chips de resposta rápida (só faz sentido pro motorista, que geralmente
     // manda os mesmos tipos de aviso). O passageiro escreve livre.
     quickReplies?: string[]
+    // dentro do cartão da corrida (v4): sem moldura nem título, e as frases numa fileira que desliza acima do campo, para caber inteiro na tela
+    compacto?: boolean
 }
 
 function timeAgo(iso: string): string {
@@ -52,7 +55,7 @@ function timeAgo(iso: string): string {
 // Chat momentâneo de uma corrida aceita — some junto com o pedido, não é uma
 // conversa persistente. Usado tanto em /pedir-motorista (passageiro) quanto
 // em /aceitar-corridas (motorista), lendo/escrevendo em ride_messages.
-export default function RideChat({ rideId, quickReplies }: RideChatProps) {
+export default function RideChat({ rideId, quickReplies, compacto = false }: RideChatProps) {
     const { colors } = useTheme()
     const [messages, setMessages] = useState<RideMessage[]>([])
     const [participants, setParticipants] = useState<Record<string, Participant>>({})
@@ -129,7 +132,8 @@ export default function RideChat({ rideId, quickReplies }: RideChatProps) {
     }, [rideId])
 
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+        const lista = bottomRef.current?.parentElement   // rola só a lista, nunca a página
+        lista?.scrollTo({ top: lista.scrollHeight, behavior: 'smooth' })
     }, [messages.length])
 
     // Mantém "há X min" atualizado sem precisar de nova mensagem pra re-renderizar.
@@ -153,20 +157,20 @@ export default function RideChat({ rideId, quickReplies }: RideChatProps) {
             if (error) throw error
             setText('')
         } catch {
-            // Silencioso: um erro pontual de chat não deve travar a tela da corrida.
+            toast.error('A mensagem não foi enviada. Tente de novo.')   // o texto continua no campo
         } finally {
             setSending(false)
         }
     }
 
     return (
-        <div className="flex flex-col gap-2 rounded-xl p-3" style={{ background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
-            <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>
+        <div className={`flex flex-col gap-2 ${compacto ? '' : 'rounded-xl p-3'}`} style={compacto ? undefined : { background: `${colors.border}30`, border: `1px solid ${colors.border}` }}>
+            {!compacto && <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>
                 <MessageCircle size={12} />
                 Chat da corrida
-            </p>
+            </p>}
 
-            <div className="flex flex-col gap-2 max-h-52 overflow-y-auto pr-1">
+            <div className="flex flex-col gap-2 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: compacto ? 168 : 208 }}>
                 {loading ? (
                     <div className="flex justify-center py-3">
                         <Spinner size={14} color={colors.textSecondary} />
@@ -214,6 +218,15 @@ export default function RideChat({ rideId, quickReplies }: RideChatProps) {
                 <div ref={bottomRef} />
             </div>
 
+            {compacto && quickReplies && quickReplies.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto -mx-4 px-4 py-0.5" style={{ scrollbarWidth: 'none' }}>
+                    {quickReplies.map((reply) => (
+                        <button key={reply} type="button" onClick={() => send(reply)} disabled={sending} className="flex-shrink-0 h-10 px-4 rounded-full text-[13px] font-bold disabled:opacity-60"
+                            style={{ background: colors.surface, color: colors.textPrimary, border: `1px solid ${colors.border}` }}>{reply}</button>
+                    ))}
+                </div>
+            )}
+
             <div className="flex items-center gap-2">
                 <input
                     type="text"
@@ -226,20 +239,20 @@ export default function RideChat({ rideId, quickReplies }: RideChatProps) {
                         }
                     }}
                     placeholder="Escreva uma mensagem..."
-                    className="flex-1 min-w-0 px-3 py-2 rounded-full border text-xs"
+                    className={`flex-1 min-w-0 rounded-full border ${compacto ? 'h-12 px-4 text-[15px]' : 'px-3 py-2 text-xs'}`}
                     style={{ background: colors.background, borderColor: colors.border, color: colors.textPrimary }}
                 />
                 <button
                     onClick={() => send(text)}
                     disabled={sending || !text.trim()}
-                    className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 disabled:opacity-50"
+                    className={`${compacto ? 'w-12 h-12' : 'w-9 h-9'} rounded-full flex items-center justify-center flex-shrink-0 disabled:opacity-50`}
                     style={{ background: myGradient, color: '#fff' }}
                 >
                     {sending ? <Spinner size={14} /> : <Send size={14} />}
                 </button>
             </div>
 
-            {quickReplies && quickReplies.length > 0 && (
+            {!compacto && quickReplies && quickReplies.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                     <p className="text-[9px] font-black uppercase tracking-wider" style={{ color: colors.textSecondary }}>
                         Frases pré-moldadas
