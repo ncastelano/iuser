@@ -6,8 +6,8 @@ export const CAMPAIGN_TITLE_MAX = 80
 export const CAMPAIGN_BODY_MAX = 240
 export const CAMPAIGN_URL_MAX = 300
 
-export type CampaignAudience = 'all' | 'lojistas' | 'people' | 'store_followers' | 'store_customers'
-export const ADMIN_AUDIENCES: CampaignAudience[] = ['all', 'lojistas', 'people']
+export type CampaignAudience = 'all' | 'lojistas' | 'motoristas_sem_pix' | 'people' | 'store_followers' | 'store_customers'
+export const ADMIN_AUDIENCES: CampaignAudience[] = ['all', 'lojistas', 'motoristas_sem_pix', 'people']
 export const STORE_AUDIENCES: CampaignAudience[] = ['store_followers', 'store_customers', 'people']
 
 /** Mensagem para a pessoa, ou null quando está certo. */

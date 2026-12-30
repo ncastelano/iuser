@@ -92,7 +92,7 @@ export async function fetchSlotItems(slot: CycleSlot, mostrados: string[], lojaA
 }
 
 /** Chaves que a pessoa já viu nesta categoria (guardadas no banco). Sem a função, nada é filtrado. */
-async function categoriaVistos(kind: string): Promise<string[]> {
+export async function categoriaVistos(kind: string): Promise<string[]> {
     const { data, error } = await supabase.rpc('get_flash_category_seen', { p_kind: kind })
     if (error || !Array.isArray(data)) return []
     return data as string[]

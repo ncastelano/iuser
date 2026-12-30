@@ -103,6 +103,8 @@ async function loadPending(userId: string): Promise<Pending[]> {
 function otherOverlayOpen(): boolean {
     if (typeof document === 'undefined') return false
     if (document.querySelector('[aria-modal="true"]:not([data-quick-review] *):not([data-quick-review])')) return true
+    // o cartão "Corrida concluída" da tela de pedir motorista já pede a mesma avaliação
+    if (document.querySelector('[data-corrida-concluida]')) return true
     const vw = window.innerWidth, vh = window.innerHeight
     for (const el of document.elementsFromPoint(vw / 2, vh / 2) as HTMLElement[]) {
         if (el.closest('[data-quick-review]')) continue
@@ -159,7 +161,10 @@ export function QuickReviewHost() {
         const again = () => { if (!document.hidden) load() }
         window.addEventListener('iuser-orders-changed', again)
         window.addEventListener('focus', again)
-        return () => { window.removeEventListener('iuser-orders-changed', again); window.removeEventListener('focus', again) }
+        // avaliada ou fechada em outro cartão: esta não pergunta de novo
+        const fechou = () => setFila([])
+        window.addEventListener('iuser-reviews-closed', fechou)
+        return () => { window.removeEventListener('iuser-orders-changed', again); window.removeEventListener('focus', again); window.removeEventListener('iuser-reviews-closed', fechou) }
     }, [loading, userId, load])
 
     const blocked = useOtherOverlay(!quiet && fila.length > 0)
