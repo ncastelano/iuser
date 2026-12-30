@@ -1,12 +1,14 @@
 'use client'
 // O cartão da corrida que chegou ao destino, na tela de pedir motorista: quanto deu e como pagar, e a avaliação do motorista.
 // Só some pelo botão de fechar (X). Sair da página deixa ele (e o aviso da navbar) para a pessoa avaliar depois.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Star, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import RideDriverPix from '@/components/ride/RideDriverPix'
+import { loadRideWaits, totalWaitCents } from '@/modules/ridewait'
+import { closeAllReviews } from '@/lib/reviewPrompt'
 import { useCoresV4 } from './paletaV4'
 import { fecharCorridaConcluida, marcarCorridaAvaliada, type CorridaConcluida } from './pedidosVivosV4'
 
@@ -21,7 +23,16 @@ export default function CorridaConcluidaV4({ corrida, laboratorio = false }: { c
     const [enviando, setEnviando] = useState(false)
     const [avaliada, setAvaliada] = useState(corrida.avaliada)
     const forma = corrida.pagamento ? (FORMA[corrida.pagamento] ?? corrida.pagamento) : null
-    const valor = corrida.preco != null ? reais(corrida.preco) : 'A combinar'
+    // a espera pedida durante a corrida é paga junto: entra no total e no Pix
+    const [espera, setEspera] = useState(0)
+    useEffect(() => {
+        if (laboratorio) return
+        let vivo = true
+        void loadRideWaits(corrida.id).then((v) => { if (vivo && v) setEspera(totalWaitCents(v.waits, Date.now(), v.offsetMs) / 100) }).catch(() => {})
+        return () => { vivo = false }
+    }, [corrida.id, laboratorio])
+    const total = corrida.preco != null ? Math.round((corrida.preco + espera) * 100) / 100 : null
+    const valor = total != null ? reais(total) : 'A combinar'
 
     const avaliar = async () => {
         if (laboratorio) { setAvaliada(true); return }
@@ -31,14 +42,15 @@ export default function CorridaConcluidaV4({ corrida, laboratorio = false }: { c
         setEnviando(false)
         if (error && error.code !== '23505') { toast.error('Não deu para enviar a avaliação: ' + error.message); return }
         marcarCorridaAvaliada(corrida.id)
+        closeAllReviews(userId)
         toast.success('Obrigado pela avaliação!')
         // avaliada: o cartão e o aviso da navbar fecham sozinhos, e a pessoa pode sair da página
         fecharCorridaConcluida(corrida.id)
     }
 
     return (
-        <div className="relative w-full rounded-t-3xl px-4 pt-4 pb-5" style={{ background: colors.surface, color: colors.textPrimary }}>
-            <button type="button" onClick={() => { if (!laboratorio) fecharCorridaConcluida(corrida.id) }} aria-label="Fechar"
+        <div data-corrida-concluida className="relative w-full rounded-t-3xl px-4 pt-4 pb-5" style={{ background: colors.surface, color: colors.textPrimary }}>
+            <button type="button" onClick={() => { if (laboratorio) return; if (userId) closeAllReviews(userId); fecharCorridaConcluida(corrida.id) }} aria-label="Fechar"
                 className="absolute top-3 right-3 h-9 w-9 rounded-full flex items-center justify-center active:scale-95 transition"
                 style={{ background: colors.border, color: colors.textPrimary }}>
                 <X size={18} />
@@ -52,6 +64,7 @@ export default function CorridaConcluidaV4({ corrida, laboratorio = false }: { c
             <div className="mt-3">
                 <div className="text-[11px] font-bold" style={{ color: colors.textSecondary }}>Valor da corrida</div>
                 <div className="text-[30px] font-black leading-none">{valor}</div>
+                {espera > 0 && corrida.preco != null && <div className="mt-1 text-[12px] font-bold" style={{ color: colors.textSecondary }}>Corrida {reais(corrida.preco)} + espera {reais(espera)}</div>}
             </div>
 
             {/* o que fazer com o pagamento, de acordo com a forma escolhida */}
@@ -61,7 +74,7 @@ export default function CorridaConcluidaV4({ corrida, laboratorio = false }: { c
                         <div className="text-[13px] font-black">Pague pelo Pix</div>
                         <div className="text-[12px] font-semibold mt-0.5" style={{ color: colors.textSecondary }}>Copie a chave do motorista e pague o valor da corrida.</div>
                         <div className="mt-2">
-                            <RideDriverPix rideId={corrida.id} driverName={corrida.driverNome} amount={corrida.preco} concluida />
+                            <RideDriverPix rideId={corrida.id} driverName={corrida.driverNome} amount={total} concluida />
                         </div>
                     </>
                 )}

@@ -27,4 +27,6 @@ test('a loja só usa o próprio público; o administrador usa todos', () => {
     assert.equal(audienceAllowed('all', false), false)
     assert.equal(audienceAllowed('all', true), true)
     assert.equal(audienceAllowed('lojistas', true), true)
+    assert.equal(audienceAllowed('motoristas_sem_pix', true), true)
+    assert.equal(audienceAllowed('motoristas_sem_pix', false), false)
 })

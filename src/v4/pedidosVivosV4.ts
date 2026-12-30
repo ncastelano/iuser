@@ -22,6 +22,8 @@ export type Corrida = {
     arrived: boolean
     started: boolean
     candidatos: Candidato[]
+    /** preço fechado: 'called' chamando um carro, 'declined' o carro não vem, 'open' aberta aos motoristas; null = pedido antigo, com candidatura */
+    direta?: 'called' | 'declined' | 'open' | null
 }
 
 export interface Rect { left: number; top: number; width: number; height: number }
@@ -46,7 +48,7 @@ interface Estado {
 
 export type CorridaConcluida = { id: string; preco: number | null; pagamento: string | null; driverId: string | null; driverNome: string | null; avaliada: boolean }
 
-const COLUNAS = 'id, status, origin_address, destination_address, agreed_price, offered_price, distance_km, duration_min, payment_method, driver_en_route, driver_arrived_at, ride_started_at'
+const COLUNAS = 'id, status, origin_address, destination_address, agreed_price, offered_price, distance_km, duration_min, payment_method, driver_en_route, driver_arrived_at, ride_started_at, direct_state, direct_price'
 const CHAVE_REVELAR = 'v4-revelar-pedido'
 
 let estado: Estado = { pedido: null, aceita: null, pedidoEm: null, cardVisivel: false, voo: null, concluida: null }
@@ -124,6 +126,7 @@ export function consumirRevelarPedido(): boolean {
 
 /** Fase da corrida pedida: o texto curto e o quanto já andou (0 a 1) para o anel da barra. */
 export function faseDoPedido(p: Corrida): { titulo: string; progresso: number } {
+    if (p.status === 'pending' && p.direta) return { titulo: p.direta === 'called' ? 'Chamando o carro' : p.direta === 'declined' ? 'Escolha outro carro' : 'Aguardando um motorista', progresso: p.direta === 'declined' ? 0.2 : 0.4 }
     if (p.status === 'pending') return p.candidatos.length > 0 ? { titulo: 'Escolha um motorista', progresso: 0.4 } : { titulo: 'Buscando motorista', progresso: 0.2 }
     if (p.started) return { titulo: 'Em viagem', progresso: 0.95 }
     if (p.arrived) return { titulo: 'Motorista chegou', progresso: 0.85 }
@@ -152,7 +155,7 @@ export function textoSobre(cor: string): string {
 
 // Lê uma linha de ride_requests no formato do card
 export function monta(d: any, candidatos: Candidato[]): Corrida {
-    const preco = d.agreed_price ?? d.offered_price
+    const preco = d.agreed_price ?? d.direct_price ?? d.offered_price
     return {
         id: d.id, status: d.status, origem: d.origin_address, destino: d.destination_address,
         preco: preco != null ? Number(preco) : null,
@@ -160,7 +163,8 @@ export function monta(d: any, candidatos: Candidato[]): Corrida {
         minutos: d.duration_min != null ? Number(d.duration_min) : null,
         pagamento: d.payment_method ?? null,
         enRoute: !!d.driver_en_route, arrived: !!d.driver_arrived_at, started: !!d.ride_started_at,
-        candidatos,
+        candidatos: d.direct_state ? [] : candidatos,
+        direta: d.direct_state ?? null,
     }
 }
 
@@ -216,7 +220,7 @@ export function useCarregarPedidosVivos() {
             if (cancelado) return
             const nova = monta(data, candidatos)
             // a hora só muda quando algo da corrida muda (status, a caminho, chegou, iniciou, número de candidatos)
-            const sig = [nova.id, nova.status, nova.enRoute, nova.arrived, nova.started, nova.candidatos.length].join('|')
+            const sig = [nova.id, nova.status, nova.enRoute, nova.arrived, nova.started, nova.candidatos.length, nova.direta].join('|')
             const mudou = sig !== assinaturaPedido
             assinaturaPedido = sig
             ajusta({ pedido: nova, pedidoEm: mudou || estado.pedidoEm == null ? Date.now() : estado.pedidoEm })

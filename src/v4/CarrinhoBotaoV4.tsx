@@ -4,6 +4,7 @@
 import { ShoppingCart } from 'lucide-react'
 import { useRouter } from '@/v4/useRouterV4'
 import { useCartStore } from '@/store/useCartStore'
+import { iniciarProgresso } from './progressoV4'
 
 export default function CarrinhoBotaoV4({ cor, fundo, borda, tamanho = 48 }: { cor: string; fundo: string; borda: string; tamanho?: number }) {
     const router = useRouter()
@@ -11,9 +12,9 @@ export default function CarrinhoBotaoV4({ cor, fundo, borda, tamanho = 48 }: { c
     return (
         <button
             type="button"
-            onClick={() => router.push('/homepage/itens')}
+            onClick={() => { iniciarProgresso(); router.push('/homepage/carrinho') }}
             aria-label={quantidade > 0 ? `Carrinho, ${quantidade} ${quantidade === 1 ? 'item' : 'itens'}` : 'Carrinho'}
-            className="relative flex-shrink-0 flex items-center justify-center rounded-2xl transition active:scale-95"
+            className="relative flex-shrink-0 flex items-center justify-center rounded-full transition active:scale-95"
             style={{ width: tamanho, height: tamanho, background: fundo, border: `1px solid ${borda}`, color: cor }}
         >
             <ShoppingCart size={20} strokeWidth={2} />

@@ -55,7 +55,7 @@ function Fileira({ children }: { children: React.ReactNode }) {
     return <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x pb-2 v4-rail">{children}</div>
 }
 
-export default function SearchV4({ value, onChange, exemplos }: { value: string; onChange: (v: string) => void; exemplos: Exemplos }) {
+export default function SearchV4({ value, onChange, exemplos, compacta = false }: { value: string; onChange: (v: string) => void; exemplos: Exemplos; compacta?: boolean }) {
     const claro = useTheme((s) => s.current) === 'claro-v4'
     const P = claro
         ? { fundo: '#ffffff', campo: '#f4f5f7', texto: '#0b0d10', suave: '#0b0d1014' }
@@ -169,6 +169,11 @@ export default function SearchV4({ value, onChange, exemplos }: { value: string;
     }
 
     const aberto = focado
+    // onde começa o painel de resultados: logo abaixo do campo (que fica no lugar)
+    const [topoPainel, setTopoPainel] = useState(0)
+    useLayoutEffect(() => {
+        if (aberto && labelRef.current) setTopoPainel(labelRef.current.getBoundingClientRect().bottom + 8)
+    }, [aberto])
 
     // a linha do campo desliza da posição antiga até a nova (abrir sobe, fechar desce), em vez de pular
     useLayoutEffect(() => {
@@ -191,11 +196,10 @@ export default function SearchV4({ value, onChange, exemplos }: { value: string;
     return (
         <>
             {/* espaço que o campo ocupa na página, para nada pular quando a busca abre */}
-            {aberto && <div className="h-14" aria-hidden="true" />}
-            <div ref={wrapRef} className={aberto ? 'fixed inset-x-0 top-0 z-[60] flex flex-col v4-busca-abrir' : 'relative'} style={aberto ? { background: P.fundo, bottom: 'calc(var(--staging-banner-h,0px) + 76px + env(safe-area-inset-bottom))' } : undefined}>
-                <div className={aberto ? 'px-4 pb-4' : ''} style={aberto ? { paddingTop: 'max(env(safe-area-inset-top), 14px)' } : undefined}>
-                    <label ref={labelRef} className="relative flex items-center gap-3 h-14 rounded-full px-5" style={{ background: P.campo, border: `2px solid ${LARANJA}` }}>
-                        <Search size={20} style={{ color: LARANJA }} />
+            <div ref={wrapRef} className="relative">
+                <div>
+                    <label ref={labelRef} className={`relative flex items-center rounded-full ${compacta ? 'gap-2 h-10 px-3.5' : 'gap-3 h-14 px-5'}`} style={{ background: P.campo, border: `${compacta ? 1.5 : 2}px solid ${LARANJA}`, ...(compacta && aberto ? { paddingRight: 6 } : {}) }}>
+                        <Search size={compacta ? 16 : 20} style={{ color: LARANJA }} />
                         <span className="relative flex-1 min-w-0 h-full">
                             <input
                                 ref={inputRef}
@@ -221,13 +225,15 @@ export default function SearchV4({ value, onChange, exemplos }: { value: string;
                             </button>
                         )}
                         {aberto && (
-                            <button onMouseDown={(e) => e.preventDefault()} onClick={() => inputRef.current?.blur()} className="text-[13px] font-bold pl-1" style={{ color: LARANJA }}>Cancelar</button>
+                            <button onMouseDown={(e) => e.preventDefault()} onClick={() => inputRef.current?.blur()} aria-label="Fechar busca" className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626', color: '#ffffff' }}>
+                                <X size={14} strokeWidth={3} />
+                            </button>
                         )}
                     </label>
                 </div>
 
                 {aberto && (
-                    <div onMouseDown={(e) => e.preventDefault()} className="flex-1 overflow-y-auto px-4 pb-10">
+                    <div onMouseDown={(e) => e.preventDefault()} className="fixed inset-x-0 z-[60] overflow-y-auto px-4 pb-10 v4-busca-abrir" style={{ top: topoPainel, background: P.fundo, bottom: 'calc(var(--staging-banner-h,0px) + 76px + env(safe-area-inset-bottom))' }}>
                         {termo.length >= 2 ? (
                             <>
                                 <p className="text-[15px] font-bold mb-3" style={{ color: P.texto }}>Resultados para “{termo}”</p>

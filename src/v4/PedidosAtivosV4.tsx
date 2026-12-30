@@ -104,7 +104,7 @@ export default function PedidosAtivosV4({ onPedidoAberto }: { onPedidoAberto?: (
             {/* Cliente: a corrida que pedi, com quem se candidatou */}
             {pedido && (() => {
                 const titulo = pedido.status === 'pending'
-                    ? (pedido.candidatos.length > 0 ? 'Escolha um motorista' : 'Buscando motorista')
+                    ? faseDoPedido(pedido).titulo
                     : pedido.started ? 'Em viagem' : pedido.arrived ? 'Motorista chegou' : pedido.enRoute ? 'Motorista a caminho' : 'Motorista aceito'
                 const cor = corDaFase(pedido)
                 const tp = textoSobre(cor)

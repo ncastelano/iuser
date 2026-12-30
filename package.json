@@ -96,6 +96,7 @@
     "test:review-prompt": "node --test scripts/test-review-prompt.mjs",
     "test:ride-places": "node --test scripts/test-ride-places.mjs",
     "test:driver-profile": "node --test scripts/test-driver-profile.mjs",
+    "test:direct-ride": "node --test scripts/test-direct-ride.mjs",
     "test:driver-call": "node --test scripts/test-driver-call.mjs",
     "test:order-payment": "node --test scripts/test-order-payment.mjs",
     "test:safe-redirect": "node --test scripts/test-safe-redirect.mjs",

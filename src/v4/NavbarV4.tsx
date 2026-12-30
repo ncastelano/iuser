@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useRouter } from '@/v4/useRouterV4'
-import { Search, MessageCircle, Package, User, Zap } from 'lucide-react'
+import { Search, MessageCircle, User, Zap } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useProfile } from '@/app/contexts/ProfileContext'
 import { useTheme } from '@/app/contexts/theme'
@@ -13,12 +13,11 @@ import type { ReactNode } from 'react'
 import MiniPlayerV4 from './MiniPlayerV4'
 import SacolaFaixaV4 from './SacolaFaixaV4'
 
-// Ordem da barra: Procurar, Conversas, Flash (no meio), Itens e, por último, o AVATAR (abre o menu de modos, como o "Eu" da v3).
+// Ordem da barra: Procurar, Conversas, Flash e, por último, o AVATAR (abre o menu de modos, como o "Eu" da v3). Itens saiu: o carrinho e o aviso ficam no topo da home.
 const ITENS = [
     { key: 'procurar', label: 'Procurar', href: '/homepage', icon: Search },
     { key: 'conversas', label: 'Conversas', href: '/homepage/conversas', icon: MessageCircle },
     { key: 'flash', label: 'Flash', href: '/homepage/flash', icon: Zap },
-    { key: 'itens', label: 'Itens', href: '/homepage/itens', icon: Package },
 ] as const
 
 // Cores da barra em cada tema

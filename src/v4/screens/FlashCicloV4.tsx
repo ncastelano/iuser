@@ -20,7 +20,7 @@ import { usePlayerStore } from '@/store/usePlayerStore'
 import { fetchAudioPreview } from '@/modules/digital/load'
 import { addComment, fetchComments, setFollowing, setLiked, shortCount, timeAgo, type FlashItem } from '@/modules/flash'
 import {
-    escolherProximo, fetchCycleConfig, fetchFlashById, fetchOrigem, fetchSlotItems, marcarCategoriaVista, posicoesParaBuscar,
+    escolherProximo, fetchCycleConfig, fetchFlashById, fetchOrigem, fetchSlotItems, marcarCategoriaVista, categoriaVistos, posicoesParaBuscar,
     type CycleEntry, type CycleItem, type CycleSettings, type CycleSlot, type Escolha,
 } from '@/modules/flashCycle'
 import { anotarVisto, lerVistos, marcarVisto as marcarNoVisto, temMarca, type VistoFlash } from '@/v4/flashHistorico'
@@ -44,6 +44,8 @@ type Acoes = {
     meuSlug: string | null; onInfoFlash: (id: string, editar: boolean) => void
     onProximo: () => void
     onEditarFlash: (item: CycleItem) => void
+    /** a postagem passou de 60% do tempo na tela: conta como vista nesta categoria */
+    onVisto: (entry: CycleEntry) => void
 }
 
 /** Modo do card: pessoa (seguir), loja (visitar) ou produto/publicação (curtir e comentar). */
@@ -214,7 +216,7 @@ function tipoDeVisita(slot: CycleSlot): VisitTarget {
     return m === 'flash' ? 'flash' : m === 'loja' ? 'store' : m === 'pessoa' ? 'profile' : 'product'
 }
 
-function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, comentandoAqui = false }: { entry: CycleEntry; contagem?: Contagem; acoes: Acoes; logado: boolean; ativo?: boolean; vistas?: number; comentandoAqui?: boolean }) {
+function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, comentandoAqui = false, visto = false }: { entry: CycleEntry; contagem?: Contagem; acoes: Acoes; logado: boolean; ativo?: boolean; vistas?: number; comentandoAqui?: boolean; visto?: boolean }) {
     // comentários abertos nesta postagem: ela dá voltas sem trocar; ao fechar, com 60% visto, segue ao acabar
     // postagem aberta direto (?de=, ex.: o flash que acabou de postar): não passa para outra sozinha ao acabar o tempo
     const fixa = entry.slot.key === 'de'
@@ -224,6 +226,8 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
     const travadoRef = useRef(comentandoAqui || fixa)
     travadoRef.current = comentandoAqui || fixa
     const progressoRef = useRef(0)
+    // já contou como visto nesta postagem (uma vez por postagem, ao passar de 60% do tempo)
+    const vistoRef = useRef(false)
     const voltarAoInicioRef = useRef(false)
     const abertoAntes = useRef(false)
     // os comentários foram abertos nesta postagem (a regra do chat só vale depois disso)
@@ -267,7 +271,7 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
         return () => { vivo = false }
     }, [ativo, item?.id, item?.who.slug]) // eslint-disable-line react-hooks/exhaustive-deps
     const videoUrl = item?.videoUrl ?? null
-    useEffect(() => { acabou.current = false; setPausado(false) }, [item?.key])
+    useEffect(() => { acabou.current = false; vistoRef.current = false; setPausado(false) }, [item?.key])
     // o progresso da postagem: a música ou o vídeo mandam; senão, 10 s
     useEffect(() => {
         if (!ativo || !item) { anelRef.current?.setAttribute('stroke-dashoffset', String(ANEL_VOLTA)); return }
@@ -290,6 +294,7 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
             if (faixa && st.ended && st.ended.id === faixa && st.ended.n > fimAntes) p = 1
             else if (v && v.duration > 0) p = Math.min(1, v.currentTime / v.duration)
             progressoRef.current = p
+            if (p >= 0.6 && !vistoRef.current && entry.item) { vistoRef.current = true; acoes.onVisto(entry) }
             // o anel enche e o número mostra os segundos que faltam (o tempo da própria postagem: vídeo, música ou o padrão)
             const totalMs = v && v.duration > 0 ? v.duration * 1000 : faixa && st.dur > 0 ? st.dur * 1000 : limite
             anelRef.current?.setAttribute('stroke-dashoffset', String(ANEL_VOLTA * (1 - p)))
@@ -347,6 +352,15 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
         return () => { vivo = false; obs.disconnect(); if (tocando) { const st = usePlayerStore.getState(); if (st.playing) st.toggle() } }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [musica?.ref, item?.key])
+    // a postagem da frente conta como visualizada (uma vez por sessão)
+    useEffect(() => {
+        const id = item?.id
+        if (!ativo || !id) return
+        const chave = `${tipoDeVisita(slot)}:${id}`
+        if (vistasNaSessao.has(chave)) return
+        vistasNaSessao.add(chave)
+        void registrarVisita(tipoDeVisita(slot), id, 'view', 'flash')
+    }, [ativo, item?.id]) // eslint-disable-line react-hooks/exhaustive-deps
     if (!item || !alvo) {
         return (
             <section style={{ position: 'relative', height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', background: '#111', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -358,22 +372,17 @@ function CicloCard({ entry, contagem, acoes, logado, ativo = false, vistas, come
     }
     const preco = item.price !== null && item.price !== undefined && Number(item.price) > 0 ? `R$ ${Number(item.price).toFixed(2).replace('.', ',')}` : null
     const dist = item.distanceKm !== null ? (item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)} m` : `${item.distanceKm.toFixed(1).replace('.', ',')} km`) : null
+    // a etiqueta da categoria: o nome inteiro (quebra de linha, sem reticências); o check fica do lado, fora da pílula
     const etiqueta = (
-        <span style={{ position: 'absolute', top: 14, left: 14, zIndex: 2, maxWidth: '40%', height: 28, padding: '0 12px', borderRadius: 999, background: ORANGE, color: '#fff', display: 'inline-flex', alignItems: 'center', fontSize: 12, fontWeight: 900, textTransform: 'uppercase', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{slot.title}</span>
+        <span style={{ position: 'absolute', top: 14, left: 14, zIndex: 2, display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: 'calc(100% - 28px)' }}>
+            <span style={{ padding: '6px 12px', borderRadius: 999, background: ORANGE, color: '#fff', display: 'inline-flex', alignItems: 'center', fontSize: 12, fontWeight: 900, textTransform: 'uppercase', lineHeight: 1.2, whiteSpace: 'normal', textAlign: 'left' }}>{slot.title}</span>
+            {visto && <span title="Você já viu esta postagem nesta categoria" aria-label="visto" style={{ width: 20, height: 20, borderRadius: '50%', background: '#22c55e', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 0 0 2px rgba(0,0,0,0.25)' }}><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>}
+        </span>
     )
 
     // o card de cada tipo recebe o link do próprio conteúdo no "Enviar"
     const acoesC: Acoes = { ...acoes, onEnviar: (a) => acoes.onEnviar(a, item.href) }
     const trilho = (denunciaOn: boolean) => <TrilhoAcoes alvo={alvo} modo={modo} acoes={acoesC} denuncia={denunciaOn} chegou={slot.kind === 'joined'} relogio={relogioRefs} />
-    // a postagem da frente conta como visualizada (uma vez por sessão)
-    useEffect(() => {
-        const id = item?.id
-        if (!ativo || !id) return
-        const chave = `${tipoDeVisita(slot)}:${id}`
-        if (vistasNaSessao.has(chave)) return
-        vistasNaSessao.add(chave)
-        void registrarVisita(tipoDeVisita(slot), id, 'view', 'flash')
-    }, [ativo, item?.id]) // eslint-disable-line react-hooks/exhaustive-deps
     const imagemDeFundo = item.imageUrl || capa
     const fundo = imagemDeFundo
         ? <img src={imagemDeFundo} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -889,34 +898,37 @@ type Estado = {
     recentes: CycleEntry[]
     origem: { lat: number; lng: number } | null
     ocupado: boolean
-    /** categorias que já esgotaram o que a pessoa ainda não viu e agora recomeçam do começo (ignoram o histórico de vistos) */
-    ignora: Record<string, boolean>
-    /** o que cada categoria mostrou nesta passada: quando ela recomeça, só essas marcas saem */
-    marcas: Record<string, string[]>
+    /** primeira passada: nada se repete e o que a pessoa já viu (60%) não volta. Depois que TODAS as categorias
+     *  acabaram o que era novo, o feed recomeça (ignoraTudo = true) e aí os itens podem voltar, já com o check verde. */
+    ignoraTudo: boolean
 }
 
-/** Marca o item como mostrado nesta categoria (e no destino dele), para ele não voltar nesta passada. */
-function marcarMostrado(e: Estado, slotKey: string, item: CycleItem) {
+/** Marca o item como mostrado nesta passada (e no destino dele), para ele não voltar antes de todas as categorias acabarem. */
+function marcarMostrado(e: Estado, item: CycleItem) {
     e.mostrados.add(item.key)
-    e.marcas[slotKey] = [...(e.marcas[slotKey] || []), item.key]
-    if (item.id) { e.mostrados.add(item.id); e.marcas[slotKey].push(item.id) }
+    if (item.id) e.mostrados.add(item.id)
 }
 
-/**
- * Busca os itens de uma categoria. Quando ela não tem mais nada que a pessoa ainda não viu, a PRÓPRIA categoria
- * recomeça do começo (do mais novo) — as outras não mudam. Assim, ao voltar à categoria, aparece a próxima pessoa.
- */
+/** O que ainda pode ser mostrado: sem o que já apareceu nesta passada e sem o mesmo item repetido na própria busca. */
+function livres(e: Estado, itens: CycleItem[]): CycleItem[] {
+    const vistos = new Set<string>()
+    return itens.filter((i) => {
+        if (e.mostrados.has(i.key) || (i.id && e.mostrados.has(i.id))) return false
+        if (vistos.has(i.key) || (i.id && vistos.has(i.id))) return false
+        vistos.add(i.key); if (i.id) vistos.add(i.id)
+        return true
+    })
+}
+
+/** Busca os itens de uma categoria, excluindo o que já foi mostrado nesta passada. */
 async function buscarCategoria(e: Estado, s: CycleSlot, userId: string | null): Promise<CycleItem[]> {
-    const r = await fetchSlotItems(s, Array.from(e.mostrados).slice(-5000), e.lojaAnterior, e.origem, userId, !!e.ignora[s.key])
-    if (r.length || e.ignora[s.key]) return r
-    for (const k of e.marcas[s.key] || []) e.mostrados.delete(k)
-    e.marcas[s.key] = []
-    e.ignora[s.key] = true
-    return fetchSlotItems(s, Array.from(e.mostrados).slice(-5000), e.lojaAnterior, e.origem, userId, true)
+    return livres(e, await fetchSlotItems(s, Array.from(e.mostrados).slice(-5000), e.lojaAnterior, e.origem, userId, e.ignoraTudo))
 }
 
 /** Escolhe a próxima posição; busca os itens das posições vazias quando preciso. */
 async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
+    // o que já ficou na fila mas foi mostrado (ou repetido) sai da fila: senão a categoria parece vazia sem estar
+    for (const s of e.slots) if (e.buffers[s.key]?.length) e.buffers[s.key] = livres(e, e.buffers[s.key])
     const decide = (ignorarJanelas = false) => escolherProximo({
         slots: e.slots, buffers: e.buffers, feitas: e.feitas, cursor: e.cursor, ultimo: e.ultimo,
         recentes: e.recentes, settings: e.settings!, mostrados: e.mostrados, ignorarJanelas, rodada: e.rodada,
@@ -934,6 +946,13 @@ async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
     }
     // nada que passe nas janelas: ainda há coisa NÃO vista? então mostra a próxima (a mesma pessoa pode voltar, o item não)
     if (!escolha) escolha = decide(true)
+    // só sobrou a mesma categoria da última postagem: a regra "não repetir a categoria seguida" não pode esconder o que resta
+    if (!escolha && e.settings?.no_same_kind_in_row) {
+        escolha = escolherProximo({
+            slots: e.slots, buffers: e.buffers, feitas: e.feitas, cursor: e.cursor, ultimo: e.ultimo,
+            recentes: e.recentes, settings: { ...e.settings, no_same_kind_in_row: false }, mostrados: e.mostrados, ignorarJanelas: true, rodada: e.rodada,
+        })
+    }
     return escolha
 }
 
@@ -953,6 +972,17 @@ export default function FlashCicloV4() {
     const router = useRouter()
     const { userId, profileSlug: meuSlug } = useProfile()
     const [entries, setEntries] = useState<CycleEntry[]>([])
+    // o que a pessoa já viu (passou de 60%) em cada categoria: vem do banco e cresce ao vivo; vale só dentro da categoria
+    const [vistosCat, setVistosCat] = useState<Set<string>>(new Set())
+    const categoriasLidas = useRef<Set<string>>(new Set())
+    useEffect(() => {
+        for (const en of entries) {
+            const kind = en.slot.kind
+            if (!en.item || categoriasLidas.current.has(kind)) continue
+            categoriasLidas.current.add(kind)
+            void categoriaVistos(kind).then((keys) => setVistosCat((p) => { const n = new Set(p); for (const k of keys) n.add(`${kind}|${k}`); return n }))
+        }
+    }, [entries])
     const [pronto, setPronto] = useState(false)
     const [fimDoCiclo, setFimDoCiclo] = useState(false)
     const [contagens, setContagens] = useState<Record<string, Contagem>>({})
@@ -993,7 +1023,7 @@ export default function FlashCicloV4() {
     const ultimoVisto = useRef<string | null>(null)
     const estado = useRef<Estado>({
         slots: [], settings: null, buffers: {}, feitas: new Set(), mostrados: new Set(), rodada: new Set(), posRodada: 0, cursor: 0, ultimo: null,
-        lojaAnterior: null, recentes: [], origem: null, ocupado: false, ignora: {}, marcas: {},
+        lojaAnterior: null, recentes: [], origem: null, ocupado: false, ignoraTudo: false,
     })
     const scroller = useRef<HTMLDivElement>(null)
     // qual postagem está na tela, e a barra do topo que mostra o progresso dela
@@ -1023,7 +1053,7 @@ export default function FlashCicloV4() {
         }
         const [item] = e.buffers[chave].splice(0, 1)
         if (!item) return null
-        marcarMostrado(e, chave, item)
+        marcarMostrado(e, item)
         return item
     }
     // para o lado: anda pelas postagens da mesma categoria (as já vistas nesta sessão e a próxima)
@@ -1189,13 +1219,23 @@ export default function FlashCicloV4() {
         const novos: CycleEntry[] = []
         try {
             for (let i = 0; i < qtd; i++) {
-                const escolha = await procurar(e, userId || null)
+                let escolha = await procurar(e, userId || null)
+                if (!escolha && !e.ignoraTudo) {
+                    // todas as categorias acabaram o que a pessoa ainda não viu: o feed recomeça do começo (agora com check verde)
+                    e.ignoraTudo = true
+                    e.mostrados = new Set()
+                    e.rodada = new Set()
+                    e.posRodada = 0
+                    e.feitas = new Set()
+                    e.buffers = {}
+                    escolha = await procurar(e, userId || null)
+                }
                 if (!escolha) break // nenhuma categoria tem item agora: espera o próximo pedido de mais posições
                 let entrada: CycleEntry
                 if (escolha.tipo === 'item') {
                     const [item] = e.buffers[escolha.slot.key].splice(escolha.indice, 1)
                     entrada = { slot: escolha.slot, item }
-                    marcarMostrado(e, escolha.slot.key, item)
+                    marcarMostrado(e, item)
                     // rodada: uma volta pelas posições; ao completar, a rodada recomeça
                     e.rodada.add(item.key)
                     if (item.id) e.rodada.add(item.id)
@@ -1244,13 +1284,15 @@ export default function FlashCicloV4() {
         try {
             const bruto = sessionStorage.getItem(FEED_GUARDADO)
             if (!bruto) return
-            const salvo = JSON.parse(bruto) as { t: number; idx: number; entries: CycleEntry[] }
+            const salvo = JSON.parse(bruto) as { t: number; idx: number; fase?: boolean; entries: CycleEntry[] }
             if (!salvo.entries?.length || Date.now() - salvo.t > 10 * 60 * 1000) return
             const e = estado.current
             for (const en of salvo.entries) {
                 if (en.item) { e.mostrados.add(en.item.key); if (en.item.id) e.mostrados.add(en.item.id) }
             }
             e.recentes = salvo.entries.slice(-60)
+            // o feed salvo na 1ª passada continua na 1ª passada: o check só vale depois que o iUser inteiro acabou o novo
+            e.ignoraTudo = !!salvo.fase
             setEntries(salvo.entries)
             setAtivoIdx(salvo.idx)
             posicaoPendente.current = salvo.idx
@@ -1267,7 +1309,7 @@ export default function FlashCicloV4() {
     // guarda a postagem da vez para o voltar
     useEffect(() => {
         if (!entries.length) return
-        try { sessionStorage.setItem(FEED_GUARDADO, JSON.stringify({ t: Date.now(), idx: ativoIdx, entries: entries.slice(0, 40) })) } catch { /* cheio: segue sem guardar */ }
+        try { sessionStorage.setItem(FEED_GUARDADO, JSON.stringify({ t: Date.now(), idx: ativoIdx, fase: estado.current.ignoraTudo, entries: entries.slice(0, 40) })) } catch { /* cheio: segue sem guardar */ }
     }, [entries, ativoIdx])
 
     // curtidas, comentários e se eu curti: publicações (likes/comments), flashes (flashes + flash_likes) e lojas (get_store_social)
@@ -1368,7 +1410,6 @@ export default function FlashCicloV4() {
         if (!item || item.key === ultimoVisto.current) return
         ultimoVisto.current = item.key
         // o cartão apareceu na tela: a categoria dele não mostra mais esse item (guardado no banco)
-        void marcarCategoriaVista(entrada.slot.kind, [item.key])
         anotarVisto(userId || null, { key: item.key, title: item.title, href: item.href, who: item.store?.name || item.who.name || '', tipo: entrada?.slot.kind })
         // o que apareceu na tela conta como visita (origem: flash)
         const alvo = tipoDoCartao(item)
@@ -1507,6 +1548,7 @@ export default function FlashCicloV4() {
                             meuSlug: meuSlug || null,
                             onInfoFlash: (id) => router.push(`/homepage/flash/${id}`),
                             onEditarFlash: (it) => setEditarFlash({ id: it.id as string, texto: it.text || it.title, midia: it.imageUrl, stickers: it.stickers ?? [] }),
+                            onVisto: (en) => { const it = en.item; if (!it) return; void marcarCategoriaVista(en.slot.kind, [it.key]); setVistosCat((p) => new Set(p).add(`${en.slot.kind}|${it.key}`)) },
                         }
                         // só a vizinhança da postagem da vez fica montada (vídeo, música e imagens não pesam fora dela)
                         if (Math.abs(i - ativoIdx) > 2) return <div key={`fora-${i}`} aria-hidden style={{ height: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always' }} />
@@ -1514,7 +1556,7 @@ export default function FlashCicloV4() {
                             <CicloCard key={`${i}-${e.slot.key}-${visivel.item?.key || 'vazia'}`} entry={visivel}
                                 contagem={visivel.item?.id ? contagens[visivel.item.id] : undefined} acoes={acoes} logado={!!userId} ativo={i === ativoIdx}
                                 vistas={visivel.item?.id ? visitas[visivel.item.id] : undefined}
-                                comentandoAqui={!!comentando && comentando.id === visivel.item?.id} />
+                                comentandoAqui={!!comentando && comentando.id === visivel.item?.id} visto={estado.current.ignoraTudo && vistosCat.has(`${visivel.slot.kind}|${visivel.item?.key}`)} />
                         )
                     })}
                 </div>

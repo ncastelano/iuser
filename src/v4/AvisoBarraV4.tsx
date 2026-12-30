@@ -21,6 +21,7 @@ function acaoDaCorrida(c: Corrida): { texto: string; cor: string; Icone: LucideI
     if (c.arrived) return { texto: 'Seu motorista chegou', cor: corDaFase(c), Icone: Car }
     if (c.enRoute) return { texto: 'Motorista a caminho', cor: corDaFase(c), Icone: Car }
     if (c.status === 'accepted') return { texto: 'Motorista escolhido, chegando em breve', cor: corDaFase(c), Icone: Car }
+    if (c.direta) return { texto: c.direta === 'called' ? 'Chamando o carro: aguardando o motorista' : c.direta === 'declined' ? 'O carro não pode vir: escolha outro' : 'Aguardando um motorista aceitar', cor: corDaFase(c), Icone: Car }
     const n = c.candidatos.length
     return { texto: n === 0 ? 'Buscando um motorista' : n === 1 ? '1 motorista se candidatou: escolha' : `${n} motoristas se candidataram: escolha`, cor: corDaFase(c), Icone: Car }
 }
