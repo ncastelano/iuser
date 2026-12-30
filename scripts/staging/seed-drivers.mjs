@@ -49,6 +49,11 @@ for (const d of DRIVERS) ids[d.slug] = await ensureUser(`${d.slug}@staging.iuser
 await upsert('profiles', DRIVERS.map((d) => ({ id: ids[d.slug], name: d.name, profileSlug: `motorista-${d.slug}`, email: `${d.slug}@staging.iuser.test`, is_active: true })), 'id')
 await upsert('driver_vehicles', DRIVERS.map((d) => ({ driver_id: ids[d.slug], vehicle_kind: d.kind, services: [] /* comodidades (ar_condicionado, wifi...), não tipos de corrida */ })), 'driver_id,vehicle_kind')
 
+// Pix para receber: obrigatório para aparecer a quem pede corrida (migration ...254)
+await upsert('driver_payout_keys', DRIVERS.map((d, i) => ({ driver_id: ids[d.slug], pix_key_type: 'phone', pix_key: `6999900010${i}` })), 'driver_id')
+const disponiveis = await api('POST', '/rest/v1/rpc/get_active_plan_grants', { p_user_id: ids['carro-1'] }).catch((e) => e.message)
+console.log('plano do carro-1:', JSON.stringify(disponiveis))
+
 let tick = 0
 async function refresh() {
     tick++

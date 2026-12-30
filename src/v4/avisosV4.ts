@@ -109,6 +109,8 @@ export function caminhoV4(path: string | null | undefined): string | null {
         else if (!q.get('aba')) q.set('aba', 'solicitacoes')
         return '/homepage' + base + (q.toString() ? '?' + q.toString() : '')
     }
+    // objeto e animal ainda são pedidos na tela antiga (a nova leva só pessoas)
+    if (/^\/pedir-motorista\?(.*&)?tipo=(objeto|animal)(&|$)/.test(path)) return path
     for (const [de, para] of PARA_V4) {
         if (path === de || path.startsWith(de + '?') || path.startsWith(de + '/') || (de.endsWith('/') && path.startsWith(de))) return para + path.slice(de.length)
     }

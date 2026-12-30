@@ -17,6 +17,7 @@ import { ThemeColorSync } from '@/components/ThemeColorSync'
 import { RideAcceptedDialog } from '@/components/RideAcceptedDialog'
 import { DriverLiveLocationBroadcaster } from '@/components/DriverLiveLocationBroadcaster'
 import { DriverRideAlertListener } from '@/components/DriverRideAlertListener'
+import JanelaChamadasV4 from '@/v4/telas/JanelaChamadasV4'
 import { IslandToastFallback } from '@/components/IslandToastFallback'
 import { SystemEventsListener } from '@/components/SystemEventsListener'
 import MorfoCorridaV4 from '@/v4/MorfoCorridaV4'
@@ -73,6 +74,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <RideAcceptedDialog />
         <DriverLiveLocationBroadcaster />
         <DriverRideAlertListener />
+        <JanelaChamadasV4 />
         <PwaCleanup />
         <PwaInstallPrompt />
         <ShareDialogHost />

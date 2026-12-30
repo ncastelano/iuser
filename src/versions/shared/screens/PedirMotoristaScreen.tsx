@@ -1018,7 +1018,7 @@ export default function PedirMotoristaScreen() {
     useEffect(() => {
         const params = new URLSearchParams(window.location.search)
         const tipo = params.get('tipo')
-        if (tipo === 'pessoa' || tipo === 'objeto') {
+        if (tipo === 'pessoa' || tipo === 'objeto' || tipo === 'animal') {
             setRequestFor(tipo)
             setStep('where')
         }
@@ -1370,6 +1370,8 @@ export default function PedirMotoristaScreen() {
 
     // ===== NAVEGAÇÃO ENTRE ETAPAS =====
     const handleSelectType = (type: RequestFor) => {
+        // corrida de pessoa é na tela nova (preço fechado)
+        if (type === 'pessoa') { router.push('/homepage/pedir-motorista'); return }
         setRequestFor(type)
     }
 
@@ -1679,7 +1681,7 @@ export default function PedirMotoristaScreen() {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) {
             saveRideDraft(buildDraftPayload())
-            router.push(`/login?redirect=${encodeURIComponent('/pedir-motorista')}`)
+            router.push(`/login?redirect=${encodeURIComponent(`/pedir-motorista?tipo=${requestFor === 'animal' ? 'animal' : 'objeto'}`)}`)
             return
         }
         if (!origin.address.trim() || !destination.address.trim()) {

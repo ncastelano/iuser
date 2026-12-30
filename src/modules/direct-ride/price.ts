@@ -14,6 +14,8 @@ export interface CarOffer {
     /** a selfie do motorista, SÓ quando ele permitiu mostrar o rosto */
     facePhotoPath: string | null
     ratingAvg: number | null; ratingCount: number; rides: number; etaMin: number; price: number; modeLabel: string
+    /** o que o veículo oferece (lib/driverServices) e se tem cadeirinha */
+    services: string[]; babySeat: boolean
 }
 export interface TripInput { origin: { lat: number; lng: number }; km: number; minutes: number }
 
@@ -51,7 +53,7 @@ export async function carOffers(admin: SupabaseClient, trip: TripInput, kinds: K
     // livres, com plano e sem dívida: a mesma regra que o banco cobra no aceite, para não oferecer carro que não pode vir
     const [{ data: livres, error: e2 }, { data: vehicles, error: e3 }] = await Promise.all([
         admin.rpc('direct_available_drivers', { p_drivers: ids }),
-        admin.from('driver_vehicles').select('driver_id, vehicle_kind, car_brand, car_model, car_color, car_photo_url, driver_photo_url').in('driver_id', ids).in('vehicle_kind', kinds),
+        admin.from('driver_vehicles').select('driver_id, vehicle_kind, car_brand, car_model, car_color, car_photo_url, driver_photo_url, services, has_baby_seat').in('driver_id', ids).in('vehicle_kind', kinds),
     ])
     if (e2 || e3) throw e2 || e3
     const livre = new Set(((livres || []) as { driver_id: string }[]).map((x) => x.driver_id))
@@ -61,7 +63,8 @@ export async function carOffers(admin: SupabaseClient, trip: TripInput, kinds: K
         for (const v of ((vehicles || []) as any[]).filter((x) => x.driver_id === p.driver_id)) {
             const c = priceRow(p, v.vehicle_kind, trip, s)
             if (c) base.push({ driverId: p.driver_id, vehicleKind: v.vehicle_kind, carBrand: v.car_brand ?? null, carModel: v.car_model ?? null, carColor: v.car_color ?? null,
-                carPhotoPath: v.car_photo_url ?? null, facePhotoPath: p.show_face_to_passenger && v.driver_photo_url ? v.driver_photo_url : null, ...c })
+                carPhotoPath: v.car_photo_url ?? null, facePhotoPath: p.show_face_to_passenger && v.driver_photo_url ? v.driver_photo_url : null,
+                services: Array.isArray(v.services) ? v.services : [], babySeat: v.has_baby_seat === true, ...c })
         }
     }
     const lista = base.sort((a, b) => a.etaMin - b.etaMin).slice(0, MAX_CARS)

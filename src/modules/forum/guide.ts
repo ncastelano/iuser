@@ -128,7 +128,8 @@ export const GUIDE: GuideGroup[] = [
                 rules: [
                     'Nenhuma corrida sai por menos de R$ 8 nem por menos de R$ 40 por hora de trabalho do motorista.',
                     'A espera custa R$ 3,00 (cobre 3 minutos) e depois R$ 0,60 por minuto, paga junto com a corrida.',
-                    'O valor é fechado para o trajeto. Só aumenta se você pedir uma espera ou parada durante a corrida.',
+                    'Ninguém aceitou? Escolha outro carro, aumente o valor ou deixe subir sozinho: R$ 2 a cada 30 segundos, até o limite que você escolher.',
+                    'Depois que o motorista aceita, o valor fica fechado para o trajeto. Só aumenta se você pedir uma espera ou parada durante a corrida.',
                     'O nome e a placa do motorista só aparecem depois que ele aceita.',
                     'Com a corrida em andamento, um botão colorido flutuante fica à vista em todas as telas: arraste para o canto que preferir e toque para voltar à corrida. A cor muda com a etapa (rosa = motorista aceito).',
                 ],

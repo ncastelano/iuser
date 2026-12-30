@@ -103,12 +103,12 @@ function BandeiraChegada() {
     )
 }
 // a corrida pedida: uma lista de colunas só, para toda leitura saber se ela é de preço fechado
-const CAMPOS = 'id, ride_type, origin_address, destination_address, origin_lat, origin_lng, destination_lat, destination_lng, status, cancelled_by, driver_en_route, driver_arrived_at, ride_started_at, driver_id, share_token, direct_state, direct_price, direct_set_at, direct_reason, preferred_driver_id, vehicle_type, payment_method, agreed_price'
+const CAMPOS = 'id, ride_type, origin_address, destination_address, origin_lat, origin_lng, destination_lat, destination_lng, status, cancelled_by, driver_en_route, driver_arrived_at, ride_started_at, driver_id, share_token, direct_state, direct_price, direct_set_at, direct_reason, direct_auto_max, direct_auto_at, preferred_driver_id, vehicle_type, payment_method, agreed_price'
 type Ativa = {
     id: string; ride_type?: string | null; origin_address: string; destination_address: string; status: string; cancelled_by?: string | null
     driver_en_route?: boolean; driver_arrived_at?: string | null; ride_started_at?: string | null; driver_id?: string | null; share_token?: string | null
     origin_lat?: number | null; origin_lng?: number | null; destination_lat?: number | null; destination_lng?: number | null
-    direct_state?: string | null; direct_price?: number | null; direct_set_at?: string | null; direct_reason?: string | null; preferred_driver_id?: string | null
+    direct_state?: string | null; direct_price?: number | null; direct_set_at?: string | null; direct_reason?: string | null; direct_auto_max?: number | null; direct_auto_at?: string | null; preferred_driver_id?: string | null
     vehicle_type?: string | null; payment_method?: string | null; agreed_price?: number | null
     direct_car?: { driverId: string; label: string } | null
 }
@@ -680,7 +680,19 @@ export default function PedirMotoristaV4() {
     useEffect(() => {
         try {
             const guardado = sessionStorage.getItem(RASCUNHO)
-            if (!guardado) return
+            if (!guardado) {
+                // destino (e partida) que vieram no link: /pedir-motorista?destino=&lat=&lng=&origem=&origem_lat=&origem_lng=
+                const q = new URLSearchParams(window.location.search)
+                const doLink = (nome: string, lat: string, lng: string): Lugar | null => {
+                    const l = { address: (q.get(nome) ?? '').trim().slice(0, 300), lat: q.get(lat) ? Number(q.get(lat)) : null, lng: q.get(lng) ? Number(q.get(lng)) : null }
+                    return l.address && temPonto(l) ? l : null
+                }
+                const d = doLink('destino', 'lat', 'lng'), o = doLink('origem', 'origem_lat', 'origem_lng')
+                if (d) setChegada(d)
+                if (o) setPartida(o)
+                if (d || o) irPara(proximaEtapa('recado', { chegada: !!d, partida: !!o, veiculo: false, pagamento: false }))
+                return
+            }
             sessionStorage.removeItem(RASCUNHO)
             const g = JSON.parse(guardado)
             setPartida(g.partida ?? null); setChegada(g.chegada ?? null); setVeiculo(g.veiculo ?? null); setPagamento(g.pagamento ?? null); setRecado(g.recado ?? '')
@@ -763,6 +775,31 @@ export default function PedirMotoristaV4() {
         void postar('/api/rides/direct-notify', { rideId: ativa.id })
     }
 
+    // sobe sozinho até o limite que a pessoa escolheu (o banco é quem sobe e quem garante o limite)
+    const ligarAutomatico = async (limite: number) => {
+        if (!ativa) return
+        setEnviando(true)
+        const { data, error } = await supabase.rpc('start_direct_auto', { p_ride: ativa.id, p_max: limite })
+        setEnviando(false)
+        window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))
+        if (error || !data?.ok) {
+            const motivo: Record<string, string> = { must_increase: 'O limite precisa ser maior que o valor atual.', too_high: 'Esse limite passou do máximo para esta corrida.', still_calling: 'Espere a resposta do carro chamado.', closed: 'Este pedido já foi encerrado.' }
+            toast.error(motivo[data?.error] ?? 'Não deu para ligar o aumento automático agora')
+            return
+        }
+        setTrocando(false)
+        toast.success('Aumento automático ligado', { description: `Vai até ${reais(limite)}. Você pode parar quando quiser.` })
+        void postar('/api/rides/direct-notify', { rideId: ativa.id })
+    }
+    const pararAutomatico = async () => {
+        if (!ativa) return
+        setEnviando(true)
+        const { data, error } = await supabase.rpc('stop_direct_auto', { p_ride: ativa.id })
+        setEnviando(false)
+        window.dispatchEvent(new Event(RIDE_CHANGED_EVENT))
+        if (error || !data?.ok) toast.error('Não deu para parar agora. Tente de novo.')
+    }
+
     // o carro da chamada direta: ao recarregar a página ele volta pelo servidor (o passageiro vê o carro, não o nome)
     const carroChamado = ativa?.direct_state === 'called' ? ativa.preferred_driver_id ?? null : null
     const carroConhecido = ativa?.direct_car?.driverId ?? null
@@ -814,6 +851,10 @@ export default function PedirMotoristaV4() {
             if (novo.status !== 'pending') return
             // o tempo do motorista acabou: o banco confere e devolve a escolha à pessoa (sem esperar a rotina de 1 em 1 minuto)
             if (novo.direct_state === 'called' && novo.direct_set_at && Date.now() - Date.parse(novo.direct_set_at) > 59_000) {
+                await supabase.rpc('check_my_direct_call', { p_ride: ativaId })
+            }
+            // aumento automático: na hora de subir, o banco sobe (com a tela fechada, a rotina de 1 em 1 minuto continua)
+            if (novo.direct_state === 'open' && novo.direct_auto_at && Date.now() >= Date.parse(novo.direct_auto_at)) {
                 await supabase.rpc('check_my_direct_call', { p_ride: ativaId })
             }
             if (!novo.direct_state) { const lista = await candidatosDaCorrida(ativaId); if (vivo) setCandidatos(lista) }
@@ -1170,7 +1211,7 @@ export default function PedirMotoristaV4() {
                                             tipo={VEICULOS.some((v) => v.id === ativa.vehicle_type) ? (ativa.vehicle_type as string) : 'carro'} busy={enviando} onEscolher={trocarCarro} onVoltar={() => setTrocando(false)} />
                                     </div>
                                 )
-                                return <ChamadaDireta ride={ativa} carro={ativa.direct_car && ativa.direct_car.driverId === ativa.preferred_driver_id ? ativa.direct_car.label : null} cor={cor} busy={enviando} podeTrocar={podeTrocar} onAumentar={aumentarValor} onOutroCarro={() => setTrocando(true)} />
+                                return <ChamadaDireta ride={ativa} carro={ativa.direct_car && ativa.direct_car.driverId === ativa.preferred_driver_id ? ativa.direct_car.label : null} cor={cor} busy={enviando} podeTrocar={podeTrocar} onAumentar={aumentarValor} onAutomatico={ligarAutomatico} onPararAutomatico={pararAutomatico} onOutroCarro={() => setTrocando(true)} />
                             })()}
                             {ativa.status === 'pending' && !ativa.direct_state && candidatos.length > 0 && (
                                     <div className="flex gap-3 overflow-x-auto px-1 py-4 -mx-1" style={{ scrollbarWidth: 'none' }}>
@@ -1357,6 +1398,9 @@ export default function PedirMotoristaV4() {
                                 <div className="flex items-center justify-center gap-6 flex-wrap">
                                     <button type="button" onClick={usarGps} disabled={resolvendo} className="text-[13px] font-bold underline underline-offset-4 disabled:opacity-60" style={{ color: LARANJA }}>{resolvendo ? 'Localizando…' : 'Minha localização'}</button>
                                     <button type="button" onClick={() => { marcandoRef.current = true; setMarcando(true) }} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Marcar no mapa</button>
+                                    {etapa === 'chegada' && !chegada && (
+                                        <button type="button" onClick={() => router.push('/pedir-motorista?tipo=objeto')} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Enviar objeto ou animal</button>
+                                    )}
                                     {jaRespondido && !pronto && (
                                         <button type="button" onClick={() => proxima(etapa)} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Manter {curto((etapa === 'partida' ? partida : chegada)?.address).slice(0, 24)}</button>
                                     )}
