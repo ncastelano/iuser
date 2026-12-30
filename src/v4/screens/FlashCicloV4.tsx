@@ -889,8 +889,30 @@ type Estado = {
     recentes: CycleEntry[]
     origem: { lat: number; lng: number } | null
     ocupado: boolean
-    /** quantas vezes o iUser já foi percorrido do começo: a partir da 1ª volta o histórico de vistos é ignorado */
-    volta: number
+    /** categorias que já esgotaram o que a pessoa ainda não viu e agora recomeçam do começo (ignoram o histórico de vistos) */
+    ignora: Record<string, boolean>
+    /** o que cada categoria mostrou nesta passada: quando ela recomeça, só essas marcas saem */
+    marcas: Record<string, string[]>
+}
+
+/** Marca o item como mostrado nesta categoria (e no destino dele), para ele não voltar nesta passada. */
+function marcarMostrado(e: Estado, slotKey: string, item: CycleItem) {
+    e.mostrados.add(item.key)
+    e.marcas[slotKey] = [...(e.marcas[slotKey] || []), item.key]
+    if (item.id) { e.mostrados.add(item.id); e.marcas[slotKey].push(item.id) }
+}
+
+/**
+ * Busca os itens de uma categoria. Quando ela não tem mais nada que a pessoa ainda não viu, a PRÓPRIA categoria
+ * recomeça do começo (do mais novo) — as outras não mudam. Assim, ao voltar à categoria, aparece a próxima pessoa.
+ */
+async function buscarCategoria(e: Estado, s: CycleSlot, userId: string | null): Promise<CycleItem[]> {
+    const r = await fetchSlotItems(s, Array.from(e.mostrados).slice(-5000), e.lojaAnterior, e.origem, userId, !!e.ignora[s.key])
+    if (r.length || e.ignora[s.key]) return r
+    for (const k of e.marcas[s.key] || []) e.mostrados.delete(k)
+    e.marcas[s.key] = []
+    e.ignora[s.key] = true
+    return fetchSlotItems(s, Array.from(e.mostrados).slice(-5000), e.lojaAnterior, e.origem, userId, true)
 }
 
 /** Escolhe a próxima posição; busca os itens das posições vazias quando preciso. */
@@ -903,24 +925,20 @@ async function procurar(e: Estado, userId: string | null): Promise<Escolha> {
     for (let tent = 0; !escolha && tent < 3; tent++) {
         const faltam = posicoesParaBuscar(e.slots, e.buffers, e.feitas)
         if (!faltam.length) break
-        // TODO o que já foi mostrado nesta volta vai ao banco (antes só os últimos 400: o banco devolvia coisa antiga de novo)
-        const mostrados = Array.from(e.mostrados).slice(-5000)
         await Promise.all(faltam.map(async (s) => {
-            const r = await fetchSlotItems(s, mostrados, e.lojaAnterior, e.origem, userId, e.volta > 0)
+            const r = await buscarCategoria(e, s, userId)
             if (!r.length) e.feitas.add(s.key)
             e.buffers[s.key] = r
         }))
         escolha = decide()
     }
     // nada que passe nas janelas: ainda há coisa NÃO vista? então mostra a próxima (a mesma pessoa pode voltar, o item não)
-    // só quando não sobra nada não visto o feed termina (aviso "você viu tudo", em maisUm)
     if (!escolha) escolha = decide(true)
     return escolha
 }
 
-/** Fim do ciclo: não recomeça. O que já foi visto fica guardado no banco por categoria; quando não sobra nada, mostra "você viu tudo". */
+/** Fim do ciclo: não existe mais. Cada categoria recomeça sozinha quando esgota (o feed nunca mostra "você viu tudo"). */
 const FIM_KEY = 'viu-tudo'
-const FIM_SLOT: CycleSlot = { position: 0, key: FIM_KEY, title: 'Você viu tudo do iUser', reason: '', kind: 'flash' }
 
 /** O que um cartão do feed é (para o mapa de visitas): flash, produto, loja ou perfil. */
 function tipoDoCartao(item: { id: string | null; href: string; store: unknown }): { tipo: 'flash' | 'product' | 'store' | 'profile'; id: string } | null {
@@ -975,7 +993,7 @@ export default function FlashCicloV4() {
     const ultimoVisto = useRef<string | null>(null)
     const estado = useRef<Estado>({
         slots: [], settings: null, buffers: {}, feitas: new Set(), mostrados: new Set(), rodada: new Set(), posRodada: 0, cursor: 0, ultimo: null,
-        lojaAnterior: null, recentes: [], origem: null, ocupado: false, volta: 0,
+        lojaAnterior: null, recentes: [], origem: null, ocupado: false, ignora: {}, marcas: {},
     })
     const scroller = useRef<HTMLDivElement>(null)
     // qual postagem está na tela, e a barra do topo que mostra o progresso dela
@@ -1000,13 +1018,12 @@ export default function FlashCicloV4() {
         if (!entrada?.slot) return null
         const chave = entrada.slot.key
         if (!e.buffers[chave]?.length) {
-            const novos = await fetchSlotItems(entrada.slot, [...e.mostrados], e.lojaAnterior, e.origem, userId || null, e.volta > 0)
+            const novos = await buscarCategoria(e, entrada.slot, userId || null)
             e.buffers[chave] = [...(e.buffers[chave] || []), ...novos.filter((n) => !e.mostrados.has(n.key) && !(n.id && e.mostrados.has(n.id)))]
         }
         const [item] = e.buffers[chave].splice(0, 1)
         if (!item) return null
-        e.mostrados.add(item.key)
-        if (item.id) e.mostrados.add(item.id)
+        marcarMostrado(e, chave, item)
         return item
     }
     // para o lado: anda pelas postagens da mesma categoria (as já vistas nesta sessão e a próxima)
@@ -1172,24 +1189,13 @@ export default function FlashCicloV4() {
         const novos: CycleEntry[] = []
         try {
             for (let i = 0; i < qtd; i++) {
-                let escolha = await procurar(e, userId || null)
-                if (!escolha) {
-                    // acabou o que a pessoa ainda não viu: o iUser recomeça do começo (nunca mostra "você viu tudo")
-                    e.volta += 1
-                    e.mostrados = new Set()
-                    e.rodada = new Set()
-                    e.posRodada = 0
-                    e.feitas = new Set()
-                    e.buffers = {}
-                    escolha = await procurar(e, userId || null)
-                }
-                if (!escolha) break // o iUser inteiro não tem nenhum item agora: espera o próximo pedido de mais posições
+                const escolha = await procurar(e, userId || null)
+                if (!escolha) break // nenhuma categoria tem item agora: espera o próximo pedido de mais posições
                 let entrada: CycleEntry
                 if (escolha.tipo === 'item') {
                     const [item] = e.buffers[escolha.slot.key].splice(escolha.indice, 1)
                     entrada = { slot: escolha.slot, item }
-                    e.mostrados.add(item.key)
-                    if (item.id) e.mostrados.add(item.id)
+                    marcarMostrado(e, escolha.slot.key, item)
                     // rodada: uma volta pelas posições; ao completar, a rodada recomeça
                     e.rodada.add(item.key)
                     if (item.id) e.rodada.add(item.id)
