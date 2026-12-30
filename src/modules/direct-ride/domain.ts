@@ -16,6 +16,11 @@ export const kindsOf = (v: unknown): Kind[] => (v === 'qualquer' ? [...KINDS] : 
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
+/** Limite sugerido do aumento automático: metade a mais, em múltiplos de R$ 5, pelo menos R$ 5 acima e nunca acima do triplo (a regra do banco) */
+export function limiteSugerido(preco: number): number {
+    return r2(Math.min(preco * 3, Math.max(preco + 5, Math.ceil((preco * 1.5) / 5) * 5)))
+}
+
 export function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
     const rad = Math.PI / 180
     const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { Car, Bike, Clock, ChevronDown, ChevronLeft, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
-import { lerValor } from '@/modules/direct-ride'
+import { lerValor, limiteSugerido } from '@/modules/direct-ride'
 
 export interface CarOffer {
     driverId: string
@@ -30,6 +30,9 @@ const LARANJA = '#f97316'
 const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`
 /** quanto tempo o motorista chamado tem (o MESMO de _direct_call_seconds no banco) */
 const TEMPO_CHAMADA = 60
+/** aumento automático: quanto sobe e de quanto em quanto tempo (os MESMOS de _direct_auto_step e _direct_auto_seconds no banco) */
+const AUTO_PASSO = 2
+const AUTO_SEGUNDOS = 30
 const TIPO: Record<string, string> = { carro: 'Carro', moto: 'Moto', bicicleta: 'Bicicleta' }
 
 /** O nome do carro para o passageiro: "Compass · Branco" (nunca o nome da pessoa). */
@@ -253,21 +256,31 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
 }
 
 /** O estado da corrida pedida: chamando (com o tempo), o carro não vem (trocar ou aumentar), aberta aos motoristas, ou um pedido que ainda não chamou ninguém. */
-export function ChamadaDireta({ ride, carro, cor, busy, podeTrocar, onAumentar, onOutroCarro }: {
-    ride: { direct_state?: string | null; direct_price?: number | null; direct_set_at?: string | null; direct_reason?: string | null }
-    carro: string | null; cor: CorV4; busy?: boolean; podeTrocar: boolean; onAumentar: (valor: number) => void; onOutroCarro: () => void
+export function ChamadaDireta({ ride, carro, cor, busy, podeTrocar, onAumentar, onAutomatico, onPararAutomatico, onOutroCarro }: {
+    ride: { direct_state?: string | null; direct_price?: number | null; direct_set_at?: string | null; direct_reason?: string | null; direct_auto_max?: number | null; direct_auto_at?: string | null }
+    carro: string | null; cor: CorV4; busy?: boolean; podeTrocar: boolean; onAumentar: (valor: number) => void; onAutomatico: (limite: number) => void; onPararAutomatico: () => void; onOutroCarro: () => void
 }) {
     const [valor, setValor] = useState('')
     const [agora, setAgora] = useState(() => Date.now())
     const preco = Number(ride.direct_price ?? 0)
     const estado = ride.direct_state ?? 'nenhum'
-    useEffect(() => { setValor('') }, [preco, estado])
+    // aumento automático ligado? `autoEm` nulo com limite = já chegou nele
+    const autoMax = Number(ride.direct_auto_max ?? 0)
+    const autoEm = ride.direct_auto_at ?? null
+    const automatico = estado === 'open' && autoMax > 0
+    const noLimite = automatico && !autoEm
+    const podeAumentar = estado === 'declined' || estado === 'open'
+    const [escolhendoLimite, setEscolhendoLimite] = useState(false)
+    const [limite, setLimite] = useState(0)
+    useEffect(() => { setValor(''); setEscolhendoLimite(false) }, [preco, estado, automatico])
     useEffect(() => {
-        if (estado !== 'called') return
+        if (estado !== 'called' && !autoEm) return
         setAgora(Date.now())
         const t = setInterval(() => setAgora(Date.now()), 1000)
         return () => clearInterval(t)
-    }, [estado, ride.direct_set_at])
+    }, [estado, ride.direct_set_at, autoEm])
+    const faltaAuto = autoEm ? Math.max(0, Math.min(AUTO_SEGUNDOS, Math.ceil((Date.parse(autoEm) - agora) / 1000))) : 0
+    const novoValor = lerValor(valor)
     const inicio = ride.direct_set_at ? Date.parse(ride.direct_set_at) : agora
     const falta = Math.max(0, Math.min(TEMPO_CHAMADA, TEMPO_CHAMADA - Math.floor((agora - inicio) / 1000)))
     const minimo = Math.round((preco + 0.5) * 100) / 100
@@ -293,12 +306,20 @@ export function ChamadaDireta({ ride, carro, cor, busy, podeTrocar, onAumentar, 
             {estado === 'declined' && (
                 <>
                     <span className="text-[16px] font-black" style={{ color: cor.texto }}>{ride.direct_reason === 'timeout' ? 'O motorista não respondeu' : 'Esse carro não pode vir agora'}</span>
-                    <span className="text-[13px] font-semibold" style={{ color: cor.sub }}>Escolha outro da lista, ou aumente o valor para os motoristas por perto verem.</span>
+                    <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-[13px] font-bold" style={{ color: cor.sub }}>Valor da corrida agora</span>
+                        <span className="text-[24px] font-black" style={{ color: cor.texto }}>{brl(preco)}</span>
+                    </span>
+                    <span className="text-[13px] font-semibold" style={{ color: cor.sub }}>Escolha outro carro, ou aumente o valor para os motoristas por perto verem.</span>
                 </>
             )}
             {estado === 'open' && (
                 <>
-                    <span className="text-[16px] font-black" style={{ color: cor.texto }}>Aguardando um motorista aceitar · {brl(preco)}</span>
+                    <span className="text-[16px] font-black" style={{ color: cor.texto }}>Aguardando um motorista aceitar</span>
+                    <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-[13px] font-bold" style={{ color: cor.sub }}>Valor da corrida agora</span>
+                        <span className="text-[24px] font-black" style={{ color: cor.texto }}>{brl(preco)}</span>
+                    </span>
                     <span className="text-[13px] font-semibold" style={{ color: cor.sub }}>Os motoristas por perto estão vendo a sua corrida. O primeiro que aceitar vem te buscar.</span>
                 </>
             )}
@@ -313,24 +334,62 @@ export function ChamadaDireta({ ride, carro, cor, busy, podeTrocar, onAumentar, 
                     {estado === 'nenhum' ? 'Ver carros e preços' : 'Escolher outro carro'}
                 </button>
             )}
-            {(estado === 'declined' || estado === 'open') && (
+            {podeAumentar && !automatico && (
                 <>
+                    {!escolhendoLimite && <>
                     <div className="grid grid-cols-3 gap-2">
-                        {[2, 5, 10].map((mais) => (
-                            <button key={mais} type="button" disabled={busy} onClick={() => setValor((preco + mais).toFixed(2).replace('.', ','))}
-                                className="h-10 rounded-full text-[13px] font-black disabled:opacity-50" style={{ background: 'transparent', color: cor.texto, border: `2px solid ${cor.borda}` }}>+ R$ {mais}</button>
-                        ))}
+                        {[2, 5, 10].map((mais) => {
+                            const total = Math.round((preco + mais) * 100) / 100
+                            const marcado = novoValor === total
+                            return (
+                                <button key={mais} type="button" disabled={busy} aria-pressed={marcado} onClick={() => setValor(total.toFixed(2).replace('.', ','))}
+                                    className="h-14 rounded-2xl flex flex-col items-center justify-center leading-tight disabled:opacity-50" style={{ background: marcado ? `${LARANJA}22` : 'transparent', color: cor.texto, border: `2px solid ${marcado ? LARANJA : cor.borda}` }}>
+                                    <span className="text-[12px] font-bold" style={{ color: cor.sub }}>+ R$ {mais}</span>
+                                    <span className="text-[14px] font-black">{brl(total)}</span>
+                                </button>
+                            )
+                        })}
                     </div>
-                    <div className="flex items-center gap-2">
-                        <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^0-9,.]/g, ''))} aria-label="Novo valor da corrida"
-                            placeholder={`mínimo ${brl(minimo)}`} className="h-12 flex-1 min-w-0 rounded-2xl px-3 text-[15px] font-bold outline-none"
-                            style={{ background: 'transparent', color: cor.texto, border: `2px solid ${cor.borda}` }} />
-                        <button type="button" disabled={busy} onClick={() => aumentar(lerValor(valor))}
-                            className="h-12 px-4 rounded-full text-[14px] font-black disabled:opacity-50" style={{ background: LARANJA, color: '#ffffff' }}>
-                            Aumentar valor
+                    <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^0-9,.]/g, ''))} aria-label="Novo valor da corrida"
+                        placeholder={`Outro valor (mínimo ${brl(minimo)})`} className="h-12 w-full rounded-2xl px-3 text-[15px] font-bold outline-none"
+                        style={{ background: 'transparent', color: cor.texto, border: `2px solid ${cor.borda}` }} />
+                    <button type="button" disabled={busy} onClick={() => aumentar(novoValor)} className="h-12 rounded-full text-[14px] font-black disabled:opacity-50" style={{ background: 'transparent', color: LARANJA, border: `2px solid ${LARANJA}` }}>
+                        {novoValor != null && novoValor > preco ? `Aumentar de ${brl(preco)} para ${brl(novoValor)}` : 'Aumentar valor'}
+                    </button>
+                    </>}
+                    {!escolhendoLimite ? (
+                        <button type="button" disabled={busy} onClick={() => { setLimite(limiteSugerido(preco)); setEscolhendoLimite(true) }} className="min-h-12 px-4 py-2 rounded-full text-[14px] font-black disabled:opacity-50" style={{ background: '#16a34a', color: '#ffffff' }}>
+                            Aumentar sozinho até achar um carro
                         </button>
-                    </div>
+                    ) : (
+                        <div className="flex flex-col gap-3 rounded-2xl p-3" style={{ border: '2px solid #16a34a' }}>
+                            <span className="text-[14px] font-black" style={{ color: cor.texto }}>Até quanto o valor pode chegar?</span>
+                            <div className="flex items-center justify-between gap-2">
+                                <button type="button" aria-label="Diminuir o limite" disabled={limite - 5 < preco + 2} onClick={() => setLimite((v) => v - 5)} className="h-12 w-12 rounded-full text-[22px] font-black disabled:opacity-30" style={{ color: cor.texto, border: `2px solid ${cor.borda}` }}>−</button>
+                                <span className="text-[24px] font-black" style={{ color: cor.texto }}>{brl(limite)}</span>
+                                <button type="button" aria-label="Aumentar o limite" disabled={limite + 5 > maximo} onClick={() => setLimite((v) => v + 5)} className="h-12 w-12 rounded-full text-[22px] font-black disabled:opacity-30" style={{ color: cor.texto, border: `2px solid ${cor.borda}` }}>+</button>
+                            </div>
+                            <span className="text-[12px] font-semibold" style={{ color: cor.sub }}>Começa em {brl(Math.min(limite, preco + AUTO_PASSO))} e sobe R$ {AUTO_PASSO} a cada {AUTO_SEGUNDOS} segundos. Para quando um motorista aceitar e nunca passa de {brl(limite)}.</span>
+                            <div className="flex gap-2">
+                                <button type="button" onClick={() => setEscolhendoLimite(false)} className="h-12 px-4 rounded-full text-[14px] font-black" style={{ color: cor.texto, border: `2px solid ${cor.borda}` }}>Voltar</button>
+                                <button type="button" disabled={busy} onClick={() => onAutomatico(limite)} className="h-12 flex-1 rounded-full text-[14px] font-black disabled:opacity-50" style={{ background: '#16a34a', color: '#ffffff' }}>Começar</button>
+                            </div>
+                        </div>
+                    )}
                 </>
+            )}
+            {podeAumentar && automatico && (
+                <div className="flex flex-col gap-2 rounded-2xl p-3" style={{ border: '2px solid #16a34a' }}>
+                    <span className="text-[14px] font-black" style={{ color: cor.texto }}>{noLimite ? 'Chegou no seu limite' : 'Aumentando sozinho até achar um carro'}</span>
+                    <span className="h-2 w-full rounded-full overflow-hidden" style={{ background: cor.borda }}>
+                        <span className="block h-full rounded-full" style={{ width: noLimite ? '100%' : `${100 - (faltaAuto / AUTO_SEGUNDOS) * 100}%`, background: '#16a34a', transition: 'width 1s linear' }} />
+                    </span>
+                    <span className="text-[13px] font-semibold" style={{ color: cor.sub }}>
+                        {noLimite ? `O valor parou em ${brl(preco)}. Os motoristas ainda podem aceitar; se quiser, escolha um limite maior.`
+                            : faltaAuto > 0 ? `Em ${faltaAuto} s sobe para ${brl(Math.min(autoMax, preco + AUTO_PASSO))}. Limite: ${brl(autoMax)}.` : `Aumentando… Limite: ${brl(autoMax)}.`}
+                    </span>
+                    <button type="button" disabled={busy} onClick={onPararAutomatico} className="h-11 rounded-full text-[14px] font-black disabled:opacity-50" style={{ color: cor.texto, border: `2px solid ${cor.borda}` }}>{noLimite ? 'Aumentar mais' : `Parar em ${brl(preco)}`}</button>
+                </div>
             )}
         </div>
     )

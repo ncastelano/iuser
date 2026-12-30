@@ -1,7 +1,7 @@
 // Pedir motorista com preço fechado: regras puras (npm run test:direct-ride)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { closedPrice, haversine, kindsOf, lerValor, pickupOf, proximaEtapa, settlePrice } from '../src/modules/direct-ride/domain.ts'
+import { closedPrice, haversine, kindsOf, lerValor, limiteSugerido, pickupOf, proximaEtapa, settlePrice } from '../src/modules/direct-ride/domain.ts'
 import { parseQuote } from '../src/modules/driver-profile/domain.ts'
 
 const S = { minPerMinute: 40 / 60, minFare: 8, defaultHourly: 40 }
@@ -48,4 +48,11 @@ test('valor digitado', () => {
 test('ir buscar: linha reta × 1,3 a 30 km/h', () => {
     const p = pickupOf({ lat: -8.76, lng: -63.9 }, { lat: -8.77, lng: -63.9 })
     assert.ok(Math.abs(p.km - haversine(-8.76, -63.9, -8.77, -63.9) * 1.3) < 1e-9); assert.ok(Math.abs(p.minutes - p.km * 2) < 1e-9)
+})
+
+test('aumento automático: limite sugerido fica acima do valor e nunca passa do triplo', () => {
+    assert.equal(limiteSugerido(15.89), 25)
+    assert.equal(limiteSugerido(48.47), 75)
+    assert.equal(limiteSugerido(8), 15)
+    for (const v of [1, 2.5, 8, 15.89, 40, 333.33]) { const l = limiteSugerido(v); assert.ok(l > v && l <= v * 3 + 0.005, String(v)) }
 })
