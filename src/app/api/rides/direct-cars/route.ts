@@ -16,13 +16,15 @@ export async function POST(req: Request) {
     if (haversine(o.lat, o.lng, d.lat, d.lng) < MIN_TRIP_KM) return erro(422, 'A partida e a chegada são o mesmo lugar.')
     const rota = await tripRoute(o, d)
     if (!rota) return erro(503, 'Não deu para calcular o caminho agora. Tente de novo.')
+    // "Chamar <motorista>": só o valor dele
+    const only = typeof body?.driverId === 'string' && /^[0-9a-f-]{36}$/i.test(body.driverId) ? body.driverId : undefined
     let exclude: string[] = []
     if (typeof body?.rideId === 'string') {
         const { data } = await supabaseAdmin.from('ride_requests').select('direct_declined_by').eq('id', body.rideId).eq('requester_id', user).maybeSingle()
         exclude = data?.direct_declined_by ?? []
     }
     try {
-        const cars = await carOffers(supabaseAdmin, { origin: o, ...rota }, kinds, { requesterId: user, exclude })
+        const cars = await carOffers(supabaseAdmin, { origin: o, ...rota }, kinds, { requesterId: user, exclude, only })
         return NextResponse.json({ cars, km: rota.km, minutes: rota.minutes })
     } catch (e) {
         console.error('[direct-cars]', e)

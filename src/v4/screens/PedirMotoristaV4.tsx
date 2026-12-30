@@ -680,7 +680,19 @@ export default function PedirMotoristaV4() {
     useEffect(() => {
         try {
             const guardado = sessionStorage.getItem(RASCUNHO)
-            if (!guardado) return
+            if (!guardado) {
+                // destino (e partida) que vieram no link: /pedir-motorista?destino=&lat=&lng=&origem=&origem_lat=&origem_lng=
+                const q = new URLSearchParams(window.location.search)
+                const doLink = (nome: string, lat: string, lng: string): Lugar | null => {
+                    const l = { address: (q.get(nome) ?? '').trim().slice(0, 300), lat: q.get(lat) ? Number(q.get(lat)) : null, lng: q.get(lng) ? Number(q.get(lng)) : null }
+                    return l.address && temPonto(l) ? l : null
+                }
+                const d = doLink('destino', 'lat', 'lng'), o = doLink('origem', 'origem_lat', 'origem_lng')
+                if (d) setChegada(d)
+                if (o) setPartida(o)
+                if (d || o) irPara(proximaEtapa('recado', { chegada: !!d, partida: !!o, veiculo: false, pagamento: false }))
+                return
+            }
             sessionStorage.removeItem(RASCUNHO)
             const g = JSON.parse(guardado)
             setPartida(g.partida ?? null); setChegada(g.chegada ?? null); setVeiculo(g.veiculo ?? null); setPagamento(g.pagamento ?? null); setRecado(g.recado ?? '')
@@ -1386,6 +1398,9 @@ export default function PedirMotoristaV4() {
                                 <div className="flex items-center justify-center gap-6 flex-wrap">
                                     <button type="button" onClick={usarGps} disabled={resolvendo} className="text-[13px] font-bold underline underline-offset-4 disabled:opacity-60" style={{ color: LARANJA }}>{resolvendo ? 'Localizando…' : 'Minha localização'}</button>
                                     <button type="button" onClick={() => { marcandoRef.current = true; setMarcando(true) }} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Marcar no mapa</button>
+                                    {etapa === 'chegada' && !chegada && (
+                                        <button type="button" onClick={() => router.push('/pedir-motorista?tipo=objeto')} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Enviar objeto ou animal</button>
+                                    )}
                                     {jaRespondido && !pronto && (
                                         <button type="button" onClick={() => proxima(etapa)} className="text-[13px] font-bold underline underline-offset-4" style={{ color: LARANJA }}>Manter {curto((etapa === 'partida' ? partida : chegada)?.address).slice(0, 24)}</button>
                                     )}

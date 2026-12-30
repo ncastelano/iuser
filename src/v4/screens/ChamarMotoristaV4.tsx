@@ -130,21 +130,44 @@ export default function ChamarMotoristaV4() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chaveRota])
 
+    // ===== PREÇO FECHADO: o valor que o servidor calcula para ESTE motorista agora (null = ele não pode vir). Com parada no caminho, ou sem conta, vale a conta daqui =====
+    const [fechado, setFechado] = useState<number | null | undefined>(undefined)
+    const [vez, setVez] = useState(0)
+    const direto = !!userId && paradas.length === 0
+    useEffect(() => {
+        setFechado(undefined)
+        if (!direto || !motorista || userId === motorista.id || !partida?.coords || !chegada?.coords) return
+        let vivo = true
+        const ler = async () => {
+            const res = await fetch('/api/rides/direct-cars', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+                origin: { lat: partida.coords![1], lng: partida.coords![0] }, destination: { lat: chegada.coords![1], lng: chegada.coords![0] }, vehicleKind: motorista.kind, driverId: motorista.id }) }).catch(() => null)
+            const j = await res?.json().catch(() => null)
+            if (vivo && res?.ok) setFechado(j?.cars?.[0]?.price ?? null)
+            else if (vivo && res && res.status === 422) toast.error(j?.error || 'Confira a partida e a chegada.')
+        }
+        void ler()
+        const t = setInterval(() => { if (!document.hidden) void ler() }, 20000)
+        return () => { vivo = false; clearInterval(t) }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [direto, motorista, chaveRota, userId, vez])
+
     // ===== o valor pela tarifa DO motorista (a mesma conta da v3) =====
     const tipo: CallVehicleKind = motorista?.kind || 'carro'
     const forma = useMemo(() => (quote && tarifasProntas ? getEffectivePricing(quote.row as unknown as DriverPricingRow, tipo) : null), [quote, tarifasProntas, tipo])
-    const valor = useMemo(() => {
+    const valorDaqui = useMemo(() => {
         if (!quote || !forma || !rotaAtual) return null
         const extras = computeRideExtras('pessoa', {}, forma)
         const bruto = quotePrice(quote, forma, { km: rotaAtual.distanceKm, minutes: rotaAtual.durationMin }, hourly, extras)
         if (bruto == null) return null
         return Math.round(Math.max(bruto, platformFloor(rotaAtual.durationMin, minPerMinute, undefined, rotaAtual.distanceKm)) * 100) / 100
     }, [quote, forma, rotaAtual, hourly, minPerMinute])
+    const valor = direto ? fechado ?? null : valorDaqui
     const chegaEm = etaFromViewer(partida?.coords ? { lat: partida.coords[1], lng: partida.coords[0] } : null, quote?.live ?? null)
     const eta = chegaEm ? `chega em ~${Math.max(1, Math.round(chegaEm.minutes))} min` : null
     const primeiro = firstName(motorista?.name)
     const euMesmo = !!(userId && motorista && userId === motorista.id)
     const cta = callCta({ driverName: motorista?.name ?? null, isSelf: euMesmo, hasOrigin: !!partida?.address, hasDestination: !!chegada?.address, payment: pagamento, price: valor, submitting: enviando })
+    const outrosCarros = `/pedir-motorista?${new URLSearchParams({ ...(chegada?.coords ? { destino: chegada.address, lat: String(chegada.coords[1]), lng: String(chegada.coords[0]) } : {}), ...(partida?.coords ? { origem: partida.address, origem_lat: String(partida.coords[1]), origem_lng: String(partida.coords[0]) } : {}) })}`
     const KindIcon = tipo === 'carro' ? Car : Bike
 
     // ===== busca de lugares (a mesma Search Box do app, perto da partida) =====
@@ -174,6 +197,20 @@ export default function ChamarMotoristaV4() {
         if (cta.disabled || !motorista) return
         if (!userId) { router.push(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`); return }
         setEnviando(true)
+        if (direto) {
+            const notas = [complemento.trim() && `Partida: ${complemento.trim()}`, pagamento === 'dinheiro' && troco.trim() && `Troco para ${troco.trim()}`, recado.trim()].filter(Boolean).join(' · ').slice(0, 200)
+            const lugar = (p: CallPlace) => ({ address: p.address, lat: p.coords?.[1], lng: p.coords?.[0] })
+            const res = await fetch('/api/rides/direct-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+                origin: lugar(partida!), destination: lugar(chegada!), driverId: motorista.id, vehicleKind: tipo, payment: pagamento, notes: notas, shownPrice: valor }) }).catch(() => null)
+            const j = await res?.json().catch(() => null)
+            setEnviando(false)
+            if (res?.ok) { notifyRideChanged(); router.replace('/pedir-motorista'); return }
+            if (j?.code === 'price_changed') { setFechado(Number(j.price)); toast.info('O valor mudou', { description: `Agora é ${brl(Number(j.price))}. Toque de novo para chamar.` }); return }
+            toast.error(j?.code === 'unavailable' ? `${primeiro} não pode atender agora.` : j?.error || 'Sem conexão. Confira a internet e tente de novo.')
+            if (j?.code === 'already_active') router.push('/pedir-motorista')
+            else setVez((n) => n + 1)
+            return
+        }
         try {
             const { data, error } = await supabase.from('ride_requests').insert(buildCallRide({
                 requesterId: userId, driverId: motorista.id, vehicleKind: tipo, origin: partida!, destination: chegada!,
@@ -274,10 +311,16 @@ export default function ChamarMotoristaV4() {
             {/* valor */}
             <section className="rounded-3xl p-4 mt-3" style={{ background: cor.cinza }}>
                 <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: cor.sub }}>Valor da corrida</p>
-                {valor != null ? (
+                {direto && fechado === null ? (
+                    <>
+                        <p className="text-[14px] font-black mt-1">{primeiro} não pode atender agora</p>
+                        <p className="text-[12px] font-semibold" style={{ color: cor.sub }}>Está fora do ar, em outra corrida ou longe da partida.</p>
+                        <button type="button" onClick={() => router.push(outrosCarros)} className="h-11 w-full mt-3 rounded-full text-[14px] font-black text-white" style={{ background: LARANJA }}>Ver outros carros</button>
+                    </>
+                ) : valor != null ? (
                     <>
                         <p className="text-[24px] font-black mt-1" style={{ color: LARANJA }}>{brl(valor)}</p>
-                        <p className="text-[12px] font-semibold" style={{ color: cor.sub }}>Pela tarifa de {primeiro}. Cobrado no fim, do jeito que você escolher abaixo.</p>
+                        <p className="text-[12px] font-semibold" style={{ color: cor.sub }}>Valor fechado, pela tarifa de {primeiro}. Pago no fim, do jeito que você escolher abaixo.</p>
                     </>
                 ) : (
                     <p className="text-[13px] font-semibold mt-1" style={{ color: cor.sub }}>{rotaAtual ? 'Calculando o valor…' : 'Escolha partida e destino para ver o valor.'}</p>
@@ -310,7 +353,7 @@ export default function ChamarMotoristaV4() {
                 <textarea value={recado} onChange={(e) => setRecado(e.target.value.slice(0, 200))} rows={2} placeholder="Recado para o motorista (opcional)" className="w-full rounded-2xl px-3 py-2 text-[13px] font-semibold outline-none resize-none" style={{ background: cor.borda, color: cor.texto }} />
             </section>
 
-            <button type="button" disabled={cta.disabled} onClick={() => { if (cta.missing === 'origin') abrirBusca('origem'); else if (cta.missing === 'destination') abrirBusca('chegada'); else if (!cta.missing) void chamar() }}
+            <button type="button" disabled={cta.disabled || (direto && !!partida?.coords && !!chegada?.coords && fechado == null)} onClick={() => { if (cta.missing === 'origin') abrirBusca('origem'); else if (cta.missing === 'destination') abrirBusca('chegada'); else if (!cta.missing) void chamar() }}
                 className="w-full h-12 mt-4 rounded-full text-[14px] font-black text-white disabled:opacity-50" style={{ background: GRADIENT }}>
                 {cta.label}
             </button>
