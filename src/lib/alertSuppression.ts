@@ -12,5 +12,6 @@ export const ALERT_SEEN_ON: Record<SuppressibleAlert, readonly string[]> = {
 
 export function isAlertRedundant(kind: SuppressibleAlert, pathname: string | null | undefined): boolean {
     if (!pathname) return false
-    return ALERT_SEEN_ON[kind].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+    const p = pathname.replace(/^\/homepage(?=\/)/, '')   // as páginas da v4 são as mesmas, dentro de /homepage
+    return ALERT_SEEN_ON[kind].some((prefix) => p === prefix || p.startsWith(`${prefix}/`))
 }

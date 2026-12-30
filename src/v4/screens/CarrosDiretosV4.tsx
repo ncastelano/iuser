@@ -3,9 +3,10 @@
 // O passageiro toca no carro e a corrida vai só para ele, sem candidatura. Os números vêm do servidor (/api/rides/direct-cars).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Car, Bike, Clock, ChevronDown, ChevronLeft, Check } from 'lucide-react'
+import { Baby, Car, Bike, Clock, ChevronDown, ChevronLeft, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast'
+import { DRIVER_SERVICE_OPTIONS } from '@/lib/driverServices'
 import { lerValor, limiteSugerido } from '@/modules/direct-ride'
 
 export interface CarOffer {
@@ -22,6 +23,8 @@ export interface CarOffer {
     etaMin: number
     price: number
     modeLabel: string
+    services?: string[]
+    babySeat?: boolean
 }
 
 export interface CorV4 { texto: string; sub: string; fundo: string; borda: string }
@@ -34,6 +37,20 @@ const TEMPO_CHAMADA = 60
 const AUTO_PASSO = 2
 const AUTO_SEGUNDOS = 30
 const TIPO: Record<string, string> = { carro: 'Carro', moto: 'Moto', bicicleta: 'Bicicleta' }
+
+/** O que o veículo oferece (o motorista marca em "Serviços oferecidos"). Só o que ele TEM; sem nada, não aparece. */
+function ServicosDoCarro({ car, cor }: { car: CarOffer; cor: CorV4 }) {
+    const itens = DRIVER_SERVICE_OPTIONS.filter((o) => car.services?.includes(o.id)).map((o) => ({ id: o.id, label: o.label, Icone: o.icon }))
+    if (car.babySeat) itens.push({ id: 'cadeirinha', label: 'Cadeirinha', Icone: Baby })
+    if (itens.length === 0) return null
+    return (
+        <span className="flex w-full flex-wrap gap-1.5">
+            {itens.map(({ id, label, Icone }) => (
+                <span key={id} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ color: cor.texto, border: `1px solid ${cor.borda}` }}><Icone size={13} color="#16a34a" />{label}</span>
+            ))}
+        </span>
+    )
+}
 
 /** O nome do carro para o passageiro: "Compass · Branco" (nunca o nome da pessoa). */
 export function carLabel(c: Pick<CarOffer, 'carBrand' | 'carModel' | 'carColor' | 'vehicleKind'>): string {
@@ -152,6 +169,7 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
                     <span className="text-[14px] font-black" style={{ color: LARANJA }}>{brl(confirmar.price)} · chega em {confirmar.etaMin} min</span>
                 </span>
             </div>
+            <ServicosDoCarro car={confirmar} cor={cor} />
             <div className="flex flex-col gap-2 text-[12px] font-semibold leading-snug" style={{ color: cor.sub }}>
                 <span>Vamos verificar a disponibilidade agora. O motorista tem 1 minuto para aceitar; se ele não puder, você escolhe outro.</span>
                 <span>O valor é fechado para este trajeto. Ele só aumenta se você pedir uma espera ou parada durante a corrida, e o valor da espera aparece na tela.</span>
@@ -184,12 +202,12 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
                     className="h-10 w-10 rounded-full flex-shrink-0 flex items-center justify-center" style={{ background: LARANJA }}>
                     <ChevronLeft size={22} color="#ffffff" />
                 </button>
-                <span className="text-[18px] font-black flex-1 min-w-0 truncate" style={{ color: cor.texto }}>{tipoVer === 'carro' ? 'Escolha o carro' : tipoVer === 'moto' ? 'Escolha a moto' : tipoVer === 'bicicleta' ? 'Escolha a bicicleta' : 'Escolha o veículo'}</span>
+                <span className="text-[17px] font-black leading-tight flex-1 min-w-0" style={{ color: cor.texto }}>{tipoVer === 'carro' ? 'Escolha o carro' : tipoVer === 'moto' ? 'Escolha a moto' : tipoVer === 'bicicleta' ? 'Escolha a bicicleta' : 'Escolha o veículo'}</span>
             {/* um único botão, do lado do título: a ordem atual; tocando, aparecem as outras formas de ordenar */}
             {!erro && cars && cars.length > 1 && (
             <div className="relative flex-shrink-0">
                 <button type="button" onClick={() => setAbrindo((v) => !v)} aria-expanded={abrindo}
-                    className="h-10 px-4 rounded-full flex items-center gap-2 text-[13px] font-black" style={{ background: cor.fundo, color: cor.texto, border: `2px solid ${cor.borda}` }}>
+                    className="h-10 px-3 rounded-full flex items-center gap-1.5 text-[13px] font-black" style={{ background: cor.fundo, color: cor.texto, border: `2px solid ${cor.borda}` }}>
                     {ORDENS.find((o) => o.id === ordem)?.label}
                     <ChevronDown size={16} />
                 </button>
@@ -216,7 +234,7 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
                 const foto = carPhotoUrl(c.carPhotoPath)
                 return (
                     <button key={chaveDo(c)} type="button" disabled={busy} onClick={() => { setMudou(false); setConfirmar(c) }}
-                        className="flex items-stretch gap-3 rounded-2xl p-3 text-left disabled:opacity-50" style={{ background: cor.fundo, border: `2px solid ${cor.borda}` }}>
+                        className="flex flex-wrap items-stretch gap-3 rounded-2xl p-3 text-left disabled:opacity-50" style={{ background: cor.fundo, border: `2px solid ${cor.borda}` }}>
                         {/* esquerda: a imagem do carro e, embaixo, o valor */}
                         <span className="flex w-[128px] flex-shrink-0 flex-col gap-2">
                             <span className="flex h-[92px] w-full items-center justify-center overflow-hidden rounded-xl" style={{ background: 'rgba(249,115,22,0.10)' }}>
@@ -248,6 +266,7 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
                                 {' · '}{c.rides} {c.rides === 1 ? 'corrida' : 'corridas'}
                             </span>
                         </span>
+                        <ServicosDoCarro car={c} cor={cor} />
                     </button>
                 )
             })}
