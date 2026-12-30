@@ -112,3 +112,7 @@ GRANT EXECUTE ON FUNCTION public.start_direct_auto(uuid, numeric), public.stop_d
 
 UPDATE public.forum_releases SET added = array_append(added, 'Aumento automático: você escolhe um limite e o valor sobe sozinho até um motorista aceitar')
  WHERE version = '3.0.81' AND NOT ('Aumento automático: você escolhe um limite e o valor sobe sozinho até um motorista aceitar' = ANY (added));
+UPDATE public.forum_releases SET added = array_append(added, 'Cada carro mostra os serviços que oferece (ar-condicionado, Wi-Fi, aceita pet...)')
+ WHERE version = '3.0.81' AND NOT ('Cada carro mostra os serviços que oferece (ar-condicionado, Wi-Fi, aceita pet...)' = ANY (added));
+UPDATE public.forum_releases SET added = array_append(added, 'Motorista: a chamada aparece em qualquer página do app, com o valor e o tempo para responder')
+ WHERE version = '3.0.81' AND NOT ('Motorista: a chamada aparece em qualquer página do app, com o valor e o tempo para responder' = ANY (added));
