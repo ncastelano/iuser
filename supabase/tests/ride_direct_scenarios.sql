@@ -17,8 +17,8 @@ UPDATE ride_requests SET status = 'cancelled' WHERE status = 'pending' AND direc
 GRANT SELECT ON t TO authenticated;
 -- sem Pix o motorista não é oferecido nem fica online (...254)
 DELETE FROM driver_payout_keys WHERE driver_id IN (SELECT d1 FROM t UNION SELECT d2 FROM t);
-SELECT pg_temp.ok((SELECT NOT EXISTS (SELECT 1 FROM direct_available_drivers(ARRAY[d1, d2])) AND _direct_driver_block(d1, NULL) = 'no_pix' FROM t), '0 sem Pix fica fora da lista');
-SELECT pg_temp.ok((SELECT request_direct_ride(pax, d1, 'carro', 30, 'a', -8.76, -63.9, 'b', -8.77, -63.91, 3, 8, 'pix', NULL)->>'error' IS NOT NULL FROM t), '0b sem Pix não é chamado');
+SELECT pg_temp.ok((SELECT count(*) = 2 FROM t, direct_available_drivers(ARRAY[d1, d2])) AND (SELECT _direct_driver_block(d1, NULL) = 'no_pix' FROM t), '0 com veículo aparece mesmo sem Pix, mas sem Pix não aceita (...260)');
+SELECT pg_temp.ok((SELECT NOT EXISTS (SELECT 1 FROM direct_available_drivers(ARRAY[pax])) FROM t), '0b sem veículo não aparece');
 UPDATE driver_pricing SET driver_mode_active = false WHERE driver_id = (SELECT d1 FROM t);
 SELECT pg_temp.as_user(d1) FROM t;
 DO $$ BEGIN UPDATE driver_pricing SET driver_mode_active = true WHERE driver_id = (SELECT d1 FROM t); RAISE EXCEPTION 'passou'; EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM NOT LIKE '%Pix%' AND SQLERRM NOT LIKE '%declaração%' THEN RAISE; END IF; END $$;
@@ -26,6 +26,14 @@ INSERT INTO driver_payout_keys (driver_id, pix_key_type, pix_key) SELECT d1, 'ph
 SELECT set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 UPDATE driver_pricing SET driver_mode_active = true WHERE driver_id = (SELECT d1 FROM t);
 SELECT pg_temp.ok((SELECT count(*) = 2 FROM t, direct_available_drivers(ARRAY[d1, d2])), '0c com Pix volta para a lista');
+
+UPDATE driver_pricing SET driver_mode_active = false, live_updated_at = now() - interval '9 days' WHERE driver_id = (SELECT d1 FROM t);
+SELECT pg_temp.ok((SELECT status = 'off' AND l.live_lat IS NULL FROM t, direct_listed_drivers(-8.76, -63.9, ARRAY['carro'], d1, '{}', pax) l), '0d modo desligado há dias: aparece, sem posição');
+UPDATE driver_pricing SET driver_mode_active = true, live_updated_at = now() WHERE driver_id = (SELECT d1 FROM t);
+SELECT pg_temp.ok((SELECT status = 'live' FROM t, direct_listed_drivers(-8.76, -63.9, ARRAY['carro'], d1, '{}', pax)), '0e app aberto: ao vivo');
+SAVEPOINT v; DELETE FROM driver_vehicles WHERE driver_id = (SELECT d1 FROM t);
+SELECT pg_temp.ok((SELECT NOT driver_mode_active FROM driver_pricing WHERE driver_id = (SELECT d1 FROM t)), '0f sem o último veículo sai do modo motorista');
+ROLLBACK TO v;
 
 -- criar: nasce já chamado, com aviso ao motorista
 UPDATE t SET ride = (request_direct_ride(pax, d1, 'carro', 30, 'Rua A 1, Centro, Porto Velho', -8.761, -63.901, 'Rua B 2, Centro, Porto Velho', -8.77, -63.91, 3, 8, 'pix', 'oi')->>'ride_id')::uuid;
@@ -71,6 +79,11 @@ SELECT pg_temp.as_user(d1) FROM t;
 SELECT pg_temp.ok((SELECT count(*) = 1 FROM get_my_direct_calls()), '12 motorista perto vê a corrida aberta');
 UPDATE driver_pricing SET live_lat = -10.9 WHERE driver_id = (SELECT d1 FROM t);
 SELECT pg_temp.ok((SELECT count(*) = 0 FROM get_my_direct_calls()), '12b motorista de outra cidade não vê');
+UPDATE driver_pricing SET live_lat = -8.76, live_updated_at = now() - interval '8 hours' WHERE driver_id = (SELECT d1 FROM t);
+SELECT pg_temp.ok((SELECT count(*) = 1 FROM get_my_direct_calls()), '12c app fechado há 8 h e modo ligado: continua disponível (...260)');
+UPDATE driver_pricing SET live_updated_at = now() - interval '25 hours' WHERE driver_id = (SELECT d1 FROM t);
+SELECT pg_temp.ok((SELECT count(*) = 0 FROM get_my_direct_calls()), '12d mais de 24 h sem abrir o app: sai');
+UPDATE driver_pricing SET live_updated_at = now() WHERE driver_id = (SELECT d1 FROM t);
 UPDATE driver_pricing SET live_lat = -8.76, driver_mode_active = false WHERE driver_id = (SELECT d1 FROM t);
 SELECT pg_temp.ok((SELECT accept_direct_ride(ride, 35)->>'error' = 'offline' FROM t), '13 modo desligado não aceita');
 SELECT set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);   -- religar o modo como sistema (pelo app exige a declaração do motorista)

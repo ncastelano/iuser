@@ -25,6 +25,8 @@ export interface CarOffer {
     modeLabel: string
     services?: string[]
     babySeat?: boolean
+    /** live = app aberto agora; away = app fechado; off = modo motorista desligado (os dois recebem a chamada pelo aviso do celular) */
+    status?: 'live' | 'away' | 'off'
 }
 
 export interface CorV4 { texto: string; sub: string; fundo: string; borda: string }
@@ -82,7 +84,13 @@ export const ORDENS = [
 ] as const
 type Ordem = (typeof ORDENS)[number]['id']
 
+/** Na ordem escolhida, mas quem está com o app aberto agora vem sempre antes */
 export function ordenarCarros(lista: CarOffer[], ordem: Ordem): CarOffer[] {
+    const c = porOrdem(lista, ordem)
+    const de = (x: CarOffer) => (x.status === 'off' ? 2 : x.status === 'away' ? 1 : 0)
+    return [0, 1, 2].flatMap((n) => c.filter((x) => de(x) === n))
+}
+function porOrdem(lista: CarOffer[], ordem: Ordem): CarOffer[] {
     const c = [...lista]
     if (ordem === 'barato') return c.sort((a, b) => a.price - b.price)
     if (ordem === 'caro') return c.sort((a, b) => b.price - a.price)
@@ -104,6 +112,7 @@ export function JanelaV4({ cor, label, travada, onFechar, children }: { cor: Cor
     )
 }
 
+const foraDoApp = (c: CarOffer) => c.status === 'away' || c.status === 'off'
 const chaveDo = (c: CarOffer) => `${c.driverId}:${c.vehicleKind}`
 
 /** A lista de carros perto da partida. Atualiza sozinha a cada 15 s (a posição deles muda). A distância e o preço são do servidor. */
@@ -166,11 +175,12 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
                 <span className="min-w-0 flex flex-col">
                     <span className="text-[17px] font-black" style={{ color: cor.texto }}>{mudou ? 'O valor mudou. Chamar assim mesmo?' : confirmar.vehicleKind === 'carro' ? 'Chamar este carro?' : `Chamar esta ${(TIPO[confirmar.vehicleKind] || 'opção').toLowerCase()}?`}</span>
                     <span className="text-[14px] font-bold truncate" style={{ color: cor.texto }}>{carLabel(confirmar)}</span>
-                    <span className="text-[14px] font-black" style={{ color: LARANJA }}>{brl(confirmar.price)} · chega em {confirmar.etaMin} min</span>
+                    <span className="text-[14px] font-black" style={{ color: LARANJA }}>{brl(confirmar.price)}{foraDoApp(confirmar) ? '' : ` · chega em ${confirmar.etaMin} min`}</span>
                 </span>
             </div>
             <ServicosDoCarro car={confirmar} cor={cor} />
             <div className="flex flex-col gap-2 text-[12px] font-semibold leading-snug" style={{ color: cor.sub }}>
+                {foraDoApp(confirmar) && <span style={{ color: cor.texto }}>Este motorista {confirmar.status === 'off' ? 'está offline' : 'está com o app fechado'}. Ele recebe um aviso no celular e pode demorar a responder.</span>}
                 <span>Vamos verificar a disponibilidade agora. O motorista tem 1 minuto para aceitar; se ele não puder, você escolhe outro.</span>
                 <span>O valor é fechado para este trajeto. Ele só aumenta se você pedir uma espera ou parada durante a corrida, e o valor da espera aparece na tela.</span>
                 <span>O pagamento é direto ao motorista. O iUser conecta você a ele. Ao chamar, você concorda com os <a href="/termos" target="_blank" rel="noreferrer" className="underline" style={{ color: cor.texto }}>Termos de Uso</a>.</span>
@@ -227,7 +237,7 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
             </div>
             {erro ? vazio(erro, botao('Tentar de novo', () => { setErro(null); void carregar() }))
                 : cars === null ? <p className="text-[14px] font-bold px-1" style={{ color: cor.sub }}>Procurando perto de você…</p>
-                : cars.length === 0 ? vazio('Nenhum motorista livre perto da partida agora. A lista atualiza sozinha.', tipoVer !== 'qualquer' ? botao('Ver todos os veículos', () => setTipoVer('qualquer')) : null)
+                : cars.length === 0 ? vazio('Nenhum motorista com veículo cadastrado perto da partida agora. A lista atualiza sozinha.', tipoVer !== 'qualquer' ? botao('Ver todos os veículos', () => setTipoVer('qualquer')) : null)
                 : null}
             {!erro && ordenarCarros(cars ?? [], ordem).map((c) => {
                 const Icone = c.vehicleKind === 'carro' ? Car : Bike
@@ -260,7 +270,7 @@ export function ListaCarros({ cor, origem, destino, tipo, rideId, busy, onEscolh
                                     <span className="text-[11px] font-bold" style={{ color: cor.sub }}>{TIPO[c.vehicleKind] || 'Veículo'}</span>
                                 </span>
                             </span>
-                            <span className="text-[12px] font-bold flex items-center gap-1" style={{ color: cor.sub }}><Clock size={12} /> chega em {c.etaMin} min</span>
+                            <span className="text-[12px] font-bold flex items-center gap-1" style={{ color: cor.sub }}><Clock size={12} /> {c.status === 'off' ? 'Offline · pode não responder' : c.status === 'away' ? 'App fechado · pode demorar a responder' : `chega em ${c.etaMin} min`}</span>
                             <span className="text-[12px] font-bold" style={{ color: cor.sub }}>
                                 {c.ratingAvg != null && c.ratingCount > 0 ? <>★ {nota(c.ratingAvg)} · {c.ratingCount} {c.ratingCount === 1 ? 'avaliação' : 'avaliações'}</> : 'Sem avaliações ainda'}
                                 {' · '}{c.rides} {c.rides === 1 ? 'corrida' : 'corridas'}
